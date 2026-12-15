@@ -12,6 +12,8 @@ It is the successor to [Euly](https://github.com/SirMadao/Euly). Euly is a refer
 
 **Research and planning phase.** No tech stack has been chosen and no application code exists. Research, product planning, feasibility studies and Figma designs come first. See [ROADMAP.md](ROADMAP.md).
 
+The first release will focus on three things: revision tracking, Cockpit (today at a glance) and Chronos (Google Calendar planning). See [DECISIONS.md](DECISIONS.md).
+
 ## Documents
 
 | File | Purpose |
@@ -24,6 +26,7 @@ It is the successor to [Euly](https://github.com/SirMadao/Euly). Euly is a refer
 | [DECISIONS.md](DECISIONS.md) | Approved decisions and their reasoning |
 | [RESEARCH_PLAN.md](RESEARCH_PLAN.md) | Research assignments and objectives |
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Unresolved questions and problems |
+| [research/](research/) | Research write-ups, one per assignment |
 
 This repository is the single source of truth. If something was agreed in a chat but is not written here, it has not been agreed.
 
