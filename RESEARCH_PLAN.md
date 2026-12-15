@@ -13,7 +13,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 | R5 | Nexus feasibility and cost | Claude | 🔄 |
 | R6 | Progression system design | ChatGPT, challenged by Claude | ⬜ |
 | R7 | Privacy, security and data ownership | Claude | ⬜ |
-| R8 | Visual identity directions | ChatGPT + Dan | ⬜ |
+| R8 | Visual identity directions | ChatGPT + Dan | 🔄 |
 | R9 | Academy: past papers and weak topics | Claude, with Dan for timing tests | 🔄 |
 
 Owners confirmed ([D-036](DECISIONS.md)).
@@ -44,7 +44,7 @@ Progress: Dan's module-by-module use and two problems visible in Euly's Cockpit 
 Objective: learn from existing products. For now only academic, scheduling and focus-timer apps ([review 003](reviews/003-chatgpt-research-readiness.md)); life-OS, habit, RPG and quantified-self products wait.
 Candidates: Habitica, Notion life-OS templates, Exist.io, Gyroscope, Todoist, Sunsama, Reflect, Obsidian, Anki, Duolingo, Whoop, Oura, Bearable, Streaks, Finch.
 Deliverable: what each does well and badly, and ideas worth borrowing.
-Progress: productivity and academic apps are done in [research/R2a-productivity-and-academic-apps.md](research/R2a-productivity-and-academic-apps.md). Life-OS, habit, RPG and quantified-self products remain.
+Progress: productivity and academic apps are done in [research/R2a-productivity-and-academic-apps.md](research/R2a-productivity-and-academic-apps.md). The targeted R2 pass (Academy, Chronos, focus timer, simple XP) is done in ChatGPT's [research/R2b-R8-chatgpt-product-and-design.md](research/R2b-R8-chatgpt-product-and-design.md), challenged in [review 004](reviews/004-claude-on-chatgpt-r2-r8.md). Life-OS, habit, RPG and quantified-self products remain.
 
 ## R3: Integration feasibility
 
@@ -90,6 +90,7 @@ Also required ([review 001](reviews/001-chatgpt-vision-and-decisions.md)): which
 
 Objective: give Dan two or three distinct visual directions for Entelechy.
 Deliverable: mood boards and a Figma style exploration.
+Progress: three written directions (Aether, Obsidian, Eudaimonia) with colours, type and Cockpit layouts in [research/R2b-R8-chatgpt-product-and-design.md §5](research/R2b-R8-chatgpt-product-and-design.md#5-r8--visual-identity-directions). ChatGPT recommends Aether with Obsidian's restraint ([Q68](OPEN_QUESTIONS.md)). Mood boards and the Figma exploration remain.
 
 ## R9: Academy: past papers and weak topics
 

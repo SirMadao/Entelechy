@@ -29,6 +29,12 @@ Consequences: what this commits us to.
 
 ---
 
+## D-042: No Emergent trial
+Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q69): "nah we wont try it"
+Decision: Entelechy does not trial Emergent or another AI app builder. Interaction prototypes use Figma; throwaway research prototypes stay with Claude under [D-024](#d-024-throwaway-prototypes-are-allowed-during-research).
+Options considered: a free-tier trial with made-up data ([ChatGPT's R2/R8 §6](research/R2b-R8-chatgpt-product-and-design.md)); no trial.
+Reasoning: R9's timing page already tests mark entry at no cost, and Figma covers visual comparison ([review 004](reviews/004-claude-on-chatgpt-r2-r8.md)).
+
 ## D-041: The weak-topic ranking rules, provisionally
 Date: 2026-12-15 · Status: approved, constants provisional · Source: Dan's answer (Q67)
 Decision: Academy ranks topics by **marks at stake** (adjusted share of marks lost × marks the topic is worth in a full set of papers), as set out in [R9](research/R9-academy.md#the-ranking). Timed papers count most (timed 1, untimed 0.7, with help 0.4); a paper from 60 days ago counts half; the nth repeat of a paper counts 0.5^n; a part with two topics counts 0.8 for each; a topic needs 5 weighted marks from 2 papers before it is labelled; weak at 35% or more lost, strong at 15% or less.
