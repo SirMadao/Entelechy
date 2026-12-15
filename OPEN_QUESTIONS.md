@@ -8,9 +8,9 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 From [review 003](reviews/003-chatgpt-research-readiness.md). Claude's recommendation follows each question.
 
-- **Q61 (P0).** How should Academy treat a topic you have never been tested on? *Recommend three labels, weak, strong and not enough evidence, so untested topics are never shown as strong. Untested topics are listed separately with a suggestion to try a few questions on them.*
-- **Q62 (P0).** If you skip questions in a paper (say you only had 30 minutes), do they count as zero? *Recommend no: skipped parts are left out, but a part you attempted and scored 0 on counts as 0. The fixed logging award is only for a whole paper; timer XP still counts.*
-- **Q63 (P0).** In 1.0 you map new papers to topics by hand. How long would you put up with per new paper? *Recommend up to 10 minutes, and timing it on one real AQA paper during Academy research before relying on that figure.*
+- ✅ **Q61 (P0).** → As recommended ([D-033](DECISIONS.md)). Original: How should Academy treat a topic you have never been tested on? *Recommend three labels, weak, strong and not enough evidence, so untested topics are never shown as strong. Untested topics are listed separately with a suggestion to try a few questions on them.*
+- ✅ **Q62 (P0).** → As recommended ([D-033](DECISIONS.md)). Original: If you skip questions in a paper (say you only had 30 minutes), do they count as zero? *Recommend no: skipped parts are left out, but a part you attempted and scored 0 on counts as 0. The fixed logging award is only for a whole paper; timer XP still counts.*
+- ✅ **Q63 (P0).** → Up to 10 minutes, to be timed ([D-033](DECISIONS.md)). Original: In 1.0 you map new papers to topics by hand. How long would you put up with per new paper? *Recommend up to 10 minutes, and timing it on one real AQA paper during Academy research before relying on that figure.*
 
 ## Round 6 (15 December 2026): from ChatGPT's review 002
 
@@ -58,7 +58,7 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 
 - ✅ **Q1 (P0).** Who is Entelechy for? → Dan, mainly ([D-005](DECISIONS.md)).
 - ✅ **Q2 (P0).** Is the assistant still called Nexus? → Yes ([D-009](DECISIONS.md)).
-- ◐ **Q3 (P0).** What were Euly's biggest failures? Why start again rather than evolve Euly? Which modules were used? → Module-by-module use is recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still open: why start again rather than evolve Euly, and where Euly failed most: capture, planning or review ([R2a](research/R2a-productivity-and-academic-apps.md) Q7). Also: did Euly actually improve your revision or save time ([review 001](reviews/001-chatgpt-vision-and-decisions.md))?
+- ✅ **Q3 (P0).** → Dan: "I made it too fast and it wasn't really working for me… it didn't help me as much" ([PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly)). Original: What were Euly's biggest failures? Why start again rather than evolve Euly? Which modules were used? → Module-by-module use is recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still open: why start again rather than evolve Euly, and where Euly failed most: capture, planning or review ([R2a](research/R2a-productivity-and-academic-apps.md) Q7). Also: did Euly actually improve your revision or save time ([review 001](reviews/001-chatgpt-vision-and-decisions.md))?
 - ✅ **Q4 (P0).** What should the first release do brilliantly? → Revision tracking, Cockpit and Chronos ([D-006](DECISIONS.md)), plus the focus timer ([D-012](DECISIONS.md)) and past paper tracking ([D-014](DECISIONS.md)).
 - ◐ **Q5 (P1).** Which areas are core and which can wait a year? → The first release is set. Still open: what follows straight after (Q34).
 - **Q6 (P1).** What does "evolving alongside me throughout my life" mean in practice? Should Entelechy plan for university, career and adult life now, or design for the next two years and migrate later?
@@ -67,7 +67,7 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 
 ## Daily use
 
-- **Q7 (P0).** Walk through an ideal day with Entelechy: morning, school, training, evening. When and where (PC or phone) is it opened, and for what?
+- ✅ **Q7 (P0).** → Mainly on the PC; the iPhone at the library ([D-034](DECISIONS.md)). A fuller walk-through of a day can come out of design. Original: Walk through an ideal day with Entelechy: morning, school, training, evening. When and where (PC or phone) is it opened, and for what?
 - ✅ **Q8 (P1).** How much manual entry will Dan tolerate per day? → 5 to 10 minutes, "it really depends" ([PROJECT_BRIEF.md §11](PROJECT_BRIEF.md#11-constraints)).
 - **Q9 (P1).** Which tools does Dan use today that Entelechy must replace, and which must it merely connect to?
 - **Q46 (P2).** Which regular activities should Chronos offer, and how long does each usually take (for example revision 45 minutes, football 2 hours)?
@@ -109,7 +109,7 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 - **Q25 (P1).** Do the proposed roles in [AGENTS.md](AGENTS.md) fit? How does ChatGPT's work reach the repository (Dan pastes it in, or ChatGPT opens pull requests)?
 - **Q26 (P1).** What timeline is realistic around A-levels? Is there a target date for a first usable version?
 - **Q27 (P2).** Should the Euly repository be archived once Entelechy is under way?
-- **Q28 (P1).** Should this repository be public or private? Private keeps plans, routines and school details out of public view. Public makes it a visible portfolio, as Euly is. Personal data is never committed either way ([AGENTS.md](AGENTS.md)).
+- ✅ **Q28 (P1).** → Private ([D-035](DECISIONS.md)); Dan changes the setting. Original: Should this repository be public or private? Private keeps plans, routines and school details out of public view. Public makes it a visible portfolio, as Euly is. Personal data is never committed either way ([AGENTS.md](AGENTS.md)).
 
 ## From R2a: productivity and academic apps
 

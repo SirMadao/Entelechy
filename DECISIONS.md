@@ -29,6 +29,31 @@ Consequences: what this commits us to.
 
 ---
 
+## D-036: Research owners
+Date: 2026-12-15 · Status: approved · Source: Dan's answer to review 003's Phase 0 items
+Decision: Claude owns the technical research (R1 with Dan, R3, R4, R5, R7, R9). ChatGPT owns products and design (R2, R6 challenged by Claude, R8 with Dan). Dan does the timing tests (R9) and answers the retrospective questions.
+Consequences: The owners in [RESEARCH_PLAN.md](RESEARCH_PLAN.md) are confirmed.
+
+## D-035: The repository becomes private
+Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q28)
+Decision: SirMadao/Entelechy is made private. Dan changes the setting on GitHub, since Claude's sessions cannot.
+Reasoning: The documents describe Dan's exams, routines and study habits.
+Consequences: ChatGPT can only read the repository directly if it is given GitHub access; otherwise Dan pastes documents in. Personal data is still never committed ([AGENTS.md](AGENTS.md)).
+
+## D-034: The PC is the main device; the iPhone is for the library
+Date: 2026-12-15 · Status: approved, refines D-007 · Source: Dan's answer (Q7)
+Decision: Dan opens Entelechy mainly on the Windows PC. The iPhone is used when Dan is at the library.
+Consequences: Design starts from the PC. The iPhone must still do what is needed away from the desk, most likely the timer, logging marks and seeing today. Offline use and the timer on a locked iPhone stay in research (R4), because a library may have poor signal.
+
+## D-033: Untested topics, skipped questions and mapping time
+Date: 2026-12-15 · Status: approved · Source: Dan's round 7 answers (Q61 to Q63)
+Decision:
+1. Topics are labelled weak, strong or not enough evidence. Untested topics are never shown as strong and are listed with a suggestion to try a few questions.
+2. Skipped question parts are left out of the ranking; a part attempted and scored 0 counts as 0. The fixed logging award is only for a whole paper; timer XP still counts.
+3. Setting up a new paper by hand in 1.0 may take up to 10 minutes. This is timed on one real AQA paper during R9 before it is relied on.
+Reasoning: From [review 003](reviews/003-chatgpt-research-readiness.md). No evidence is not the same as strength, and a skipped question is not a wrong answer.
+Consequences: R9 builds these rules into the ranking and the timing tests.
+
 ## D-032: The first release is built in two steps
 Date: 2026-12-15 · Status: approved · Source: Dan's round 6 answer (Q60)
 Decision: The first release is built in this order. **1.0:** revision and past paper tracking, Cockpit, Chronos, the focus timer, basic XP, and storage, sync and backups. **1.1:** titles, quests and Nexus's AI features (including drafting topic mappings).

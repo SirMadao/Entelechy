@@ -37,6 +37,8 @@ Dan, mainly ([D-005](DECISIONS.md)), using an **iPhone and a Windows PC** ([D-00
 
 Dan's own account of which Euly modules were used (15 December 2026). This is the main input to the [Euly retrospective (R1)](RESEARCH_PLAN.md#r1-euly-retrospective).
 
+**Why Euly fell short**, in Dan's words: "I made it too fast and it wasn't really working for me… it didn't help me as much." The lesson for Entelechy is the one this plan already follows: build slowly, and judge each feature by whether it actually helps, not by how much it records.
+
 | Euly module | What it did | Dan's use | Plan for Entelechy |
 |---|---|---|---|
 | Cockpit | Today's dashboard (see below) | Used and **really liked** | **First release**, starting from Euly's design ([D-016](DECISIONS.md)) |

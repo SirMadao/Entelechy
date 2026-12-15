@@ -1,6 +1,6 @@
 # Research plan
 
-Each assignment has an owner, an objective, the questions it must answer and a deliverable. Owners are proposals until Dan confirms them. Findings are written up in `research/` (one file per assignment) and summarised here when done.
+Each assignment has an owner, an objective, the questions it must answer and a deliverable. Owners are confirmed by Dan ([D-036](DECISIONS.md)). Findings are written up in `research/` (one file per assignment) and summarised here when done.
 
 Status: ⬜ not started · 🔄 in progress · ✅ done
 
@@ -16,7 +16,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 | R8 | Visual identity directions | ChatGPT + Dan | ⬜ |
 | R9 | Academy: past papers and weak topics | Claude, with Dan for timing tests | ⬜ |
 
-Owners are proposals until Dan confirms them.
+Owners confirmed ([D-036](DECISIONS.md)).
 
 **Research order** (from reviews [002](reviews/002-chatgpt-foundation-to-research.md) and [review 003](reviews/003-chatgpt-research-readiness.md), agreed by Claude). Ordered by what 1.0 depends on; several run in parallel. Each needs evidence, often from a throwaway prototype ([D-024](DECISIONS.md)):
 
@@ -37,7 +37,7 @@ Objective: decide what Entelechy keeps, changes and drops from Euly.
 Questions: Which Euly modules did Dan actually use, and how often? What was frustrating? Which engines (XP ledger, revision ranking, session allocation) were sound? What did manual entry cost?
 Deliverable: keep / change / drop table for every Euly module and core concept.
 Also from [review 001](reviews/001-chatgpt-vision-and-decisions.md): did Euly actually improve Dan's revision or save time, or was building it the enjoyable part? ([Q3](OPEN_QUESTIONS.md))
-Progress: Dan's module-by-module use and two problems visible in Euly's Cockpit (hourly Google sign-in; stale, age-only revision priorities) are recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still needed: why each disliked module failed ([Q33](OPEN_QUESTIONS.md)) and what frustrated Dan most ([Q3](OPEN_QUESTIONS.md)).
+Progress: Dan's module-by-module use and two problems visible in Euly's Cockpit (hourly Google sign-in; stale, age-only revision priorities) are recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Dan's verdict (Q3): Euly was built too fast and didn't help enough. Still useful but optional: why Forge and Athena's format didn't work ([Q33](OPEN_QUESTIONS.md)).
 
 ## R2: Comparable products
 
