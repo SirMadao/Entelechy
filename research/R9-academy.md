@@ -1,6 +1,6 @@
 # R9: Academy, past papers and weak topics
 
-Status: **proposal, awaiting Dan's timing test and decisions** (questions at the end) · Written by Claude, 15 December 2026 · Part of [R9 in the research plan](../RESEARCH_PLAN.md#r9-academy-past-papers-and-weak-topics)
+Status: **approved in outline**: topics are specification codes ([D-040](../DECISIONS.md)); ranking rules approved provisionally ([D-041](../DECISIONS.md)). Waiting on Dan's timing test · Written by Claude, 15 December 2026 · Part of [R9 in the research plan](../RESEARCH_PLAN.md#r9-academy-past-papers-and-weak-topics)
 
 Academy is the most valuable feature of the first release ([review 003](../reviews/003-chatgpt-research-readiness.md)). Its job is to answer "which topics should I revise?" from evidence, not from how long ago a topic was last touched, which is what made Euly's list stale and unhelpful ("Circles · overdue by 669 days", [PROJECT_BRIEF.md §5](../PROJECT_BRIEF.md#5-lessons-from-euly)). This document covers what R9 asks for: the topic list for AQA Maths, a data specification, a ranking that can be checked by hand, the rules it must follow, worked examples, the timing test and how the Sheet import fits.
 
@@ -140,8 +140,8 @@ The Sheet holds Euly-era revision records ([D-018](../DECISIONS.md)), downloaded
 
 ## Questions for Dan
 
-- **Q66 (P1).** Should topics be the exam board's own codes (88 for AQA Maths, such as "H5 integration by substitution and by parts"), with section totals shown alongside? *Recommend yes: they are what you revise against, and the section totals give a quicker signal while evidence builds up.*
-- **Q67 (P1).** Do the ranking rules make sense: order by marks at stake; timed papers count most; a paper from two months ago counts half; repeats count less; weak at 35% or more lost, strong at 15% or less? *Recommend approving them as provisional, then checking them against your first ten real papers and adjusting the numbers if the list doesn't match what you know.*
+- ✅ **Q66 (P1).** → Yes ([D-040](../DECISIONS.md)). Should topics be the exam board's own codes (88 for AQA Maths, such as "H5 integration by substitution and by parts"), with section totals shown alongside? *Recommend yes: they are what you revise against, and the section totals give a quicker signal while evidence builds up.*
+- ✅ **Q67 (P1).** → Yes, provisionally ([D-041](../DECISIONS.md)). Do the ranking rules make sense: order by marks at stake; timed papers count most; a paper from two months ago counts half; repeats count less; weak at 35% or more lost, strong at 15% or less? *Recommend approving them as provisional, then checking them against your first ten real papers and adjusting the numbers if the list doesn't match what you know.*
 - **Timing test (no question, needs you).** When you next do an AQA paper, set it up and enter your marks on the timing page, then paste the result here. Part of [D-033](../DECISIONS.md).
 
 ## Sources

@@ -8,8 +8,8 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 From [research/R9-academy.md](research/R9-academy.md). Claude's recommendation follows each question.
 
-- **Q66 (P1).** Should topics be the exam board's own codes (88 for AQA Maths, such as "H5 integration by substitution and by parts"), with section totals shown alongside? *Recommend yes: they are what you revise against, and section totals give a quicker signal while evidence builds up.*
-- **Q67 (P1).** Do the ranking rules make sense: order by marks at stake; timed papers count most; a paper from two months ago counts half; repeats count less; weak at 35% or more lost, strong at 15% or less? *Recommend approving them as provisional, then checking them against your first ten real papers.*
+- ✅ **Q66 (P1).** → Yes ([D-040](DECISIONS.md)). Original: Should topics be the exam board's own codes (88 for AQA Maths, such as "H5 integration by substitution and by parts"), with section totals shown alongside? *Recommend yes: they are what you revise against, and section totals give a quicker signal while evidence builds up.*
+- ✅ **Q67 (P1).** → Yes, provisionally ([D-041](DECISIONS.md)). Original: Do the ranking rules make sense: order by marks at stake; timed papers count most; a paper from two months ago counts half; repeats count less; weak at 35% or more lost, strong at 15% or less? *Recommend approving them as provisional, then checking them against your first ten real papers.*
 
 ## Round 8 (15 December 2026): from R3a, staying connected to Google
 
