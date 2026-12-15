@@ -12,7 +12,7 @@ It is the successor to [Euly](https://github.com/SirMadao/Euly). Euly is a refer
 
 **Research and planning phase.** No tech stack has been chosen and no application code exists. Research, product planning, feasibility studies and Figma designs come first. See [ROADMAP.md](ROADMAP.md).
 
-The first release will focus on three things: revision tracking, Cockpit (today at a glance) and Chronos (Google Calendar planning). See [DECISIONS.md](DECISIONS.md).
+The first release will focus on revision and past paper tracking, Cockpit (today at a glance), Chronos (a quick way to add things to Google Calendar) and a focus timer. See [DECISIONS.md](DECISIONS.md).
 
 ## Documents
 

@@ -1,18 +1,18 @@
 # Project brief
 
-Status: **draft v0.2**, updated 15 December 2026 with Dan's first answers. Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
+Status: **draft v0.3**, updated 15 December 2026 with Dan's first two rounds of answers. Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
 
 ## 1. Summary
 
 Entelechy is a comprehensive, intelligent personal operating system that unifies productivity, life management, independent learning, academic tracking, athletic development, health analytics, personal interests and RPG-inspired progression in one application. It succeeds Euly.
 
-The first release is deliberately narrow: **revision tracking, Cockpit and Chronos** ([D-006](DECISIONS.md)). Everything else is added once that core works well.
+The first release is deliberately narrow: **revision and past paper tracking, Cockpit, Chronos and a focus timer** ([D-006](DECISIONS.md), [D-012](DECISIONS.md), [D-014](DECISIONS.md)). Everything else is added once that core works well.
 
 **Tagline:** Entelechy — The art of becoming.
 
 ## 2. Primary user
 
-Dan, mainly ([D-005](DECISIONS.md)): a UK sixth-form student (subjects include Further Maths), footballer, chess player, pianist and self-directed learner, using an **iPhone and a Windows PC** ([D-007](DECISIONS.md)). *(to confirm: current year, subjects, exam dates, university plans)*
+Dan, mainly ([D-005](DECISIONS.md)), using an **iPhone and a Windows PC** ([D-007](DECISIONS.md)). Dan is a footballer, chess player, pianist and self-directed learner. According to Euly's data, Dan is taking A-levels in Maths (AQA), Further Maths (Edexcel) and Computer Science (OCR), with exams between May and June 2027. *(to confirm, together with university plans: [Q38](OPEN_QUESTIONS.md))*
 
 ## 3. Goals
 
@@ -28,68 +28,87 @@ Dan, mainly ([D-005](DECISIONS.md)): a UK sixth-form student (subjects include F
 - Accounts for other people, sharing or social features ([D-005](DECISIONS.md)).
 - Health data in the first release ([D-008](DECISIONS.md)).
 - Inventory systems, combat or enemies ([D-011](DECISIONS.md)).
+- Flashcards or a spaced-repetition scheduler of our own. Dan uses Anki ([D-013](DECISIONS.md)).
+- A second calendar. Google Calendar stays the place to view the schedule ([D-015](DECISIONS.md)).
 - Building our own versions of services that already exist (calendar, chess server, health sensors).
 - Feature parity with Euly. Each Euly module has to earn its place again.
 
 ## 5. Lessons from Euly
 
-Dan's own account of which Euly modules were used (15 December 2026). This is the first input to the [Euly retrospective (R1)](RESEARCH_PLAN.md#r1-euly-retrospective).
+Dan's own account of which Euly modules were used (15 December 2026). This is the main input to the [Euly retrospective (R1)](RESEARCH_PLAN.md#r1-euly-retrospective).
 
-| Euly module | What it did | Dan's use | Proposed for Entelechy |
+| Euly module | What it did | Dan's use | Plan for Entelechy |
 |---|---|---|---|
-| Cockpit | Today's dashboard: timer, totals, level, calendar, revision priorities, quick capture | Used | **First release** ([D-006](DECISIONS.md)) |
-| Chronos | Week planner: Google Calendar commitments plus suggested study blocks, written to the calendar after a confirmed preview | Not used, but wanted | **First release** ([D-006](DECISIONS.md)) |
-| Academy | Subjects, topics and revision priorities, read from a Google Sheet | Used | **First release** as revision tracking ([D-006](DECISIONS.md)) |
+| Cockpit | Today's dashboard (see below) | Used and **really liked** | **First release**, starting from Euly's design ([D-016](DECISIONS.md)) |
+| Chronos | Week planner showing Google Calendar plus suggested study blocks | Not used: Google Calendar already shows the schedule | **First release**, redefined as a quick way to add to Google Calendar ([D-015](DECISIONS.md)) |
+| Academy | Subjects, topics and revision priorities, read from a Google Sheet | Used | **First release** as revision tracking plus past papers ([D-013](DECISIONS.md), [D-014](DECISIONS.md)) |
+| Sanctuary | Focus timer and session history; the source of XP | Used | **First release** ([D-012](DECISIONS.md)) |
 | Mission Control | Long-term goals turned into weekly and daily priorities | Used | Undecided ([Q34](OPEN_QUESTIONS.md)) |
-| Sanctuary | Focus timer and session history; the source of XP | Used | Undecided ([Q32](OPEN_QUESTIONS.md), [Q34](OPEN_QUESTIONS.md)) |
 | Odyssey | Levels, XP, quests and achievements | Used | Progression ([D-011](DECISIONS.md)) |
 | Ascension | Attribute ranks showing the mix of recorded learning | Used and **liked** | Candidate extra for progression ([Q35](OPEN_QUESTIONS.md)) |
 | Observatory | Charts of where time went and what changed | Used | Later; Nexus's weekly review covers part of it |
 | Bushido | Principles, commitments and reflections | Used | Later |
 | Athlete | Football tests, drills and matches | Used a little | Later |
 | Forge | Skill studios with practice logs and evidence of mastery | Used but **disliked** | Later, rethought ([Q33](OPEN_QUESTIONS.md)) |
-| Athena | Library of books, papers and videos with notes | Used, **disliked the format** | Later, redesigned ([Q33](OPEN_QUESTIONS.md)) |
+| Athena | Library of books, papers and videos with notes and quotes | Used, **disliked the format** | Later, redesigned ([Q33](OPEN_QUESTIONS.md)) |
+| Inbox (quick capture) | Notes, tasks and ideas typed into Cockpit | **Never used** | Dropped ([D-016](DECISIONS.md)) |
 | Cortex | Linked notes | **Never used** | Dropped for now |
 | Rhythm | Sleep, wake times and routines | Never reached | Later, with health ([D-008](DECISIONS.md)) |
-| Chronicle, Treasury, Inbox and others | Journal, money, capture inbox | Not mentioned | To ask |
+| Chronicle, Treasury and others | Journal, money | Not mentioned | To ask |
 
-What this suggests: Dan used the modules that answer "what should I do now?" (Cockpit, Mission Control, Sanctuary, Academy) and the ones that show progress (Odyssey, Ascension, Observatory). Library and skill-studio modules that needed a lot of manual setup were used without enthusiasm, and notes were never used. Entelechy should start from the daily loop and earn the rest.
+**What this suggests.** Dan used the modules that answer "what should I do now?" (Cockpit, Mission Control, Sanctuary, Academy) and the ones that show progress (Odyssey, Ascension, Observatory). Modules that duplicated another tool (Chronos and Google Calendar) or needed a lot of manual setup (Forge, Athena, Cortex, Inbox) went unused or disliked. Entelechy should start from the daily loop and earn the rest.
+
+**Two problems visible in Dan's Cockpit screenshots (15 December 2026):**
+
+1. **The calendar kept disconnecting.** "Google asks you to sign in about once an hour." Euly's browser-only Google sign-in gave tokens that lasted about an hour. Chronos cannot work like that ([R3](RESEARCH_PLAN.md#r3-integration-feasibility)).
+2. **Revision priorities were stale and unhelpful.** The panel was "last synced 11 Dec" and ranked topics such as "Circles · overdue by 669 days" first. Ranking by days since review alone surfaces old topics, not weak ones. Past paper results fix this ([D-014](DECISIONS.md)).
 
 ## 6. First release
 
-Three features, done well ([D-006](DECISIONS.md)):
+Five features, done well:
 
-1. **Revision tracking.** Subjects, topics, last review, difficulty and exam dates, ranked into "what to revise next" with the reasons shown. Whether the Google Sheet stays the source is open ([Q29](OPEN_QUESTIONS.md)).
-2. **Cockpit.** One screen for today: schedule, revision priorities, progress and quick capture, with Nexus's morning briefing. Exact contents: [Q30](OPEN_QUESTIONS.md).
-3. **Chronos.** The Google Calendar schedule, with fast adding of events and revision blocks planned into free time. Calendar writes need Dan's confirmation. What "easier" means: [Q31](OPEN_QUESTIONS.md).
+1. **Revision tracking** ([D-013](DECISIONS.md)). Subjects, exam papers and dates, topics, and when each topic was last revised. Tracking only: the revising happens in Anki and past papers. Claude's reading is that the records move from the Google Sheet into Entelechy with a one-off import ([Q29](OPEN_QUESTIONS.md), to confirm).
+2. **Past paper tracker** ([D-014](DECISIONS.md)). For each paper: every question's topic, marks available and marks scored. Topics are ranked by the share of marks lost. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. Nexus can draft the question-to-topic mapping for Dan to confirm.
+3. **Cockpit** ([D-016](DECISIONS.md)). Euly's Cockpit, adjusted:
 
-In the loop proposed by [R2a](research/R2a-productivity-and-academic-apps.md) (Aim → Capture → Plan → Do → Learn → Reflect → Grow), the first release covers Plan (Cockpit and Chronos) and part of Learn (revision tracking).
+   | Euly panel | Proposal |
+   |---|---|
+   | Now (clock), Level and XP, Focus today, Learning day timeline, Active session, This week | Keep |
+   | Today's calendar | Keep, with a Google connection that stays signed in |
+   | Academy revision priorities | Keep, re-ranked: weakest topics from past papers first, with exam countdowns |
+   | Next actions: today's top three (from Mission Control) | Keep a simple "top three" chosen on Cockpit, unless Mission Control joins the first release ([Q34](OPEN_QUESTIONS.md)) |
+   | Transmission (a random quote from Athena) | Keep, using a small quote list inside Entelechy instead of the Athena library ([Q44](OPEN_QUESTIONS.md)) |
+   | Forge practice suggestions | Drop for now (Forge is not in the first release) |
+   | Quick capture | Drop ([D-016](DECISIONS.md)) |
+   | *New:* Nexus morning briefing | Add ([R5](research/R5-nexus.md)) |
 
-Alongside them: **Nexus's first abilities** (briefing, planning, quick capture, questions, weekly review; see §9) and **progression**, once its XP source is agreed ([Q32](OPEN_QUESTIONS.md)).
+4. **Chronos** ([D-015](DECISIONS.md)). A list of Dan's regular activities (for example revision, football or piano), each with a usual length. Dan drags one onto a time, or types the time, and it is added to Google Calendar. Suggested revision blocks for weak topics appear in the same list.
+5. **Focus timer** ([D-012](DECISIONS.md)). The successor to Euly's Sanctuary: time study and practice, tagged with a subject or topic. It is the main source of XP (§10).
+
+In the loop proposed by [R2a](research/R2a-productivity-and-academic-apps.md) (Aim → Capture → Plan → Do → Learn → Reflect → Grow), the first release covers Plan (Cockpit and Chronos), Do (the timer) and part of Learn (revision and past paper tracking).
+
+Alongside them: **Nexus's first abilities** (§9) and **progression** (§10).
 
 ## 7. Later
 
-In an order to be set by real use: Mission Control and the focus timer (unless they join the first release, [Q34](OPEN_QUESTIONS.md)), Observatory-style insights, Bushido, Athlete, skills (Forge's successor), library (Athena's successor), health and sleep (Apple Health), Chess.com, journal, and finance.
+In an order to be set by real use: Mission Control (unless it joins the first release, [Q34](OPEN_QUESTIONS.md)), Observatory-style insights, Bushido, Athlete, skills (Forge's successor), library (Athena's successor), health and sleep (Apple Health), Chess.com, Anki review counts, journal, and finance.
 
 ## 8. Integrations
 
 | Service | Data | When | Notes |
 |---|---|---|---|
-| Google Calendar | Events, schedule | **First release**, read and write | Writes only after a confirmed preview |
-| Google Sheets | Revision tracker | First release, if the Sheet stays the source ([Q29](OPEN_QUESTIONS.md)) | Euly's Academy read and wrote the Sheet |
+| Google Calendar | Events, schedule | **First release**, read and write | Must stay signed in, unlike Euly. Writes happen only when Dan places a block or confirms a suggestion. |
+| Google Sheets | Revision tracker | One-off import, if the records move into Entelechy ([Q29](OPEN_QUESTIONS.md)) | Euly's Academy read and wrote the Sheet |
+| Anki | Flashcard reviews | Later, optional | Dan keeps using Anki ([D-013](DECISIONS.md)). Review counts could be read on the PC. |
 | Apple Health | Sleep, steps, workouts, heart rate | Later ([D-008](DECISIONS.md)) | No web API; needs a native iPhone app |
 | Chess.com | Games, ratings, puzzles | Later | Public API, read only |
-| Others to evaluate | Strava, Spotify, Lichess, GitHub, Duolingo, Anki, Notion, banking (Open Banking) | Later | See [RESEARCH_PLAN.md](RESEARCH_PLAN.md) |
+| Others to evaluate | Strava, Spotify, Lichess, GitHub, Duolingo, Notion, banking (Open Banking) | Later | See [RESEARCH_PLAN.md](RESEARCH_PLAN.md) |
 
 ## 9. Nexus
 
-The built-in assistant ([D-009](DECISIONS.md)). Claude's proposal is in [research/R5-nexus.md](research/R5-nexus.md) and awaits Dan's review ([Q37](OPEN_QUESTIONS.md)). In short:
+The built-in assistant ([D-009](DECISIONS.md)). Claude's proposal is in [research/R5-nexus.md](research/R5-nexus.md). Approved so far ([D-017](DECISIONS.md)): Nexus never reads the journal, may send notifications, and runs as a free Core plus a small AI model costing about 50p a month. Still to review: the monthly cap, who holds the AI account, and Nexus's voice ([Q37](OPEN_QUESTIONS.md)).
 
-- **Two layers.** Nexus Core is ordinary code: free, private and always available. An optional language layer uses a small AI model within a monthly cap.
-- **First abilities:** morning briefing, planning revision into Google Calendar, quick capture, questions about Dan's own data, and a weekly review that suggests quests.
-- **Nexus suggests and Dan decides.** It never changes anything without a confirmed preview and never awards XP.
-- **Private writing, health data and other people's details are never sent to an AI provider.**
-- **Cost:** about 50p a month at heavy use with a small model.
+First abilities: a morning briefing (also as a notification), suggested revision blocks for weak topics in Chronos, drafting the topic for each past paper question, questions about Dan's own data, and a weekly review that suggests quests. Nexus suggests and Dan decides: it never changes anything without Dan's confirmation and never awards XP.
 
 ## 10. Progression
 
@@ -101,20 +120,32 @@ XP, titles and quests, perhaps with one more element; no inventory or combat ([D
 - Every number can be traced back to the records that produced it.
 - Nexus can suggest quests but never grants XP.
 
-Open: where XP comes from in the first release ([Q32](OPEN_QUESTIONS.md)), the possible extra element ([Q35](OPEN_QUESTIONS.md)), and which Euly rules stay ([Q17](OPEN_QUESTIONS.md)).
+**Claude's recommended XP sources** (awaiting Dan's yes, [Q32](OPEN_QUESTIONS.md)):
+
+| Activity | XP | Why |
+|---|---|---|
+| Focus timer minutes | **Main source.** Euly's curve: 1 XP a minute for the first 4 hours of a day, half rate for the next 4, then nothing | Measured and hard to fake. Revising in Anki or sitting a past paper with the timer running earns XP here. |
+| A past paper fully logged (every question's topic and marks), for papers sat after Entelechy starts | A fixed award per paper, sized in R6 | Practice testing is the most valuable revision, and logging creates the weak-topic data. The award is for finishing and logging, not the score, so honest marking never costs XP. |
+| A planned Chronos block that a timer session actually fills | A small "plan kept" bonus | Rewards planning honestly. It cannot be earned by ticking a box. |
+| Weekly quests, suggested by Nexus and accepted by Dan | Fixed rewards | For example: two past papers this week, or an hour on the weakest topic |
+| Ticking a topic as revised, or ticking a calendar block as done | None | Ticks are easy to farm and would count time the timer already credited |
+| Past paper scores and topic improvement | No XP; they earn **titles** | Keeps marking honest. Improvement is celebrated, for example when a weak topic climbs above a threshold. |
+| Papers sat before Entelechy | None | They still count towards the weak-topic ranking |
+
+Exact amounts, caps and title thresholds belong to [R6](RESEARCH_PLAN.md#r6-progression-system-design). Also open: the possible extra element ([Q35](OPEN_QUESTIONS.md)) and which other Euly rules stay ([Q17](OPEN_QUESTIONS.md)).
 
 ## 11. Constraints
 
-- **Manual input:** 5 to 10 minutes a day at most, and it varies. Automation and very fast capture are requirements, not extras.
+- **Manual input:** 5 to 10 minutes a day at most, and it varies. Automation and very fast input are requirements, not extras. Logging a past paper is the biggest cost, so it must be quick.
 - **Budget:** £0 a month for AI and hosting, up to £5 if reasonable ([D-010](DECISIONS.md)). Yearly costs such as Apple's Developer Program need a separate yes ([Q36](OPEN_QUESTIONS.md)).
 - **Devices:** iPhone and Windows PC ([D-007](DECISIONS.md)).
 - **Privacy:** journal, health and finance data are sensitive. Dan owns the data and can export all of it.
-- **Time:** built alongside school; the plan must survive exam periods.
+- **Time:** built alongside A-levels; the plan must survive exam periods.
 
 ## 12. Design principles
 
 - Calm, fast and legible first; spectacular second.
-- A strong visual identity (Euly's "futuristic cockpit" style was the preferred default).
+- A strong visual identity: Euly's "futuristic cockpit" style was the preferred default, and Dan really liked Euly's Cockpit.
 - Keyboard-first on the PC, thumb-friendly on the iPhone.
 - Every view answers a question Dan actually asks.
 - Designs are produced in Figma before they are built.

@@ -15,6 +15,47 @@ Consequences: what this commits us to.
 
 ---
 
+## D-017: Nexus never reads the journal, may send notifications, and may use a small paid model
+Date: 2026-12-15 · Status: approved · Source: Dan's round 2 answers in the project chat
+Decision:
+1. Nexus never reads Dan's journal, either on the device or through an AI provider.
+2. Nexus may send notifications.
+3. Nexus runs as a free Core plus a small pay-as-you-go AI model, at about 50p a month expected (options A + B in [research/R5-nexus.md](research/R5-nexus.md)).
+Reasoning: Dan: "Nexus should not read my journal. It can send notifications." Dan accepted the estimated cost of about 50p a month.
+Consequences: The rest of the Nexus proposal still awaits Dan's review: the monthly cap, who holds the AI account, and Nexus's voice ([Q37](OPEN_QUESTIONS.md)). Notifications on an iPhone affect the platform choice ([R4](RESEARCH_PLAN.md#r4-platform-and-architecture-options)).
+
+## D-016: Cockpit starts from Euly's Cockpit, without quick capture
+Date: 2026-12-15 · Status: approved · Source: Dan's round 2 answers in the project chat
+Decision: Euly's Cockpit is the starting design for Entelechy's Cockpit. Quick capture is dropped.
+Reasoning: Dan really liked Euly's Cockpit and never used its quick capture.
+Consequences: Panels that rely on modules outside the first release need a choice each (Forge suggestions, Mission Control's top three, the Transmission quote from Athena). The proposal is in [PROJECT_BRIEF.md §6](PROJECT_BRIEF.md#6-first-release) ([Q44](OPEN_QUESTIONS.md)). Nexus's quick capture moves out of the first release.
+
+## D-015: Chronos is a faster way to add things to Google Calendar
+Date: 2026-12-15 · Status: approved · Source: Dan's round 2 answers in the project chat
+Decision: Chronos is not a second calendar. It shows Dan's regular activities as blocks. Dan drags a block onto a time, or types the time, and Chronos adds the event to Google Calendar.
+Options considered: a week planner like Euly's Chronos; a quick way to add events to Google Calendar.
+Reasoning: Dan didn't use Euly's Chronos because Google Calendar already shows the schedule. What Dan wants is an easier way to add things to it.
+Consequences: Google Calendar stays the place to look at the schedule, and Cockpit shows today. Chronos needs a Google connection that lasts. Euly asked Dan to sign in to Google about once an hour, which would make quick adding pointless ([R3](RESEARCH_PLAN.md#r3-integration-feasibility)). Revision blocks suggested from weak topics can appear among the activities.
+
+## D-014: Past paper tracking is in the first release
+Date: 2026-12-15 · Status: approved · Source: Dan's round 2 answers in the project chat
+Decision: For each past paper, Dan records every question's topic, the marks available and the marks scored. Entelechy uses this to rank Dan's weakest topics.
+Reasoning: Dan asked for it. Practice testing is one of the most effective ways to revise ([R2a §3](research/R2a-productivity-and-academic-apps.md#3-what-the-learning-science-says)), and marks per question are the best evidence of which topics are weak.
+Consequences: Revision priorities come mainly from past paper results, not only from days since review. Each subject needs its topic list inside Entelechy. Logging a paper has to fit the 5 to 10 minutes a day, so Nexus can draft the question-to-topic mapping from the paper for Dan to confirm ([R5](research/R5-nexus.md)).
+
+## D-013: Revision in Entelechy is tracking only; Anki and past papers do the revising
+Date: 2026-12-15 · Status: approved · Source: Dan's round 2 answers in the project chat
+Decision: Entelechy tracks revision. Dan revises with Anki and past papers. Entelechy has no flashcards or spaced-repetition scheduler of its own and does not replace Anki.
+Options considered: replace Anki (R2a's FSRS proposal); sync with Anki; track only.
+Reasoning: Dan: "Revision in Entelechy is only tracking as I will be using Anki and past papers."
+Consequences: R2a's flashcard and FSRS proposals are out of scope for now ([Q39](OPEN_QUESTIONS.md) resolved). Reading review counts from Anki is a possible later integration. Where the tracking data lives (the Google Sheet or Entelechy) is [Q29](OPEN_QUESTIONS.md).
+
+## D-012: The focus timer is in the first release
+Date: 2026-12-15 · Status: approved · Source: Dan's round 2 answers in the project chat
+Decision: A focus timer, the successor to Euly's Sanctuary, is part of the first release alongside the features in D-006.
+Reasoning: Dan: "Timer in version one." The timer is also the most honest source of XP ([PROJECT_BRIEF.md §10](PROJECT_BRIEF.md#10-progression)).
+Consequences: The first release is now revision and past paper tracking, Cockpit, Chronos and the focus timer. Whether Mission Control joins it is still open ([Q34](OPEN_QUESTIONS.md)).
+
 ## D-011: Progression is XP, titles and quests, with no inventory or combat
 Date: 2026-12-15 · Status: approved · Source: Dan's answers in the project chat
 Decision: Entelechy has RPG-style progression built on XP, titles and quests, possibly with one more element. There is no inventory system and no combat or enemies.
@@ -47,7 +88,7 @@ Decision: Entelechy must work well on an iPhone and a Windows PC. Other devices 
 Consequences: R4 compares platform options against these two devices.
 
 ## D-006: The first release does three things well
-Date: 2026-12-15 · Status: approved · Source: Dan's answers in the project chat
+Date: 2026-12-15 · Status: approved, extended by D-012 and D-014 · Source: Dan's answers in the project chat
 Decision: The first release focuses on:
 1. **Revision tracking**: topics, reviews, difficulty, exams, and what to revise next.
 2. **Cockpit**: a dashboard that shows the day's information at a glance.

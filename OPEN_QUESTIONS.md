@@ -4,48 +4,54 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
-## Round 2 (15 December 2026): the questions that matter most now
+## Round 3 (15 December 2026): the questions that matter most now
 
-- **Q29 (P0).** Revision tracking: keep the Google Sheet as the source, as Euly's Academy did, or move revision records fully into Entelechy? [R2a](research/R2a-productivity-and-academic-apps.md) recommends retrieval practice scheduled by FSRS, which is much easier if the records live in Entelechy.
-- **Q30 (P0).** Cockpit: which information must it show? Euly's Cockpit had the focus timer, today's totals, level, calendar, revision priorities, Forge suggestions and quick capture. What stays, what goes, and what is missing?
-- **Q31 (P0).** Chronos: what stopped you using it in Euly? What would "add things easier" look like: typing a sentence, a one-tap quick add, dragging on a week view, or Nexus suggesting blocks for you to accept?
-- **Q32 (P0).** Where does XP come from in the first release? In Euly it came from Sanctuary focus time, and the focus timer is not in the core three ([D-006](DECISIONS.md)). Options: put the focus timer in the first release; award XP for completed revision and calendar blocks; or launch progression after the core.
-- **Q37 (P1).** Review the [Nexus proposal](research/R5-nexus.md) and answer its five questions: journal access, the monthly cap, who holds the AI account and card, Nexus's voice, and notifications.
+- ◐ **Q29 (P0).** Revision tracking: keep the Google Sheet as the source, or move the records into Entelechy? → Dan: "Revision in Entelechy is only tracking" ([D-013](DECISIONS.md)). Claude's reading: the records move into Entelechy, with a one-off import from the Sheet. Euly's Sheet sync went stale ("last synced 11 Dec"). **To confirm.**
+- ◐ **Q32 (P0).** Where does XP come from? → Dan asked for a recommendation. Claude recommends the focus timer as the main source, plus fully logged past papers, a small bonus when a planned block is actually kept, and weekly quests, with no XP for ticks or scores ([PROJECT_BRIEF.md §10](PROJECT_BRIEF.md#10-progression)). **Awaiting Dan's yes.**
+- **Q45 (P0).** Past papers: which subjects come first? Should marks be logged per question or per part (1a, 1b…)? Per part is more precise but slower. Should papers sat before Entelechy be logged for the weak-topic ranking? Which topic list should be used: the exam board's specification or the Google Sheet's?
+- **Q44 (P1).** Cockpit panels that relied on other Euly modules: keep Transmission with a small quote list of your own, keep a simple "top three" picked on Cockpit, and drop Forge suggestions? See [PROJECT_BRIEF.md §6](PROJECT_BRIEF.md#6-first-release).
+- ◐ **Q37 (P1).** The rest of the [Nexus proposal](research/R5-nexus.md) → Journal, notifications and cost are settled ([D-017](DECISIONS.md)). Still open: the monthly cap (£2 suggested), who holds the AI account and payment card, and Nexus's voice (brief and factual, friendly coach, or in-world RPG guide).
+
+## Round 2 answers (15 December 2026)
+
+- ✅ **Q30 (P0).** What must Cockpit show? → Euly's Cockpit, without quick capture ([D-016](DECISIONS.md)). The panel details are Q44.
+- ✅ **Q31 (P0).** Why was Chronos unused, and what does "easier" mean? → Google Calendar already showed the schedule. Chronos becomes a quick way to add events: drag an activity onto a time, or type the time ([D-015](DECISIONS.md)).
 
 ## Identity and scope
 
 - ✅ **Q1 (P0).** Who is Entelechy for? → Dan, mainly ([D-005](DECISIONS.md)).
 - ✅ **Q2 (P0).** Is the assistant still called Nexus? → Yes ([D-009](DECISIONS.md)).
 - ◐ **Q3 (P0).** What were Euly's biggest failures? Why start again rather than evolve Euly? Which modules were used? → Module-by-module use is recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still open: why start again rather than evolve Euly, and where Euly failed most: capture, planning or review ([R2a](research/R2a-productivity-and-academic-apps.md) Q7).
-- ✅ **Q4 (P0).** The three things the first release must do brilliantly → revision tracking, Cockpit and Chronos ([D-006](DECISIONS.md)).
-- ◐ **Q5 (P1).** Which areas are core and which can wait a year? → The core is set by D-006. Still open: what follows straight after (see Q34).
+- ✅ **Q4 (P0).** What should the first release do brilliantly? → Revision tracking, Cockpit and Chronos ([D-006](DECISIONS.md)), plus the focus timer ([D-012](DECISIONS.md)) and past paper tracking ([D-014](DECISIONS.md)).
+- ◐ **Q5 (P1).** Which areas are core and which can wait a year? → The first release is set. Still open: what follows straight after (Q34).
 - **Q6 (P1).** What does "evolving alongside me throughout my life" mean in practice? Should Entelechy plan for university, career and adult life now, or design for the next two years and migrate later?
 - **Q33 (P1).** What did you like about Ascension? What was wrong with Athena's format, and why didn't you like Forge?
-- **Q34 (P1).** You used Mission Control and Sanctuary regularly, but they are not in the core three. Should they be in the first release or follow straight after it?
+- ◐ **Q34 (P1).** Should Mission Control and Sanctuary be in the first release? → The timer is in ([D-012](DECISIONS.md)). Mission Control is still open.
 
 ## Daily use
 
 - **Q7 (P0).** Walk through an ideal day with Entelechy: morning, school, training, evening. When and where (PC or phone) is it opened, and for what?
 - ✅ **Q8 (P1).** How much manual entry will Dan tolerate per day? → 5 to 10 minutes, "it really depends" ([PROJECT_BRIEF.md §11](PROJECT_BRIEF.md#11-constraints)).
 - **Q9 (P1).** Which tools does Dan use today that Entelechy must replace, and which must it merely connect to?
+- **Q46 (P2).** Which regular activities should Chronos offer, and how long does each usually take (for example revision 45 minutes, football 2 hours)?
 
 ## Platforms and integrations
 
 - ✅ **Q10 (P0).** Which devices? → iPhone and Windows PC ([D-007](DECISIONS.md)).
 - ✅ **Q11 (P1).** Apple Health now or later? → Later ([D-008](DECISIONS.md)).
-- **Q12 (P1).** Beyond Google Calendar, Apple Health and Chess.com, which integrations matter? (Strava, Spotify, Lichess, GitHub, Anki, Duolingo, banking, school systems, Google Sheets…)
-- ✅ **Q13 (P1).** Should Entelechy write to Google Calendar? → Yes: Chronos must make adding things easier ([D-006](DECISIONS.md)).
+- **Q12 (P1).** Beyond Google Calendar, Apple Health and Chess.com, which integrations matter? (Strava, Spotify, Lichess, GitHub, Duolingo, banking, school systems…)
+- ✅ **Q13 (P1).** Should Entelechy write to Google Calendar? → Yes ([D-006](DECISIONS.md), [D-015](DECISIONS.md)).
 - **Q36 (P1).** Is a yearly cost such as Apple's Developer Program (about £79 a year) acceptable if a native iPhone app turns out to be the best option? On its own it is more than the £5 a month ceiling ([D-010](DECISIONS.md)).
 
 ## Nexus
 
-- ◐ **Q14 (P1).** What should Nexus do day to day? → Proposed in [research/R5-nexus.md](research/R5-nexus.md), awaiting Dan's review (Q37).
-- ◐ **Q15 (P1).** What must Nexus never see or send to an AI provider? → Proposed in [research/R5-nexus.md](research/R5-nexus.md), awaiting Dan's review (Q37).
-- ✅ **Q16 (P1).** Monthly AI budget → £0, up to £5 if reasonable ([D-010](DECISIONS.md)).
+- ◐ **Q14 (P1).** What should Nexus do day to day? → Proposed in [research/R5-nexus.md](research/R5-nexus.md). Quick capture is out ([D-016](DECISIONS.md)) and notifications are in ([D-017](DECISIONS.md)).
+- ◐ **Q15 (P1).** What must Nexus never see or send to an AI provider? → The journal is never read ([D-017](DECISIONS.md)). The rest of the list in [research/R5-nexus.md](research/R5-nexus.md) awaits Dan's review (Q37).
+- ✅ **Q16 (P1).** Monthly AI budget → £0, up to £5 if reasonable ([D-010](DECISIONS.md)); about 50p expected ([D-017](DECISIONS.md)).
 
 ## Progression
 
-- **Q17 (P1).** Which Euly progression rules stay: the daily XP cap, the level curve, "XP measures effort, mastery needs evidence", no streak multipliers?
+- **Q17 (P1).** Which Euly progression rules stay: the daily XP cap, the level curve, "XP measures effort, mastery needs evidence", no streak multipliers? The XP recommendation (Q32) keeps the cap and curve.
 - ✅ **Q18 (P1).** How game-like? → XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)).
 - ⏸ **Q19 (P2).** Should health and fitness earn XP? → Deferred with health data ([D-008](DECISIONS.md)). So is R2a's idea of sleep and training changing daily capacity (R2a Q5).
 - **Q35 (P1).** What could the "something else" in progression be: attributes and ranks like Ascension, achievements, an avatar, levels for each skill, or something different?
@@ -54,7 +60,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 - **Q20 (P1).** Where should data live: only on Dan's devices, in a cloud Dan controls, or with a hosted provider? How important is offline use?
 - ✅ **Q21 (P1).** Overall running-cost budget → £0 a month, up to £5 if reasonable ([D-010](DECISIONS.md)). Yearly costs are Q36.
-- **Q22 (P2).** Should Euly's data be migrated into Entelechy?
+- **Q22 (P2).** Should Euly's data be migrated into Entelechy? (The revision Sheet is covered by Q29.)
 
 ## Design
 
@@ -64,7 +70,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 ## Process
 
 - **Q25 (P1).** Do the proposed roles in [AGENTS.md](AGENTS.md) fit? How does ChatGPT's work reach the repository (Dan pastes it in, or ChatGPT opens pull requests)?
-- **Q26 (P1).** What timeline is realistic around school and exams? Is there a target date for a first usable version?
+- **Q26 (P1).** What timeline is realistic around A-levels? Is there a target date for a first usable version?
 - **Q27 (P2).** Should the Euly repository be archived once Entelechy is under way?
 - **Q28 (P1).** Should this repository be public or private? Private keeps plans, routines and school details out of public view. Public makes it a visible portfolio, as Euly is. Personal data is never committed either way ([AGENTS.md](AGENTS.md)).
 
@@ -72,8 +78,8 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 Raised in [research/R2a-productivity-and-academic-apps.md](research/R2a-productivity-and-academic-apps.md) §7. R2a's Q5 is deferred under Q19 and its Q7 is part of Q3.
 
-- **Q38 (P1).** What is the academic context right now: A-levels (which year and subjects), exam dates, university plans? This shapes how revision tracking models courses and exams.
-- **Q39 (P1).** Do you use Anki? If so, should Entelechy replace it or sync with it?
-- **Q40 (P1).** How much should planning be automated: (a) Dan places everything and Nexus warns; (b) Nexus proposes and Dan approves; (c) Nexus schedules automatically and Dan overrides. R2a and the [Nexus proposal](research/R5-nexus.md) both recommend (b).
+- ◐ **Q38 (P1).** What is the academic context right now? → From Euly's data: A-levels in Maths (AQA), Further Maths (Edexcel) and Computer Science (OCR), with exams in May and June 2027. To confirm, along with university plans.
+- ✅ **Q39 (P1).** Do you use Anki? Replace it or sync with it? → Dan uses Anki; Entelechy does not replace it ([D-013](DECISIONS.md)). Reading review counts is a possible later integration.
+- ✅ **Q40 (P1).** How much should planning be automated? → Dan places blocks in Chronos; Nexus may offer suggested blocks to drag, and nothing is scheduled automatically ([D-015](DECISIONS.md)).
 - **Q41 (P1).** Which daily ritual will you actually do: a short morning plan, an evening shutdown, or neither? It has to fit the 5 to 10 minutes a day of input.
 - **Q42 (P2).** Is phone and app blocking in scope? Real blocking on iPhone needs a native app with Screen Time permissions.

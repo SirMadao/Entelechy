@@ -10,7 +10,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 - ✅ Rename the repository to SirMadao/Entelechy
 - ⬜ Decide whether the repository is public or private ([Q28](OPEN_QUESTIONS.md))
 - ✅ Founding documents: README, VISION, PROJECT_BRIEF, AGENTS, CLAUDE, ROADMAP, DECISIONS, RESEARCH_PLAN, OPEN_QUESTIONS
-- 🔄 Dan answers the open questions: round 1 mostly answered on 15 December 2026 (D-005 to D-011); round 2 asked
+- 🔄 Dan answers the open questions: rounds 1 and 2 answered on 15 December 2026 (D-005 to D-017); round 3 asked
 - ⬜ Brief approved as v1.0
 
 ## Phase 1: Research 🔄
@@ -30,7 +30,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 - ⬜ Final module list and information architecture
 - ⬜ Core data model (concepts, not tables)
 - ⬜ Progression system specification
-- 🔄 First release scope (MVP) agreed: core features chosen ([D-006](DECISIONS.md)); details pending
+- 🔄 First release scope (MVP) agreed: revision and past paper tracking, Cockpit, Chronos and the focus timer ([D-006](DECISIONS.md), [D-012](DECISIONS.md) to [D-016](DECISIONS.md)); details pending
 
 ## Phase 3: Design ⬜
 
@@ -46,7 +46,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
 ## Phase 5: MVP build ⬜
 
-Revision tracking, Cockpit and Chronos ([D-006](DECISIONS.md)), planned in detail in Phase 2.
+Revision and past paper tracking, Cockpit, Chronos and the focus timer, planned in detail in Phase 2.
 
 ## Phase 6 onward: Iterate ⬜
 
