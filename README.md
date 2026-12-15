@@ -1,18 +1,36 @@
-# Cortexus
+# Entelechy
 
-**Cortexus — Architect your evolution.**
+**Entelechy — The art of becoming.**
 
-Cortexus is a personal life operating system: one connected application for managing, tracking and improving every area of life. It brings together productivity, personal development, independent learning, academic performance, athletic development, health analytics and real-life RPG-style progression.
+Entelechy is a personal operating system designed to turn Dan's potential into reality. It brings productivity, life management, independent learning, academic tracking, athletic development, health analytics, personal interests and RPG-inspired progression into one connected application.
 
-It is the successor to [Euly](https://github.com/SirMadao/Euly), keeping its strongest ideas while improving usability, design, intelligence, customisation and gamification.
+It is the successor to [Euly](https://github.com/SirMadao/Euly). Euly is a reference for concepts worth keeping, not a codebase to copy.
 
-## Planned highlights
-
-- **Nexus**, an intelligent assistant woven through every module
-- Integrations with services such as Google Calendar, Apple Health and Chess.com, so data flows between modules
-- Personalised learning roadmaps and meaningful analytics
-- A brain-inspired visual identity with intuitive navigation
+*Entelechy* (Aristotle's *entelécheia*) is the condition of a thing whose potential has become fully real. The app exists to help that happen, one recorded day at a time.
 
 ## Status
 
-Cortexus is in the **research and planning phase**. No tech stack has been chosen and no application code exists yet. Research, product planning, feasibility studies and Figma designs come first.
+**Research and planning phase.** No tech stack has been chosen and no application code exists. Research, product planning, feasibility studies and Figma designs come first. See [ROADMAP.md](ROADMAP.md).
+
+## Documents
+
+| File | Purpose |
+|---|---|
+| [VISION.md](VISION.md) | What Entelechy is and why it exists |
+| [PROJECT_BRIEF.md](PROJECT_BRIEF.md) | The comprehensive project brief |
+| [AGENTS.md](AGENTS.md) | Shared instructions for every AI assistant on the project |
+| [CLAUDE.md](CLAUDE.md) | Claude's specific responsibilities |
+| [ROADMAP.md](ROADMAP.md) | Development phases and progress |
+| [DECISIONS.md](DECISIONS.md) | Approved decisions and their reasoning |
+| [RESEARCH_PLAN.md](RESEARCH_PLAN.md) | Research assignments and objectives |
+| [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Unresolved questions and problems |
+
+This repository is the single source of truth. If something was agreed in a chat but is not written here, it has not been agreed.
+
+## Team
+
+- **Dan**: owner, product lead and final decision-maker. Dan merges every pull request.
+- **Claude**: technical research, architecture, feasibility and (later) implementation.
+- **ChatGPT**: product and design research, reviews and design specifications.
+
+See [AGENTS.md](AGENTS.md) for how the three work together.
