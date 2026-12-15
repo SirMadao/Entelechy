@@ -16,12 +16,12 @@ Dan, mainly ([D-005](DECISIONS.md)), using an **iPhone and a Windows PC** ([D-00
 
 ## 3. Goals
 
-1. Give one place to plan, record and review every area of Dan's life.
-2. Collect data automatically wherever a reliable source exists.
-3. Turn data into insight: trends, correlations and recommendations, mostly through Nexus.
+1. Give one place to plan, record and review the parts of Dan's development worth tracking, judged by results outside the app ([VISION.md](VISION.md)).
+2. Collect data automatically where that is cheap and reliable; make the rest fast to enter, and never twice.
+3. Turn reliable evidence into insight: weak topics, trends and recommendations. Core features work without Nexus's AI layer.
 4. Make progress feel rewarding through honest RPG-style progression.
-5. Be visually sophisticated and highly customisable.
-6. Last for years and evolve with Dan.
+5. Be visually sophisticated, with good defaults before customisation.
+6. Stay portable: exportable data, tested backups, replaceable integrations.
 
 ## 4. Non-goals
 
@@ -68,7 +68,7 @@ Dan's own account of which Euly modules were used (15 December 2026). This is th
 Five features, done well:
 
 1. **Revision tracking** ([D-013](DECISIONS.md)). Subjects, exam papers and dates, topics, and when each topic was last revised. Tracking only: the revising happens in Anki and past papers. The records move from the Google Sheet into Entelechy with a one-off import ([D-018](DECISIONS.md)).
-2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by marks lost as well as the share lost, so a topic with 22 marks lost over 40 outranks one with 2 lost over 4. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. The question-to-topic mapping belongs to the paper, so it is done once and reused if the paper is sat again. Each paper records how it was sat (timed, untimed, with help), and each part can optionally record a mistake type ([D-025](DECISIONS.md)); timed, unaided papers count most. Nexus can draft the question-to-topic mapping for Dan to confirm.
+2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by marks lost as well as the share lost, so a topic with 22 marks lost over 40 outranks one with 2 lost over 4. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. The question-to-topic mapping belongs to the paper, so it is done once and reused if the paper is sat again. Each paper records how it was sat (timed, untimed, with help), and each part can optionally record a mistake type ([D-025](DECISIONS.md)); timed, unaided papers count most. The attempt date is filled in automatically but can be edited, for old papers. Still open: parts testing more than one topic ([Q55](OPEN_QUESTIONS.md)) and repeat attempts ([Q56](OPEN_QUESTIONS.md)). Nexus can draft the question-to-topic mapping for Dan to confirm.
 3. **Cockpit** ([D-016](DECISIONS.md)). Euly's Cockpit, adjusted:
 
    | Euly panel | Proposal |
@@ -80,7 +80,9 @@ Five features, done well:
    | Transmission (a random quote from Athena) | Keep, using Dan's own quote list inside Entelechy ([D-020](DECISIONS.md)) |
    | Forge practice suggestions | Keep, fed by a simple chess and piano practice list ([D-020](DECISIONS.md), [D-022](DECISIONS.md)) |
    | Quick capture | Drop ([D-016](DECISIONS.md)) |
-   | *New:* Nexus morning briefing | Add ([R5](research/R5-nexus.md)) |
+   | *New:* Nexus morning briefing | Add ([R5](research/R5-nexus.md)), saying only what Cockpit does not already show |
+
+   The quote list and practice list stay simple lists, not small versions of Athena and Forge. Design must check that Cockpit does not become cluttered again ([review 002](reviews/002-chatgpt-foundation-to-research.md)).
 
 4. **Chronos** ([D-015](DECISIONS.md)). A list of Dan's regular activities (for example revision, football or piano), each with a usual length. Dan drags one onto a time, or types the time, and it is added to Google Calendar. Suggested revision blocks for weak topics appear in the same list.
 5. **Focus timer** ([D-012](DECISIONS.md)). The successor to Euly's Sanctuary: time study and practice, tagged with a subject or topic. It is the main source of XP (§10).
@@ -98,15 +100,15 @@ In an order to be set by real use: Mission Control (unless it joins the first re
 | Service | Data | When | Notes |
 |---|---|---|---|
 | Google Calendar | Events, schedule | **First release**, read and write | Must stay signed in, unlike Euly. Writes happen only when Dan places a block or confirms a suggestion. |
-| Google Sheets | Revision tracker | One-off import, if the records move into Entelechy ([Q29](OPEN_QUESTIONS.md)) | Euly's Academy read and wrote the Sheet |
+| Google Sheets | Revision tracker | One-off import in the first release ([D-018](DECISIONS.md)) | Read once, then no longer needed |
 | Anki | Flashcard reviews | Later, optional | Dan keeps using Anki ([D-013](DECISIONS.md)). Review counts could be read on the PC. |
 | Apple Health | Sleep, steps, workouts, heart rate | Later ([D-008](DECISIONS.md)) | No web API; needs a native iPhone app |
 | Chess.com | Games, ratings, puzzles | Later | Public API, read only |
-| Others to evaluate | Strava, Spotify, Lichess, GitHub, Duolingo, Notion, banking (Open Banking) | Later | See [RESEARCH_PLAN.md](RESEARCH_PLAN.md) |
+| Others | Strava, Spotify, Lichess, GitHub, Duolingo, Notion, banking (Open Banking) | Not researched until after the first release | See [RESEARCH_PLAN.md](RESEARCH_PLAN.md#r3-integration-feasibility) |
 
 ## 9. Nexus
 
-The built-in assistant ([D-009](DECISIONS.md)). Claude's proposal is in [research/R5-nexus.md](research/R5-nexus.md). Approved so far ([D-017](DECISIONS.md)): Nexus never reads the journal, may send notifications, and runs as a free Core plus a small AI model costing about 50p a month. Still to review: the monthly cap, who holds the AI account, and Nexus's voice ([Q37](OPEN_QUESTIONS.md)).
+The built-in assistant ([D-009](DECISIONS.md)). Claude's proposal is in [research/R5-nexus.md](research/R5-nexus.md). Approved: Nexus never reads the journal and may send notifications ([D-017](DECISIONS.md)); it runs as a free Core plus a small AI model, estimated at about 50p a month and capped at £2 ([D-021](DECISIONS.md)); Dan holds the account and card, and Nexus talks like an ARPG guide ([D-022](DECISIONS.md)). What Nexus may see and send is an allowlist in [R5](research/R5-nexus.md#what-nexus-may-see-and-what-may-leave-the-device). The briefing does not repeat what Cockpit already shows.
 
 First abilities: a morning briefing (also as a notification), suggested revision blocks for weak topics in Chronos, drafting the topic for each past paper question, questions about Dan's own data, and a weekly review that suggests quests. Nexus suggests and Dan decides: it never changes anything without Dan's confirmation and never awards XP.
 
