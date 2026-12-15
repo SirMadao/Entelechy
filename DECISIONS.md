@@ -15,13 +15,19 @@ Consequences: what this commits us to.
 
 ---
 
+## D-027: Nexus drafts each paper's topic mapping; Dan checks it once
+Date: 2026-12-15 · Status: approved · Source: Dan's round 5 answer (Q51)
+Decision: When a new past paper is added, Nexus drafts which topic each question part tests. Dan checks and corrects the draft once, taking a few minutes, and the mapping is saved with the paper for any re-sit.
+Reasoning: Mapping questions to topics is Academy's biggest job. Doing it once per paper, with a draft to check, keeps logging marks under 2 minutes.
+Consequences: Without the AI layer (over the £2 cap, or offline), Dan maps the paper by hand from the specification's topic list ([D-019](DECISIONS.md)). Only the public paper is sent to the AI provider ([R5](research/R5-nexus.md)).
+
 ## D-026: XP keeps rewarding effort; the core must be useful without XP or Nexus
 Date: 2026-12-15 · Status: approved · Source: Dan's round 5 answers (Q53, Q54)
 Decision:
 1. XP stays based mainly on timer minutes, so it rewards effort. Results (past paper scores, weak topics improving) earn titles, not XP.
 2. Dan would use Entelechy without XP and Nexus, so the first release's tracking, Cockpit, Chronos and timer must stand on their own.
 Options considered: shifting XP towards past paper results; keeping XP for effort.
-Reasoning: Paying XP for scores would tempt generous marking, and results already have titles. Dan's yes to Q53 means progression and Nexus enhance a useful core rather than prop up a weak one.
+Reasoning: Paying XP for scores would tempt generous marking, and results already have titles. Dan: "when the timer's on I do deep work", so timer minutes are focused time in practice. Dan's yes to Q53 means progression and Nexus enhance a useful core rather than prop up a weak one.
 Consequences: R6 keeps the approved XP sources ([D-018](DECISIONS.md)). If design time runs short, progression and Nexus are cut before the core features. Dan also said Dan would not quit Entelechy (Q52); the friction limits in [PROJECT_BRIEF.md §11](PROJECT_BRIEF.md#11-constraints) and the speed targets in [VISION.md](VISION.md#how-we-will-know-it-is-working) stand anyway.
 
 ## D-025: Each past paper records how it was sat; mistake type is optional

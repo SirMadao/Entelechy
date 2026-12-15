@@ -10,7 +10,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 - ✅ Rename the repository to SirMadao/Entelechy
 - ⬜ Decide whether the repository is public or private ([Q28](OPEN_QUESTIONS.md))
 - ✅ Founding documents: README, VISION, PROJECT_BRIEF, AGENTS, CLAUDE, ROADMAP, DECISIONS, RESEARCH_PLAN, OPEN_QUESTIONS
-- 🔄 Dan answers the open questions: rounds 1 to 4 answered on 15 December 2026 (D-005 to D-023); round 5 (from review 001) answered as D-024 to D-026 except Q51
+- 🔄 Dan answers the open questions: rounds 1 to 4 answered on 15 December 2026 (D-005 to D-023); round 5 (from review 001) answered as D-024 to D-027
 - ✅ ChatGPT's review 001 of VISION and DECISIONS triaged ([reviews/001](reviews/001-chatgpt-vision-and-decisions.md))
 - ⬜ Brief approved as v1.0
 
