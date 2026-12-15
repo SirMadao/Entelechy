@@ -27,7 +27,7 @@ Euly proved that a single personal operating system is worth building and showed
 
 ## What Entelechy is not
 
-- Not a social network or a product for other users (unless that changes; see [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)).
+- Not a social network or a product for other users. It is built for Dan ([D-005](DECISIONS.md)).
 - Not a replacement for specialist tools that already do one job well. It connects to them.
 - Not a collection of separate apps behind one login. If two modules never talk to each other, one of them probably does not belong.
 

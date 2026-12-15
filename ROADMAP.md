@@ -7,20 +7,21 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 ## Phase 0: Establish the project 🔄
 
 - ✅ Choose the name: Entelechy (formerly Cortexus)
-- 🔄 Rename the repository to Entelechy and make it private
-- 🔄 Founding documents: README, VISION, PROJECT_BRIEF, AGENTS, CLAUDE, ROADMAP, DECISIONS, RESEARCH_PLAN, OPEN_QUESTIONS
-- ⬜ Dan answers the first round of [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)
+- ✅ Rename the repository to SirMadao/Entelechy
+- ⬜ Decide whether the repository is public or private ([Q28](OPEN_QUESTIONS.md))
+- ✅ Founding documents: README, VISION, PROJECT_BRIEF, AGENTS, CLAUDE, ROADMAP, DECISIONS, RESEARCH_PLAN, OPEN_QUESTIONS
+- 🔄 Dan answers the open questions: round 1 mostly answered on 15 December 2026 (D-005 to D-011); round 2 asked
 - ⬜ Brief approved as v1.0
 
-## Phase 1: Research ⬜
+## Phase 1: Research 🔄
 
 Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
-- ⬜ Euly retrospective: what to keep, change and drop
+- 🔄 Euly retrospective: what to keep, change and drop (Dan's module-by-module use recorded)
 - ⬜ Comparable products review
-- ⬜ Integration feasibility (Apple Health, Google Calendar, Chess.com, others)
+- ⬜ Integration feasibility (Google Calendar first; Apple Health later)
 - ⬜ Platform and architecture options
-- ⬜ Nexus feasibility and cost
+- 🔄 Nexus feasibility and cost ([proposal](research/R5-nexus.md) awaiting Dan's review)
 - ⬜ Progression system design research
 - ⬜ Privacy and security requirements
 
@@ -29,7 +30,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 - ⬜ Final module list and information architecture
 - ⬜ Core data model (concepts, not tables)
 - ⬜ Progression system specification
-- ⬜ First release scope (MVP) agreed
+- 🔄 First release scope (MVP) agreed: core features chosen ([D-006](DECISIONS.md)); details pending
 
 ## Phase 3: Design ⬜
 
@@ -45,7 +46,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
 ## Phase 5: MVP build ⬜
 
-To be planned in Phase 2.
+Revision tracking, Cockpit and Chronos ([D-006](DECISIONS.md)), planned in detail in Phase 2.
 
 ## Phase 6 onward: Iterate ⬜
 
