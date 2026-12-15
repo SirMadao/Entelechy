@@ -68,7 +68,7 @@ Dan's own account of which Euly modules were used (15 December 2026). This is th
 Five features, done well:
 
 1. **Revision tracking** ([D-013](DECISIONS.md)). Subjects, exam papers and dates, topics, and when each topic was last revised. Tracking only: the revising happens in Anki and past papers. The records move from the Google Sheet into Entelechy with a one-off import ([D-018](DECISIONS.md)).
-2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by marks lost as well as the share lost, so a topic with 22 marks lost over 40 outranks one with 2 lost over 4. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. The question-to-topic mapping belongs to the paper, so it is done once and reused if the paper is sat again. Each paper records how it was sat (timed, untimed, with help), and each part can optionally record a mistake type ([D-025](DECISIONS.md)); timed, unaided papers count most. The attempt date is filled in automatically but can be edited, for old papers. Still open: parts testing more than one topic ([Q55](OPEN_QUESTIONS.md)) and repeat attempts ([Q56](OPEN_QUESTIONS.md)). Nexus can draft the question-to-topic mapping for Dan to confirm.
+2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by marks lost as well as the share lost, so a topic with 22 marks lost over 40 outranks one with 2 lost over 4. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. The question-to-topic mapping belongs to the paper, so it is done once and reused if the paper is sat again. Each paper records how it was sat (timed, untimed, with help), and each part can optionally record a mistake type ([D-025](DECISIONS.md)); timed, unaided papers count most. The attempt date is filled in automatically but can be edited, for old papers. A part can have up to two topics, with lost marks split equally; repeats of a paper count less ([D-028](DECISIONS.md)). Nexus can draft the question-to-topic mapping for Dan to confirm.
 3. **Cockpit** ([D-016](DECISIONS.md)). Euly's Cockpit, adjusted:
 
    | Euly panel | Proposal |
@@ -85,11 +85,11 @@ Five features, done well:
    The quote list and practice list stay simple lists, not small versions of Athena and Forge. Design must check that Cockpit does not become cluttered again ([review 002](reviews/002-chatgpt-foundation-to-research.md)).
 
 4. **Chronos** ([D-015](DECISIONS.md)). A list of Dan's regular activities (for example revision, football or piano), each with a usual length. Dan drags one onto a time, or types the time, and it is added to Google Calendar. Suggested revision blocks for weak topics appear in the same list.
-5. **Focus timer** ([D-012](DECISIONS.md)). The successor to Euly's Sanctuary: time study and practice, tagged with a subject or topic. It is the main source of XP (§10).
+5. **Focus timer** ([D-012](DECISIONS.md), [D-031](DECISIONS.md): pause button, only unpaused time counts). The successor to Euly's Sanctuary: time study and practice, tagged with a subject or topic. It is the main source of XP (§10).
 
 In the loop proposed by [R2a](research/R2a-productivity-and-academic-apps.md) (Aim → Capture → Plan → Do → Learn → Reflect → Grow), the first release covers Plan (Cockpit and Chronos), Do (the timer) and part of Learn (revision and past paper tracking).
 
-Alongside them: **Nexus's first abilities** (§9) and **progression** (§10).
+Alongside them: **Nexus's first abilities** (§9) and **progression** (§10). Build order: 1.0 is the five features, basic XP, and storage, sync and backups; 1.1 adds titles, quests and Nexus's AI features ([D-032](DECISIONS.md)).
 
 ## 7. Later
 

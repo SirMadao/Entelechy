@@ -1,6 +1,6 @@
 # R5: Nexus proposal
 
-Status: **approved in outline** ([D-017](../DECISIONS.md), [D-021](../DECISIONS.md), [D-022](../DECISIONS.md), [D-027](../DECISIONS.md)). Open: calendar titles ([Q58](../OPEN_QUESTIONS.md)), and proving the cap and costs · Written by Claude, 15 December 2026, updated the same day after Dan's answers and ChatGPT's reviews · Part of [R5 in the research plan](../RESEARCH_PLAN.md#r5-nexus-feasibility-and-cost)
+Status: **approved in outline** ([D-017](../DECISIONS.md), [D-021](../DECISIONS.md), [D-022](../DECISIONS.md), [D-027](../DECISIONS.md)). Calendar privacy set by [D-030](../DECISIONS.md). Open: proving the cap and costs · Written by Claude, 15 December 2026, updated the same day after Dan's answers and ChatGPT's reviews · Part of [R5 in the research plan](../RESEARCH_PLAN.md#r5-nexus-feasibility-and-cost)
 
 Nexus is Entelechy's built-in assistant ([D-009](../DECISIONS.md)). This document proposes what Nexus should do in the first release, what it must never do or see, how it could run on a £0 to £5 a month budget ([D-010](../DECISIONS.md)), and what that would cost. Nothing here is decided until Dan approves it in [DECISIONS.md](../DECISIONS.md).
 
@@ -44,7 +44,7 @@ Three levels, each an **allowlist**: anything not listed is out ([review 002](..
 |---|---|
 | **1. The app** | Everything Dan enters or connects. The journal and anything marked private live here and nowhere else. |
 | **2. Nexus Core** (on Dan's devices, no AI provider) | Only: revision topics, review dates and exam dates; past paper marks, attempt types and mappings; focus sessions and totals; Chronos activities and the times of calendar events; XP, titles and quests; the quote and practice lists; the message Dan typed. **Not** the journal, anything marked private, health or finance data, sign-in tokens, or calendar attendees, descriptions and locations. |
-| **3. May be sent to an AI provider** (language layer on, only what the request needs) | Only: revision topics, dates and past paper marks; past papers themselves (public documents); focus and XP totals and quest status; calendar events as **time, length and an activity category** (for example "revision" or "football"), with titles sent only for blocks Dan placed from Chronos's activity list (pending [Q58](../OPEN_QUESTIONS.md)); the message Dan typed. |
+| **3. May be sent to an AI provider** (language layer on, only what the request needs) | Only: revision topics, dates and past paper marks; past papers themselves (public documents); focus and XP totals and quest status; calendar events as **time, length and an activity category** (for example "revision" or "football"), with titles sent only for blocks Dan placed from Chronos's activity list ([D-030](../DECISIONS.md)); the message Dan typed. |
 
 Never at any level beyond 1: journal entries and Bushido reflections ([D-017](../DECISIONS.md)), anything Dan marks **private**, health and body data, money records, passwords and tokens, other people's details, precise location.
 

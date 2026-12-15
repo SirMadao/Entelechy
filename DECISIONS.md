@@ -15,6 +15,36 @@ Consequences: what this commits us to.
 
 ---
 
+## D-032: The first release is built in two steps
+Date: 2026-12-15 · Status: approved · Source: Dan's round 6 answer (Q60)
+Decision: The first release is built in this order. **1.0:** revision and past paper tracking, Cockpit, Chronos, the focus timer, basic XP, and storage, sync and backups. **1.1:** titles, quests and Nexus's AI features (including drafting topic mappings).
+Reasoning: Recommended in [review 002](reviews/002-chatgpt-foundation-to-research.md). Everything depends on reliable records, and a full progression system with corrections and sync is not cheap.
+Consequences: This is a build order only; nothing approved is removed. Until 1.1, Dan maps papers to topics by hand from the specification's topic list.
+
+## D-031: Timer sessions can be paused; only unpaused time counts
+Date: 2026-12-15 · Status: approved · Source: Dan's round 6 answer (Q59)
+Decision: The focus timer has a pause button. Only unpaused time counts as focus time and earns XP. A session can be trimmed afterwards. Nothing tries to detect breaks automatically.
+Consequences: Together with the 3-hour check ([D-023](DECISIONS.md)), this keeps timer minutes meaning deep work ([D-026](DECISIONS.md)).
+
+## D-030: Nexus's AI provider sees calendar times and categories, not event names
+Date: 2026-12-15 · Status: approved · Source: Dan's round 6 answer (Q58)
+Decision: When Nexus sends calendar data to its AI provider, it sends only each event's time, length and an activity category (for example "revision" or "football"), plus the titles of blocks Dan placed from Chronos's activity list. Other event titles stay on Dan's devices.
+Reasoning: Event titles can contain medical details, other people's names or private plans ([review 002](reviews/002-chatgpt-foundation-to-research.md)).
+Consequences: Fixes level 3 of the allowlist in [R5](research/R5-nexus.md#what-nexus-may-see-and-what-may-leave-the-device).
+
+## D-029: Corrections reverse XP; titles for scores are never taken away
+Date: 2026-12-15 · Status: approved · Source: Dan's round 6 answer (Q57)
+Decision: When Dan corrects a mistake (a duplicated paper, a session logged twice, a deleted record), the XP and any titles that came from it are reversed. A title earned for a result is never taken away because a later result is lower.
+Consequences: XP is a ledger that is never edited; corrections add reversing entries, so every number can be traced ([R6](RESEARCH_PLAN.md#r6-progression-system-design)).
+
+## D-028: Multi-topic parts split lost marks equally; repeats count less
+Date: 2026-12-15 · Status: approved · Source: Dan's round 6 answers (Q55, Q56)
+Decision:
+1. Most question parts get one topic. A part can have up to two, and its lost marks are split equally between them, counting slightly less as evidence. Checking the mark scheme is optional.
+2. A repeat of a paper Dan has already sat is recognised automatically, recorded as a repeat, and given less weight in the weak-topic ranking. It still earns timer XP.
+Reasoning: Topic attribution is Academy's biggest data risk ([review 002](reviews/002-chatgpt-foundation-to-research.md)). A repeat shows improvement on familiar questions, not independent mastery.
+Consequences: The exact weights are set when the ranking is designed and checked against Dan's real papers.
+
 ## D-027: Nexus drafts each paper's topic mapping; Dan checks it once
 Date: 2026-12-15 · Status: approved · Source: Dan's round 5 answer (Q51)
 Decision: When a new past paper is added, Nexus drafts which topic each question part tests. Dan checks and corrects the draft once, taking a few minutes, and the mapping is saved with the paper for any re-sit.
