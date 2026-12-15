@@ -27,6 +27,7 @@ The first release is built in two steps ([D-032](DECISIONS.md)). **1.0:** revisi
 | [RESEARCH_PLAN.md](RESEARCH_PLAN.md) | Research assignments and objectives |
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Unresolved questions and problems |
 | [research/](research/) | Research write-ups, one per assignment |
+| [prototypes/](prototypes/) | Throwaway research prototypes, each answering one question ([D-024](DECISIONS.md)); never part of the app |
 | [reviews/](reviews/) | Independent reviews of the plan (for example by ChatGPT) and Claude's triage of each |
 
 This repository is the single source of truth. If something was agreed in a chat but is not written here, it has not been agreed.
