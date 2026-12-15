@@ -29,6 +29,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-043: Visual direction is Aether, kept restrained
+Date: 2026-12-15 · Status: approved · Source: Dan's choice on Q68
+Decision: ChatGPT develops the **Aether** direction (scientific and futuristic, blue-black instrument surfaces, restrained cyan, Space Grotesk, Inter and IBM Plex Mono) with Obsidian's restraint: hierarchy through space rather than boxes, no constant glows or faux spaceship controls ([R8 §5](research/R2b-R8-chatgpt-product-and-design.md#5-r8--visual-identity-directions)).
+Options considered: Aether; Obsidian (minimal graphite); Eudaimonia (warm, classical); deciding after seeing all three.
+Reasoning: Closest to the Euly Cockpit Dan really liked ([D-016](#d-016-cockpit-starts-from-eulys-cockpit-without-quick-capture)), without its clutter.
+Consequences: R8 continues with mood boards and a Figma Cockpit in Aether, with light and dark themes. Side-by-side mock-ups of the other two are optional, for confirmation only.
+
 ## D-042: No Emergent trial
 Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q69): "nah we wont try it"
 Decision: Entelechy does not trial Emergent or another AI app builder. Interaction prototypes use Figma; throwaway research prototypes stay with Claude under [D-024](#d-024-throwaway-prototypes-are-allowed-during-research).

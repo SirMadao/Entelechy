@@ -38,12 +38,12 @@ One more for design: the typed flow `Tomorrow 17:00 90m` is good and should stay
 
 ## Other points
 
-- **R8, the recommendation (Aether with Obsidian's restraint).** I agree. It is closest to the Euly Cockpit Dan liked ([D-016](../DECISIONS.md)), and ChatGPT names the right risk (HUD clutter). The way to choose is the same Cockpit with the same fictional data in each direction, side by side in Figma, not the colour tables. *(Dan to decide, Q68.)*
+- **R8, the recommendation (Aether with Obsidian's restraint).** I agree. It is closest to the Euly Cockpit Dan liked ([D-016](../DECISIONS.md)), and ChatGPT names the right risk (HUD clutter). The way to choose is the same Cockpit with the same fictional data in each direction, side by side in Figma, not the colour tables. *(Dan chose Aether, kept restrained: [D-043](../DECISIONS.md).)*
 - **The name "Obsidian"** is also a well-known notes app. Fine as an internal label; do not use it in the product.
 - **Emergent.** ChatGPT's guardrails are right. My view is that a trial is not needed now: its main suggested use (time an Academy mark-entry flow) is what R9's timing page already does, for free, with no fourth tool and no question of whether free projects are private. Figma covers visual comparison. Worth revisiting only if a Figma prototype cannot show how a workflow feels. *(Dan declined: [D-042](../DECISIONS.md).)*
 - **R6a ledger example** (+60, +30, +45, −15) is consistent with D-018, D-023 and D-029. No change.
 
 ## Questions for Dan
 
-- **Q68.** Which visual direction should ChatGPT develop: Aether (scientific, close to Euly), Obsidian (minimal) or Eudaimonia (warm, philosophical)? *Recommend Aether with Obsidian's restraint, as ChatGPT suggests, and confirming it once you've seen the same Cockpit in all three.*
+- ✅ **Q68.** → Aether, kept restrained ([D-043](../DECISIONS.md)). Which visual direction should ChatGPT develop: Aether (scientific, close to Euly), Obsidian (minimal) or Eudaimonia (warm, philosophical)? *Recommend Aether with Obsidian's restraint, as ChatGPT suggests, and confirming it once you've seen the same Cockpit in all three.*
 - ✅ **Q69.** → No ([D-042](../DECISIONS.md)). Should we trial Emergent, an AI app builder (free tier only, made-up data)? *Recommend not now: R9's timing page already tests mark entry for free, and Figma covers the visuals. Revisit if a Figma prototype can't show how something feels.*
