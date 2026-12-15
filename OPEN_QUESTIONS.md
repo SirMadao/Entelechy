@@ -8,12 +8,12 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-and-decisions.md). Claude's recommendation follows each question.
 
-- **Q49 (P1).** May Claude build small throwaway prototypes during research, each answering one question (does a timer keep time with the iPhone locked; does Google stay signed in for weeks)? They would never become the real app. *Recommend yes; this would amend [D-003](DECISIONS.md) and does not choose a tech stack.*
-- **Q50 (P0).** Past papers: record how each paper was sat (timed, untimed, or with help)? And an optional error type per part (slip, wrong method, didn't know the topic)? *Recommend attempt type yes (one tap per paper); error type optional, so it never slows logging.*
+- ✅ **Q49 (P1).** → Yes ([D-024](DECISIONS.md)). Original: May Claude build small throwaway prototypes during research, each answering one question (does a timer keep time with the iPhone locked; does Google stay signed in for weeks)? They would never become the real app. *Recommend yes; this would amend [D-003](DECISIONS.md) and does not choose a tech stack.*
+- ✅ **Q50 (P0).** → Yes ([D-025](DECISIONS.md)). Original: Past papers: record how each paper was sat (timed, untimed, or with help)? And an optional error type per part (slip, wrong method, didn't know the topic)? *Recommend attempt type yes (one tap per paper); error type optional, so it never slows logging.*
 - **Q51 (P0).** Mapping each question to a topic is the biggest job in Academy. Proposal: Nexus drafts the mapping from the paper, Dan checks it once, and it is saved with the paper for any re-sit. Is checking a draft (a few minutes per new paper) acceptable?
-- **Q52 (P1).** What would make you stop using Entelechy? For example, if logging a paper took 5 minutes, would you still do it every time?
-- **Q53 (P1).** Would you use Entelechy without XP and Nexus? If not, the core features may not be useful enough on their own.
-- **Q54 (P1).** XP comes mostly from timer minutes, so 100 unfocused hours earn more than 20 good ones. Keep it that way (XP rewards effort, titles reward results), or shift more XP to past papers? *Recommend keeping it: results already earn titles, and paying XP for scores would tempt generous marking.*
+- ✅ **Q52 (P1).** → Dan: "I wouldn't quit it" ([D-026](DECISIONS.md)). Original: What would make you stop using Entelechy? For example, if logging a paper took 5 minutes, would you still do it every time?
+- ✅ **Q53 (P1).** → Yes ([D-026](DECISIONS.md)). Original: Would you use Entelechy without XP and Nexus? If not, the core features may not be useful enough on their own.
+- ✅ **Q54 (P1).** → Keep XP for effort ([D-026](DECISIONS.md)). Original: XP comes mostly from timer minutes, so 100 unfocused hours earn more than 20 good ones. Keep it that way (XP rewards effort, titles reward results), or shift more XP to past papers? *Recommend keeping it: results already earn titles, and paying XP for scores would tempt generous marking.*
 
 ## Round 4 (15 December 2026): still open
 

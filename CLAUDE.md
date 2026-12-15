@@ -8,6 +8,7 @@ Entelechy is in the **research and planning phase**. Implementation has not star
 
 - No tech stack has been chosen. Do not pick a framework, language or database, or scaffold an app, unless Dan explicitly asks.
 - Work at this stage is research, product planning, technical feasibility studies and design (Figma).
+- Small throwaway prototypes that answer one research question are allowed ([D-024](DECISIONS.md)). They never become the real app and do not count as choosing a stack.
 - Every major decision should be researched, challenged and justified before it is made. Present options with trade-offs rather than committing on Dan's behalf.
 
 ## Claude's responsibilities
