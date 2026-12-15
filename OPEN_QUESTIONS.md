@@ -4,6 +4,14 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 7 (15 December 2026): from ChatGPT's review 003
+
+From [review 003](reviews/003-chatgpt-research-readiness.md). Claude's recommendation follows each question.
+
+- **Q61 (P0).** How should Academy treat a topic you have never been tested on? *Recommend three labels, weak, strong and not enough evidence, so untested topics are never shown as strong. Untested topics are listed separately with a suggestion to try a few questions on them.*
+- **Q62 (P0).** If you skip questions in a paper (say you only had 30 minutes), do they count as zero? *Recommend no: skipped parts are left out, but a part you attempted and scored 0 on counts as 0. The fixed logging award is only for a whole paper; timer XP still counts.*
+- **Q63 (P0).** In 1.0 you map new papers to topics by hand. How long would you put up with per new paper? *Recommend up to 10 minutes, and timing it on one real AQA paper during Academy research before relying on that figure.*
+
 ## Round 6 (15 December 2026): from ChatGPT's review 002
 
 From [reviews/002-chatgpt-foundation-to-research.md](reviews/002-chatgpt-foundation-to-research.md). Claude's recommendation follows each question.
@@ -32,7 +40,7 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 - ✅ **Q47 (P1).** → A chess and piano practice list feeds them ([D-022](DECISIONS.md)). Original question: Forge suggestions stay on Cockpit ([D-020](DECISIONS.md)), but Forge is not in the first release. Should the first release have a light practice list (for example chess and piano drills) to feed them, or should part of Forge come in?
 - ✅ **Q48 (P1).** → No daily cap ([D-023](DECISIONS.md)). Original question: Old papers earn XP ([D-019](DECISIONS.md)). Logging twenty in one evening would jump several levels. Is a guard OK, such as counting old papers under the normal daily cap?
 - ✅ **Q44 (P1).** Today's top three → dropped ([D-022](DECISIONS.md)).
-- ◐ **Q37 (P1).** Nexus → Cap is £2 ([D-021](DECISIONS.md)). Dan holds the account and card; Nexus talks like an ARPG guide ([D-022](DECISIONS.md)). ✅
+- ✅ **Q37 (P1).** Nexus → Cap is £2 ([D-021](DECISIONS.md)). Dan holds the account and card; Nexus talks like an ARPG guide ([D-022](DECISIONS.md)).
 
 ## Round 3 answers (15 December 2026)
 
@@ -55,7 +63,7 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 - ◐ **Q5 (P1).** Which areas are core and which can wait a year? → The first release is set. Still open: what follows straight after (Q34).
 - **Q6 (P1).** What does "evolving alongside me throughout my life" mean in practice? Should Entelechy plan for university, career and adult life now, or design for the next two years and migrate later?
 - **Q33 (P1).** What did you like about Ascension? What was wrong with Athena's format, and why didn't you like Forge?
-- ◐ **Q34 (P1).** Should Mission Control and Sanctuary be in the first release? → The timer is in ([D-012](DECISIONS.md)). Mission Control is still open. Whatever is chosen, quests and Mission Control must not become two competing goal systems ([review 001](reviews/001-chatgpt-vision-and-decisions.md)).
+- ⏸ **Q34 (P2).** Should Mission Control and Sanctuary be in the first release? → The timer is in ([D-012](DECISIONS.md)). Mission Control is not in the first release ([D-032](DECISIONS.md)) and does not block research; revisit after 1.1. Whatever is chosen, quests and Mission Control must not become two competing goal systems ([review 001](reviews/001-chatgpt-vision-and-decisions.md)).
 
 ## Daily use
 
@@ -76,14 +84,14 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 
 - ◐ **Q14 (P1).** What should Nexus do day to day? → Proposed in [research/R5-nexus.md](research/R5-nexus.md). Quick capture is out ([D-016](DECISIONS.md)) and notifications are in ([D-017](DECISIONS.md)).
 - ◐ **Q15 (P1).** What must Nexus never see or send to an AI provider? → The journal is never read ([D-017](DECISIONS.md)). The rest is now an allowlist in [R5](research/R5-nexus.md#what-nexus-may-see-and-what-may-leave-the-device); calendar titles are [Q58](OPEN_QUESTIONS.md).
-- ✅ **Q16 (P1).** Monthly AI budget → £0, up to £5 if reasonable ([D-010](DECISIONS.md)); about 50p expected ([D-017](DECISIONS.md)).
+- ✅ **Q16 (P1).** Monthly AI budget → Nexus's AI is capped at £2 a month ([D-021](DECISIONS.md)), inside the £5 ceiling for everything ([D-010](DECISIONS.md)); about 50p expected ([D-017](DECISIONS.md)).
 
 ## Progression
 
 - ◐ **Q17 (P1).** Which Euly progression rules stay? → No daily cap ([D-023](DECISIONS.md)); XP measures effort and results earn titles ([D-026](DECISIONS.md)). Still open for R6: the level curve, and confirming no streak multipliers.
 - ✅ **Q18 (P1).** How game-like? → XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)).
 - ⏸ **Q19 (P2).** Should health and fitness earn XP? → Deferred with health data ([D-008](DECISIONS.md)). So is R2a's idea of sleep and training changing daily capacity (R2a Q5).
-- **Q35 (P1).** What could the "something else" in progression be: attributes and ranks like Ascension, achievements, an avatar, levels for each skill, or something different?
+- ⏸ **Q35 (P2).** Deferred to 1.1 research (R6b); does not block 1.0. What could the "something else" in progression be: attributes and ranks like Ascension, achievements, an avatar, levels for each skill, or something different?
 
 ## Data, privacy and money
 

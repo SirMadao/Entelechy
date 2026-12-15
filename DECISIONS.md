@@ -2,6 +2,20 @@
 
 Approved decisions and their reasoning. Only Dan approves a decision. Newest first. To reverse one, add a new entry that supersedes it rather than editing the old one.
 
+**Superseded provisions.** Old entries are never rewritten. Where a later decision overrides part of one, the old entry's status line says so, and this list collects them, so nothing overridden comes back by accident ([review 003](reviews/003-chatgpt-research-readiness.md)):
+
+| Old provision | Overridden by |
+|---|---|
+| D-019 consequence: a guard for old papers, such as a daily cap | [D-023](#d-023-no-daily-xp-cap): no daily XP cap |
+| D-018 consequence: "R6 sets the amounts, caps…" | D-023: no caps; R6 sets amounts and title thresholds only |
+| D-006: "the first release does three things"; whether the timer joins | [D-012](#d-012-the-focus-timer-is-in-the-first-release), D-014, D-018 and D-032: five features plus progression, built as 1.0 then 1.1 |
+| D-011 and D-012 consequences: XP sources open (Q32) | [D-018](#d-018-xp-sources-and-revision-data) |
+| D-013 consequence: where revision data lives (Q29) | D-018: moved into Entelechy with a one-off import |
+| D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
+| D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
+| D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
+| D-003: no code of any kind before a stack is approved | [D-024](#d-024-throwaway-prototypes-are-allowed-during-research): throwaway prototypes allowed |
+
 Template:
 
 ```
@@ -100,7 +114,7 @@ Decision: Transmission stays on Cockpit and shows a quote from Dan's own quote l
 Consequences: Forge is not in the first release, so its suggestions need some source of practice items: either a light practice list (for example chess and piano drills) or part of Forge moving into the first release ([Q47](OPEN_QUESTIONS.md)). "Today's top three" is still open (Q44).
 
 ## D-019: Past papers are logged per part, use the exam board's topics, and old papers count
-Date: 2026-12-15 · Status: approved · Source: Dan's round 3 answers
+Date: 2026-12-15 · Status: approved; the old-paper guard in its consequences is superseded by D-023 · Source: Dan's round 3 answers
 Decision:
 1. Marks are logged per question part (1a, 1b…), because parts can test different topics.
 2. Topic lists come from each exam board's specification.
@@ -188,7 +202,7 @@ Decision: Entelechy must work well on an iPhone and a Windows PC. Other devices 
 Consequences: R4 compares platform options against these two devices.
 
 ## D-006: The first release does three things well
-Date: 2026-12-15 · Status: approved, extended by D-012 and D-014 · Source: Dan's answers in the project chat
+Date: 2026-12-15 · Status: approved, extended by D-012, D-014, D-018 and D-032 · Source: Dan's answers in the project chat
 Decision: The first release focuses on:
 1. **Revision tracking**: topics, reviews, difficulty, exams, and what to revise next.
 2. **Cockpit**: a dashboard that shows the day's information at a glance.
@@ -211,7 +225,7 @@ Reasoning: Three collaborators (Dan, Claude, ChatGPT) work in separate conversat
 Consequences: Every assistant reads and updates these documents as part of its work.
 
 ## D-003: Research and planning before implementation
-Date: 2026-12-14 · Status: approved
+Date: 2026-12-14 · Status: approved, amended by D-024 (throwaway prototypes) · Source: founding
 Decision: No tech stack is chosen and no application code is written until research and product definition are complete and Dan explicitly approves a stack.
 Reasoning: Euly grew quickly and accumulated complexity. Entelechy should be designed deliberately.
 Consequences: Phases 1 to 3 of the [roadmap](ROADMAP.md) are research, product and design work.

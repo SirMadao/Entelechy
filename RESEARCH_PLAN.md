@@ -14,18 +14,22 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 | R6 | Progression system design | ChatGPT, challenged by Claude | ⬜ |
 | R7 | Privacy, security and data ownership | Claude | ⬜ |
 | R8 | Visual identity directions | ChatGPT + Dan | ⬜ |
+| R9 | Academy: past papers and weak topics | Claude, with Dan for timing tests | ⬜ |
 
-**Research order** (proposed in [review 002](reviews/002-chatgpt-foundation-to-research.md), agreed by Claude). Each item needs evidence, often from a throwaway prototype ([D-024](DECISIONS.md)):
+Owners are proposals until Dan confirms them.
 
-1. Google Calendar: stays signed in for weeks and creates events (R3).
-2. PC and iPhone: records sync without loss or duplicates (R4).
-3. iPhone focus timer: correct after locking, backgrounding and reopening (R4).
-4. Academy: time Dan logging real past papers (R1, with Dan).
-5. AI topic mapping: accuracy, correction time and real cost on real papers (R5).
-6. Data protection: a backup restored, and Nexus's access boundaries tested (R7).
-7. Progression: worked examples of reward stacking and corrections (R6).
+**Research order** (from reviews [002](reviews/002-chatgpt-foundation-to-research.md) and [review 003](reviews/003-chatgpt-research-readiness.md), agreed by Claude). Ordered by what 1.0 depends on; several run in parallel. Each needs evidence, often from a throwaway prototype ([D-024](DECISIONS.md)):
 
-Mission Control and extra progression elements do not block this research.
+1. **R1, short.** Dan's answers to Q3, written up once. No long analysis of Euly.
+2. **R9 Academy.** Topic list, mapping and logging times on real papers, and a weak-topic ranking that can be checked by hand.
+3. **R3 Google.** Stays signed in for weeks, creates events, imports the Sheet once.
+4. **R4 + R7 Platform and data.** PC and iPhone sync without loss or duplicates, offline use, a timer correct after the iPhone locks, backups actually restored.
+5. **R6a Basic progression (1.0).** XP ledger, corrections, overlapping sessions, worked examples.
+6. **R2, targeted.** Only academic, scheduling and focus-timer apps.
+7. **R8 Visual identity.** Directions, not final screens.
+8. **R5 + R6b (1.1).** Nexus's AI layer (cap enforcement, mapping accuracy and cost), titles, quests, and whether to add attributes.
+
+**Deferred until after the first release:** health and quantified-self apps, habit systems, skill trees and avatars, multi-user and GDPR work, letting outside assistants read Entelechy through MCP, and detailed on-device AI research. Mission Control and extra progression elements do not block any of this.
 
 ## R1: Euly retrospective
 
@@ -37,7 +41,7 @@ Progress: Dan's module-by-module use and two problems visible in Euly's Cockpit 
 
 ## R2: Comparable products
 
-Objective: learn from existing life-OS, habit, RPG and quantified-self products.
+Objective: learn from existing products. For now only academic, scheduling and focus-timer apps ([review 003](reviews/003-chatgpt-research-readiness.md)); life-OS, habit, RPG and quantified-self products wait.
 Candidates: Habitica, Notion life-OS templates, Exist.io, Gyroscope, Todoist, Sunsama, Reflect, Obsidian, Anki, Duolingo, Whoop, Oura, Bearable, Streaks, Finch.
 Deliverable: what each does well and badly, and ideas worth borrowing.
 Progress: productivity and academic apps are done in [research/R2a-productivity-and-academic-apps.md](research/R2a-productivity-and-academic-apps.md). Life-OS, habit, RPG and quantified-self products remain.
@@ -54,7 +58,7 @@ Key question: **how does Entelechy stay signed in to Google?** Euly used browser
 ## R4: Platform and architecture options
 
 Objective: present viable platform and architecture options. No decision is made here.
-Questions: Native, cross-platform or web/PWA? Local-first or cloud-first? Sync between PC and iPhone? Offline behaviour? Hosting cost? What did Euly's local-first SQLite/OPFS approach teach us? How do R3's constraints (especially Apple Health) narrow the choice?
+Questions: Native, cross-platform or web/PWA? Local-first or cloud-first? Sync between PC and iPhone? Offline behaviour? Hosting cost? What did Euly's local-first SQLite/OPFS approach teach us? Health and on-device AI are not first-release needs ([D-008](DECISIONS.md), [D-032](DECISIONS.md)), so they must not drive the choice; it should only keep them possible later.
 Deliverable: two to four architecture options with trade-offs, costs and a recommendation.
 Constraints so far: iPhone and Windows PC ([D-007](DECISIONS.md)); £0 a month, up to £5 ([D-010](DECISIONS.md)); no health data in the first release ([D-008](DECISIONS.md)), so HealthKit no longer forces a native app at the start. A native iPhone app means Apple's Developer Program at about £79 a year ([Q36](OPEN_QUESTIONS.md)). Nexus's on-device option depends on this choice. New since round 2: a lasting Google connection probably needs a small server component (R3), and Nexus notifications ([D-017](DECISIONS.md)) reach an iPhone from a web app only once it is added to the Home Screen (iOS 16.4 and later); a native app can always send them. Dragging blocks in Chronos must work by touch on the iPhone, with typing the time as the fallback ([D-015](DECISIONS.md)). From [review 001](reviews/001-chatgpt-vision-and-decisions.md), each option must say: which features work offline (at least the timer and logging marks should), how PC and iPhone records merge without loss or duplicates (for example a timer running on both), and what happens if a free service starts charging.
 
@@ -68,10 +72,11 @@ Progress: [research/R5-nexus.md](research/R5-nexus.md) proposes abilities, rules
 ## R6: Progression system design
 
 Objective: design RPG progression that is motivating and honest.
-Questions: XP sources and caps, levels, attributes, skill trees, quests, achievements, avatar. How do health and athletic data contribute without rewarding unhealthy behaviour? Start from Euly's progression review.
+Questions: XP amounts, the level curve, title thresholds, quests, and (in R6b) whether attributes are worth adding. Start from Euly's progression review. Health, skill trees and avatars are out of scope for now.
 Deliverable: progression specification with worked examples and anti-farming rules.
 Constraints: XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)). XP sources are approved ([D-018](DECISIONS.md)), with no daily cap ([D-023](DECISIONS.md)) and XP for effort, titles for results ([D-026](DECISIONS.md)). R6 sets the amounts and title thresholds. Open: the extra element ([Q35](OPEN_QUESTIONS.md)).
-Required from [review 002](reviews/002-chatgpt-foundation-to-research.md): stacking is deliberate. One timed paper can earn timer XP, the logging award, a plan-kept bonus and progress on a quest, because each rewards something different (doing, logging, planning, a weekly goal); amounts are sized so timer XP stays the main source. XP is a ledger of entries that are never edited: correcting or deleting a record adds a reversing entry ([D-029](DECISIONS.md)). Only one timer can run at a time across both devices. Worked examples must cover all of this.
+Required from [review 002](reviews/002-chatgpt-foundation-to-research.md): stacking is deliberate. One timed paper can earn timer XP, the logging award, a plan-kept bonus and progress on a quest, because each rewards something different (doing, logging, planning, a weekly goal); amounts are sized so timer XP stays the main source. XP is a ledger of entries that are never edited: correcting or deleting a record adds a reversing entry ([D-029](DECISIONS.md)). Only one timer runs at a time while the devices can see each other. Two devices offline cannot know about each other, so overlaps cannot always be prevented: on sync, overlapping sessions are shown to Dan to keep one, and overlapping minutes never earn XP twice ([review 003](reviews/003-chatgpt-research-readiness.md)). Worked examples must cover all of this.
+Split: **R6a** (1.0) covers the XP ledger, levels, corrections and overlaps. **R6b** (1.1) covers titles, quests and any extra element.
 
 ## R7: Privacy, security and data ownership
 
@@ -84,3 +89,14 @@ Also required ([review 001](reviews/001-chatgpt-vision-and-decisions.md)): which
 
 Objective: give Dan two or three distinct visual directions for Entelechy.
 Deliverable: mood boards and a Figma style exploration.
+
+## R9: Academy: past papers and weak topics
+
+Objective: make the weak-topic ranking trustworthy and logging fast. Added from [review 003](reviews/003-chatgpt-research-readiness.md): Academy is the most valuable feature and had no assignment of its own.
+Deliverables:
+- Topic lists from the specifications, starting with AQA Maths ([D-022](DECISIONS.md)).
+- A data specification for papers, question parts, attempts (how sat, date, repeat or not) and corrections.
+- A ranking that is deterministic, explainable and testable by hand. Nexus may explain it later but never invents it.
+- Rules: marks are conserved when a part has two topics (available marks are split too, so an 8-mark part scoring 4 gives each topic 2 out of 4), and topic figures from split parts are shown as estimates ([D-028](DECISIONS.md)); repeats cannot outweigh fresh papers however many there are; skipped parts versus parts scored 0 ([Q62](OPEN_QUESTIONS.md)); topics with no evidence ([Q61](OPEN_QUESTIONS.md)); old papers with missing dates or conditions.
+- Timed tests with Dan: setting up a new paper by hand ([Q63](OPEN_QUESTIONS.md)) and entering marks for a mapped one (target under 2 minutes, [VISION.md](VISION.md#how-we-will-know-it-is-working)).
+- Worked examples on real papers, and how the Sheet import fits in ([D-018](DECISIONS.md)).

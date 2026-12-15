@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases are sequential. Dates are deliberately absent until Dan sets them (see [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)).
+Phases are roughly in order but can overlap: research has started while Phase 0 finishes. Dates are deliberately absent until Dan sets them (see [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)).
 
 Legend: ✅ done · 🔄 in progress · ⬜ not started
 
@@ -10,9 +10,12 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 - ✅ Rename the repository to SirMadao/Entelechy
 - ⬜ Decide whether the repository is public or private ([Q28](OPEN_QUESTIONS.md))
 - ✅ Founding documents: README, VISION, PROJECT_BRIEF, AGENTS, CLAUDE, ROADMAP, DECISIONS, RESEARCH_PLAN, OPEN_QUESTIONS
-- 🔄 Dan answers the open questions: rounds 1 to 4 answered on 15 December 2026 (D-005 to D-023); round 5 (from review 001) answered as D-024 to D-027; round 6 (from review 002) answered as D-028 to D-032
+- 🔄 Dan answers the open questions: rounds 1 to 4 answered on 15 December 2026 (D-005 to D-023); round 5 (from review 001) answered as D-024 to D-027; round 6 (from review 002) answered as D-028 to D-032; round 7 (Q61 to Q63) is open
 - ✅ ChatGPT's review 001 of VISION and DECISIONS triaged ([reviews/001](reviews/001-chatgpt-vision-and-decisions.md))
 - ✅ ChatGPT's review 002 triaged ([reviews/002](reviews/002-chatgpt-foundation-to-research.md)): approved to begin technical research
+- ✅ ChatGPT's review 003 triaged ([reviews/003](reviews/003-chatgpt-research-readiness.md)): the last full foundation review; the next reviews look at research findings
+- ⬜ Euly retrospective answers ([Q3](OPEN_QUESTIONS.md)) and a typical day ([Q7](OPEN_QUESTIONS.md))
+- ⬜ Research owners confirmed by Dan ([RESEARCH_PLAN.md](RESEARCH_PLAN.md))
 - ⬜ Brief approved as v1.0
 
 ## Phase 1: Research 🔄
@@ -24,6 +27,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 - ⬜ Integration feasibility (Google Calendar first; Apple Health later)
 - ⬜ Platform and architecture options
 - 🔄 Nexus feasibility and cost ([proposal](research/R5-nexus.md) approved in outline; cap enforcement and real-paper costs still to test)
+- ⬜ Academy: past papers and weak topics (R9)
 - ⬜ Progression system design research
 - ⬜ Privacy and security requirements
 
@@ -48,7 +52,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
 ## Phase 5: MVP build ⬜
 
-Revision and past paper tracking, Cockpit, Chronos and the focus timer, planned in detail in Phase 2.
+Built in two steps ([D-032](DECISIONS.md)). **1.0:** revision and past paper tracking, Cockpit, Chronos, the focus timer, basic XP, and storage, sync and backups. **1.1:** titles, quests and Nexus's AI features. Planned in detail in Phase 2.
 
 ## Phase 6 onward: Iterate ⬜
 
