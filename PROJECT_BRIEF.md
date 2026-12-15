@@ -124,13 +124,13 @@ XP, titles and quests, perhaps with one more element; no inventory or combat ([D
 
 | Activity | XP | Why |
 |---|---|---|
-| Focus timer minutes | **Main source.** Euly's curve: 1 XP a minute for the first 4 hours of a day, half rate for the next 4, then nothing | Measured and hard to fake. Revising in Anki or sitting a past paper with the timer running earns XP here. |
+| Focus timer minutes | **Main source.** 1 XP a minute, no daily cap ([D-023](DECISIONS.md)). Sessions over 3 hours are confirmed or trimmed first. | Measured and hard to fake. Revising in Anki or sitting a past paper with the timer running earns XP here. |
 | A past paper fully logged (every part's topic and marks) | A fixed award per paper, sized in R6 | Practice testing is the most valuable revision, and logging creates the weak-topic data. The award is for finishing and logging, not the score, so honest marking never costs XP. |
 | A planned Chronos block that a timer session actually fills | A small "plan kept" bonus | Rewards planning honestly. It cannot be earned by ticking a box. |
 | Weekly quests, suggested by Nexus and accepted by Dan | Fixed rewards | For example: two past papers this week, or an hour on the weakest topic |
 | Ticking a topic as revised, or ticking a calendar block as done | None | Ticks are easy to farm and would count time the timer already credited |
 | Past paper scores and topic improvement | No XP; they earn **titles** | Keeps marking honest. Improvement is celebrated, for example when a weak topic climbs above a threshold. |
-| Papers sat before Entelechy | Yes, like new papers ([D-019](DECISIONS.md)), with a guard against bulk imports ([Q48](OPEN_QUESTIONS.md)) | Dan's choice; they also count towards the weak-topic ranking |
+| Papers sat before Entelechy | Yes, like new papers ([D-019](DECISIONS.md)), no cap ([D-023](DECISIONS.md)) | Dan's choice; they also count towards the weak-topic ranking |
 
 Exact amounts, caps and title thresholds belong to [R6](RESEARCH_PLAN.md#r6-progression-system-design). Also open: the possible extra element ([Q35](OPEN_QUESTIONS.md)) and which other Euly rules stay ([Q17](OPEN_QUESTIONS.md)).
 

@@ -8,7 +8,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 - ✅ **Q45 (P0).** Which subject first? → Maths (AQA), then Further Maths CP1/CP2, FM1/FM2 (Edexcel), then Computer Science (OCR) ([D-022](DECISIONS.md)).
 - ✅ **Q47 (P1).** → A chess and piano practice list feeds them ([D-022](DECISIONS.md)). Original question: Forge suggestions stay on Cockpit ([D-020](DECISIONS.md)), but Forge is not in the first release. Should the first release have a light practice list (for example chess and piano drills) to feed them, or should part of Forge come in?
-- **Q48 (P1).** Old papers earn XP ([D-019](DECISIONS.md)). Logging twenty in one evening would jump several levels. Is a guard OK, such as counting old papers under the normal daily cap?
+- ✅ **Q48 (P1).** → No daily cap ([D-023](DECISIONS.md)). Original question: Old papers earn XP ([D-019](DECISIONS.md)). Logging twenty in one evening would jump several levels. Is a guard OK, such as counting old papers under the normal daily cap?
 - ✅ **Q44 (P1).** Today's top three → dropped ([D-022](DECISIONS.md)).
 - ◐ **Q37 (P1).** Nexus → Cap is £2 ([D-021](DECISIONS.md)). Dan holds the account and card; Nexus talks like an ARPG guide ([D-022](DECISIONS.md)). ✅
 
@@ -58,7 +58,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 ## Progression
 
-- **Q17 (P1).** Which Euly progression rules stay: the daily XP cap, the level curve, "XP measures effort, mastery needs evidence", no streak multipliers? The XP recommendation (Q32) keeps the cap and curve.
+- **Q17 (P1).** (The daily cap is dropped, [D-023](DECISIONS.md).) Which other Euly progression rules stay: the daily XP cap, the level curve, "XP measures effort, mastery needs evidence", no streak multipliers? The XP recommendation (Q32) keeps the cap and curve.
 - ✅ **Q18 (P1).** How game-like? → XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)).
 - ⏸ **Q19 (P2).** Should health and fitness earn XP? → Deferred with health data ([D-008](DECISIONS.md)). So is R2a's idea of sleep and training changing daily capacity (R2a Q5).
 - **Q35 (P1).** What could the "something else" in progression be: attributes and ranks like Ascension, achievements, an avatar, levels for each skill, or something different?

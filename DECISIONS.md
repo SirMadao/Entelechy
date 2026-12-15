@@ -15,6 +15,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-023: No daily XP cap
+Date: 2026-12-15 · Status: approved · Source: Dan's answer in the project chat
+Decision: XP has no daily cap. Focus time earns 1 XP a minute however long the day, and logged past papers earn their award whenever they are logged.
+Options considered: Euly's curve (full rate for 4 hours, half rate for the next 4, then nothing); counting old papers under a daily cap; no cap.
+Reasoning: Dan: "I'm not logging old past papers and not revising 10 hours." The cap would rarely bite, and it makes XP harder to explain.
+Consequences: This drops Euly's daily cap and the bulk-import guard proposed under D-019. The remaining risk is a timer left running by mistake. That is handled by asking Dan to confirm or trim any session over 3 hours before it earns XP, as Euly's progression review recommended. It is a check, not a cap.
+
 ## D-022: Past paper order, Nexus's voice and account, and no top three
 Date: 2026-12-15 · Status: approved · Source: Dan's round 4 answers
 Decision:
