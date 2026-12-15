@@ -1,6 +1,6 @@
 # R3a: Staying connected to Google Calendar
 
-Status: **proposal, awaiting Dan's decisions** (questions at the end) · Written by Claude, 15 December 2026 · Part of [R3 in the research plan](../RESEARCH_PLAN.md#r3-integration-feasibility)
+Status: **approved in outline**: separate Entelechy calendar ([D-038](../DECISIONS.md)), three-week test approved ([D-039](../DECISIONS.md)) · Written by Claude, 15 December 2026 · Part of [R3 in the research plan](../RESEARCH_PLAN.md#r3-integration-feasibility)
 
 Chronos adds blocks to Google Calendar ([D-015](../DECISIONS.md)) and Cockpit shows today's events ([D-016](../DECISIONS.md)). Both are pointless if Google keeps asking Dan to sign in, which is what happened in Euly: about once an hour ([PROJECT_BRIEF.md §5](../PROJECT_BRIEF.md#5-lessons-from-euly)). This document explains why, compares ways to stay connected, recommends one, and proposes a three-week test that proves it before anything depends on it. It also covers the one-off import from the revision Sheet ([D-018](../DECISIONS.md)).
 
@@ -106,8 +106,10 @@ The revision Sheet is read once and then no longer needed ([D-018](../DECISIONS.
 
 ## Questions for Dan
 
-- **Q64.** Should Chronos put its blocks in a separate "Entelechy" calendar inside Google Calendar, or straight into your main calendar? *Recommend separate: the blocks still show in Google Calendar (in their own colour), and Entelechy can never change or delete your other events, even by mistake.*
-- **Q65.** May Claude run a three-week sign-in test? You would create a Google "Personal mode" sign-in for Entelechy (about 10 minutes, steps provided), sign in once on your PC, and run one command on day 8 and day 22. *Recommend yes: it is the only way to know the hourly sign-in problem is really solved before Chronos depends on it.*
+Both answered on 15 December 2026.
+
+- ✅ **Q64.** → Separate calendar ([D-038](../DECISIONS.md)). Should Chronos put its blocks in a separate "Entelechy" calendar inside Google Calendar, or straight into your main calendar? *Recommend separate: the blocks still show in Google Calendar (in their own colour), and Entelechy can never change or delete your other events, even by mistake.*
+- ✅ **Q65.** → Yes ([D-039](../DECISIONS.md)). May Claude run a three-week sign-in test? You would create a Google "Personal mode" sign-in for Entelechy (about 10 minutes, steps provided), sign in once on your PC, and run one command on day 8 and day 22. *Recommend yes: it is the only way to know the hourly sign-in problem is really solved before Chronos depends on it.*
 
 ## Sources
 
