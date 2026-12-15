@@ -90,7 +90,7 @@ Also required ([review 001](reviews/001-chatgpt-vision-and-decisions.md)): which
 
 Objective: give Dan two or three distinct visual directions for Entelechy.
 Deliverable: mood boards and a Figma style exploration.
-Progress: three written directions (Aether, Obsidian, Eudaimonia) with colours, type and Cockpit layouts in [research/R2b-R8-chatgpt-product-and-design.md §5](research/R2b-R8-chatgpt-product-and-design.md#5-r8--visual-identity-directions). Dan chose Aether ([D-043](DECISIONS.md)), pushed more futuristic and JARVIS-like, closer to Euly's Cockpit ([D-045](DECISIONS.md)). Mood boards and the Figma exploration remain.
+Progress: three written directions (Aether, Obsidian, Eudaimonia) with colours, type and Cockpit layouts in [research/R2b-R8-chatgpt-product-and-design.md §5](research/R2b-R8-chatgpt-product-and-design.md#5-r8--visual-identity-directions). Dan chose Aether ([D-043](DECISIONS.md)), pushed more futuristic and JARVIS-like, closer to Euly's Cockpit ([D-045](DECISIONS.md)). The Cockpit design is approved ([D-046](DECISIONS.md), [design/cockpit/](design/cockpit/)). Mood boards and the Figma exploration remain.
 
 ## R9: Academy: past papers and weak topics
 

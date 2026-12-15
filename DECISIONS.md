@@ -30,6 +30,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-046: The Cockpit design is approved
+Date: 2026-12-15 · Status: approved · Source: Dan, sending ChatGPT's final desktop and iPhone mock-ups to be saved as the approved designs
+Decision: Cockpit follows the mock-ups in [design/cockpit/](design/cockpit/): the JARVIS-style Aether look ([D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit)) with an Orbitron-style display font; outlined "hologram" numbers only on the clock, exam countdown and focus today; solid digits for XP, level and the focus timer; a top navigation of Cockpit, Academy, Chronos, Sanctuary and Practice, with everything else (including Mission Control, not in 1.0) under Modules; and short motion for earning XP and levelling up. The iPhone version leads with the briefing, clock, timer, today's schedule and a route into Academy.
+Options considered: the three directions in [R8](research/R2b-R8-chatgpt-product-and-design.md#5-r8--visual-identity-directions); Aether kept restrained ([D-043](#d-043-visual-direction-is-aether-kept-restrained)); the more futuristic version.
+Reasoning: Dan's choice. It keeps the Euly Cockpit Dan really liked ([D-016](#d-016-cockpit-starts-from-eulys-cockpit-without-quick-capture)) and its approved panels.
+Consequences: Building follows the notes in [design/cockpit/README.md](design/cockpit/README.md): the Academy panel uses the approved ranking and specification codes ([D-040](#d-040-topics-are-the-exam-boards-specification-codes), [D-041](#d-041-the-weak-topic-ranking-rules-provisionally)); motion can be paused and respects reduced-motion settings; text meets WCAG AA contrast.
+
 ## D-045: Aether goes more futuristic, closer to Euly's Cockpit
 Date: 2026-12-15 · Status: approved, refines D-043 · Source: Dan, with a screenshot of Euly's Cockpit: "want it more futuristic and jarvis like this"
 Decision: Aether leans further towards a JARVIS-style heads-up display, like Euly's Cockpit: glowing cyan on blue-black, corner-bracket panels, a reactor-ring clock, monospace labels and numbers, and a gold accent for progression.
