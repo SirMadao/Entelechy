@@ -20,6 +20,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 Objective: decide what Entelechy keeps, changes and drops from Euly.
 Questions: Which Euly modules did Dan actually use, and how often? What was frustrating? Which engines (XP ledger, revision ranking, session allocation) were sound? What did manual entry cost?
 Deliverable: keep / change / drop table for every Euly module and core concept.
+Also from [review 001](reviews/001-chatgpt-vision-and-decisions.md): did Euly actually improve Dan's revision or save time, or was building it the enjoyable part? ([Q3](OPEN_QUESTIONS.md))
 Progress: Dan's module-by-module use and two problems visible in Euly's Cockpit (hourly Google sign-in; stale, age-only revision priorities) are recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still needed: why each disliked module failed ([Q33](OPEN_QUESTIONS.md)) and what frustrated Dan most ([Q3](OPEN_QUESTIONS.md)).
 
 ## R2: Comparable products
@@ -43,7 +44,7 @@ Key question: **how does Entelechy stay signed in to Google?** Euly used browser
 Objective: present viable platform and architecture options. No decision is made here.
 Questions: Native, cross-platform or web/PWA? Local-first or cloud-first? Sync between PC and iPhone? Offline behaviour? Hosting cost? What did Euly's local-first SQLite/OPFS approach teach us? How do R3's constraints (especially Apple Health) narrow the choice?
 Deliverable: two to four architecture options with trade-offs, costs and a recommendation.
-Constraints so far: iPhone and Windows PC ([D-007](DECISIONS.md)); £0 a month, up to £5 ([D-010](DECISIONS.md)); no health data in the first release ([D-008](DECISIONS.md)), so HealthKit no longer forces a native app at the start. A native iPhone app means Apple's Developer Program at about £79 a year ([Q36](OPEN_QUESTIONS.md)). Nexus's on-device option depends on this choice. New since round 2: a lasting Google connection probably needs a small server component (R3), and Nexus notifications ([D-017](DECISIONS.md)) reach an iPhone from a web app only once it is added to the Home Screen (iOS 16.4 and later); a native app can always send them. Dragging blocks in Chronos must work by touch on the iPhone, with typing the time as the fallback ([D-015](DECISIONS.md)).
+Constraints so far: iPhone and Windows PC ([D-007](DECISIONS.md)); £0 a month, up to £5 ([D-010](DECISIONS.md)); no health data in the first release ([D-008](DECISIONS.md)), so HealthKit no longer forces a native app at the start. A native iPhone app means Apple's Developer Program at about £79 a year ([Q36](OPEN_QUESTIONS.md)). Nexus's on-device option depends on this choice. New since round 2: a lasting Google connection probably needs a small server component (R3), and Nexus notifications ([D-017](DECISIONS.md)) reach an iPhone from a web app only once it is added to the Home Screen (iOS 16.4 and later); a native app can always send them. Dragging blocks in Chronos must work by touch on the iPhone, with typing the time as the fallback ([D-015](DECISIONS.md)). From [review 001](reviews/001-chatgpt-vision-and-decisions.md), each option must say: which features work offline (at least the timer and logging marks should), how PC and iPhone records merge without loss or duplicates (for example a timer running on both), and what happens if a free service starts charging.
 
 ## R5: Nexus feasibility and cost
 
@@ -64,6 +65,7 @@ Constraints: XP, titles and quests, maybe one more element; no inventory or comb
 Objective: set the requirements for handling sensitive data.
 Questions: Where does each kind of data live? Encryption at rest and in transit? Which data may reach AI providers? Backup, export and deletion? UK GDPR considerations if the app is ever shared?
 Deliverable: privacy and security requirements document.
+Also required ([review 001](reviews/001-chatgpt-vision-and-decisions.md)): which source is the authority for each kind of imported data (Google Calendar for events), a backup that is tested by restoring it, and how the journal is kept out of Nexus's reach in storage, search and AI requests ([D-017](DECISIONS.md)).
 
 ## R8: Visual identity directions
 

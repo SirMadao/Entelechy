@@ -1,6 +1,6 @@
 # Project brief
 
-Status: **draft v0.4**, updated 15 December 2026 with Dan's first three rounds of answers. Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
+Status: **draft v0.5**, updated 15 December 2026 with Dan's first four rounds of answers and ChatGPT's [review 001](reviews/001-chatgpt-vision-and-decisions.md). Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
 
 ## 1. Summary
 
@@ -68,7 +68,7 @@ Dan's own account of which Euly modules were used (15 December 2026). This is th
 Five features, done well:
 
 1. **Revision tracking** ([D-013](DECISIONS.md)). Subjects, exam papers and dates, topics, and when each topic was last revised. Tracking only: the revising happens in Anki and past papers. The records move from the Google Sheet into Entelechy with a one-off import ([D-018](DECISIONS.md)).
-2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by the share of marks lost. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. Nexus can draft the question-to-topic mapping for Dan to confirm.
+2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by marks lost as well as the share lost, so a topic with 22 marks lost over 40 outranks one with 2 lost over 4. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. The question-to-topic mapping belongs to the paper, so it is done once and reused if the paper is sat again. Possible extras, attempt type and error type, are [Q50](OPEN_QUESTIONS.md). Nexus can draft the question-to-topic mapping for Dan to confirm.
 3. **Cockpit** ([D-016](DECISIONS.md)). Euly's Cockpit, adjusted:
 
    | Euly panel | Proposal |
@@ -141,6 +141,8 @@ Exact amounts, caps and title thresholds belong to [R6](RESEARCH_PLAN.md#r6-prog
 - **Devices:** iPhone and Windows PC ([D-007](DECISIONS.md)).
 - **Privacy:** journal, health and finance data are sensitive. Dan owns the data and can export all of it.
 - **Time:** built alongside A-levels; the plan must survive exam periods.
+- **Bad weeks:** Entelechy must still be useful after Dan ignores it for two weeks. Missed quests expire quietly, priorities recalculate from the evidence, and there is no backlog to clear.
+- **When a free service changes:** the £5 ceiling covers everything that recurs (hosting, AI, backups, any domain). If a free service starts charging or closes, Entelechy keeps working on Dan's devices and the data can be exported, so moving away is possible. Nexus's AI layer is never needed for a core feature.
 
 ## 12. Design principles
 
@@ -148,6 +150,8 @@ Exact amounts, caps and title thresholds belong to [R6](RESEARCH_PLAN.md#r6-prog
 - A strong visual identity: Euly's "futuristic cockpit" style was the preferred default, and Dan really liked Euly's Cockpit.
 - Keyboard-first on the PC, thumb-friendly on the iPhone.
 - Every view answers a question Dan actually asks.
+- **Planned, done and proven are kept apart** (from [review 001](reviews/001-chatgpt-vision-and-decisions.md)): an *intention* (an A* in Further Maths), a *plan* (revision tomorrow at 4), *activity* (a 90-minute timer session), *evidence* (64/75 on a paper) and *progression* (XP and titles). A planned block is not activity, and activity is not evidence. This is a way of thinking, not a database design.
+- Good defaults before settings. Customisation waits until real use asks for it.
 - Designs are produced in Figma before they are built.
 
 ## 13. Success measures

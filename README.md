@@ -27,6 +27,7 @@ The first release will focus on revision and past paper tracking, Cockpit (today
 | [RESEARCH_PLAN.md](RESEARCH_PLAN.md) | Research assignments and objectives |
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Unresolved questions and problems |
 | [research/](research/) | Research write-ups, one per assignment |
+| [reviews/](reviews/) | Independent reviews of the plan (for example by ChatGPT) and Claude's triage of each |
 
 This repository is the single source of truth. If something was agreed in a chat but is not written here, it has not been agreed.
 
