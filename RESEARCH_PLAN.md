@@ -20,7 +20,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 Objective: decide what Entelechy keeps, changes and drops from Euly.
 Questions: Which Euly modules did Dan actually use, and how often? What was frustrating? Which engines (XP ledger, revision ranking, session allocation) were sound? What did manual entry cost?
 Deliverable: keep / change / drop table for every Euly module and core concept.
-Progress: Dan's module-by-module use (15 December 2026) is recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still needed: why each disliked module failed ([Q33](OPEN_QUESTIONS.md)) and what frustrated Dan most ([Q3](OPEN_QUESTIONS.md)).
+Progress: Dan's module-by-module use and two problems visible in Euly's Cockpit (hourly Google sign-in; stale, age-only revision priorities) are recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still needed: why each disliked module failed ([Q33](OPEN_QUESTIONS.md)) and what frustrated Dan most ([Q3](OPEN_QUESTIONS.md)).
 
 ## R2: Comparable products
 
@@ -35,14 +35,15 @@ Objective: for each candidate integration, establish what data is reachable, how
 Questions: API availability and limits, authentication, read or write, background sync, data freshness, platform restrictions. Apple Health has no web API: what does reading it require (native iOS app, HealthKit, a Shortcuts bridge, a third-party export)?
 Scope: Google Calendar, Apple Health, Chess.com, then Google Sheets, Strava, Lichess, Spotify, GitHub, Anki, Duolingo, Open Banking, and whatever Dan adds.
 Deliverable: integration matrix with a feasibility rating and recommended approach for each.
-Priority after D-006 and D-008: Google Calendar read and write first; Google Sheets if revision stays in a Sheet ([Q29](OPEN_QUESTIONS.md)); Chess.com later; Apple Health deferred.
+Priority after D-006 to D-015: Google Calendar read and write first; a one-off Google Sheets import ([Q29](OPEN_QUESTIONS.md)); Anki review counts, Chess.com and Apple Health later.
+Key question: **how does Entelechy stay signed in to Google?** Euly used browser-only Google sign-in, whose tokens last about an hour, so Dan was asked to sign in about once an hour. A lasting connection needs a refresh token, which in practice means a small server component (Euly already ran a free Cloudflare Worker for its iCal proxy) or a native app. Google also ends authorisations after 7 days while an app's consent screen is left in "Testing"; a personal app in production but unverified shows a warning screen and is limited to 100 users over its lifetime, which is fine for one person ([Google: manage app audience](https://support.google.com/cloud/answer/15549945)). Chronos ([D-015](DECISIONS.md)) depends on solving this.
 
 ## R4: Platform and architecture options
 
 Objective: present viable platform and architecture options. No decision is made here.
 Questions: Native, cross-platform or web/PWA? Local-first or cloud-first? Sync between PC and iPhone? Offline behaviour? Hosting cost? What did Euly's local-first SQLite/OPFS approach teach us? How do R3's constraints (especially Apple Health) narrow the choice?
 Deliverable: two to four architecture options with trade-offs, costs and a recommendation.
-Constraints so far: iPhone and Windows PC ([D-007](DECISIONS.md)); £0 a month, up to £5 ([D-010](DECISIONS.md)); no health data in the first release ([D-008](DECISIONS.md)), so HealthKit no longer forces a native app at the start. A native iPhone app means Apple's Developer Program at about £79 a year ([Q36](OPEN_QUESTIONS.md)). Nexus's on-device option depends on this choice.
+Constraints so far: iPhone and Windows PC ([D-007](DECISIONS.md)); £0 a month, up to £5 ([D-010](DECISIONS.md)); no health data in the first release ([D-008](DECISIONS.md)), so HealthKit no longer forces a native app at the start. A native iPhone app means Apple's Developer Program at about £79 a year ([Q36](OPEN_QUESTIONS.md)). Nexus's on-device option depends on this choice. New since round 2: a lasting Google connection probably needs a small server component (R3), and Nexus notifications ([D-017](DECISIONS.md)) reach an iPhone from a web app only once it is added to the Home Screen (iOS 16.4 and later); a native app can always send them. Dragging blocks in Chronos must work by touch on the iPhone, with typing the time as the fallback ([D-015](DECISIONS.md)).
 
 ## R5: Nexus feasibility and cost
 
@@ -56,7 +57,7 @@ Progress: [research/R5-nexus.md](research/R5-nexus.md) proposes abilities, rules
 Objective: design RPG progression that is motivating and honest.
 Questions: XP sources and caps, levels, attributes, skill trees, quests, achievements, avatar. How do health and athletic data contribute without rewarding unhealthy behaviour? Start from Euly's progression review.
 Deliverable: progression specification with worked examples and anti-farming rules.
-Constraints: XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)). Open: the XP source for the first release ([Q32](OPEN_QUESTIONS.md)) and the extra element ([Q35](OPEN_QUESTIONS.md)).
+Constraints: XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)). Claude's recommended XP sources are in [PROJECT_BRIEF.md §10](PROJECT_BRIEF.md#10-progression), awaiting Dan's yes ([Q32](OPEN_QUESTIONS.md)). R6 sets the amounts, caps and title thresholds. Open: the extra element ([Q35](OPEN_QUESTIONS.md)).
 
 ## R7: Privacy, security and data ownership
 
