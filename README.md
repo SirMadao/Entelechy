@@ -2,7 +2,7 @@
 
 **Entelechy — The art of becoming.**
 
-Entelechy is a personal operating system designed to help Dan realise full potential. It brings productivity, life management, independent learning, academic tracking, athletic development, health analytics, personal interests and RPG-inspired progression into one connected application.
+Entelechy is a personal operating system designed to turn Dan's potential into reality. It brings productivity, life management, independent learning, academic tracking, athletic development, health analytics, personal interests and RPG-inspired progression into one connected application.
 
 It is the successor to [Euly](https://github.com/SirMadao/Euly). Euly is a reference for concepts worth keeping, not a codebase to copy.
 
