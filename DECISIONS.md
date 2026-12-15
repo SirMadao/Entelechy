@@ -29,6 +29,11 @@ Consequences: what this commits us to.
 
 ---
 
+## D-037: The project brief is approved as v1.0
+Date: 2026-12-15 · Status: approved · Source: Dan: "brief approved"
+Decision: [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is approved as v1.0, covering decisions up to D-036. Phase 0 is complete.
+Consequences: The brief changes only when a new decision does. No more full reviews of the founding documents unless a major decision changes ([review 003](reviews/003-chatgpt-research-readiness.md)); the next reviews look at research findings, starting with R9 and the architecture options.
+
 ## D-036: Research owners
 Date: 2026-12-15 · Status: approved · Source: Dan's answer to review 003's Phase 0 items
 Decision: Claude owns the technical research (R1 with Dan, R3, R4, R5, R7, R9). ChatGPT owns products and design (R2, R6 challenged by Claude, R8 with Dan). Dan does the timing tests (R9) and answers the retrospective questions.
