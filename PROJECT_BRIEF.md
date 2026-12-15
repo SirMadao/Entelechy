@@ -1,6 +1,6 @@
 # Project brief
 
-Status: **draft v0.5**, updated 15 December 2026 with Dan's first four rounds of answers and ChatGPT's [review 001](reviews/001-chatgpt-vision-and-decisions.md). Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
+Status: **draft v0.6, ready for Dan's approval as v1.0**, updated 15 December 2026 with Dan's answers up to D-032 and ChatGPT's reviews 001 to 003 ([review 003](reviews/003-chatgpt-research-readiness.md)). After v1.0, the brief changes only when a decision does. Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
 
 ## 1. Summary
 
@@ -37,6 +37,8 @@ Dan, mainly ([D-005](DECISIONS.md)), using an **iPhone and a Windows PC** ([D-00
 
 Dan's own account of which Euly modules were used (15 December 2026). This is the main input to the [Euly retrospective (R1)](RESEARCH_PLAN.md#r1-euly-retrospective).
 
+**Why Euly fell short**, in Dan's words: "I made it too fast and it wasn't really working for me… it didn't help me as much." The lesson for Entelechy is the one this plan already follows: build slowly, and judge each feature by whether it actually helps, not by how much it records.
+
 | Euly module | What it did | Dan's use | Plan for Entelechy |
 |---|---|---|---|
 | Cockpit | Today's dashboard (see below) | Used and **really liked** | **First release**, starting from Euly's design ([D-016](DECISIONS.md)) |
@@ -68,7 +70,7 @@ Dan's own account of which Euly modules were used (15 December 2026). This is th
 Five features, done well:
 
 1. **Revision tracking** ([D-013](DECISIONS.md)). Subjects, exam papers and dates, topics, and when each topic was last revised. Tracking only: the revising happens in Anki and past papers. The records move from the Google Sheet into Entelechy with a one-off import ([D-018](DECISIONS.md)).
-2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by marks lost as well as the share lost, so a topic with 22 marks lost over 40 outranks one with 2 lost over 4. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. The question-to-topic mapping belongs to the paper, so it is done once and reused if the paper is sat again. Each paper records how it was sat (timed, untimed, with help), and each part can optionally record a mistake type ([D-025](DECISIONS.md)); timed, unaided papers count most. The attempt date is filled in automatically but can be edited, for old papers. A part can have up to two topics, with lost marks split equally; repeats of a paper count less ([D-028](DECISIONS.md)). Nexus can draft the question-to-topic mapping for Dan to confirm.
+2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by marks lost as well as the share lost, so a topic with 22 marks lost over 40 outranks one with 2 lost over 4. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. The question-to-topic mapping belongs to the paper, so it is done once and reused if the paper is sat again. Each paper records how it was sat (timed, untimed, with help), and each part can optionally record a mistake type ([D-025](DECISIONS.md)); timed, unaided papers count most. The attempt date is filled in automatically but can be edited, for old papers. A part can have up to two topics, with lost marks split equally; repeats of a paper count less ([D-028](DECISIONS.md)). In 1.0 Dan maps a new paper by hand from the specification's topic list; from 1.1 Nexus drafts the mapping for Dan to check ([D-027](DECISIONS.md), [D-032](DECISIONS.md)). Setting up a new paper by hand is a real cost and is timed in research ([R9](RESEARCH_PLAN.md#r9-academy-past-papers-and-weak-topics), [Q63](OPEN_QUESTIONS.md)).
 3. **Cockpit** ([D-016](DECISIONS.md)). Euly's Cockpit, adjusted:
 
    | Euly panel | Proposal |
@@ -80,7 +82,7 @@ Five features, done well:
    | Transmission (a random quote from Athena) | Keep, using Dan's own quote list inside Entelechy ([D-020](DECISIONS.md)) |
    | Forge practice suggestions | Keep, fed by a simple chess and piano practice list ([D-020](DECISIONS.md), [D-022](DECISIONS.md)) |
    | Quick capture | Drop ([D-016](DECISIONS.md)) |
-   | *New:* Nexus morning briefing | Add ([R5](research/R5-nexus.md)), saying only what Cockpit does not already show |
+   | *New:* Nexus morning briefing | 1.0: a short briefing built by Nexus Core from fixed rules. 1.1: written by the AI layer. Either way it says only what Cockpit does not already show ([R5](research/R5-nexus.md)) |
 
    The quote list and practice list stay simple lists, not small versions of Athena and Forge. Design must check that Cockpit does not become cluttered again ([review 002](reviews/002-chatgpt-foundation-to-research.md)).
 
@@ -93,7 +95,7 @@ Alongside them: **Nexus's first abilities** (§9) and **progression** (§10). Bu
 
 ## 7. Later
 
-In an order to be set by real use: Mission Control (unless it joins the first release, [Q34](OPEN_QUESTIONS.md)), Observatory-style insights, Bushido, Athlete, skills (Forge's successor), library (Athena's successor), health and sleep (Apple Health), Chess.com, Anki review counts, journal, and finance.
+Not in the first release ([D-032](DECISIONS.md)); in an order set by real use: Mission Control ([Q34](OPEN_QUESTIONS.md)), extra progression elements such as attributes ([Q35](OPEN_QUESTIONS.md)), Observatory-style insights, Bushido, Athlete, skills (Forge's successor), library (Athena's successor), health and sleep (Apple Health), Chess.com, Anki review counts, journal, and finance.
 
 ## 8. Integrations
 
@@ -134,7 +136,7 @@ XP, titles and quests, perhaps with one more element; no inventory or combat ([D
 | Past paper scores and topic improvement | No XP; they earn **titles** | Keeps marking honest. Improvement is celebrated, for example when a weak topic climbs above a threshold. |
 | Papers sat before Entelechy | Yes, like new papers ([D-019](DECISIONS.md)), no cap ([D-023](DECISIONS.md)) | Dan's choice; they also count towards the weak-topic ranking |
 
-Exact amounts, caps and title thresholds belong to [R6](RESEARCH_PLAN.md#r6-progression-system-design). Also open: the possible extra element ([Q35](OPEN_QUESTIONS.md)) and which other Euly rules stay ([Q17](OPEN_QUESTIONS.md)).
+Exact amounts and title thresholds belong to [R6](RESEARCH_PLAN.md#r6-progression-system-design). There are no caps ([D-023](DECISIONS.md)). Also open: the possible extra element ([Q35](OPEN_QUESTIONS.md)) and which other Euly rules stay ([Q17](OPEN_QUESTIONS.md)).
 
 ## 11. Constraints
 

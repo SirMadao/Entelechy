@@ -52,4 +52,5 @@ Provisional speed targets, to be tested against Dan's real routine during design
 | Add a simple event to Google Calendar | under 15 seconds |
 | See the weakest topics | under 15 seconds |
 | Enter the marks for a paper whose topics are already mapped | under 2 minutes |
+| Set up a new paper by hand (parts, marks available, topics) | to be timed on a real paper; proposed under 10 minutes ([Q63](OPEN_QUESTIONS.md)) |
 | Restore from a backup | tested successfully before the first release |
