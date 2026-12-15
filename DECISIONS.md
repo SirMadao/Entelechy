@@ -14,6 +14,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
+| D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
 | D-003: no code of any kind before a stack is approved | [D-024](#d-024-throwaway-prototypes-are-allowed-during-research): throwaway prototypes allowed |
 
 Template:
@@ -28,6 +29,12 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-045: Aether goes more futuristic, closer to Euly's Cockpit
+Date: 2026-12-15 · Status: approved, refines D-043 · Source: Dan, with a screenshot of Euly's Cockpit: "want it more futuristic and jarvis like this"
+Decision: Aether leans further towards a JARVIS-style heads-up display, like Euly's Cockpit: glowing cyan on blue-black, corner-bracket panels, a reactor-ring clock, monospace labels and numbers, and a gold accent for progression.
+Reasoning: Dan really liked Euly's Cockpit ([D-016](#d-016-cockpit-starts-from-eulys-cockpit-without-quick-capture)) and wants that feel kept, not toned down.
+Consequences: D-043's "no constant glows" restraint is relaxed. What stays from it: legibility first ([PROJECT_BRIEF.md §12](PROJECT_BRIEF.md#12-design-principles)), a "pause motion" switch as Euly had, motion off under reduced-motion settings, contrast to WCAG AA, and design must check that Cockpit does not become cluttered ([review 002](reviews/002-chatgpt-foundation-to-research.md)).
 
 ## D-043: Visual direction is Aether, kept restrained
 Date: 2026-12-15 · Status: approved · Source: Dan's choice on Q68
