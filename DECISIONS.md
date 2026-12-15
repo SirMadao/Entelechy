@@ -15,6 +15,42 @@ Consequences: what this commits us to.
 
 ---
 
+## D-022: Past paper order, Nexus's voice and account, and no top three
+Date: 2026-12-15 · Status: approved · Source: Dan's round 4 answers
+Decision:
+1. Past paper subjects are added in this order: Maths (AQA); Further Maths Core Pure 1 and 2 (Edexcel); Further Mechanics 1 and 2 (Edexcel); Computer Science (OCR).
+2. Dan holds the AI account and pays for Nexus with Dan's own card.
+3. Nexus talks like an ARPG guide.
+4. "Today's top three" is dropped from Cockpit.
+5. A simple chess and piano practice list in the first release feeds Cockpit's Forge suggestions.
+Consequences: Topic lists from the specification are needed first for AQA Maths. Nexus's guide voice must still follow its rules: no nagging and no made-up facts ([R5](research/R5-nexus.md)).
+
+## D-021: Nexus's monthly AI cap is £2
+Date: 2026-12-15 · Status: approved · Source: Dan's round 3 answers
+Decision: Nexus's language layer stops at £2 a month and falls back to Core. The £5 ceiling in D-010 still applies to everything.
+Consequences: Still open: who holds the AI account and card, and Nexus's voice ([Q37](OPEN_QUESTIONS.md)).
+
+## D-020: Cockpit keeps Transmission and Forge suggestions
+Date: 2026-12-15 · Status: approved · Source: Dan's round 3 answers
+Decision: Transmission stays on Cockpit and shows a quote from Dan's own quote list kept in Entelechy. Forge practice suggestions also stay.
+Consequences: Forge is not in the first release, so its suggestions need some source of practice items: either a light practice list (for example chess and piano drills) or part of Forge moving into the first release ([Q47](OPEN_QUESTIONS.md)). "Today's top three" is still open (Q44).
+
+## D-019: Past papers are logged per part, use the exam board's topics, and old papers count
+Date: 2026-12-15 · Status: approved · Source: Dan's round 3 answers
+Decision:
+1. Marks are logged per question part (1a, 1b…), because parts can test different topics.
+2. Topic lists come from each exam board's specification.
+3. Papers sat before Entelechy count towards the weak-topic ranking and also earn XP ("yes old papers still count, with exp", read as XP).
+Reasoning: Dan's answers.
+Consequences: This overrides "papers sat before Entelechy earn no XP" in the XP recommendation. To stop a one-evening bulk import from inflating levels, R6 should add a guard, such as counting old papers on the day they are logged under a daily cap ([Q48](OPEN_QUESTIONS.md)).
+
+## D-018: XP sources and revision data
+Date: 2026-12-15 · Status: approved · Source: Dan's round 3 answers
+Decision:
+1. XP comes from the sources recommended in [PROJECT_BRIEF.md §10](PROJECT_BRIEF.md#10-progression): focus timer minutes (main source), fully logged past papers, a "plan kept" bonus when a timer session fills a planned Chronos block, and weekly quests. Ticks earn nothing; scores and improvement earn titles.
+2. Revision records move from the Google Sheet into Entelechy, with a one-off import.
+Consequences: R6 sets the amounts, caps and title thresholds. The Sheet is read once and then no longer needed.
+
 ## D-017: Nexus never reads the journal, may send notifications, and may use a small paid model
 Date: 2026-12-15 · Status: approved · Source: Dan's round 2 answers in the project chat
 Decision:

@@ -10,7 +10,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 - ✅ Rename the repository to SirMadao/Entelechy
 - ⬜ Decide whether the repository is public or private ([Q28](OPEN_QUESTIONS.md))
 - ✅ Founding documents: README, VISION, PROJECT_BRIEF, AGENTS, CLAUDE, ROADMAP, DECISIONS, RESEARCH_PLAN, OPEN_QUESTIONS
-- 🔄 Dan answers the open questions: rounds 1 and 2 answered on 15 December 2026 (D-005 to D-017); round 3 asked
+- 🔄 Dan answers the open questions: rounds 1 to 3 answered on 15 December 2026 (D-005 to D-021); a few questions remain
 - ⬜ Brief approved as v1.0
 
 ## Phase 1: Research 🔄
