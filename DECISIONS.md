@@ -29,6 +29,20 @@ Consequences: what this commits us to.
 
 ---
 
+## D-041: The weak-topic ranking rules, provisionally
+Date: 2026-12-15 · Status: approved, constants provisional · Source: Dan's answer (Q67)
+Decision: Academy ranks topics by **marks at stake** (adjusted share of marks lost × marks the topic is worth in a full set of papers), as set out in [R9](research/R9-academy.md#the-ranking). Timed papers count most (timed 1, untimed 0.7, with help 0.4); a paper from 60 days ago counts half; the nth repeat of a paper counts 0.5^n; a part with two topics counts 0.8 for each; a topic needs 5 weighted marks from 2 papers before it is labelled; weak at 35% or more lost, strong at 15% or less.
+Options considered: ranking by days since review (Euly); by share lost alone; by marks lost alone; by marks at stake.
+Reasoning: Marks at stake combines how badly and how often, as the brief requires (22 lost of 40 outranks 2 of 4), and every number can be checked by hand.
+Consequences: The constants are checked against Dan's first ten real papers and adjusted if the list does not match where Dan knows marks were lost. Changing a constant is a new decision; the method stays.
+
+## D-040: Topics are the exam board's specification codes
+Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q66)
+Decision: Academy's topics are the specification's own content codes (88 for AQA A-level Maths 7357, such as "H5 integration by substitution and by parts"), with section totals shown alongside.
+Options considered: specification codes; coarser groups such as sections; the sub-points inside each code.
+Reasoning: They are what Dan revises against and refine D-019. Section totals give a quicker signal while evidence builds up; sub-points would be too fine for evidence to accumulate.
+Consequences: Each subject needs its code list; Edexcel Further Maths and OCR Computer Science follow in the order of D-022.
+
 ## D-039: Run a three-week Google sign-in test
 Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q65)
 Decision: Claude runs the throwaway test in [prototypes/r3-google-signin/](prototypes/r3-google-signin/): Dan creates a Personal-mode Google sign-in, signs in once on the PC, and runs a check on days 1, 8 and 22.

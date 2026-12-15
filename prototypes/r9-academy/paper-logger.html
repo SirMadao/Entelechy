@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Past paper timing test</title>
+<meta name="claude:search" content="A throwaway timing tool for an A-level past paper tracker. You type each question part, its marks and its specification topic code, then enter the marks you scored, and it times both steps. It shows lost marks per topic and a weak-topic ranking across the papers saved in this browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7ecec);--mut:light-dark(#5b6168,#9aa6a8);--rule:light-dark(#d9dde0,#263235);--acc:light-dark(#0b5d63,#5fc2c9);--warn:light-dark(#a3361b,#f08a6c);--pane:light-dark(#f3f6f6,#131d20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font:400 clamp(30px,5vw,44px)/1.05 "Libre Caslon Text",Georgia,serif;margin:8px 0 6px}
+h2{font:400 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:28px 0 8px}
+p{max-width:70ch;margin:6px 0}
+.mut{color:var(--mut);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{cursor:pointer;background:var(--pane)}
+button.go{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0d1416);font-weight:600}
+#line{width:100%;font-size:18px;font-family:ui-monospace,Consolas,monospace}
+.clock{font:600 40px/1 ui-monospace,Consolas,monospace;color:var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.sug{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--rule);border-radius:6px}
+.sug li{padding:6px 10px;display:flex;gap:10px;cursor:pointer}
+.sug li.on{background:var(--pane);box-shadow:inset 3px 0 var(--acc)}
+.sug b{width:3.2em;flex:none}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.err{color:var(--warn);min-height:1.5em;font-size:14px}
+.pane{background:var(--pane);border-radius:8px;padding:14px 16px}
+.big{font:600 28px/1.1 ui-monospace,Consolas,monospace}
+.ok{color:var(--acc)}.bad{color:var(--warn)}
+.marks input{width:5.5em;min-height:38px;padding:6px 8px}
+.hide{display:none}
+.scroll{overflow-x:auto}
+textarea{width:100%;height:140px;font:13px ui-monospace,Consolas,monospace;background:var(--pane);color:var(--ink);border:1px solid var(--rule);border-radius:6px}
+kbd{font:13px ui-monospace,Consolas,monospace;border:1px solid var(--rule);border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<main>
+<p class="mut">Entelechy research R9 · throwaway timing test, not the real app</p>
+<h1>Past paper timing test</h1>
+<p>Set up one real past paper, then enter your marks. Both steps are timed from your first keystroke. Targets: setting up a new paper in under 10 minutes, entering marks in under 2.</p>
+
+<section id="setup">
+  <div class="bar">
+    <label>Paper <input id="pname" placeholder="AQA June 2022 Paper 1" size="26"></label>
+    <label>Component <select id="pcomp"></select></label>
+    <div><div class="mut">Setup time</div><div class="clock" id="c1">0:00</div></div>
+  </div>
+  <div class="grid">
+    <div>
+      <label for="line">One part per line: label, marks, topic code or words. Leave the topic out to reuse the last one in the same question. Two topics: <kbd>H5+E6</kbd>.</label>
+      <input id="line" autocomplete="off" spellcheck="false" placeholder="1a 3 b6      2 5 integration by parts      2b 4">
+      <div class="err" id="e1"></div>
+      <ul class="sug hide" id="sug"></ul>
+      <p class="mut"><kbd>↑</kbd> <kbd>↓</kbd> pick a topic · <kbd>Tab</kbd> fill it in · <kbd>Enter</kbd> add the part · <kbd>Esc</kbd> clear</p>
+    </div>
+    <div class="pane">
+      <div class="mut">So far</div>
+      <div class="big" id="tot">0 parts · 0 marks</div>
+      <div class="bar"><button id="undo">Remove last part</button><button class="go" id="done1">Setup done</button></div>
+    </div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Part</th><th class="n">Marks</th><th>Topics</th></tr></thead><tbody id="parts"></tbody></table></div>
+</section>
+
+<section id="marks" class="hide">
+  <h2 id="mtitle">Enter your marks</h2>
+  <div class="bar">
+    <label>How it was sat <select id="cond"><option value="timed">Timed</option><option value="untimed">Untimed</option><option value="help">With help</option></select></label>
+    <label>Date sat <input id="date" type="date"></label>
+    <div><div class="mut">Marks time</div><div class="clock" id="c2">0:00</div></div>
+  </div>
+  <p class="mut">Type the mark and press <kbd>Enter</kbd> to move on. Type <kbd>s</kbd> for a part you skipped.</p>
+  <div class="err" id="e2"></div>
+  <div class="scroll"><table class="marks"><thead><tr><th>Part</th><th class="n">Out of</th><th>Scored</th><th>Topics</th></tr></thead><tbody id="mrows"></tbody></table></div>
+  <div class="bar"><button class="go" id="done2">Marks done</button></div>
+</section>
+
+<section id="result" class="hide">
+  <h2>Result</h2>
+  <div class="pane" id="times"></div>
+  <h2>This paper by topic</h2>
+  <p class="mut">One paper is never enough evidence on its own. This shows the arithmetic only.</p>
+  <div class="scroll"><table><thead><tr><th>Topic</th><th class="n">Lost</th><th class="n">Out of</th></tr></thead><tbody id="bytopic"></tbody></table></div>
+  <h2>Copy for the Entelechy thread</h2>
+  <div class="bar"><button class="go" id="copy">Copy results</button><span class="mut" id="copied"></span></div>
+  <textarea id="out" readonly></textarea>
+  <div class="bar"><button id="again">Set up another paper</button></div>
+</section>
+
+<section id="library">
+  <h2>Saved in this browser</h2>
+  <p class="mut">Kept only in this browser and may be cleared. Log a paper again to time marks entry on a paper that is already set up, or to record a repeat.</p>
+  <div class="scroll"><table><thead><tr><th>Paper</th><th class="n">Parts</th><th class="n">Attempts</th><th></th></tr></thead><tbody id="lib"></tbody></table></div>
+  <h2>Weak topics across saved papers</h2>
+  <div id="rank"></div>
+</section>
+</main>
+<script>
+// AQA A-level Mathematics (7357) specification content codes, with short titles
+// paraphrased by Claude from the specification (aqa.org.uk, read 15 December 2026).
+// Throwaway prototype data (D-024). Components: Paper 1 = A-I; Paper 2 = A-I + J, P-S;
+// Paper 3 = A-I + K-O.
+var ENTELECHY_TOPICS = {
+  subject: "AQA A-level Mathematics (7357)",
+  components: {
+    P1: { name: "Paper 1", sections: "ABCDEFGHI" },
+    P2: { name: "Paper 2", sections: "ABCDEFGHIJPQRS" },
+    P3: { name: "Paper 3", sections: "ABCDEFGHIKLMNO" },
+  },
+  sections: {
+    A: "Proof", B: "Algebra and functions", C: "Coordinate geometry", D: "Sequences and series",
+    E: "Trigonometry", F: "Exponentials and logarithms", G: "Differentiation", H: "Integration",
+    I: "Numerical methods", J: "Vectors", K: "Statistical sampling", L: "Data presentation and interpretation",
+    M: "Probability", N: "Statistical distributions", O: "Hypothesis testing", P: "Quantities and units",
+    Q: "Kinematics", R: "Forces and Newton's laws", S: "Moments",
+  },
+  topics: [
+    ["A1", "Proof: deduction, exhaustion, counterexample, contradiction"],
+    ["B1", "Laws of indices, rational exponents"],
+    ["B2", "Surds and rationalising denominators"],
+    ["B3", "Quadratics: discriminant, completing the square"],
+    ["B4", "Simultaneous equations, linear and quadratic"],
+    ["B5", "Linear and quadratic inequalities"],
+    ["B6", "Polynomials: factor theorem, algebraic division"],
+    ["B7", "Curve sketching, asymptotes, modulus, proportion"],
+    ["B8", "Composite and inverse functions"],
+    ["B9", "Graph transformations of y = f(x)"],
+    ["B10", "Partial fractions"],
+    ["B11", "Modelling with functions"],
+    ["C1", "Straight lines, parallel and perpendicular"],
+    ["C2", "Circles: equation, centre, radius, tangents, chords"],
+    ["C3", "Parametric equations, converting to Cartesian"],
+    ["C4", "Parametric equations in modelling"],
+    ["D1", "Binomial expansion, including rational n and validity"],
+    ["D2", "Sequences: nth term, recurrence, periodic"],
+    ["D3", "Sigma notation"],
+    ["D4", "Arithmetic sequences and series"],
+    ["D5", "Geometric sequences and series, sum to infinity"],
+    ["D6", "Sequences and series in modelling"],
+    ["E1", "Sine and cosine rules, radians, arcs and sectors"],
+    ["E2", "Small-angle approximations"],
+    ["E3", "Trig graphs, symmetry, exact values"],
+    ["E4", "Sec, cosec, cot and inverse trig functions"],
+    ["E5", "Trig identities: tan, Pythagorean, sec and cosec forms"],
+    ["E6", "Compound and double angles, R cos / R sin form"],
+    ["E7", "Solving trig equations in an interval"],
+    ["E8", "Trig proofs"],
+    ["E9", "Trig in vectors, kinematics and forces"],
+    ["F1", "Exponential functions and graphs"],
+    ["F2", "Gradient of e^kx, exponential models"],
+    ["F3", "Logarithms and ln x"],
+    ["F4", "Laws of logarithms"],
+    ["F5", "Solving a^x = b"],
+    ["F6", "Log graphs to estimate parameters"],
+    ["F7", "Exponential growth and decay models"],
+    ["G1", "Derivative as gradient, second derivative, concavity, inflection"],
+    ["G2", "Differentiating powers, exponentials, trig, ln x"],
+    ["G3", "Tangents, normals, stationary points, increasing/decreasing"],
+    ["G4", "Product, quotient and chain rules, connected rates"],
+    ["G5", "Implicit and parametric differentiation"],
+    ["G6", "Forming differential equations"],
+    ["H1", "Fundamental theorem of calculus"],
+    ["H2", "Standard integrals"],
+    ["H3", "Definite integrals and areas"],
+    ["H4", "Integration as the limit of a sum"],
+    ["H5", "Integration by substitution and by parts"],
+    ["H6", "Integration with partial fractions"],
+    ["H7", "Separable differential equations"],
+    ["H8", "Interpreting differential equation solutions"],
+    ["I1", "Locating roots by change of sign"],
+    ["I2", "Iteration, Newton-Raphson, cobweb and staircase"],
+    ["I3", "Trapezium rule"],
+    ["I4", "Numerical methods in context"],
+    ["J1", "Vectors in 2D and 3D"],
+    ["J2", "Magnitude and direction"],
+    ["J3", "Adding vectors, scalar multiples"],
+    ["J4", "Position vectors and distances"],
+    ["J5", "Vector problems in pure and mechanics"],
+    ["K1", "Sampling: populations and methods"],
+    ["L1", "Single-variable diagrams, histograms"],
+    ["L2", "Scatter diagrams, regression, correlation"],
+    ["L3", "Averages, spread, standard deviation"],
+    ["L4", "Outliers, cleaning data, large data set"],
+    ["M1", "Mutually exclusive and independent events"],
+    ["M2", "Conditional probability"],
+    ["M3", "Modelling with probability"],
+    ["N1", "Binomial distribution"],
+    ["N2", "Normal distribution"],
+    ["N3", "Choosing a distribution"],
+    ["O1", "Hypothesis testing language, correlation tests"],
+    ["O2", "Binomial hypothesis tests"],
+    ["O3", "Normal mean hypothesis tests"],
+    ["P1", "SI units and derived quantities"],
+    ["Q1", "Kinematics language"],
+    ["Q2", "Displacement-time and velocity-time graphs"],
+    ["Q3", "Constant acceleration (suvat), including 2D"],
+    ["Q4", "Calculus in kinematics, including 2D"],
+    ["Q5", "Projectiles and motion under gravity"],
+    ["R1", "Forces and Newton's first law"],
+    ["R2", "Newton's second law, 1D and 2D"],
+    ["R3", "Weight and gravity"],
+    ["R4", "Newton's third law, equilibrium, pulleys, connected particles"],
+    ["R5", "Resultant forces, dynamics in a plane"],
+    ["R6", "Friction"],
+    ["S1", "Moments"],
+  ],
+};
+if (typeof module !== "undefined") module.exports = ENTELECHY_TOPICS;
+</script>
+<script>
+// Weak-topic ranking for Academy (R9). Throwaway prototype (D-024): it exists to check the
+// worked examples in research/R9-academy.md and to run on real papers during the timing test.
+// It is not Entelechy's code and does not choose a stack.
+//
+// Every rule and constant is described in research/R9-academy.md, section "The ranking".
+
+var ENTELECHY_RANKING = (function () {
+  var DEFAULTS = {
+    conditionWeight: { timed: 1.0, untimed: 0.7, help: 0.4, unknown: 0.7 },
+    halfLifeDays: 60,         // a paper from 60 days ago counts half
+    unknownDateAgeDays: 120,  // an old paper with no date counts as four months old
+    repeatFactor: 0.5,        // nth repeat of a paper counts 0.5^n
+    splitEvidence: 0.8,       // a part with two topics counts 0.8 as evidence for each
+    minWeightedMarks: 5,      // below this a topic has "not enough evidence"
+    minPapers: 2,             // ...or if its evidence comes from fewer distinct papers
+    priorMarks: 5,            // adjusted share = (lost + 5 x average) / (available + 5)
+    weakAt: 0.35,             // adjusted share lost at or above this: weak
+    strongAt: 0.15,           // at or below this: strong
+  };
+
+  function daysBetween(a, b) {
+    return (Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000;
+  }
+
+  function round(x, dp) {
+    var f = Math.pow(10, dp === undefined ? 2 : dp);
+    return Math.round(x * f) / f;
+  }
+
+  // Weight of one attempt, with the reasons, so every number can be explained.
+  function attemptWeight(attempt, repeatNumber, today, o) {
+    var c = o.conditionWeight[attempt.condition || "unknown"];
+    if (c === undefined) c = o.conditionWeight.unknown;
+    var age = attempt.date ? Math.max(0, daysBetween(attempt.date, today)) : o.unknownDateAgeDays;
+    var r = Math.pow(0.5, age / o.halfLifeDays);
+    var p = Math.pow(o.repeatFactor, repeatNumber);
+    return { weight: c * r * p, condition: c, recency: r, repeat: p, ageDays: age, repeatNumber: repeatNumber };
+  }
+
+  // Order sittings of each paper to find repeats: undated (old) sittings first, then by date,
+  // then by the order they were logged.
+  function repeatNumbers(attempts) {
+    var byPaper = {};
+    attempts.forEach(function (a, i) {
+      (byPaper[a.paperId] = byPaper[a.paperId] || []).push({ a: a, i: i });
+    });
+    var n = {};
+    Object.keys(byPaper).forEach(function (pid) {
+      byPaper[pid]
+        .sort(function (x, y) {
+          var dx = x.a.date || "", dy = y.a.date || "";
+          return dx < dy ? -1 : dx > dy ? 1 : x.i - y.i;
+        })
+        .forEach(function (e, k) { n[e.a.id] = k; });
+    });
+    return n;
+  }
+
+  function rank(spec, papers, attempts, today, opts) {
+    var o = Object.assign({}, DEFAULTS, opts || {});
+    var paperById = {};
+    papers.forEach(function (p) { paperById[p.id] = p; });
+    var titles = {};
+    spec.topics.forEach(function (t) { titles[t[0]] = t[1]; });
+
+    var stats = {};
+    function S(code) {
+      return stats[code] || (stats[code] = {
+        code: code, title: titles[code] || "(unknown topic)",
+        rawAvailable: 0, rawLost: 0, parts: 0, splitParts: 0, papers: {}, repeatsUsed: 0,
+        wAvailable: 0, wLost: 0, lastEvidence: null,
+      });
+    }
+
+    // 1. Evidence from attempts.
+    var reps = repeatNumbers(attempts);
+    var explainAttempts = [];
+    attempts.forEach(function (att) {
+      var paper = paperById[att.paperId];
+      if (!paper) return;
+      var w = attemptWeight(att, reps[att.id], today, o);
+      explainAttempts.push({ id: att.id, paper: paper.name, date: att.date, condition: att.condition || "unknown",
+        weight: round(w.weight, 3), conditionWeight: w.condition, recencyWeight: round(w.recency, 3),
+        repeatWeight: w.repeat, repeatNumber: w.repeatNumber });
+      paper.parts.forEach(function (part) {
+        var scored = att.results ? att.results[part.label] : undefined;
+        if (scored === undefined || scored === null || scored === "skip") return; // skipped: left out (D-033)
+        var k = part.topics.length;
+        var e = k > 1 ? o.splitEvidence : 1;
+        part.topics.forEach(function (code) {
+          var s = S(code);
+          var avail = part.marks / k, lost = (part.marks - scored) / k; // marks conserved (D-028)
+          s.rawAvailable += avail;
+          s.rawLost += lost;
+          s.parts += 1;
+          if (k > 1) s.splitParts += 1;
+          s.papers[paper.id] = true;
+          if (w.repeatNumber > 0) s.repeatsUsed += 1;
+          s.wAvailable += w.weight * e * avail;
+          s.wLost += w.weight * e * lost;
+          if (att.date && (!s.lastEvidence || att.date > s.lastEvidence)) s.lastEvidence = att.date;
+        });
+      });
+    });
+
+    // 2. How many marks a topic is worth in one full set of papers (one of each component),
+    //    from the mappings of distinct papers. A property of the papers, not of Dan.
+    var perComponent = {};
+    papers.forEach(function (p) {
+      var c = perComponent[p.component] || (perComponent[p.component] = { papers: 0, marks: {} });
+      c.papers += 1;
+      p.parts.forEach(function (part) {
+        part.topics.forEach(function (code) {
+          c.marks[code] = (c.marks[code] || 0) + part.marks / part.topics.length;
+        });
+      });
+    });
+    function marksPerSet(code) {
+      var total = 0;
+      Object.keys(perComponent).forEach(function (cid) {
+        var c = perComponent[cid];
+        total += (c.marks[code] || 0) / c.papers;
+      });
+      return total;
+    }
+
+    // 3. Subject average, adjusted shares, labels, order.
+    var sumA = 0, sumL = 0;
+    Object.keys(stats).forEach(function (k) { sumA += stats[k].wAvailable; sumL += stats[k].wLost; });
+    var average = sumA > 0 ? sumL / sumA : 0;
+
+    var ranked = [], strong = [], notEnough = [], untested = [];
+    spec.topics.forEach(function (t) {
+      var code = t[0];
+      var s = stats[code];
+      if (!s) {
+        untested.push({ code: code, title: t[1], marksPerSet: round(marksPerSet(code), 1) });
+        return;
+      }
+      var nPapers = Object.keys(s.papers).length;
+      var adjusted = (s.wLost + o.priorMarks * average) / (s.wAvailable + o.priorMarks);
+      var row = {
+        code: code, title: s.title,
+        rawAvailable: round(s.rawAvailable, 1), rawLost: round(s.rawLost, 1),
+        rawShare: s.rawAvailable > 0 ? round(s.rawLost / s.rawAvailable, 3) : null,
+        parts: s.parts, splitParts: s.splitParts, papers: nPapers, repeatsUsed: s.repeatsUsed,
+        weightedAvailable: round(s.wAvailable, 2), weightedLost: round(s.wLost, 2),
+        adjustedShare: round(adjusted, 3),
+        marksPerSet: round(marksPerSet(code), 1),
+        estimate: s.splitParts > 0,
+        lastEvidence: s.lastEvidence,
+      };
+      var rev = spec.lastRevised && spec.lastRevised[code];
+      row.revisedSince = !!(rev && s.lastEvidence && rev > s.lastEvidence);
+      if (s.wAvailable < o.minWeightedMarks || nPapers < o.minPapers) {
+        row.label = "not enough evidence";
+        notEnough.push(row);
+        return;
+      }
+      row.atStake = round(adjusted * marksPerSet(code), 2);
+      row.label = adjusted >= o.weakAt ? "weak" : adjusted <= o.strongAt ? "strong" : "";
+      (row.label === "strong" ? strong : ranked).push(row);
+    });
+
+    ranked.sort(function (a, b) {
+      return b.atStake - a.atStake || b.adjustedShare - a.adjustedShare || (a.code < b.code ? -1 : 1);
+    });
+    strong.sort(function (a, b) { return a.adjustedShare - b.adjustedShare || (a.code < b.code ? -1 : 1); });
+    notEnough.sort(function (a, b) { return b.marksPerSet - a.marksPerSet || (a.code < b.code ? -1 : 1); });
+
+    return { today: today, average: round(average, 3), attempts: explainAttempts,
+      ranked: ranked, strong: strong, notEnoughEvidence: notEnough, untested: untested, options: o };
+  }
+
+  // One sentence per ranked topic, in the words Cockpit would use.
+  function explain(row) {
+    var pct = function (x) { return Math.round(x * 100) + "%"; };
+    var s = row.code + " " + row.title + ": lost " + row.rawLost + " of " + row.rawAvailable + " marks (" +
+      pct(row.rawShare) + ") over " + row.papers + " paper" + (row.papers === 1 ? "" : "s");
+    if (row.label === "not enough evidence") return s + ". Not enough evidence yet: try a few questions.";
+    if (row.label === "strong") return s + ". Strong.";
+    s += "; worth about " + row.marksPerSet + " marks a set, so about " + row.atStake + " marks at stake";
+    if (row.estimate) s += " (estimate: includes parts shared with another topic)";
+    if (row.revisedSince) s += ". Revised since your last paper on it: try a few questions to confirm";
+    return s + ".";
+  }
+
+  return { rank: rank, explain: explain, attemptWeight: attemptWeight, DEFAULTS: DEFAULTS };
+})();
+if (typeof module !== "undefined") module.exports = ENTELECHY_RANKING;
+</script>
+<script>
+{
+const T = ENTELECHY_TOPICS, R = ENTELECHY_RANKING;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const title = {}; T.topics.forEach(t => title[t[0]] = t[1]);
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const fmt = ms => { const s = Math.round(ms/1000); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
+const KEY = "entelechy-r9-papers-v1";
+let store = { papers: [], attempts: [] };
+try { store = JSON.parse(localStorage.getItem(KEY)) || store; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+let paper, t1 = null, t1end = null, t2 = null, t2end = null, sel = 0, sugs = [], timer = null, isRepeat = false;
+$("pcomp").innerHTML = Object.keys(T.components).map(k => `<option value="${k}">${esc(T.components[k].name)}</option>`).join("");
+$("date").value = today();
+
+function fresh() {
+  paper = { id: "p" + Date.now(), name: "", component: "P1", parts: [] };
+  t1 = t1end = t2 = t2end = null; isRepeat = false;
+  $("pname").value = ""; $("line").value = ""; renderParts(); show("setup");
+}
+function show(id) { ["setup","marks","result"].forEach(s => $(s).classList.toggle("hide", s !== id)); }
+function tick() {
+  const now = Date.now();
+  $("c1").textContent = fmt(t1 ? (t1end || now) - t1 : 0);
+  $("c2").textContent = fmt(t2 ? (t2end || now) - t2 : 0);
+}
+timer = setInterval(tick, 250);
+
+// Topic search: exact code, code prefix, then words in the title or section name.
+function allowed(code) { return T.components[$("pcomp").value].sections.includes(code[0]); }
+function search(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const words = q.split(/\s+/);
+  return T.topics.filter(t => allowed(t[0])).map(t => {
+    const code = t[0].toLowerCase(), hay = (t[1] + " " + T.sections[t[0][0]]).toLowerCase();
+    let s = 0;
+    if (code === q) s = 100; else if (code.startsWith(q)) s = 50;
+    words.forEach(w => { const c = w.replace(/[^a-z0-9]/g, ""); if (!c) return; if (hay.includes(c)) s += 10; if (new RegExp("\\b" + c).test(hay)) s += 5; });
+    return [s, t];
+  }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || (a[1][0] < b[1][0] ? -1 : 1)).slice(0, 6).map(x => x[1]);
+}
+function parse(line) {
+  const tok = line.trim().split(/\s+/);
+  const label = (tok[0] || "").toLowerCase(), marks = Number(tok[1]);
+  const topicText = tok.slice(2).join(" ");
+  return { label, marks, topicText, segs: topicText ? topicText.split("+") : [] };
+}
+function resolve(seg, useSel) {
+  const q = seg.trim().toUpperCase();
+  if (title[q] && allowed(q)) return q;
+  const found = search(seg);
+  return found.length ? found[useSel ? Math.min(sel, found.length - 1) : 0][0] : null;
+}
+function renderSug() {
+  const p = parse($("line").value);
+  const last = p.segs.length ? p.segs[p.segs.length - 1] : "";
+  sugs = last && !title[last.trim().toUpperCase()] ? search(last) : [];
+  if (sel >= sugs.length) sel = 0;
+  $("sug").classList.toggle("hide", !sugs.length);
+  $("sug").innerHTML = sugs.map((t, i) => `<li data-i="${i}" class="${i === sel ? "on" : ""}"><b>${t[0]}</b><span>${esc(t[1])}</span></li>`).join("");
+}
+function fill() {
+  if (!sugs.length) return;
+  const tok = $("line").value.trim().split(/\s+/), p = parse($("line").value);
+  p.segs[p.segs.length - 1] = sugs[sel][0];
+  $("line").value = [tok[0] || "", tok[1] || "", p.segs.join("+")].join(" ");
+  sel = 0; renderSug();
+}
+function qnum(label) { const m = label.match(/^\d+/); return m ? m[0] : label; }
+function addPart() {
+  const p = parse($("line").value);
+  if (!p.label) return;
+  if (!Number.isInteger(p.marks) || p.marks < 1 || p.marks > 40) return err("e1", "Marks must be a whole number after the part label, for example: 3b 4 H5");
+  if (paper.parts.some(x => x.label === p.label)) return err("e1", "Part " + p.label + " is already in the list.");
+  let topics;
+  if (!p.segs.length) {
+    const prev = [...paper.parts].reverse().find(x => qnum(x.label) === qnum(p.label));
+    if (!prev) return err("e1", "Add a topic for the first part of question " + qnum(p.label) + ".");
+    topics = prev.topics.slice();
+  } else {
+    if (p.segs.length > 2) return err("e1", "At most two topics per part.");
+    topics = p.segs.map((s, i) => resolve(s, i === p.segs.length - 1));
+    if (topics.includes(null)) return err("e1", "No topic matches that. Try a code such as H5, or other words.");
+  }
+  paper.parts.push({ label: p.label, marks: p.marks, topics: [...new Set(topics)] });
+  $("line").value = ""; sel = 0; err("e1", ""); renderSug(); renderParts();
+}
+function err(id, m) { $(id).textContent = m; }
+function renderParts() {
+  $("parts").innerHTML = paper.parts.slice().reverse().map(p => `<tr><td>${esc(p.label)}</td><td class="n">${p.marks}</td><td>${p.topics.map(c => `<b>${c}</b> ${esc(title[c])}`).join("<br>")}</td></tr>`).join("");
+  const m = paper.parts.reduce((a, p) => a + p.marks, 0);
+  $("tot").textContent = paper.parts.length + " parts · " + m + " marks";
+}
+const startT1 = () => { if (!t1) t1 = Date.now(); };
+$("pname").addEventListener("input", startT1);
+$("line").addEventListener("input", () => { startT1(); sel = 0; renderSug(); });
+$("pcomp").addEventListener("change", () => { paper.component = $("pcomp").value; renderSug(); });
+$("line").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" && sugs.length) { sel = (sel + 1) % sugs.length; renderSug(); e.preventDefault(); }
+  else if (e.key === "ArrowUp" && sugs.length) { sel = (sel + sugs.length - 1) % sugs.length; renderSug(); e.preventDefault(); }
+  else if (e.key === "Tab" && sugs.length) { fill(); e.preventDefault(); }
+  else if (e.key === "Enter") { addPart(); e.preventDefault(); }
+  else if (e.key === "Escape") { $("line").value = ""; renderSug(); }
+});
+$("sug").addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { sel = +li.dataset.i; fill(); e.preventDefault(); $("line").focus(); } });
+$("undo").addEventListener("click", () => { paper.parts.pop(); renderParts(); $("line").focus(); });
+$("done1").addEventListener("click", () => {
+  if (!paper.parts.length) return err("e1", "Add at least one part first.");
+  t1end = t1end || Date.now();
+  paper.name = $("pname").value.trim() || "Untitled paper"; paper.component = $("pcomp").value;
+  store.papers.push(paper); save();
+  startMarks();
+});
+
+function startMarks() {
+  t2 = t2end = null; err("e2", "");
+  $("mtitle").textContent = "Enter your marks: " + paper.name + (isRepeat ? " (repeat)" : "");
+  $("mrows").innerHTML = paper.parts.map((p, i) => `<tr><td>${esc(p.label)}</td><td class="n">${p.marks}</td><td><input data-i="${i}" inputmode="numeric" autocomplete="off" aria-label="Marks scored for ${esc(p.label)}"></td><td class="mut">${p.topics.join(" + ")}</td></tr>`).join("");
+  show("marks");
+  const first = $("mrows").querySelector("input"); if (first) first.focus();
+}
+$("mrows").addEventListener("input", () => { if (!t2) t2 = Date.now(); });
+$("mrows").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  const next = $("mrows").querySelector(`input[data-i="${+e.target.dataset.i + 1}"]`);
+  if (next) next.focus(); else $("done2").focus();
+});
+$("done2").addEventListener("click", () => {
+  const results = {}; let bad = null;
+  $("mrows").querySelectorAll("input").forEach(inp => {
+    const p = paper.parts[+inp.dataset.i], v = inp.value.trim().toLowerCase();
+    if (v === "s" || v === "") results[p.label] = "skip";
+    else if (/^\d+$/.test(v) && +v <= p.marks) results[p.label] = +v;
+    else bad = bad || p.label;
+  });
+  if (bad) return err("e2", "Part " + bad + ": enter a whole number up to its marks, or s if skipped.");
+  t2end = t2end || Date.now();
+  const att = { id: "a" + Date.now(), paperId: paper.id, date: $("date").value || null, condition: $("cond").value, results };
+  store.attempts.push(att); save();
+  showResult(att);
+});
+
+function showResult(att) {
+  const setupMs = t1 && t1end ? t1end - t1 : null, marksMs = t2 && t2end ? t2end - t2 : null;
+  const scored = paper.parts.reduce((a, p) => a + (typeof att.results[p.label] === "number" ? att.results[p.label] : 0), 0);
+  const avail = paper.parts.reduce((a, p) => a + (att.results[p.label] === "skip" ? 0 : p.marks), 0);
+  const line = (name, ms, limit) => ms == null ? "" : `<p><span class="big ${ms <= limit ? "ok" : "bad"}">${fmt(ms)}</span> ${name} (target under ${fmt(limit)})</p>`;
+  $("times").innerHTML = (isRepeat ? "<p class='mut'>Repeat: marks entry only.</p>" : line("setting up " + paper.parts.length + " parts", setupMs, 600000)) +
+    line("entering marks", marksMs, 120000) + `<p>Scored ${scored} of ${avail} attempted marks.</p>`;
+  const one = R.rank(T, [paper], [att], att.date || today(), { minPapers: 1, minWeightedMarks: 0 });
+  const rows = one.ranked.concat(one.strong).sort((a, b) => b.rawLost - a.rawLost);
+  $("bytopic").innerHTML = rows.map(r => `<tr><td><b>${r.code}</b> ${esc(r.title)}${r.estimate ? " <span class='mut'>(shared part)</span>" : ""}</td><td class="n">${r.rawLost}</td><td class="n">${r.rawAvailable}</td></tr>`).join("");
+  $("out").value = JSON.stringify({ test: "R9 timing", repeat: isRepeat, setupSeconds: setupMs && Math.round(setupMs / 1000), marksSeconds: marksMs && Math.round(marksMs / 1000), parts: paper.parts.length, totalMarks: paper.parts.reduce((a, p) => a + p.marks, 0), paper, attempt: att });
+  $("copied").textContent = "";
+  show("result"); renderLibrary();
+}
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("out").value); $("copied").textContent = "Copied."; }
+  catch (e) { $("out").select(); $("copied").textContent = "Select-all is done: press Ctrl+C."; }
+});
+$("again").addEventListener("click", fresh);
+
+function renderLibrary() {
+  $("lib").innerHTML = store.papers.map(p => `<tr><td>${esc(p.name)} <span class="mut">${esc(T.components[p.component]?.name || "")}</span></td><td class="n">${p.parts.length}</td><td class="n">${store.attempts.filter(a => a.paperId === p.id).length}</td><td><button data-id="${esc(p.id)}">Log again</button></td></tr>`).join("") || `<tr><td colspan="4" class="mut">Nothing saved yet.</td></tr>`;
+  const r = R.rank(T, store.papers, store.attempts, today());
+  const li = rows => rows.map(x => `<li>${esc(R.explain(x))}</li>`).join("");
+  $("rank").innerHTML = !store.attempts.length ? "<p class='mut'>Log a paper to see the ranking.</p>" :
+    `<p class="mut">Average lost across all topics: ${Math.round(r.average * 100)}%.</p>` +
+    (r.ranked.length ? `<h3>Revise first</h3><ol>${li(r.ranked)}</ol>` : "") +
+    (r.strong.length ? `<h3>Strong</h3><ul>${li(r.strong)}</ul>` : "") +
+    (r.notEnoughEvidence.length ? `<h3>Not enough evidence yet</h3><ul>${li(r.notEnoughEvidence)}</ul>` : "");
+}
+$("lib").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  paper = store.papers.find(p => p.id === b.dataset.id); isRepeat = true; t1 = t1end = null;
+  $("date").value = today(); startMarks();
+});
+
+fresh(); renderLibrary();
+}
+</script>
+</body>
+</html>
