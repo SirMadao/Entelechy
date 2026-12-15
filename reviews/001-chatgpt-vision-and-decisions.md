@@ -10,7 +10,7 @@ ChatGPT saw an older version. D-012 to D-023 were written after it, so several p
 
 | Point | Where it is settled |
 |---|---|
-| Nexus must never read the journal (rated critical) | [D-017](../DECISIONS.md). What was missing was how it is enforced; now added to [R5](../research/R5-nexus.md#what-nexus-must-never-see). VISION no longer says Nexus reads everything. |
+| Nexus must never read the journal (rated critical) | [D-017](../DECISIONS.md). What was missing was how it is enforced; now added to [R5](../research/R5-nexus.md#what-nexus-may-see-and-what-may-leave-the-device). VISION no longer says Nexus reads everything. |
 | First release scope contradiction (timer, XP sources) | Timer is in ([D-012](../DECISIONS.md)); XP sources approved ([D-018](../DECISIONS.md)); five features listed in [PROJECT_BRIEF.md §6](../PROJECT_BRIEF.md#6-first-release) |
 | Academy too vague; needs question-level marks | Marks per question part, topics from the exam board's specification ([D-014](../DECISIONS.md), [D-019](../DECISIONS.md)). Two extra fields are new questions (Q50) |
 | Weak topics must not be a plain average | §6 already weights recent papers and needs a minimum number of questions. Ranking by marks lost, not just percentage, is now added. |

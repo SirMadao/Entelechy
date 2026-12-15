@@ -1,6 +1,6 @@
 # R5: Nexus proposal
 
-Status: **partly approved** ([D-017](../DECISIONS.md): no journal, notifications allowed, small paid model at about 50p a month). The rest awaits Dan's review ([Q37](../OPEN_QUESTIONS.md)) · Written by Claude, 15 December 2026, updated the same day with Dan's round 2 answers · Part of [R5 in the research plan](../RESEARCH_PLAN.md#r5-nexus-feasibility-and-cost)
+Status: **approved in outline** ([D-017](../DECISIONS.md), [D-021](../DECISIONS.md), [D-022](../DECISIONS.md), [D-027](../DECISIONS.md)). Calendar privacy set by [D-030](../DECISIONS.md). Open: proving the cap and costs · Written by Claude, 15 December 2026, updated the same day after Dan's answers and ChatGPT's reviews · Part of [R5 in the research plan](../RESEARCH_PLAN.md#r5-nexus-feasibility-and-cost)
 
 Nexus is Entelechy's built-in assistant ([D-009](../DECISIONS.md)). This document proposes what Nexus should do in the first release, what it must never do or see, how it could run on a £0 to £5 a month budget ([D-010](../DECISIONS.md)), and what that would cost. Nothing here is decided until Dan approves it in [DECISIONS.md](../DECISIONS.md).
 
@@ -36,29 +36,19 @@ Later, not in the first release: quick capture in free text (Dan never used Euly
 - **Give medical, mental-health or diet advice** presented as professional. This matters once health data arrives.
 - **Overspend.** When the monthly cap is reached, Nexus falls back to Core and says so.
 
-## What Nexus must never see
+## What Nexus may see, and what may leave the device
 
-"See" here means *sent to an outside AI provider*. Nexus Core runs on Dan's own devices and can read everything Dan can.
+Three levels, each an **allowlist**: anything not listed is out ([review 002](../reviews/002-chatgpt-foundation-to-research.md)).
 
-**Never sent:**
+| Level | What it covers |
+|---|---|
+| **1. The app** | Everything Dan enters or connects. The journal and anything marked private live here and nowhere else. |
+| **2. Nexus Core** (on Dan's devices, no AI provider) | Only: revision topics, review dates and exam dates; past paper marks, attempt types and mappings; focus sessions and totals; Chronos activities and the times of calendar events; XP, titles and quests; the quote and practice lists; the message Dan typed. **Not** the journal, anything marked private, health or finance data, sign-in tokens, or calendar attendees, descriptions and locations. |
+| **3. May be sent to an AI provider** (language layer on, only what the request needs) | Only: revision topics, dates and past paper marks; past papers themselves (public documents); focus and XP totals and quest status; calendar events as **time, length and an activity category** (for example "revision" or "football"), with titles sent only for blocks Dan placed from Chronos's activity list ([D-030](../DECISIONS.md)); the message Dan typed. |
 
-- Journal entries, reflections, and Bushido principles and reflections (private writing). Nexus does not read the journal at all, even on the device ([D-017](../DECISIONS.md)).
-- Health and body data: sleep, heart rate, weight and injuries
-- Money and finance records, if they are ever added
-- Passwords, sign-in tokens and API keys
-- Other people's details: calendar attendees, email addresses, event descriptions and locations. Calendar events are sent as **title and time only**. Euly's calendar writes followed the same rule.
-- Precise location
-- Anything Dan marks **private**. A private flag on any record or calendar event keeps it on the device.
+Never at any level beyond 1: journal entries and Bushido reflections ([D-017](../DECISIONS.md)), anything Dan marks **private**, health and body data, money records, passwords and tokens, other people's details, precise location.
 
-**How "never reads the journal" is enforced** (from [review 001](../reviews/001-chatgpt-vision-and-decisions.md)). An instruction to an AI model is not enough. The journal is kept where Nexus's code cannot reach it: Nexus's data access, search, summaries, any embeddings and its tools all exclude the journal by design, and nothing from it can be put into a request to an AI provider. A test should prove it. The same applies to anything Dan marks private.
-
-**Allowed, when the language layer is on and the request needs it:**
-
-- Revision topics, review dates, difficulty, exam dates and past paper marks
-- Past papers themselves (public documents)
-- Titles and times of events on Dan's own calendar
-- Focus and session totals, XP totals and quest status
-- The message Dan typed
+**How this is enforced** (from [review 001](../reviews/001-chatgpt-vision-and-decisions.md)). An instruction to an AI model is not enough. Nexus's data access, search, summaries, any embeddings and its tools can only reach level 2, by design, and only level 3 data can be put into a request to an AI provider. Tests should prove both boundaries, including for the journal and private records.
 
 **Always visible:** every Nexus reply shows whether it was produced on the device or sent to a provider, and which provider. Euly's Oracle design had the same rule.
 
@@ -101,7 +91,9 @@ A deliberately heavy month (30 days):
 | Haiku 5.5 daily, Sonnet 5.5 for the weekly review | about $1.02, **under £1** |
 | Sonnet 5.5 for everything | about $13, roughly **£10**, which is over budget |
 
-Send one past paper per request so that each stays under Haiku's 100,000-token price step. Typical use will probably be well below this. Prompt caching would cut the cost of repeated instructions further, but at these amounts it hardly matters. To make the cap hard, buy prepaid credit with automatic top-up switched off, and also keep a monthly counter inside Entelechy. Measure real usage once Nexus exists, because these figures are estimates. Prices change, so check them again before building.
+Send one past paper per request so that each stays under Haiku's 100,000-token price step. Typical use will probably be well below this. Prompt caching would cut the cost of repeated instructions further, but at these amounts it hardly matters. To make the cap hard, buy prepaid credit with automatic top-up switched off, and also keep a monthly counter inside Entelechy. Measure real usage once Nexus exists, because these figures are estimates.
+
+**Still to prove** ([review 002](../reviews/002-chatgpt-foundation-to-research.md)): the £2 cap is a requirement, not yet a tested capability. Research must show how spending is counted when both devices use Nexus, that simultaneous requests cannot overshoot (the prepaid balance is the final stop), how failed requests count, and where the API key is kept (never on a device in plain text). The past paper cost should be measured on real AQA and Edexcel papers, not only estimated. Prices change, so check them again before building.
 
 ## Questions for Dan
 

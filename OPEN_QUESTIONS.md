@@ -4,6 +4,17 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 6 (15 December 2026): from ChatGPT's review 002
+
+From [reviews/002-chatgpt-foundation-to-research.md](reviews/002-chatgpt-foundation-to-research.md). Claude's recommendation follows each question.
+
+- ✅ **Q55 (P0).** → Split equally ([D-028](DECISIONS.md)). Original: A question part can test two topics (say integration and trig). How should lost marks count? *Recommend: most parts get one topic; a part can have up to two, and its lost marks are split equally between them and count a bit less as evidence. Checking the mark scheme is optional, never required.*
+- ✅ **Q56 (P0).** → Count less ([D-028](DECISIONS.md)). Original: If you redo a paper you've already sat, should the second score count like a fresh paper? *Recommend no: Entelechy knows it is a repeat, records it, and gives it less weight in the weak-topic ranking. It still earns timer XP.*
+- ✅ **Q57 (P1).** → Yes ([D-029](DECISIONS.md)). Original: If you fix a mistake (a duplicated paper, a session logged twice), should XP and titles earned from it be taken back? *Recommend yes for corrections, so every number stays honest. But a title earned for a score is never taken away because a later score is lower.*
+- ✅ **Q58 (P0).** → As recommended ([D-030](DECISIONS.md)). Original: What may Nexus's AI provider see of your calendar? *Recommend: only times, lengths and a category (such as "revision" or "football"), plus the titles of blocks you placed from Chronos. Other event titles stay on your devices.*
+- ✅ **Q59 (P0).** → Pause button ([D-031](DECISIONS.md)). Original: If you pause during a timer session (food, messages), what counts? *Recommend: a pause button, and only unpaused time counts. You can trim a session afterwards. Nothing tries to detect it automatically.*
+- ✅ **Q60 (P1).** → Yes ([D-032](DECISIONS.md)). Original: Build the first release in two steps? *Recommend yes, as a build order only: 1.0 is tracking, Cockpit, Chronos, the timer, basic XP and storage, sync and backups; 1.1 adds titles, quests and Nexus's AI features. Nothing approved is removed. Until 1.1, papers are mapped to topics by hand.*
+
 ## Round 5 (15 December 2026): from ChatGPT's review 001
 
 From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-and-decisions.md). Claude's recommendation follows each question.
@@ -64,12 +75,12 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 ## Nexus
 
 - ◐ **Q14 (P1).** What should Nexus do day to day? → Proposed in [research/R5-nexus.md](research/R5-nexus.md). Quick capture is out ([D-016](DECISIONS.md)) and notifications are in ([D-017](DECISIONS.md)).
-- ◐ **Q15 (P1).** What must Nexus never see or send to an AI provider? → The journal is never read ([D-017](DECISIONS.md)). The rest of the list in [research/R5-nexus.md](research/R5-nexus.md) awaits Dan's review (Q37).
+- ◐ **Q15 (P1).** What must Nexus never see or send to an AI provider? → The journal is never read ([D-017](DECISIONS.md)). The rest is now an allowlist in [R5](research/R5-nexus.md#what-nexus-may-see-and-what-may-leave-the-device); calendar titles are [Q58](OPEN_QUESTIONS.md).
 - ✅ **Q16 (P1).** Monthly AI budget → £0, up to £5 if reasonable ([D-010](DECISIONS.md)); about 50p expected ([D-017](DECISIONS.md)).
 
 ## Progression
 
-- **Q17 (P1).** (The daily cap is dropped, [D-023](DECISIONS.md).) Which other Euly progression rules stay: the daily XP cap, the level curve, "XP measures effort, mastery needs evidence", no streak multipliers? The XP recommendation (Q32) keeps the cap and curve.
+- ◐ **Q17 (P1).** Which Euly progression rules stay? → No daily cap ([D-023](DECISIONS.md)); XP measures effort and results earn titles ([D-026](DECISIONS.md)). Still open for R6: the level curve, and confirming no streak multipliers.
 - ✅ **Q18 (P1).** How game-like? → XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)).
 - ⏸ **Q19 (P2).** Should health and fitness earn XP? → Deferred with health data ([D-008](DECISIONS.md)). So is R2a's idea of sleep and training changing daily capacity (R2a Q5).
 - **Q35 (P1).** What could the "something else" in progression be: attributes and ranks like Ascension, achievements, an avatar, levels for each skill, or something different?
