@@ -22,6 +22,7 @@ Decision:
 2. Dan holds the AI account and pays for Nexus with Dan's own card.
 3. Nexus talks like an ARPG guide.
 4. "Today's top three" is dropped from Cockpit.
+5. A simple chess and piano practice list in the first release feeds Cockpit's Forge suggestions.
 Consequences: Topic lists from the specification are needed first for AQA Maths. Nexus's guide voice must still follow its rules: no nagging and no made-up facts ([R5](research/R5-nexus.md)).
 
 ## D-021: Nexus's monthly AI cap is £2

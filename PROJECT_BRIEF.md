@@ -78,7 +78,7 @@ Five features, done well:
    | Academy revision priorities | Keep, re-ranked: weakest topics from past papers first, with exam countdowns |
    | Next actions: today's top three (from Mission Control) | Drop ([D-022](DECISIONS.md)) |
    | Transmission (a random quote from Athena) | Keep, using Dan's own quote list inside Entelechy ([D-020](DECISIONS.md)) |
-   | Forge practice suggestions | Keep ([D-020](DECISIONS.md)); where the practice items come from is [Q47](OPEN_QUESTIONS.md) |
+   | Forge practice suggestions | Keep, fed by a simple chess and piano practice list ([D-020](DECISIONS.md), [D-022](DECISIONS.md)) |
    | Quick capture | Drop ([D-016](DECISIONS.md)) |
    | *New:* Nexus morning briefing | Add ([R5](research/R5-nexus.md)) |
 

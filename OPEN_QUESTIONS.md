@@ -7,7 +7,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 ## Round 4 (15 December 2026): still open
 
 - ✅ **Q45 (P0).** Which subject first? → Maths (AQA), then Further Maths CP1/CP2, FM1/FM2 (Edexcel), then Computer Science (OCR) ([D-022](DECISIONS.md)).
-- **Q47 (P1).** Forge suggestions stay on Cockpit ([D-020](DECISIONS.md)), but Forge is not in the first release. Should the first release have a light practice list (for example chess and piano drills) to feed them, or should part of Forge come in?
+- ✅ **Q47 (P1).** → A chess and piano practice list feeds them ([D-022](DECISIONS.md)). Original question: Forge suggestions stay on Cockpit ([D-020](DECISIONS.md)), but Forge is not in the first release. Should the first release have a light practice list (for example chess and piano drills) to feed them, or should part of Forge come in?
 - **Q48 (P1).** Old papers earn XP ([D-019](DECISIONS.md)). Logging twenty in one evening would jump several levels. Is a guard OK, such as counting old papers under the normal daily cap?
 - ✅ **Q44 (P1).** Today's top three → dropped ([D-022](DECISIONS.md)).
 - ◐ **Q37 (P1).** Nexus → Cap is £2 ([D-021](DECISIONS.md)). Dan holds the account and card; Nexus talks like an ARPG guide ([D-022](DECISIONS.md)). ✅
