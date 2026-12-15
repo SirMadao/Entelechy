@@ -15,6 +15,40 @@ Consequences: what this commits us to.
 
 ---
 
+## D-027: Nexus drafts each paper's topic mapping; Dan checks it once
+Date: 2026-12-15 · Status: approved · Source: Dan's round 5 answer (Q51)
+Decision: When a new past paper is added, Nexus drafts which topic each question part tests. Dan checks and corrects the draft once, taking a few minutes, and the mapping is saved with the paper for any re-sit.
+Reasoning: Mapping questions to topics is Academy's biggest job. Doing it once per paper, with a draft to check, keeps logging marks under 2 minutes.
+Consequences: Without the AI layer (over the £2 cap, or offline), Dan maps the paper by hand from the specification's topic list ([D-019](DECISIONS.md)). Only the public paper is sent to the AI provider ([R5](research/R5-nexus.md)).
+
+## D-026: XP keeps rewarding effort; the core must be useful without XP or Nexus
+Date: 2026-12-15 · Status: approved · Source: Dan's round 5 answers (Q53, Q54)
+Decision:
+1. XP stays based mainly on timer minutes, so it rewards effort. Results (past paper scores, weak topics improving) earn titles, not XP.
+2. Dan would use Entelechy without XP and Nexus, so the first release's tracking, Cockpit, Chronos and timer must stand on their own.
+Options considered: shifting XP towards past paper results; keeping XP for effort.
+Reasoning: Paying XP for scores would tempt generous marking, and results already have titles. Dan: "when the timer's on I do deep work", so timer minutes are focused time in practice. Dan's yes to Q53 means progression and Nexus enhance a useful core rather than prop up a weak one.
+Consequences: R6 keeps the approved XP sources ([D-018](DECISIONS.md)). If design time runs short, progression and Nexus are cut before the core features. Dan also said Dan would not quit Entelechy (Q52); the friction limits in [PROJECT_BRIEF.md §11](PROJECT_BRIEF.md#11-constraints) and the speed targets in [VISION.md](VISION.md#how-we-will-know-it-is-working) stand anyway.
+
+## D-025: Each past paper records how it was sat; mistake type is optional
+Date: 2026-12-15 · Status: approved · Source: Dan's round 5 answer (Q50)
+Decision: Each logged paper records how it was sat: timed, untimed, or with help. Each question part can optionally record a mistake type (for example slip, wrong method, didn't know the topic).
+Reasoning: A paper done with help or without time pressure is weaker evidence of what Dan can do in the exam. Mistake types help explain lost marks, but making them required would slow logging.
+Consequences: The weak-topic ranking counts timed, unaided papers most. Logging still has to meet the target of under 2 minutes for a paper whose topics are already mapped.
+
+## D-024: Throwaway prototypes are allowed during research
+Date: 2026-12-15 · Status: approved, amends D-003 · Source: Dan's round 5 answer (Q49)
+Decision: During research Claude may build small throwaway prototypes, each answering one research question (for example, does a timer keep time with the iPhone locked; does Google stay signed in for weeks).
+Reasoning: Some questions can't be settled by reading documentation ([review 001](reviews/001-chatgpt-vision-and-decisions.md)).
+Consequences: Prototypes never become the real app, and building one does not choose a tech stack: that still needs Dan's explicit approval ([D-003](DECISIONS.md)). Each prototype's result is written up in the research it answers.
+
+## D-023: No daily XP cap
+Date: 2026-12-15 · Status: approved · Source: Dan's answer in the project chat
+Decision: XP has no daily cap. Focus time earns 1 XP a minute however long the day, and logged past papers earn their award whenever they are logged.
+Options considered: Euly's curve (full rate for 4 hours, half rate for the next 4, then nothing); counting old papers under a daily cap; no cap.
+Reasoning: Dan: "I'm not logging old past papers and not revising 10 hours." The cap would rarely bite, and it makes XP harder to explain.
+Consequences: This drops Euly's daily cap and the bulk-import guard proposed under D-019. The remaining risk is a timer left running by mistake. That is handled by asking Dan to confirm or trim any session over 3 hours before it earns XP, as Euly's progression review recommended. It is a check, not a cap.
+
 ## D-022: Past paper order, Nexus's voice and account, and no top three
 Date: 2026-12-15 · Status: approved · Source: Dan's round 4 answers
 Decision:

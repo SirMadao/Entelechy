@@ -4,11 +4,22 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 5 (15 December 2026): from ChatGPT's review 001
+
+From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-and-decisions.md). Claude's recommendation follows each question.
+
+- ✅ **Q49 (P1).** → Yes ([D-024](DECISIONS.md)). Original: May Claude build small throwaway prototypes during research, each answering one question (does a timer keep time with the iPhone locked; does Google stay signed in for weeks)? They would never become the real app. *Recommend yes; this would amend [D-003](DECISIONS.md) and does not choose a tech stack.*
+- ✅ **Q50 (P0).** → Yes ([D-025](DECISIONS.md)). Original: Past papers: record how each paper was sat (timed, untimed, or with help)? And an optional error type per part (slip, wrong method, didn't know the topic)? *Recommend attempt type yes (one tap per paper); error type optional, so it never slows logging.*
+- ✅ **Q51 (P0).** → Yes ([D-027](DECISIONS.md)). Original: Mapping each question to a topic is the biggest job in Academy. Proposal: Nexus drafts the mapping from the paper, Dan checks it once, and it is saved with the paper for any re-sit. Is checking a draft (a few minutes per new paper) acceptable?
+- ✅ **Q52 (P1).** → Dan: "I wouldn't quit it" ([D-026](DECISIONS.md)). Original: What would make you stop using Entelechy? For example, if logging a paper took 5 minutes, would you still do it every time?
+- ✅ **Q53 (P1).** → Yes ([D-026](DECISIONS.md)). Original: Would you use Entelechy without XP and Nexus? If not, the core features may not be useful enough on their own.
+- ✅ **Q54 (P1).** → Keep XP for effort ([D-026](DECISIONS.md)). Original: XP comes mostly from timer minutes, so 100 unfocused hours earn more than 20 good ones. Keep it that way (XP rewards effort, titles reward results), or shift more XP to past papers? *Recommend keeping it: results already earn titles, and paying XP for scores would tempt generous marking.*
+
 ## Round 4 (15 December 2026): still open
 
 - ✅ **Q45 (P0).** Which subject first? → Maths (AQA), then Further Maths CP1/CP2, FM1/FM2 (Edexcel), then Computer Science (OCR) ([D-022](DECISIONS.md)).
 - ✅ **Q47 (P1).** → A chess and piano practice list feeds them ([D-022](DECISIONS.md)). Original question: Forge suggestions stay on Cockpit ([D-020](DECISIONS.md)), but Forge is not in the first release. Should the first release have a light practice list (for example chess and piano drills) to feed them, or should part of Forge come in?
-- **Q48 (P1).** Old papers earn XP ([D-019](DECISIONS.md)). Logging twenty in one evening would jump several levels. Is a guard OK, such as counting old papers under the normal daily cap?
+- ✅ **Q48 (P1).** → No daily cap ([D-023](DECISIONS.md)). Original question: Old papers earn XP ([D-019](DECISIONS.md)). Logging twenty in one evening would jump several levels. Is a guard OK, such as counting old papers under the normal daily cap?
 - ✅ **Q44 (P1).** Today's top three → dropped ([D-022](DECISIONS.md)).
 - ◐ **Q37 (P1).** Nexus → Cap is £2 ([D-021](DECISIONS.md)). Dan holds the account and card; Nexus talks like an ARPG guide ([D-022](DECISIONS.md)). ✅
 
@@ -28,12 +39,12 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 - ✅ **Q1 (P0).** Who is Entelechy for? → Dan, mainly ([D-005](DECISIONS.md)).
 - ✅ **Q2 (P0).** Is the assistant still called Nexus? → Yes ([D-009](DECISIONS.md)).
-- ◐ **Q3 (P0).** What were Euly's biggest failures? Why start again rather than evolve Euly? Which modules were used? → Module-by-module use is recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still open: why start again rather than evolve Euly, and where Euly failed most: capture, planning or review ([R2a](research/R2a-productivity-and-academic-apps.md) Q7).
+- ◐ **Q3 (P0).** What were Euly's biggest failures? Why start again rather than evolve Euly? Which modules were used? → Module-by-module use is recorded in [PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly). Still open: why start again rather than evolve Euly, and where Euly failed most: capture, planning or review ([R2a](research/R2a-productivity-and-academic-apps.md) Q7). Also: did Euly actually improve your revision or save time ([review 001](reviews/001-chatgpt-vision-and-decisions.md))?
 - ✅ **Q4 (P0).** What should the first release do brilliantly? → Revision tracking, Cockpit and Chronos ([D-006](DECISIONS.md)), plus the focus timer ([D-012](DECISIONS.md)) and past paper tracking ([D-014](DECISIONS.md)).
 - ◐ **Q5 (P1).** Which areas are core and which can wait a year? → The first release is set. Still open: what follows straight after (Q34).
 - **Q6 (P1).** What does "evolving alongside me throughout my life" mean in practice? Should Entelechy plan for university, career and adult life now, or design for the next two years and migrate later?
 - **Q33 (P1).** What did you like about Ascension? What was wrong with Athena's format, and why didn't you like Forge?
-- ◐ **Q34 (P1).** Should Mission Control and Sanctuary be in the first release? → The timer is in ([D-012](DECISIONS.md)). Mission Control is still open.
+- ◐ **Q34 (P1).** Should Mission Control and Sanctuary be in the first release? → The timer is in ([D-012](DECISIONS.md)). Mission Control is still open. Whatever is chosen, quests and Mission Control must not become two competing goal systems ([review 001](reviews/001-chatgpt-vision-and-decisions.md)).
 
 ## Daily use
 
@@ -58,7 +69,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 ## Progression
 
-- **Q17 (P1).** Which Euly progression rules stay: the daily XP cap, the level curve, "XP measures effort, mastery needs evidence", no streak multipliers? The XP recommendation (Q32) keeps the cap and curve.
+- **Q17 (P1).** (The daily cap is dropped, [D-023](DECISIONS.md).) Which other Euly progression rules stay: the daily XP cap, the level curve, "XP measures effort, mastery needs evidence", no streak multipliers? The XP recommendation (Q32) keeps the cap and curve.
 - ✅ **Q18 (P1).** How game-like? → XP, titles and quests, maybe one more element; no inventory or combat ([D-011](DECISIONS.md)).
 - ⏸ **Q19 (P2).** Should health and fitness earn XP? → Deferred with health data ([D-008](DECISIONS.md)). So is R2a's idea of sleep and training changing daily capacity (R2a Q5).
 - **Q35 (P1).** What could the "something else" in progression be: attributes and ranks like Ascension, achievements, an avatar, levels for each skill, or something different?

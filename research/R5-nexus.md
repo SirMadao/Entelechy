@@ -50,6 +50,8 @@ Later, not in the first release: quick capture in free text (Dan never used Euly
 - Precise location
 - Anything Dan marks **private**. A private flag on any record or calendar event keeps it on the device.
 
+**How "never reads the journal" is enforced** (from [review 001](../reviews/001-chatgpt-vision-and-decisions.md)). An instruction to an AI model is not enough. The journal is kept where Nexus's code cannot reach it: Nexus's data access, search, summaries, any embeddings and its tools all exclude the journal by design, and nothing from it can be put into a request to an AI provider. A test should prove it. The same applies to anything Dan marks private.
+
 **Allowed, when the language layer is on and the request needs it:**
 
 - Revision topics, review dates, difficulty, exam dates and past paper marks

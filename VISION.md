@@ -2,7 +2,9 @@
 
 ## In one sentence
 
-Entelechy is the one place where Dan plans, records and understands every part of Dan's development, to see who Dan is becoming and steer it deliberately.
+Entelechy is the one place where Dan plans, records and understands the parts of Dan's development that are worth tracking, to see who Dan is becoming and steer it deliberately.
+
+It is judged by what it helps Dan achieve outside the app, not by how completely it records Dan's life. Recording development is not the same as developing, so anything that costs more to track than it gives back stays out.
 
 ## Why it exists
 
@@ -13,17 +15,17 @@ Personal development is scattered. Study lives in a spreadsheet, training in a n
 - What should I do today to move towards what I want in five years?
 - How do sleep, training, study and mood affect each other?
 
-Euly proved that a single personal operating system is worth building and showed which ideas work: a focus timer that feeds an honest XP ledger, an Academy for subject revision, Forge studios where mastery needs evidence, Mission Control for turning goals into today's priorities, and a private Chronicle. It also showed the cost of complexity, manual data entry and a fragmented interface. Entelechy starts again with those lessons.
+Euly suggested that a single personal operating system is worth building. Dan really used its Cockpit, Mission Control, Sanctuary (the focus timer), Academy, Odyssey and Observatory, and liked Ascension ([PROJECT_BRIEF.md §5](PROJECT_BRIEF.md#5-lessons-from-euly)). It did not prove the whole idea: Chronos and Cortex went unused, Forge and Athena did not land, and whether Euly actually improved Dan's revision has not been checked ([Q3](OPEN_QUESTIONS.md)). It also showed the cost of complexity, manual data entry, a Google sign-in that expired every hour and a fragmented interface. Entelechy starts again with those lessons.
 
 ## What Entelechy should be
 
-1. **Unified.** One application, one data model, one identity. Modules share data instead of duplicating it. A chess game, a study session and a gym workout are all evidence about the same person.
-2. **Automatic where possible.** Data should arrive on its own from Google Calendar, Apple Health, Chess.com and other services. Manual entry is the fallback, and it must be fast.
+1. **Unified, not uniform.** One application and one identity. Each area keeps the data that suits it (past papers have questions, parts and marks; focus sessions have start and end times), and areas link to each other instead of duplicating records. No single universal "activity" structure is forced on everything. Nothing is entered twice.
+2. **Automatic where it is cheap and reliable.** Data arrives on its own where a service makes that easy, such as Google Calendar now, and Apple Health and Chess.com later. Some of the most valuable data, like past paper marks, will always be typed in, so manual entry must be fast and never duplicated.
 3. **Honest.** Progress reflects real activity and real evidence. XP measures effort; mastery requires demonstration. No dark patterns, no streak guilt and no inflated numbers.
-4. **Intelligent.** Nexus, the built-in assistant, reads across modules to explain patterns, suggest what to do next and answer questions about Dan's own data.
-5. **Enjoyable.** RPG-inspired progression, a sophisticated visual identity and a fast, calm interface that Dan *wants* to open every day.
-6. **Customisable.** Modules, layout, themes and progression rules adapt to Dan rather than the other way round.
-7. **Long-lived.** Designed to last decades: Dan owns the data, can export all of it, and the system can grow as life changes (school, university, career).
+4. **Intelligent, within limits.** Nexus, the built-in assistant, reads across modules to explain patterns, suggest what to do next and answer questions about Dan's own data. It never reads the journal ([D-017](DECISIONS.md)), and that is enforced by how the app is built, not only by instructions to an AI model ([R5](research/R5-nexus.md#what-nexus-must-never-see)). Every core feature works without Nexus's AI layer.
+5. **Enjoyable.** RPG-inspired progression, a sophisticated visual identity and a fast, calm interface that Dan wants to open when there is something to do.
+6. **Good defaults first.** Entelechy is built for one person, so it starts with well-chosen defaults: a designed Cockpit, fixed XP rules, editable subjects and topics, light and dark themes. Customisation (layouts, rule editors, custom modules) is added only when real use shows it is needed.
+7. **Portable.** Built to be maintainable for the next year and able to evolve over decades, without trying to predict decades of needs. Longevity comes from Dan owning the data, exporting all of it in understandable formats, tested backups, documented systems and integrations that can be replaced.
 
 ## What Entelechy is not
 
@@ -33,7 +35,21 @@ Euly proved that a single personal operating system is worth building and showed
 
 ## How we will know it is working
 
-- Dan opens it every day without being nagged.
-- Most data arrives without manual entry.
-- Dan can answer "Am I improving?" for any area of life in under a minute.
-- Dan makes at least one decision per week differently because of something Entelechy showed.
+These are about usefulness, not engagement. Opening the app every day is not a goal in itself.
+
+- Dan logs every past paper sat, and keeps doing so during exam season.
+- Dan never types the same information into two places.
+- For each area Entelechy supports, Dan can see whether Dan is improving, with enough evidence behind it to trust the answer.
+- Dan can name decisions made differently because of something Entelechy showed (no fixed quota).
+- After two weeks away, Entelechy is still useful straight away, with no backlog to clear.
+
+Provisional speed targets, to be tested against Dan's real routine during design:
+
+| Task | Target |
+|---|---|
+| Start a focus session | under 5 seconds |
+| See today's commitments | under 5 seconds |
+| Add a simple event to Google Calendar | under 15 seconds |
+| See the weakest topics | under 15 seconds |
+| Enter the marks for a paper whose topics are already mapped | under 2 minutes |
+| Restore from a backup | tested successfully before the first release |
