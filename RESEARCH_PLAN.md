@@ -14,7 +14,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 | R6 | Progression system design | ChatGPT, challenged by Claude | ⬜ |
 | R7 | Privacy, security and data ownership | Claude | ⬜ |
 | R8 | Visual identity directions | ChatGPT + Dan | ⬜ |
-| R9 | Academy: past papers and weak topics | Claude, with Dan for timing tests | ⬜ |
+| R9 | Academy: past papers and weak topics | Claude, with Dan for timing tests | 🔄 |
 
 Owners confirmed ([D-036](DECISIONS.md)).
 
@@ -101,3 +101,5 @@ Deliverables:
 - Rules: marks are conserved when a part has two topics (available marks are split too, so an 8-mark part scoring 4 gives each topic 2 out of 4), and topic figures from split parts are shown as estimates ([D-028](DECISIONS.md)); repeats cannot outweigh fresh papers however many there are; skipped parts versus parts scored 0 ([Q62](OPEN_QUESTIONS.md)); topics with no evidence ([Q61](OPEN_QUESTIONS.md)); old papers with missing dates or conditions.
 - Timed tests with Dan: setting up a new paper by hand ([Q63](OPEN_QUESTIONS.md)) and entering marks for a mapped one (target under 2 minutes, [VISION.md](VISION.md#how-we-will-know-it-is-working)).
 - Worked examples on real papers, and how the Sheet import fits in ([D-018](DECISIONS.md)).
+
+Progress: [research/R9-academy.md](research/R9-academy.md) proposes the AQA 7357 topic list (88 specification codes in 19 sections), a data specification, a deterministic ranking by "marks at stake" with every weight visible, worked examples checked by a throwaway script, and a timing page for Dan's test ([prototypes/r9-academy/](prototypes/r9-academy/)). Waiting on: Dan's timing test on a real paper, [Q66](OPEN_QUESTIONS.md) and [Q67](OPEN_QUESTIONS.md), and the Sheet's columns for the import. Then: worked examples on Dan's real papers, and Edexcel Further Maths topics.
