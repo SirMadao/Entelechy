@@ -1,6 +1,6 @@
 # Project brief
 
-Status: **draft v0.3**, updated 15 December 2026 with Dan's first two rounds of answers. Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
+Status: **draft v0.4**, updated 15 December 2026 with Dan's first three rounds of answers. Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
 
 ## 1. Summary
 
@@ -67,8 +67,8 @@ Dan's own account of which Euly modules were used (15 December 2026). This is th
 
 Five features, done well:
 
-1. **Revision tracking** ([D-013](DECISIONS.md)). Subjects, exam papers and dates, topics, and when each topic was last revised. Tracking only: the revising happens in Anki and past papers. Claude's reading is that the records move from the Google Sheet into Entelechy with a one-off import ([Q29](OPEN_QUESTIONS.md), to confirm).
-2. **Past paper tracker** ([D-014](DECISIONS.md)). For each paper: every question's topic, marks available and marks scored. Topics are ranked by the share of marks lost. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. Nexus can draft the question-to-topic mapping for Dan to confirm.
+1. **Revision tracking** ([D-013](DECISIONS.md)). Subjects, exam papers and dates, topics, and when each topic was last revised. Tracking only: the revising happens in Anki and past papers. The records move from the Google Sheet into Entelechy with a one-off import ([D-018](DECISIONS.md)).
+2. **Past paper tracker** ([D-014](DECISIONS.md), [D-019](DECISIONS.md)). For each paper: every question part's topic (from the exam board's specification), marks available and marks scored. Old papers can be logged too. Topics are ranked by the share of marks lost. Recent papers count more, and a topic needs a minimum number of questions before it is called weak, so one bad question does not mislead. Nexus can draft the question-to-topic mapping for Dan to confirm.
 3. **Cockpit** ([D-016](DECISIONS.md)). Euly's Cockpit, adjusted:
 
    | Euly panel | Proposal |
@@ -77,8 +77,8 @@ Five features, done well:
    | Today's calendar | Keep, with a Google connection that stays signed in |
    | Academy revision priorities | Keep, re-ranked: weakest topics from past papers first, with exam countdowns |
    | Next actions: today's top three (from Mission Control) | Keep a simple "top three" chosen on Cockpit, unless Mission Control joins the first release ([Q34](OPEN_QUESTIONS.md)) |
-   | Transmission (a random quote from Athena) | Keep, using a small quote list inside Entelechy instead of the Athena library ([Q44](OPEN_QUESTIONS.md)) |
-   | Forge practice suggestions | Drop for now (Forge is not in the first release) |
+   | Transmission (a random quote from Athena) | Keep, using Dan's own quote list inside Entelechy ([D-020](DECISIONS.md)) |
+   | Forge practice suggestions | Keep ([D-020](DECISIONS.md)); where the practice items come from is [Q47](OPEN_QUESTIONS.md) |
    | Quick capture | Drop ([D-016](DECISIONS.md)) |
    | *New:* Nexus morning briefing | Add ([R5](research/R5-nexus.md)) |
 
@@ -120,17 +120,17 @@ XP, titles and quests, perhaps with one more element; no inventory or combat ([D
 - Every number can be traced back to the records that produced it.
 - Nexus can suggest quests but never grants XP.
 
-**Claude's recommended XP sources** (awaiting Dan's yes, [Q32](OPEN_QUESTIONS.md)):
+**XP sources** (approved, [D-018](DECISIONS.md)):
 
 | Activity | XP | Why |
 |---|---|---|
 | Focus timer minutes | **Main source.** Euly's curve: 1 XP a minute for the first 4 hours of a day, half rate for the next 4, then nothing | Measured and hard to fake. Revising in Anki or sitting a past paper with the timer running earns XP here. |
-| A past paper fully logged (every question's topic and marks), for papers sat after Entelechy starts | A fixed award per paper, sized in R6 | Practice testing is the most valuable revision, and logging creates the weak-topic data. The award is for finishing and logging, not the score, so honest marking never costs XP. |
+| A past paper fully logged (every part's topic and marks) | A fixed award per paper, sized in R6 | Practice testing is the most valuable revision, and logging creates the weak-topic data. The award is for finishing and logging, not the score, so honest marking never costs XP. |
 | A planned Chronos block that a timer session actually fills | A small "plan kept" bonus | Rewards planning honestly. It cannot be earned by ticking a box. |
 | Weekly quests, suggested by Nexus and accepted by Dan | Fixed rewards | For example: two past papers this week, or an hour on the weakest topic |
 | Ticking a topic as revised, or ticking a calendar block as done | None | Ticks are easy to farm and would count time the timer already credited |
 | Past paper scores and topic improvement | No XP; they earn **titles** | Keeps marking honest. Improvement is celebrated, for example when a weak topic climbs above a threshold. |
-| Papers sat before Entelechy | None | They still count towards the weak-topic ranking |
+| Papers sat before Entelechy | Yes, like new papers ([D-019](DECISIONS.md)), with a guard against bulk imports ([Q48](OPEN_QUESTIONS.md)) | Dan's choice; they also count towards the weak-topic ranking |
 
 Exact amounts, caps and title thresholds belong to [R6](RESEARCH_PLAN.md#r6-progression-system-design). Also open: the possible extra element ([Q35](OPEN_QUESTIONS.md)) and which other Euly rules stay ([Q17](OPEN_QUESTIONS.md)).
 

@@ -4,13 +4,20 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
-## Round 3 (15 December 2026): the questions that matter most now
+## Round 4 (15 December 2026): still open
 
-- ◐ **Q29 (P0).** Revision tracking: keep the Google Sheet as the source, or move the records into Entelechy? → Dan: "Revision in Entelechy is only tracking" ([D-013](DECISIONS.md)). Claude's reading: the records move into Entelechy, with a one-off import from the Sheet. Euly's Sheet sync went stale ("last synced 11 Dec"). **To confirm.**
-- ◐ **Q32 (P0).** Where does XP come from? → Dan asked for a recommendation. Claude recommends the focus timer as the main source, plus fully logged past papers, a small bonus when a planned block is actually kept, and weekly quests, with no XP for ticks or scores ([PROJECT_BRIEF.md §10](PROJECT_BRIEF.md#10-progression)). **Awaiting Dan's yes.**
-- **Q45 (P0).** Past papers: which subjects come first? Should marks be logged per question or per part (1a, 1b…)? Per part is more precise but slower. Should papers sat before Entelechy be logged for the weak-topic ranking? Which topic list should be used: the exam board's specification or the Google Sheet's?
-- **Q44 (P1).** Cockpit panels that relied on other Euly modules: keep Transmission with a small quote list of your own, keep a simple "top three" picked on Cockpit, and drop Forge suggestions? See [PROJECT_BRIEF.md §6](PROJECT_BRIEF.md#6-first-release).
-- ◐ **Q37 (P1).** The rest of the [Nexus proposal](research/R5-nexus.md) → Journal, notifications and cost are settled ([D-017](DECISIONS.md)). Still open: the monthly cap (£2 suggested), who holds the AI account and payment card, and Nexus's voice (brief and factual, friendly coach, or in-world RPG guide).
+- **Q45 (P0).** Which subject's past papers come first: Further Maths, Maths or Computer Science?
+- **Q47 (P1).** Forge suggestions stay on Cockpit ([D-020](DECISIONS.md)), but Forge is not in the first release. Should the first release have a light practice list (for example chess and piano drills) to feed them, or should part of Forge come in?
+- **Q48 (P1).** Old papers earn XP ([D-019](DECISIONS.md)). Logging twenty in one evening would jump several levels. Is a guard OK, such as counting old papers under the normal daily cap?
+- **Q44 (P1).** Today's top three on Cockpit: keep it, or leave it until Mission Control?
+- ◐ **Q37 (P1).** Nexus → Cap is £2 ([D-021](DECISIONS.md)). Still open: who holds the AI account and card, and Nexus's voice.
+
+## Round 3 answers (15 December 2026)
+
+- ✅ **Q29 (P0).** Revision tracking: keep the Google Sheet as the source, or move the records into Entelechy? → Dan: "Revision in Entelechy is only tracking" ([D-013](DECISIONS.md)). Claude's reading: the records move into Entelechy, with a one-off import from the Sheet. Euly's Sheet sync went stale ("last synced 11 Dec"). **Confirmed** ([D-018](DECISIONS.md)).
+- ✅ **Q32 (P0).** Where does XP come from? → Dan asked for a recommendation. Claude recommends the focus timer as the main source, plus fully logged past papers, a small bonus when a planned block is actually kept, and weekly quests, with no XP for ticks or scores ([PROJECT_BRIEF.md §10](PROJECT_BRIEF.md#10-progression)). **Approved** ([D-018](DECISIONS.md)).
+- ◐ Past paper details → per part, exam board topics, old papers count and earn XP ([D-019](DECISIONS.md)). Which subject comes first is Q45.
+- ◐ Cockpit panels → Transmission and Forge suggestions stay ([D-020](DECISIONS.md)). Top three is Q44.
 
 ## Round 2 answers (15 December 2026)
 

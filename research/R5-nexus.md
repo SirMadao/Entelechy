@@ -104,7 +104,7 @@ Send one past paper per request so that each stays under Haiku's 100,000-token p
 ## Questions for Dan
 
 1. ✅ **Journal.** Never read ([D-017](../DECISIONS.md)).
-2. **Cap.** Is a £2 a month default cap right, with £5 as the ceiling?
+2. ✅ **Cap.** £2 a month ([D-021](../DECISIONS.md)).
 3. **Account.** Who would hold the AI API account and payment card?
 4. **Voice.** How should Nexus talk: brief and factual, a friendly coach, or an in-world RPG guide?
 5. ✅ **Notifications.** Allowed ([D-017](../DECISIONS.md)). Suggested default: the morning briefing plus at most one or two optional nudges a day.
