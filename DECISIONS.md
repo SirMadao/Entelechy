@@ -15,6 +15,15 @@ Consequences: what this commits us to.
 
 ---
 
+## D-022: Past paper order, Nexus's voice and account, and no top three
+Date: 2026-12-15 · Status: approved · Source: Dan's round 4 answers
+Decision:
+1. Past paper subjects are added in this order: Maths (AQA); Further Maths Core Pure 1 and 2 (Edexcel); Further Mechanics 1 and 2 (Edexcel); Computer Science (OCR).
+2. Dan holds the AI account and pays for Nexus with Dan's own card.
+3. Nexus talks like an ARPG guide.
+4. "Today's top three" is dropped from Cockpit.
+Consequences: Topic lists from the specification are needed first for AQA Maths. Nexus's guide voice must still follow its rules: no nagging and no made-up facts ([R5](research/R5-nexus.md)).
+
 ## D-021: Nexus's monthly AI cap is £2
 Date: 2026-12-15 · Status: approved · Source: Dan's round 3 answers
 Decision: Nexus's language layer stops at £2 a month and falls back to Core. The £5 ceiling in D-010 still applies to everything.

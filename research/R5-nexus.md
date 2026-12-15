@@ -105,8 +105,8 @@ Send one past paper per request so that each stays under Haiku's 100,000-token p
 
 1. ✅ **Journal.** Never read ([D-017](../DECISIONS.md)).
 2. ✅ **Cap.** £2 a month ([D-021](../DECISIONS.md)).
-3. **Account.** Who would hold the AI API account and payment card?
-4. **Voice.** How should Nexus talk: brief and factual, a friendly coach, or an in-world RPG guide?
+3. ✅ **Account.** Dan, with Dan's own card ([D-022](../DECISIONS.md)).
+4. ✅ **Voice.** An ARPG guide ([D-022](../DECISIONS.md)).
 5. ✅ **Notifications.** Allowed ([D-017](../DECISIONS.md)). Suggested default: the morning briefing plus at most one or two optional nudges a day.
 
 ## Sources

@@ -76,7 +76,7 @@ Five features, done well:
    | Now (clock), Level and XP, Focus today, Learning day timeline, Active session, This week | Keep |
    | Today's calendar | Keep, with a Google connection that stays signed in |
    | Academy revision priorities | Keep, re-ranked: weakest topics from past papers first, with exam countdowns |
-   | Next actions: today's top three (from Mission Control) | Keep a simple "top three" chosen on Cockpit, unless Mission Control joins the first release ([Q34](OPEN_QUESTIONS.md)) |
+   | Next actions: today's top three (from Mission Control) | Drop ([D-022](DECISIONS.md)) |
    | Transmission (a random quote from Athena) | Keep, using Dan's own quote list inside Entelechy ([D-020](DECISIONS.md)) |
    | Forge practice suggestions | Keep ([D-020](DECISIONS.md)); where the practice items come from is [Q47](OPEN_QUESTIONS.md) |
    | Quick capture | Drop ([D-016](DECISIONS.md)) |
