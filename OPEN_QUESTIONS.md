@@ -4,6 +4,13 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 8 (15 December 2026): from R3a, staying connected to Google
+
+From [research/R3a-google-calendar-connection.md](research/R3a-google-calendar-connection.md). Claude's recommendation follows each question.
+
+- ✅ **Q64 (P1).** → Separate calendar ([D-038](DECISIONS.md)). Original: Should Chronos put its blocks in a separate "Entelechy" calendar inside Google Calendar, or straight into your main calendar? *Recommend separate: the blocks still show in Google Calendar, in their own colour, and Entelechy can never change or delete your other events, even by mistake.*
+- ✅ **Q65 (P1).** → Yes ([D-039](DECISIONS.md)). Original: May Claude run a three-week sign-in test? You create a Google "Personal mode" sign-in (about 10 minutes, steps in [prototypes/r3-google-signin/](prototypes/r3-google-signin/)), sign in once on the PC, and run one command on days 1, 8 and 22. *Recommend yes: it is the only way to know the hourly sign-in problem is really solved before Chronos depends on it.*
+
 ## Round 7 (15 December 2026): from ChatGPT's review 003
 
 From [review 003](reviews/003-chatgpt-research-readiness.md). Claude's recommendation follows each question.

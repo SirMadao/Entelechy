@@ -29,6 +29,19 @@ Consequences: what this commits us to.
 
 ---
 
+## D-039: Run a three-week Google sign-in test
+Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q65)
+Decision: Claude runs the throwaway test in [prototypes/r3-google-signin/](prototypes/r3-google-signin/): Dan creates a Personal-mode Google sign-in, signs in once on the PC, and runs a check on days 1, 8 and 22.
+Reasoning: Proves the hourly sign-in problem is solved before Chronos depends on it ([R3a](research/R3a-google-calendar-connection.md)).
+Consequences: The test runs in the background and blocks nothing else; other research continues meanwhile. If Personal mode is unavailable or a refresh fails, R3a's fallback is examined before Chronos is designed further.
+
+## D-038: Chronos writes to its own "Entelechy" calendar
+Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q64)
+Decision: Chronos adds its blocks to a separate "Entelechy" calendar that Entelechy creates inside Dan's Google Calendar, not to the main calendar.
+Options considered: a separate calendar (scopes `calendar.events.readonly` + `calendar.app.created`); the main calendar (`calendar.events.owned`); full access (`calendar.events`).
+Reasoning: The blocks still show in Google Calendar in their own colour, and Entelechy can never change or delete Dan's other events, even through a bug ([R3a](research/R3a-google-calendar-connection.md#permissions-scopes)).
+Consequences: Entelechy reads every calendar but writes only its own. The titles that may reach Nexus's AI provider under [D-030](#d-030-nexuss-ai-provider-sees-calendar-times-and-categories-not-event-names) are exactly the events in this calendar.
+
 ## D-037: The project brief is approved as v1.0
 Date: 2026-12-15 · Status: approved · Source: Dan: "brief approved"
 Decision: [PROJECT_BRIEF.md](PROJECT_BRIEF.md) is approved as v1.0, covering decisions up to D-036. Phase 0 is complete.
