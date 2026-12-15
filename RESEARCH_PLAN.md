@@ -7,7 +7,7 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 | ID | Assignment | Owner | Status |
 |---|---|---|---|
 | R1 | Euly retrospective | Claude + Dan | 🔄 |
-| R2 | Comparable products | ChatGPT | ⬜ |
+| R2 | Comparable products | ChatGPT | 🔄 |
 | R3 | Integration feasibility | Claude | ⬜ |
 | R4 | Platform and architecture options | Claude | ⬜ |
 | R5 | Nexus feasibility and cost | Claude | 🔄 |
@@ -27,6 +27,7 @@ Progress: Dan's module-by-module use (15 December 2026) is recorded in [PROJECT_
 Objective: learn from existing life-OS, habit, RPG and quantified-self products.
 Candidates: Habitica, Notion life-OS templates, Exist.io, Gyroscope, Todoist, Sunsama, Reflect, Obsidian, Anki, Duolingo, Whoop, Oura, Bearable, Streaks, Finch.
 Deliverable: what each does well and badly, and ideas worth borrowing.
+Progress: productivity and academic apps are done in [research/R2a-productivity-and-academic-apps.md](research/R2a-productivity-and-academic-apps.md). Life-OS, habit, RPG and quantified-self products remain.
 
 ## R3: Integration feasibility
 

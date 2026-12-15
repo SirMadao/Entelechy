@@ -8,7 +8,7 @@ Nexus is Entelechy's built-in assistant ([D-009](../DECISIONS.md)). This documen
 
 1. **Two layers.** *Nexus Core* is ordinary code: free, private, works offline and always on. An optional *language layer* uses an AI model for the parts that need language: reading what Dan types, answering open questions and writing briefings that read naturally. If the language layer is off, over budget or offline, Nexus still works in a plainer form.
 2. **First-release abilities follow the core three** ([D-006](../DECISIONS.md)): morning briefing, planning revision into Google Calendar, quick capture, questions about Dan's own data, and a weekly review that suggests quests.
-3. **Nexus suggests and Dan decides.** It never writes to the calendar, logs a record or starts a quest without a preview Dan confirms, and it can never award XP.
+3. **Nexus suggests and Dan decides.** It never writes to the calendar, logs a record or starts a quest without a preview Dan confirms, and it can never award XP. This matches option (b) in [R2a](R2a-productivity-and-academic-apps.md), "Nexus proposes, Dan approves", and the lesson R2a draws from Motion: automation Dan cannot see into or override erodes trust.
 4. **Private writing and health data never leave Dan's devices.** Only the minimum needed for each request is sent to an AI provider, and every reply says whether anything was sent.
 5. **Cost:** with a small, cheap model (Claude Haiku 5.5 class), even heavy daily use comes to **about 50p a month**. A mid-size model for everything would be about £10 a month, which is over budget. Suggested default cap: **£2 a month**, with the £5 ceiling as the absolute limit.
 

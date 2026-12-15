@@ -18,7 +18,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
 - 🔄 Euly retrospective: what to keep, change and drop (Dan's module-by-module use recorded)
-- ⬜ Comparable products review
+- 🔄 Comparable products review ([R2a](research/R2a-productivity-and-academic-apps.md) done: productivity and academic apps)
 - ⬜ Integration feasibility (Google Calendar first; Apple Health later)
 - ⬜ Platform and architecture options
 - 🔄 Nexus feasibility and cost ([proposal](research/R5-nexus.md) awaiting Dan's review)

@@ -63,6 +63,8 @@ Three features, done well ([D-006](DECISIONS.md)):
 2. **Cockpit.** One screen for today: schedule, revision priorities, progress and quick capture, with Nexus's morning briefing. Exact contents: [Q30](OPEN_QUESTIONS.md).
 3. **Chronos.** The Google Calendar schedule, with fast adding of events and revision blocks planned into free time. Calendar writes need Dan's confirmation. What "easier" means: [Q31](OPEN_QUESTIONS.md).
 
+In the loop proposed by [R2a](research/R2a-productivity-and-academic-apps.md) (Aim → Capture → Plan → Do → Learn → Reflect → Grow), the first release covers Plan (Cockpit and Chronos) and part of Learn (revision tracking).
+
 Alongside them: **Nexus's first abilities** (briefing, planning, quick capture, questions, weekly review; see §9) and **progression**, once its XP source is agreed ([Q32](OPEN_QUESTIONS.md)).
 
 ## 7. Later
