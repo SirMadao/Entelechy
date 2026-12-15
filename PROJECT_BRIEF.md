@@ -1,6 +1,6 @@
 # Project brief
 
-Status: **draft v0.6, ready for Dan's approval as v1.0**, updated 15 December 2026 with Dan's answers up to D-032 and ChatGPT's reviews 001 to 003 ([review 003](reviews/003-chatgpt-research-readiness.md)). After v1.0, the brief changes only when a decision does. Items marked *(to confirm)* depend on [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). The brief becomes v1.0 once the remaining P0 questions are answered.
+Status: **v1.0, approved by Dan on 15 December 2026** ([D-037](DECISIONS.md)), covering decisions up to D-036 and ChatGPT's reviews 001 to 003. From now on the brief changes only when a decision in [DECISIONS.md](DECISIONS.md) does.
 
 ## 1. Summary
 
