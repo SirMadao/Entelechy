@@ -57,7 +57,7 @@ export interface ExamDate { subject: string; component: string; code: string; da
 /**
  * Summer 2027 dates. Edexcel's match the dates Dan kept in Euly; AQA's are from
  * the published 2027 timetable as reported by leadingtuition.co.uk (read
- * 16 December 2026). OCR's are left for Dan to fill in. Dan can edit every one;
+ * 16 December 2026). OCR's are the dates Dan kept in Euly. Dan can edit every one;
  * his statement of entry is the authority.
  */
 export const EXAM_DEFAULTS: readonly ExamDate[] = [
@@ -68,8 +68,8 @@ export const EXAM_DEFAULTS: readonly ExamDate[] = [
   { subject: "edexcel-9fm0", component: "CP2", code: "9FM0/02", day: "2027-05-20", session: "PM" },
   { subject: "edexcel-9fm0", component: "FM1", code: "9FM0/3C", day: "2027-05-25", session: "PM" },
   { subject: "edexcel-9fm0", component: "FM2", code: "9FM0/4C", day: "2027-06-21", session: "PM" },
-  { subject: "ocr-h446", component: "P1", code: "H446/01", day: null, session: "AM" },
-  { subject: "ocr-h446", component: "P2", code: "H446/02", day: null, session: "AM" },
+  { subject: "ocr-h446", component: "P1", code: "H446/01", day: "2027-06-07", session: "PM" },
+  { subject: "ocr-h446", component: "P2", code: "H446/02", day: "2027-06-15", session: "AM" },
 ];
 
 /** Dan's exam dates: the defaults with his edits (latest wins). */
