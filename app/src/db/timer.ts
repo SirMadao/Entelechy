@@ -1,0 +1,104 @@
+/**
+ * Focus timer storage: turns timer records into sessions, and writes new
+ * events only when they keep the session valid (shared/src/timer.ts).
+ */
+import { newId } from "../../../shared/src/ids";
+import type { EntRecord } from "../../../shared/src/records";
+import { checkEvents, sessionState, type SessionState, type TimerEvent, type TimerEventType } from "../../../shared/src/timer";
+import type { EntelechyDb } from "./db";
+import { deviceId, write } from "./write";
+
+export interface SessionView {
+  id: string;
+  deviceId: string;
+  activityId: string | null;
+  events: TimerEvent[];
+  state: SessionState;
+  trimEnd: number | null;
+  confirmed: boolean;
+  discarded: boolean;
+}
+
+const byTimeThenId = (a: EntRecord, b: EntRecord) =>
+  (a.body as { at: number }).at - (b.body as { at: number }).at || (a.id < b.id ? -1 : 1);
+const byCreatedThenId = (a: EntRecord, b: EntRecord) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1);
+
+function eventsOf(records: EntRecord[]): TimerEvent[] {
+  return records
+    .filter((r): r is EntRecord<"timer.event"> => r.kind === "timer.event")
+    .sort(byTimeThenId)
+    .map((r) => ({ type: r.body.type, at: r.body.at }));
+}
+
+/** All sessions this device knows about. Sessions whose events are invalid are left out and reported. */
+export async function loadSessions(db: EntelechyDb): Promise<{ sessions: SessionView[]; broken: string[] }> {
+  const records = await db.records.where("kind").startsWith("timer.").toArray();
+  const byRef = new Map<string, EntRecord[]>();
+  for (const r of records) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
+
+  const sessions: SessionView[] = [];
+  const broken: string[] = [];
+  for (const [id, recs] of byRef) {
+    const eventRecs = recs.filter((r): r is EntRecord<"timer.event"> => r.kind === "timer.event").sort(byTimeThenId);
+    const events = eventsOf(eventRecs);
+    if (!checkEvents(events).ok) {
+      broken.push(id);
+      continue;
+    }
+    const trims = recs.filter((r): r is EntRecord<"timer.trim"> => r.kind === "timer.trim").sort(byCreatedThenId);
+    sessions.push({
+      id,
+      deviceId: eventRecs[0]!.deviceId,
+      activityId: eventRecs[0]!.body.activityId ?? null,
+      events,
+      state: sessionState(events),
+      trimEnd: trims.length ? trims[trims.length - 1]!.body.end : null,
+      confirmed: recs.some((r) => r.kind === "timer.confirm"),
+      discarded: recs.some((r) => r.kind === "timer.discard"),
+    });
+  }
+  sessions.sort((a, b) => a.events[0]!.at - b.events[0]!.at);
+  return { sessions, broken };
+}
+
+/** This device's unfinished session, if any. */
+export async function openSession(db: EntelechyDb): Promise<SessionView | null> {
+  const me = await deviceId(db);
+  const { sessions } = await loadSessions(db);
+  return sessions.find((s) => s.deviceId === me && s.state !== "finished" && !s.discarded) ?? null;
+}
+
+async function addEvent(db: EntelechyDb, sessionId: string, type: TimerEventType, at: number, activityId?: string): Promise<void> {
+  const body = activityId === undefined ? { type, at } : { type, at, activityId };
+  await write(db, "timer.event", sessionId, body, {
+    now: at,
+    check: (siblings) => {
+      const result = checkEvents([...eventsOf(siblings), { type, at }]);
+      if (!result.ok) throw new Error(`Cannot ${type} this session: ${result.problem}`);
+    },
+  });
+}
+
+/** Starts a session on this device. Refuses if one is already open here. */
+export async function startSession(db: EntelechyDb, opts: { now?: number; activityId?: string } = {}): Promise<string> {
+  if (await openSession(db)) throw new Error("A session is already open on this device");
+  const now = opts.now ?? Date.now();
+  const id = newId(now);
+  await addEvent(db, id, "start", now, opts.activityId);
+  return id;
+}
+
+export const pauseSession = (db: EntelechyDb, id: string, now = Date.now()) => addEvent(db, id, "pause", now);
+export const resumeSession = (db: EntelechyDb, id: string, now = Date.now()) => addEvent(db, id, "resume", now);
+export const finishSession = (db: EntelechyDb, id: string, at = Date.now()) => addEvent(db, id, "finish", at);
+
+/** Cuts a finished session's focus at `end` (D-031). The latest trim wins. */
+export async function trimSession(db: EntelechyDb, id: string, end: number): Promise<void> {
+  const events = eventsOf(await db.records.where({ kind: "timer.event", ref: id }).toArray());
+  if (!checkEvents(events).ok || sessionState(events) !== "finished") throw new Error("Only a finished session can be trimmed");
+  if (end < events[0]!.at) throw new Error("Cannot trim to before the session started");
+  await write(db, "timer.trim", id, { end });
+}
+
+export const confirmSession = (db: EntelechyDb, id: string) => write(db, "timer.confirm", id, {});
+export const discardSession = (db: EntelechyDb, id: string) => write(db, "timer.discard", id, {});
