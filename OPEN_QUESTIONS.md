@@ -4,6 +4,12 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 12 (16 December 2026): from R4b, the tech stack
+
+From [research/R4b-tech-stack.md](research/R4b-tech-stack.md). Claude's recommendation follows the question.
+
+- **Q72 (P0).** Approve this stack: TypeScript, React + Vite, plain CSS design tokens, IndexedDB (Dexie) on each device, our own small sync, and one Cloudflare Worker with D1 serving the app, sync and the Google connection, tested with Vitest and Playwright and deployed from GitHub? *Recommend yes: £0 a month, none of the open tests (iPhone, sign-in, timing, progression) can change it, and the foundation (storage, sync, timer, export) can be built while they finish.*
+
 ## Round 11 (15 December 2026): from R4/R7, platform and data
 
 From [research/R4-R7-platform-and-data.md](research/R4-R7-platform-and-data.md). Claude's recommendation follows each question.
