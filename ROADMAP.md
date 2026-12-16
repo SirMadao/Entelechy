@@ -41,18 +41,22 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 ## Phase 3: Design ⬜
 
 - ⬜ Visual identity and design system in Figma
-- ✅ Key screens for the MVP: [V1 design handoff](design/v1/) for Cockpit, Academy, Chronos and Sanctuary ([D-049](DECISIONS.md)); first-time paper mapping still to design
+- ✅ Key screens for the MVP: [V1 design handoff](design/v1/) for Cockpit, Academy, Chronos and Sanctuary ([D-049](DECISIONS.md)); first-time paper mapping built without a design of its own, in the same style (typed lines with topic suggestions)
 - ⬜ Prototype tested by Dan on PC and phone
 
 ## Phase 4: Technical foundation 🔄
 
 - ✅ Tech stack decision recorded in DECISIONS.md ([D-048](DECISIONS.md), [R4b](research/R4b-tech-stack.md))
 - ⬜ Feasibility spikes for the riskiest parts
-- 🔄 Repository scaffolding, CI and security checks (skeleton, CI, device storage, sync, pairing, a bare timer screen, export and a tested restore built; Cloudflare setup on Dan's account next)
+- 🔄 Repository scaffolding, CI and security checks (skeleton, CI, device storage, sync, pairing, a bare timer screen, export and a tested restore built; deployed to Dan's Cloudflare account from GitHub on 16 December 2026)
 
-## Phase 5: MVP build ⬜
+## Phase 5: MVP build 🔄
 
 Built in two steps ([D-032](DECISIONS.md)). **1.0:** revision and past paper tracking, Cockpit, Chronos, the focus timer, basic XP, and storage, sync and backups. **1.1:** titles, quests and Nexus's AI features. Planned in detail in Phase 2.
+
+- ✅ Sanctuary: the focus timer, to the V1 design
+- 🔄 Academy: mapping a paper by typing topic words, sittings (timed, untimed, with help), mark entry, paper total, marks lost per paper and weakest topics by the D-041 ranking. Still to come: the paper logging award (its size is R6a's), revision ticks from the Sheet import, and topic lists for the other three subjects ([D-022](DECISIONS.md) order)
+- ⬜ Chronos, Cockpit, basic XP
 
 ## Phase 6 onward: Iterate ⬜
 
