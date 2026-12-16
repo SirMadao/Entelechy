@@ -1,8 +1,9 @@
 /**
  * The one Entelechy server (D-048): serves the app's files and, under /api/,
- * device pairing and sync. The Google connection is added in a later PR.
+ * device pairing, sync and the Google Calendar connection (D-052).
  */
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
+import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status } from "./google";
 import { pull, push } from "./sync";
 
 export interface Env {
@@ -10,6 +11,9 @@ export interface Env {
   DB: D1Database;
   /** Worker secret set by Dan: typed once on each device to pair it. */
   PAIRING_PASSPHRASE?: string;
+  /** Worker secrets set by Dan for the Google connection (D-052). */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -29,12 +33,19 @@ async function body(request: Request): Promise<unknown> {
   }
 }
 
-export async function handleApi(request: Request, env: Env, now = Date.now()): Promise<Response> {
+export async function handleApi(request: Request, env: Env, now = Date.now(), f: typeof fetch = fetch): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
 
   if (path === "/api/health") return json({ ok: true });
+  // Google sends the browser back here after sign-in. It is a cross-site
+  // navigation, so the device cookie (SameSite=Strict) is not sent: the
+  // one-time state made for a paired device is what is checked instead.
+  if (path === "/api/google/callback" && method === "GET") {
+    if (!configured(env)) return Response.redirect(`${url.origin}/#/chronos?google=not-set-up`, 302);
+    return Response.redirect(await finishConnect(env, url, now, f), 302);
+  }
   if (method !== "GET" && !sameOrigin(request)) return json({ error: "cross-site request refused" }, 403);
 
   if (path === "/api/pair" && method === "POST") {
@@ -55,6 +66,36 @@ export async function handleApi(request: Request, env: Env, now = Date.now()): P
   const revoke = path.match(/^\/api\/devices\/([0-9a-f-]{36})\/revoke$/);
   if (revoke && method === "POST") return json({ revoked: await revokeDevice(env.DB, revoke[1]!, now) });
 
+  if (path.startsWith("/api/google/")) {
+    try {
+      return await google(path, method, request, url, env, device.id, now, f);
+    } catch (err) {
+      if (err instanceof GoogleError) return json({ error: err.message }, err.status);
+      throw err;
+    }
+  }
+
+  return json({ error: "not found" }, 404);
+}
+
+async function google(path: string, method: string, request: Request, url: URL, env: Env, deviceId: string, now: number, f: typeof fetch): Promise<Response> {
+  if (path === "/api/google/status" && method === "GET") return json(await status(env));
+  if (!configured(env)) return json({ error: "Google is not set up on the server" }, 503);
+  if (path === "/api/google/connect" && method === "POST") return json({ url: await beginConnect(env, url.origin, deviceId, now) });
+  if (path === "/api/google/disconnect" && method === "POST") { await disconnect(env, f); return json({ ok: true }); }
+  if (path === "/api/google/events" && method === "GET") {
+    const from = Number(url.searchParams.get("from"));
+    const to = Number(url.searchParams.get("to"));
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 45 * 86_400_000) return json({ error: "bad range" }, 400);
+    return json({ events: await listEvents(env, from, to, now, f) });
+  }
+  if (path === "/api/google/events" && method === "POST") return json(await addEvent(env, await body(request), now, f));
+  if (path === "/api/google/events/delete" && method === "POST") {
+    const b = ((await body(request)) ?? {}) as { calendarId?: unknown; eventId?: unknown; blockId?: unknown };
+    if (typeof b.blockId === "string") await deleteBlockEvent(env, b.blockId, now, f);
+    else await deleteEvent(env, String(b.calendarId ?? ""), String(b.eventId ?? ""), now, f);
+    return json({ ok: true });
+  }
   return json({ error: "not found" }, 404);
 }
 

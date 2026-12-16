@@ -22,7 +22,7 @@ const TITLES: Record<Route, string> = {
 const CRUMBS: Record<Route, string> = { ...TITLES, cockpit: "Cockpit" };
 
 export function routeFromHash(hash: string): Route {
-  const r = hash.replace(/^#\/?/, "");
+  const r = hash.replace(/^#\/?/, "").split("?")[0]!;
   return (Object.keys(TITLES) as Route[]).includes(r as Route) ? (r as Route) : "sanctuary";
 }
 

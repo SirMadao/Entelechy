@@ -14,6 +14,7 @@ import { dayKey } from "../../../shared/src/day";
 import { newId } from "../../../shared/src/ids";
 import { createActivity, createBlock, deleteActivity, deleteBlock, loadActivities, loadBlocks } from "../db/chronos";
 import { getMeta, setMeta } from "../db/write";
+import { addEvent, CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, type CalEvent, type GoogleStatus } from "../google";
 import { db, sync, useNow } from "../state";
 import { Icon } from "./Icon";
 
@@ -42,6 +43,11 @@ export function Chronos() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const [google, setGoogle] = useState<GoogleStatus | null>(null);
+  const [gEvents, setGEvents] = useState<CalEvent[]>([]);
+  const [gOpen, setGOpen] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const connected = !!google?.connected;
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
@@ -55,6 +61,26 @@ export function Chronos() {
     void getMeta<string>(db, SUBJECT_KEY).then((s) => s && setSubject(s));
   }, [refresh]);
   useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
+
+  // Google: the result of a sign-in comes back in the address; then the status.
+  useEffect(() => {
+    const result = /[?&]google=([a-z-]+)/.exec(location.hash)?.[1];
+    if (result) {
+      setMessage(CONNECT_RESULT[result] ?? null);
+      history.replaceState(null, "", "#/chronos");
+    }
+    googleStatus().then(setGoogle, () => setGoogle(null));
+  }, []);
+  const loadGoogle = useCallback(async () => {
+    if (!connected) { setGEvents([]); return; }
+    try {
+      setGEvents(await listEvents(londonInstant(day, 0), londonInstant(addDays(day, 1), 0)));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+      googleStatus().then(setGoogle, () => undefined);
+    }
+  }, [connected, day]);
+  useEffect(() => { void loadGoogle(); }, [loadGoogle]);
 
   const chosen = activity(chosenId, acts.active) ?? acts.active[0] ?? ACTIVITIES[0]!;
   const pickActivity = (a: Activity) => {
@@ -82,14 +108,25 @@ export function Chronos() {
       end: londonInstant(day, startMin + minutes),
     };
     const id = newId();
-    // Open the draft straight from the click, so the browser allows the new tab.
-    window.open(calendarDraftUrl({ id, ...body }, acts.all), "_blank", "noopener");
+    const title = blockTitle(body, acts.all);
+    // Without the connection, open the draft straight from the click, so the browser allows the new tab.
+    if (!connected) window.open(calendarDraftUrl({ id, ...body }, acts.all), "_blank", "noopener");
     try {
       await createBlock(db, id, body);
       setDraftOn(false);
       await refresh();
       sync.soon();
-      setMessage(`Added ${blockTitle(body, acts.all)} at ${startText}. Press Save in Google Calendar to keep it there.`);
+      if (connected) {
+        try {
+          await addEvent({ blockId: id, title, start: body.start, end: body.end });
+          setMessage(`Added ${title} at ${startText} to Google Calendar.`);
+          await loadGoogle();
+        } catch (err) {
+          setMessage(`${title} is on your plan, but Google did not add it: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      } else {
+        setMessage(`Added ${title} at ${startText}. Press Save in Google Calendar to keep it there.`);
+      }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     }
@@ -100,6 +137,10 @@ export function Chronos() {
   const fromMs = londonInstant(day, w.from * 60);
   const toMs = londonInstant(day, w.to * 60);
   const shown = onDay.filter((b) => b.end > fromMs && b.start < toMs);
+  // Google's events, less the ones that are already shown as Chronos blocks.
+  const blockIds = new Set(blocks.filter((b) => !b.deleted).map((b) => b.id));
+  const googleShown = gEvents.filter((e) => !e.allDay && !(e.blockId && blockIds.has(e.blockId)) && e.end > fromMs && e.start < toMs);
+  const allDay = gEvents.filter((e) => e.allDay);
   const span = toMs - fromMs;
   const pos = (start: number, end: number) => ({
     top: `${(100 * (Math.max(start, fromMs) - fromMs)) / span}%`,
@@ -205,8 +246,8 @@ export function Chronos() {
                 </select>
               </label>
             </div>
-            <button className="primary full" onClick={() => void send()}>Open in Google Calendar ↗</button>
-            <p className="muted small" role="status">{message ?? "Save the event in Google Calendar."}</p>
+            <button className="primary full" onClick={() => void send()}>{connected ? "Add to Google Calendar" : "Open in Google Calendar ↗"}</button>
+            <p className="muted small" role="status">{message ?? (connected ? "Goes straight into your Entelechy calendar." : "Save the event in Google Calendar.")}</p>
           </section>
 
           {upcoming.length > 0 && (
@@ -271,8 +312,45 @@ export function Chronos() {
                     <span className="mono end">{showClock(minuteOfDay(b.start))} – {showClock(minuteOfDay(b.end))}</span>
                     {open && (
                       <span className="event-actions" onClick={(e) => e.stopPropagation()}>
-                        <a href={calendarDraftUrl(b, acts.all)} target="_blank" rel="noopener noreferrer">Draft again ↗</a>
-                        <button className="link" onClick={async () => { await deleteBlock(db, b.id); setSelected(null); await refresh(); sync.soon(); }}>Remove from plan</button>
+                        {!connected && <a href={calendarDraftUrl(b, acts.all)} target="_blank" rel="noopener noreferrer">Draft again ↗</a>}
+                        <button className="link" onClick={async () => {
+                          await deleteBlock(db, b.id);
+                          setSelected(null);
+                          await refresh();
+                          sync.soon();
+                          if (connected) {
+                            try { await deleteEvent({ blockId: b.id }); await loadGoogle(); }
+                            catch (err) { setMessage(`Removed from your plan, but Google did not delete it: ${err instanceof Error ? err.message : String(err)}`); }
+                          }
+                        }}>{connected ? "Remove (and from Google)" : "Remove from plan"}</button>
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+              {googleShown.map((e) => {
+                const key = `${e.calendarId}/${e.id}`;
+                const open = gOpen === key;
+                return (
+                  <div key={key} className={`event gcal-event${open ? " open" : ""}`} style={pos(e.start, e.end)}
+                    role="button" tabIndex={0} aria-expanded={open} onClick={() => { setGOpen(open ? null : key); setConfirmDelete(false); }}
+                    onKeyDown={(ev) => { if (ev.key === "Enter") { setGOpen(open ? null : key); setConfirmDelete(false); } }}>
+                    <strong>{e.title}</strong>
+                    <span className="muted wide-only">Google</span>
+                    <span className="mono end">{showClock(minuteOfDay(e.start))} – {showClock(minuteOfDay(e.end))}</span>
+                    {open && (
+                      <span className="event-actions" onClick={(ev) => ev.stopPropagation()}>
+                        {!confirmDelete
+                          ? <button className="link danger" onClick={() => setConfirmDelete(true)}>Delete from Google Calendar</button>
+                          : <>
+                              <span>Delete “{e.title}”?</span>
+                              <button className="link danger" onClick={async () => {
+                                try { await deleteEvent({ calendarId: e.calendarId, eventId: e.id }); setMessage(`Deleted ${e.title} from Google Calendar.`); }
+                                catch (err) { setMessage(err instanceof Error ? err.message : String(err)); }
+                                setGOpen(null); setConfirmDelete(false); await loadGoogle();
+                              }}>Yes, delete</button>
+                              <button className="link" onClick={() => setConfirmDelete(false)}>Keep</button>
+                            </>}
                       </span>
                     )}
                   </div>
@@ -292,7 +370,22 @@ export function Chronos() {
             </div>
           </div>
           </div>
-          <p className="muted small">Shows what you plan here. Your other Google Calendar events will appear here once you connect Google.</p>
+          {allDay.length > 0 && <p className="muted small">All day: {allDay.map((e) => e.title).join(", ")}</p>}
+          <div className="google-row">
+            {connected ? (
+              <>
+                <span className="muted small">Google Calendar connected{google?.account ? ` (${google.account})` : ""}.</span>
+                <button className="link" onClick={async () => { await disconnectGoogle(); setGoogle(await googleStatus()); setGEvents([]); setMessage("Google disconnected."); }}>Disconnect</button>
+              </>
+            ) : google?.configured ? (
+              <>
+                <span className="muted small">Connect Google to see your other events here, add straight to your calendar and delete events.</span>
+                <button onClick={() => void connectGoogle().catch((err) => setMessage(err instanceof Error ? err.message : String(err)))}>Connect Google</button>
+              </>
+            ) : (
+              <span className="muted small">{google ? "Google Calendar isn't set up on the server yet." : "Pair this device to connect Google Calendar."} Until then, events open as Google drafts.</span>
+            )}
+          </div>
         </section>
       </div>
     </div>

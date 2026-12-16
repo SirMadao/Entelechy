@@ -86,3 +86,36 @@ test("add your own activity, plan with it, then delete it", async ({ page }) => 
   await page.reload();
   await expect(page.getByRole("option", { name: /Reading/ })).toHaveCount(0);
 });
+
+test("with Google connected: see events, add directly, delete an event", async ({ page }) => {
+  const posted: unknown[] = [];
+  const deleted: unknown[] = [];
+  let events = [{ calendarId: "primary", id: "abc", title: "Dentist", start: Date.parse("2027-04-14T17:00:00Z"), end: Date.parse("2027-04-14T18:00:00Z"), allDay: false, blockId: null }];
+  await page.route("**/api/google/status", (r) => r.fulfill({ json: { configured: true, connected: true, account: "dan@example.com" } }));
+  await page.route("**/api/google/events?**", (r) => r.fulfill({ json: { events } }));
+  await page.route("**/api/google/events", (r) => { posted.push(r.request().postDataJSON()); return r.fulfill({ json: { calendarId: "ent", id: "x" } }); });
+  await page.route("**/api/google/events/delete", (r) => { deleted.push(r.request().postDataJSON()); events = []; return r.fulfill({ json: { ok: true } }); });
+  await page.addInitScript(() => { window.open = (() => { throw new Error("no drafts when connected"); }) as typeof window.open; });
+  await page.clock.install({ time: T });
+  await page.goto("/#/chronos?google=connected");
+  await expect(page.getByRole("status").first()).toContainText("Google Calendar connected.");
+  await expect(page.getByText("Google Calendar connected (dan@example.com).")).toBeVisible();
+
+  // Google's own event shows in the day view (18:00 London).
+  const dentist = page.getByRole("button", { name: /Dentist.*18:00 – 19:00/ });
+  await expect(dentist).toBeVisible();
+
+  // Adding goes straight to Google, no draft tab.
+  await page.getByLabel("Start").fill("20:00");
+  await page.getByRole("button", { name: "Add to Google Calendar" }).click();
+  await expect(page.getByRole("status").first()).toContainText("to Google Calendar");
+  expect(posted).toHaveLength(1);
+  expect(posted[0]).toMatchObject({ title: "Revision · AQA Maths", start: Date.parse("2027-04-14T19:00:00Z") });
+
+  // Deleting asks once.
+  await dentist.click();
+  await page.getByRole("button", { name: "Delete from Google Calendar", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, delete", exact: true }).click();
+  expect(deleted).toEqual([{ calendarId: "primary", eventId: "abc" }]);
+  await expect(dentist).toHaveCount(0);
+});
