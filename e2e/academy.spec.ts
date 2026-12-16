@@ -159,8 +159,9 @@ test("overview: exam dates, Revise next, ticking a topic and filters", async ({ 
   await page.getByRole("button", { name: "Undo: revised De Moivre's theorem today" }).click();
   await expect(page.getByTestId("coverage")).toHaveText("0");
 
-  // OCR dates start empty; Dan sets one.
+  // OCR dates come built in (from Euly); Dan can change one.
   await page.getByRole("button", { name: /OCR Computer Science/ }).click();
+  await expect(page.getByRole("button", { name: "Computer systems / 7 Jun" })).toBeVisible();
   await page.getByRole("button", { name: "Edit Computer systems date" }).click();
   await page.getByLabel("Date of Computer systems").fill("2027-06-08");
   await page.getByRole("button", { name: "Save" }).click();
