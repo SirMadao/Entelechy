@@ -34,7 +34,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 ## Phase 2: Product definition ⬜
 
 - ⬜ Final module list and information architecture
-- 🔄 Core data model (concepts, not tables): [R10 proposal](research/R10-data-model-1.0.md), [Q73](OPEN_QUESTIONS.md)
+- ✅ Core data model (concepts, not tables): [R10](research/R10-data-model-1.0.md), [D-050](DECISIONS.md)
 - ⬜ Progression system specification
 - 🔄 First release scope (MVP) agreed: revision and past paper tracking, Cockpit, Chronos, the focus timer and progression (XP, titles, quests), with Nexus's first abilities ([D-006](DECISIONS.md), [D-012](DECISIONS.md) to [D-018](DECISIONS.md)). Build order 1.0 then 1.1 ([D-032](DECISIONS.md))
 

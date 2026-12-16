@@ -1,6 +1,6 @@
 # R10: The 1.0 data model
 
-Status: proposal for Dan ([Q73](../OPEN_QUESTIONS.md)) · Author: Claude · 16 December 2026
+Status: approved ([D-050](../DECISIONS.md)) · Author: Claude · 16 December 2026
 
 This sets out what Entelechy 1.0 stores, so that Academy, Chronos and Cockpit can be built. It turns the concepts already agreed ([R9's data specification](R9-academy.md#data-specification), [D-018](../DECISIONS.md), [D-029](../DECISIONS.md), [D-049](../DECISIONS.md)) into the **records** the foundation already syncs ([D-048](../DECISIONS.md)). Concepts, not database tables.
 
