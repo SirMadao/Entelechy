@@ -8,13 +8,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { dayKey } from "../../../shared/src/day";
 import { finishAtLastSeen, focusByDay, focusMs, needsLongCheck, needsSettling } from "../../../shared/src/timer";
 import {
-  confirmSession, finishSession, loadSessions, pauseSession, resumeSession, startSession, trimSession, type SessionView,
+  confirmSession, finishSession, LAST_SEEN, loadSessions, pauseSession, resumeSession, startSession, trimSession, type SessionView,
 } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { db, sync, useNow } from "../state";
 import { atTimeOnDayOf, duration, timeOfDay } from "./format";
 
-const LAST_SEEN = "timer.lastSeen";
 const PLAN = "sanctuary.plannedMin";
 const PLAN_OPTIONS = [25, 50, 90] as const;
 /** XP per focused minute (D-023). The full XP ledger arrives with the progression rules (R6a). */

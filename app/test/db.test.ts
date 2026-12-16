@@ -115,3 +115,16 @@ describe("timer storage", () => {
     expect(focusMs(s!.events, undefined, s!.trimEnd)).toBe(45 * MIN);
   });
 });
+
+describe("timer presses in the same millisecond", () => {
+  it("Pause then End at the same instant still finishes the session in order", async () => {
+    const db = fresh();
+    const id = await startSession(db, { now: T0 });
+    await pauseSession(db, id, T0 + 30 * MIN);
+    await finishSession(db, id, T0 + 30 * MIN);
+    const { sessions, broken } = await loadSessions(db);
+    expect(broken).toEqual([]);
+    expect(sessions[0]!.state).toBe("finished");
+    expect(focusMs(sessions[0]!.events)).toBe(30 * MIN);
+  });
+});

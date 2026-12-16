@@ -64,6 +64,9 @@ export async function loadSessions(db: EntelechyDb): Promise<{ sessions: Session
   return { sessions, broken };
 }
 
+/** Meta key: when the app was last seen open with a session running here. */
+export const LAST_SEEN = "timer.lastSeen";
+
 /** This device's unfinished session, if any. */
 export async function openSession(db: EntelechyDb): Promise<SessionView | null> {
   const me = await deviceId(db);
@@ -74,6 +77,11 @@ export async function openSession(db: EntelechyDb): Promise<SessionView | null> 
 async function addEvent(
   db: EntelechyDb, sessionId: string, type: TimerEventType, at: number, extra: { activityId?: string; plannedMin?: number } = {},
 ): Promise<void> {
+  // Two presses in the same millisecond (Pause then End) would sort either way and
+  // break the session, so a later event always lands at least 1 ms after the last.
+  const last = Math.max(-Infinity, ...(await db.records.where({ kind: "timer.event", ref: sessionId }).toArray())
+    .map((r) => (r.body as { at: number }).at));
+  if (at <= last) at = last + 1;
   const body = { type, at, ...extra };
   await write(db, "timer.event", sessionId, body, {
     now: at,

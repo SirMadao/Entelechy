@@ -429,3 +429,67 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   from { background-position-x: -125%; }
   to { background-position-x: 225%; }
 }
+
+/* Cockpit (design/v1 cockpit, D-046) */
+.cockpit .panel { margin-bottom: 0; }
+.cockpit .briefing { min-height: 54px; gap: 34px; }
+.cockpit .briefing strong { font-size: 18px; font-weight: 600; }
+.cockpit .cards { display: grid; gap: 16px; margin-bottom: 16px; }
+.cockpit .top4 { grid-template-columns: 1.25fr 1.1fr .8fr .99fr; }
+.cockpit .mid4 { grid-template-columns: 1fr .8fr 1fr .95fr; }
+.cockpit h2 { margin-bottom: 12px; }
+.cockpit .holo { font-size: 54px; line-height: 1.1; margin: 4px 0 8px; }
+.cockpit .small-holo { font-size: 46px; text-align: center; margin: 22px 0 6px; }
+.cockpit a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: var(--target); padding: 0 15px; border: 1px solid var(--line-control); border-radius: var(--radius); color: var(--text); font-weight: 600; }
+.cockpit a.button.primary { color: #061826; }
+.cockpit a.button.wide { width: 100%; margin-top: 14px; }
+.cockpit .between { display: flex; justify-content: space-between; gap: 10px; }
+.cockpit .now-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cockpit .reactor { width: 124px; height: 124px; flex: none; filter: drop-shadow(0 0 8px #51deff55); }
+.cockpit .reactor .spin { transform-origin: 60px 60px; transform-box: view-box; }
+.cockpit .lvl-row { display: flex; align-items: center; gap: 18px; }
+.cockpit .badge { width: 74px; height: 74px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 3px solid #2b6b86; box-shadow: inset 0 0 14px #51deff44, 0 0 10px #51deff33; background: radial-gradient(circle, #0f3347, #081723); }
+.cockpit .badge span { font: 700 30px var(--font-display); color: var(--xp); text-shadow: 0 0 8px #ffc15a66; }
+.cockpit .xp-line { display: flex; align-items: baseline; gap: 10px; }
+.cockpit .segments { display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; height: 12px; margin: 10px 0 8px; }
+.cockpit .segments i { background: #1b3a4f; }
+.cockpit .segments i.on { background: var(--accent); box-shadow: 0 0 4px #51deff99; }
+.cockpit .schedule ul, .cockpit .next { list-style: none; margin: 0; padding: 0; }
+.cockpit .schedule li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; min-height: 46px; padding: 0 10px; border-left: 3px solid var(--tone); margin-bottom: 4px; }
+.cockpit .schedule li time { font: 15px var(--font-mono); color: var(--text-muted); }
+.cockpit .schedule li .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cockpit .schedule li.live-row { background: #11344b; }
+.cockpit .schedule li.live-row .title, .cockpit .schedule li.live-row .mono { color: var(--accent); }
+.cockpit .schedule li.done-row { opacity: .6; }
+.cockpit .gtag { color: #abbcff; }
+.cockpit .timer-card { text-align: center; }
+.cockpit .timer-card .row { justify-content: center; margin-top: 18px; }
+.cockpit .weak-row { margin-top: 12px; }
+.cockpit .weak-row .bar i { background: var(--violet); box-shadow: none; }
+.cockpit .next li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid #1a374d; }
+.cockpit .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 150px; margin-top: 14px; align-items: end; }
+.cockpit .bars div { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; gap: 6px; }
+.cockpit .bars i { width: 70%; min-height: 2px; background: var(--violet); }
+.cockpit .bars .today i { background: var(--accent); box-shadow: 0 0 8px #51deff77; }
+.cockpit .bars span { font: 13px var(--font-mono); color: var(--text-muted); }
+.cockpit .bars .today span { color: var(--accent); }
+@media (max-width: 1180px) {
+  .cockpit .top4, .cockpit .mid4 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 930px) {
+  .cockpit .briefing { gap: 10px; min-height: 0; }
+  .cockpit .briefing strong { font-size: 15px; }
+  .cockpit .cards { gap: 12px; margin-bottom: 12px; }
+  .cockpit .top4, .cockpit .mid4 { grid-template-columns: 1fr; }
+  .cockpit .holo { font-size: 42px; }
+  .cockpit .reactor { width: 92px; height: 92px; }
+  /* The iPhone leads with the clock, timer, schedule and Academy (D-046). */
+  .cockpit { display: flex; flex-direction: column; }
+  .cockpit .cards { display: contents; }
+  .cockpit > * { margin-bottom: 12px; }
+  .cockpit .now-card { order: 1; } .cockpit .timer-card { order: 2; } .cockpit .schedule { order: 3; } .cockpit .acad { order: 4; }
+  .cockpit .level { order: 5; } .cockpit .top4 > :nth-child(3) { order: 6; } .cockpit .top4 > :nth-child(4) { order: 7; } .cockpit .week { order: 8; }
+  .cockpit .panel { margin-bottom: 12px; }
+  .cockpit .bars { height: 110px; }
+}
+.panel.loading { min-height: 120px; display: grid; place-items: center; }

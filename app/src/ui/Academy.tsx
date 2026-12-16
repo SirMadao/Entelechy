@@ -6,6 +6,7 @@
  * in part by part (Enter for the next part, Shift+Enter for the previous).
  * Weakest topics use the approved ranking across every paper (D-041).
  */
+import { Loading } from "./Shell";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attemptTotal, marksFor, paperName, rankingInputs, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
 import { explain, rank, type TopicRow } from "../../../shared/src/academy/ranking";
@@ -97,7 +98,7 @@ export function Academy() {
     return rank(spec, inputs.papers, inputs.attempts, dayKey(Date.now()));
   }, [data, spec]);
 
-  if (!loaded) return null;
+  if (!loaded) return <Loading />;
 
   const total = paper && attempt ? attemptTotal(paper, attempt) : null;
   const showMarks = paper && mode === "marks";
