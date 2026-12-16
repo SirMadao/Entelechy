@@ -9,10 +9,10 @@ Status: ⬜ not started · 🔄 in progress · ✅ done
 | R1 | Euly retrospective | Claude + Dan | 🔄 |
 | R2 | Comparable products | ChatGPT | 🔄 |
 | R3 | Integration feasibility | Claude | 🔄 |
-| R4 | Platform and architecture options | Claude | ⬜ |
+| R4 | Platform and architecture options | Claude | 🔄 |
 | R5 | Nexus feasibility and cost | Claude | 🔄 |
 | R6 | Progression system design | ChatGPT, challenged by Claude | ⬜ |
-| R7 | Privacy, security and data ownership | Claude | ⬜ |
+| R7 | Privacy, security and data ownership | Claude | 🔄 |
 | R8 | Visual identity directions | ChatGPT + Dan | 🔄 |
 | R9 | Academy: past papers and weak topics | Claude, with Dan for timing tests | 🔄 |
 
@@ -62,6 +62,7 @@ Objective: present viable platform and architecture options. No decision is made
 Questions: Native, cross-platform or web/PWA? Local-first or cloud-first? Sync between PC and iPhone? Offline behaviour? Hosting cost? What did Euly's local-first SQLite/OPFS approach teach us? Health and on-device AI are not first-release needs ([D-008](DECISIONS.md), [D-032](DECISIONS.md)), so they must not drive the choice; it should only keep them possible later.
 Deliverable: two to four architecture options with trade-offs, costs and a recommendation.
 Constraints so far: iPhone and Windows PC ([D-007](DECISIONS.md)); £0 a month, up to £5 ([D-010](DECISIONS.md)); no health data in the first release ([D-008](DECISIONS.md)), so HealthKit no longer forces a native app at the start. A native iPhone app means Apple's Developer Program at about £79 a year ([Q36](OPEN_QUESTIONS.md)). Nexus's on-device option depends on this choice. New since round 2: a lasting Google connection probably needs a small server component (R3), and Nexus notifications ([D-017](DECISIONS.md)) reach an iPhone from a web app only once it is added to the Home Screen (iOS 16.4 and later); a native app can always send them. Dragging blocks in Chronos must work by touch on the iPhone, with typing the time as the fallback ([D-015](DECISIONS.md)). From [review 001](reviews/001-chatgpt-vision-and-decisions.md), each option must say: which features work offline (at least the timer and logging marks should), how PC and iPhone records merge without loss or duplicates (for example a timer running on both), and what happens if a free service starts charging.
+Progress: [research/R4-R7-platform-and-data.md](research/R4-R7-platform-and-data.md) compares four kinds of platform and recommends one installable web app on both devices, local-first with sync through the same small free server as the Google connection; timer as timestamps; three backup layers with a rehearsed restore. Dan chose the installable web app ([D-044](DECISIONS.md)); a one-week iPhone test is approved ([D-047](DECISIONS.md), [prototypes/r4-iphone-pwa/](prototypes/r4-iphone-pwa/)).
 
 ## R5: Nexus feasibility and cost
 
@@ -85,6 +86,7 @@ Objective: set the requirements for handling sensitive data.
 Questions: Where does each kind of data live? Encryption at rest and in transit? Which data may reach AI providers? Backup, export and deletion? UK GDPR considerations if the app is ever shared?
 Deliverable: privacy and security requirements document.
 Also required ([review 001](reviews/001-chatgpt-vision-and-decisions.md)): which source is the authority for each kind of imported data (Google Calendar for events), a backup that is tested by restoring it, and how the journal is kept out of Nexus's reach in storage, search and AI requests ([D-017](DECISIONS.md)).
+Progress: data locations, encryption, device pairing, export and backups are in [research/R4-R7-platform-and-data.md](research/R4-R7-platform-and-data.md#privacy-and-security-r7).
 
 ## R8: Visual identity directions
 

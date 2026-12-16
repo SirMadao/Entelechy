@@ -25,11 +25,11 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 - 🔄 Euly retrospective: what to keep, change and drop (Dan's module-by-module use recorded)
 - 🔄 Comparable products review ([R2a](research/R2a-productivity-and-academic-apps.md) done: productivity and academic apps)
 - 🔄 Integration feasibility (Google Calendar first; Apple Health later): [R3a](research/R3a-google-calendar-connection.md) proposes how Entelechy stays signed in to Google; three-week test ready
-- ⬜ Platform and architecture options
+- 🔄 Platform and architecture options ([R4/R7](research/R4-R7-platform-and-data.md): installable web app chosen, [D-044](DECISIONS.md); stack still to choose)
 - 🔄 Nexus feasibility and cost ([proposal](research/R5-nexus.md) approved in outline; cap enforcement and real-paper costs still to test)
 - 🔄 Academy: past papers and weak topics ([R9](research/R9-academy.md): topic list, data specification and ranking proposed; timing test with Dan next)
 - ⬜ Progression system design research
-- ⬜ Privacy and security requirements
+- 🔄 Privacy and security requirements ([R4/R7](research/R4-R7-platform-and-data.md#privacy-and-security-r7))
 
 ## Phase 2: Product definition ⬜
 

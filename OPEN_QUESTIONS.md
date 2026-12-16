@@ -4,6 +4,13 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 11 (15 December 2026): from R4/R7, platform and data
+
+From [research/R4-R7-platform-and-data.md](research/R4-R7-platform-and-data.md). Claude's recommendation follows each question.
+
+- ✅ **Q70 (P0).** → Yes ([D-044](DECISIONS.md)). Original: Should Entelechy be one installable web app on both your PC and iPhone, keeping your data on each device and syncing through a small free server? *Recommend yes: offline, £0 a month, one codebase. The iPhone lacks only a live Lock Screen countdown; the timer is still correct. A native iPhone app can come with health data ([Q36](OPEN_QUESTIONS.md)).*
+- ✅ **Q71 (P1).** → Yes ([D-047](DECISIONS.md)). Original: May Claude put a throwaway test page on your iPhone for a week (timer across a locked phone, offline, storage, a notification), hosted on a free Cloudflare Pages site on your account? *Recommend yes.*
+
 ## Round 10 (15 December 2026): from ChatGPT's R2/R8 research
 
 From [review 004](reviews/004-claude-on-chatgpt-r2-r8.md) of [ChatGPT's R2/R8 research](research/R2b-R8-chatgpt-product-and-design.md).
