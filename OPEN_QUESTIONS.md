@@ -4,6 +4,13 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 10 (15 December 2026): from ChatGPT's R2/R8 research
+
+From [review 004](reviews/004-claude-on-chatgpt-r2-r8.md) of [ChatGPT's R2/R8 research](research/R2b-R8-chatgpt-product-and-design.md).
+
+- ✅ **Q68 (P1).** → Aether, kept restrained ([D-043](DECISIONS.md)). Original: Which visual direction should ChatGPT develop: Aether (scientific, close to Euly), Obsidian (minimal) or Eudaimonia (warm, philosophical)? *Recommend Aether with Obsidian's restraint, confirmed after seeing the same Cockpit in all three.*
+- ✅ **Q69 (P2).** → No ([D-042](DECISIONS.md)). Original: Should we trial Emergent, an AI app builder (free tier only, made-up data)?
+
 ## Round 9 (15 December 2026): from R9, Academy
 
 From [research/R9-academy.md](research/R9-academy.md). Claude's recommendation follows each question.

@@ -14,6 +14,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
+| D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
 | D-003: no code of any kind before a stack is approved | [D-024](#d-024-throwaway-prototypes-are-allowed-during-research): throwaway prototypes allowed |
 
 Template:
@@ -28,6 +29,32 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-046: The Cockpit design is approved
+Date: 2026-12-15 · Status: approved · Source: Dan, sending ChatGPT's final desktop and iPhone mock-ups to be saved as the approved designs
+Decision: Cockpit follows the mock-ups in [design/cockpit/](design/cockpit/): the JARVIS-style Aether look ([D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit)) with an Orbitron-style display font; outlined "hologram" numbers only on the clock, exam countdown and focus today; solid digits for XP, level and the focus timer; a top navigation of Cockpit, Academy, Chronos, Sanctuary and Practice, with everything else (including Mission Control, not in 1.0) under Modules; and short motion for earning XP and levelling up. The iPhone version leads with the briefing, clock, timer, today's schedule and a route into Academy.
+Options considered: the three directions in [R8](research/R2b-R8-chatgpt-product-and-design.md#5-r8--visual-identity-directions); Aether kept restrained ([D-043](#d-043-visual-direction-is-aether-kept-restrained)); the more futuristic version.
+Reasoning: Dan's choice. It keeps the Euly Cockpit Dan really liked ([D-016](#d-016-cockpit-starts-from-eulys-cockpit-without-quick-capture)) and its approved panels.
+Consequences: Building follows the notes in [design/cockpit/README.md](design/cockpit/README.md): the Academy panel uses the approved ranking and specification codes ([D-040](#d-040-topics-are-the-exam-boards-specification-codes), [D-041](#d-041-the-weak-topic-ranking-rules-provisionally)); motion can be paused and respects reduced-motion settings; text meets WCAG AA contrast.
+
+## D-045: Aether goes more futuristic, closer to Euly's Cockpit
+Date: 2026-12-15 · Status: approved, refines D-043 · Source: Dan, with a screenshot of Euly's Cockpit: "want it more futuristic and jarvis like this"
+Decision: Aether leans further towards a JARVIS-style heads-up display, like Euly's Cockpit: glowing cyan on blue-black, corner-bracket panels, a reactor-ring clock, monospace labels and numbers, and a gold accent for progression.
+Reasoning: Dan really liked Euly's Cockpit ([D-016](#d-016-cockpit-starts-from-eulys-cockpit-without-quick-capture)) and wants that feel kept, not toned down.
+Consequences: D-043's "no constant glows" restraint is relaxed. What stays from it: legibility first ([PROJECT_BRIEF.md §12](PROJECT_BRIEF.md#12-design-principles)), a "pause motion" switch as Euly had, motion off under reduced-motion settings, contrast to WCAG AA, and design must check that Cockpit does not become cluttered ([review 002](reviews/002-chatgpt-foundation-to-research.md)).
+
+## D-043: Visual direction is Aether, kept restrained
+Date: 2026-12-15 · Status: approved · Source: Dan's choice on Q68
+Decision: ChatGPT develops the **Aether** direction (scientific and futuristic, blue-black instrument surfaces, restrained cyan, Space Grotesk, Inter and IBM Plex Mono) with Obsidian's restraint: hierarchy through space rather than boxes, no constant glows or faux spaceship controls ([R8 §5](research/R2b-R8-chatgpt-product-and-design.md#5-r8--visual-identity-directions)).
+Options considered: Aether; Obsidian (minimal graphite); Eudaimonia (warm, classical); deciding after seeing all three.
+Reasoning: Closest to the Euly Cockpit Dan really liked ([D-016](#d-016-cockpit-starts-from-eulys-cockpit-without-quick-capture)), without its clutter.
+Consequences: R8 continues with mood boards and a Figma Cockpit in Aether, with light and dark themes. Side-by-side mock-ups of the other two are optional, for confirmation only.
+
+## D-042: No Emergent trial
+Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q69): "nah we wont try it"
+Decision: Entelechy does not trial Emergent or another AI app builder. Interaction prototypes use Figma; throwaway research prototypes stay with Claude under [D-024](#d-024-throwaway-prototypes-are-allowed-during-research).
+Options considered: a free-tier trial with made-up data ([ChatGPT's R2/R8 §6](research/R2b-R8-chatgpt-product-and-design.md)); no trial.
+Reasoning: R9's timing page already tests mark entry at no cost, and Figma covers visual comparison ([review 004](reviews/004-claude-on-chatgpt-r2-r8.md)).
 
 ## D-041: The weak-topic ranking rules, provisionally
 Date: 2026-12-15 · Status: approved, constants provisional · Source: Dan's answer (Q67)
