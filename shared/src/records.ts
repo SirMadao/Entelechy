@@ -9,7 +9,7 @@
 import { isId } from "./ids";
 import type { TimerEventType } from "./timer";
 import { subject, topicOnComponent } from "./academy/subjects";
-import { activity, BLOCK_SUBJECTS, MAX_BLOCK_MS, type BlockBody } from "./chronos";
+import { ACTIVITY_COLOURS, ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
 export interface PaperPart {
@@ -66,6 +66,12 @@ export interface RecordBodies {
   "block.edit": BlockBody;
   /** Take a block off the plan. `ref` is the block ID. */
   "block.delete": Record<string, never>;
+  /** Dan's own activity for Chronos (R10). `ref` is the activity ID. */
+  "activity.create": ActivityBody;
+  /** A changed activity: the whole activity again, latest wins. */
+  "activity.edit": ActivityBody;
+  /** Hide an activity from the pickers, built-in ones too. `ref` is its ID. */
+  "activity.delete": Record<string, never>;
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -98,6 +104,9 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "block.create",
   "block.edit",
   "block.delete",
+  "activity.create",
+  "activity.edit",
+  "activity.delete",
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -194,10 +203,20 @@ export function validateRecord(input: unknown): Validation {
       }
       break;
     }
+    case "activity.create":
+    case "activity.edit": {
+      if (!onlyKeys(body, ["name", "colour", "kind", "defaultMin"])) return { ok: false, problem: "unexpected field" };
+      if (typeof body.name !== "string" || !body.name.trim() || body.name.length > MAX_ACTIVITY_NAME || body.name !== body.name.trim()) return { ok: false, problem: "bad name" };
+      if (!(ACTIVITY_COLOURS as readonly unknown[]).includes(body.colour)) return { ok: false, problem: "bad colour" };
+      if (!(ACTIVITY_KINDS as readonly unknown[]).includes(body.kind)) return { ok: false, problem: "bad kind" };
+      if (!Number.isInteger(body.defaultMin) || (body.defaultMin as number) < 5 || (body.defaultMin as number) > 720) return { ok: false, problem: "bad length" };
+      break;
+    }
     case "block.create":
     case "block.edit": {
       if (!onlyKeys(body, ["activityId", "subject", "start", "end"])) return { ok: false, problem: "unexpected field" };
-      if (!isId(body.activityId) || !activity(body.activityId)) return { ok: false, problem: "unknown activity" };
+      // Dan's own activities live in records too, so any well-formed ID will do.
+      if (!isId(body.activityId)) return { ok: false, problem: "bad activityId" };
       if (body.subject !== null && !(BLOCK_SUBJECTS as readonly unknown[]).includes(body.subject)) return { ok: false, problem: "unknown subject" };
       if (!isTime(body.start) || !isTime(body.end)) return { ok: false, problem: "bad block time" };
       if ((body.end as number) <= (body.start as number) || (body.end as number) - (body.start as number) > MAX_BLOCK_MS) return { ok: false, problem: "bad block length" };
@@ -223,6 +242,7 @@ export function validateRecord(input: unknown): Validation {
     case "timer.confirm":
     case "timer.discard":
     case "block.delete":
+    case "activity.delete":
     case "paper.delete":
     case "attempt.delete": {
       if (Object.keys(body).length !== 0) return { ok: false, problem: "unexpected field" };

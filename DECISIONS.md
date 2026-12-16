@@ -16,6 +16,8 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
 | D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
 | D-003: no code of any kind before a stack is approved | [D-024](#d-024-throwaway-prototypes-are-allowed-during-research): throwaway prototypes allowed; [D-048](#d-048-the-tech-stack): stack approved, building starts |
+| D-038: Entelechy never changes or deletes Dan's other events; scopes `calendar.events.readonly` + `calendar.app.created` | [D-052](#d-052-google-calendar-connects-now-with-full-calendar-access): full calendar access; new blocks still go to the Entelechy calendar |
+| D-039: Chronos uses Google drafts until the test ends (6 January) | D-052: direct connection built now; the test still runs and shows whether re-sign-in is ever needed |
 | D-047: test hosted on Cloudflare Pages | Dan hosted it as a Cloudflare Worker with static assets (16 December); same test |
 
 Template:
@@ -30,6 +32,13 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-052: Google Calendar connects now, with full calendar access
+Date: 2026-12-16 · Status: approved · Source: Dan ("thas too long can we not do it today"; card: "Any event in my calendar")
+Decision: Chronos connects to Google Calendar directly now rather than after the sign-in test ends on 6 January. It shows Dan's events in the day view, adds blocks straight to the "Entelechy" calendar (D-038), and can delete any event in Dan's calendar. Scope: `https://www.googleapis.com/auth/calendar`.
+Options considered: wait for the test (D-039); delete only Entelechy's own events (recommended, least access).
+Reasoning: Dan wants the full workflow in Chronos today, including deleting events made elsewhere. Day 1 of the test already passed in Personal (production) mode, so the 7-day "Testing" expiry does not apply; the worst case if the test fails later is pressing Connect Google again.
+Consequences: The refresh token is kept by the Worker in D1, encrypted with a key derived from the client secret; the client ID and secret are Worker secrets Dan sets (never in the repo). A bug could now delete any event, so deleting a Google event always asks once. Removing a Chronos block also deletes the event added for it. Dan needs a "Web application" OAuth client with the Worker's callback address. The sign-in test continues in the background.
 
 ## D-051: "Revise next" ranks by marks lost first, then time
 Date: 2026-12-16 · Status: approved · Source: Dan's choice on the "Revise next" card ("Marks lost first, then time")
@@ -113,13 +122,13 @@ Reasoning: They are what Dan revises against and refine D-019. Section totals gi
 Consequences: Each subject needs its code list; Edexcel Further Maths and OCR Computer Science follow in the order of D-022.
 
 ## D-039: Run a three-week Google sign-in test
-Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q65)
+Date: 2026-12-15 · Status: approved; no longer blocks Chronos (D-052) · Source: Dan's answer (Q65)
 Decision: Claude runs the throwaway test in [prototypes/r3-google-signin/](prototypes/r3-google-signin/): Dan creates a Personal-mode Google sign-in, signs in once on the PC, and runs a check on days 1, 8 and 22.
 Reasoning: Proves the hourly sign-in problem is solved before Chronos depends on it ([R3a](research/R3a-google-calendar-connection.md)).
 Consequences: The test runs in the background and blocks nothing else; other research continues meanwhile. If Personal mode is unavailable or a refresh fails, R3a's fallback is examined before Chronos is designed further.
 
 ## D-038: Chronos writes to its own "Entelechy" calendar
-Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q64)
+Date: 2026-12-15 · Status: approved, scopes widened by D-052 · Source: Dan's answer (Q64)
 Decision: Chronos adds its blocks to a separate "Entelechy" calendar that Entelechy creates inside Dan's Google Calendar, not to the main calendar.
 Options considered: a separate calendar (scopes `calendar.events.readonly` + `calendar.app.created`); the main calendar (`calendar.events.owned`); full access (`calendar.events`).
 Reasoning: The blocks still show in Google Calendar in their own colour, and Entelechy can never change or delete Dan's other events, even through a bug ([R3a](research/R3a-google-calendar-connection.md#permissions-scopes)).

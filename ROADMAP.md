@@ -56,7 +56,7 @@ Built in two steps ([D-032](DECISIONS.md)). **1.0:** revision and past paper tra
 
 - ✅ Sanctuary: the focus timer, to the V1 design
 - 🔄 Academy: mapping a paper by typing topic words, sittings (timed, untimed, with help), mark entry, paper total, marks lost per paper and weakest topics by the D-041 ranking. Still to come: the paper logging award (its size is R6a's), and mistake types. Revision dates import from Dan's Sheet, one subject tab at a time as CSV ([D-018](DECISIONS.md)). The Academy overview (exam dates with countdowns, coverage, Revise next by [D-051](DECISIONS.md), topic filters including Recent, ticking a topic revised) was built 16 December. Edexcel Further Maths (Core Pure, Further Mechanics 1 and 2) and OCR Computer Science topic lists added 16 December
-- 🔄 Chronos: day view, activity tiles (Revision, Past paper, Chess, Piano, Gym), tap or drag to plan a block, blocks kept and synced. Until the sign-in test ends on 6 January ([D-039](DECISIONS.md)) each block opens as a Google Calendar draft Dan saves; writing straight to the Entelechy calendar ([D-038](DECISIONS.md)) comes after.
+- 🔄 Chronos: day view, activity tiles (Revision, Past paper, Chess, Piano, Gym), tap or drag to plan a block, blocks kept and synced; Dan's own activities (add and delete), a draft cleared with one tap, a day view that scrolls through all 24 hours, and a "Coming up" list of the next week's plans. With Google connected ([D-052](DECISIONS.md)), Chronos shows Dan's events, adds blocks straight to the Entelechy calendar and can delete any event; without it, each block opens as a Google Calendar draft.
 - ⬜ Cockpit, basic XP
 
 ## Phase 6 onward: Iterate ⬜

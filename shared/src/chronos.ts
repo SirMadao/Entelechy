@@ -29,7 +29,39 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "00000000-0000-7000-8000-000000000004", name: "Piano", colour: "#5ee0a8", kind: "practice", defaultMin: 30 },
   { id: "00000000-0000-7000-8000-000000000005", name: "Gym", colour: "#ff8a7a", kind: "other", defaultMin: 60 },
 ];
-export const activity = (id: string) => ACTIVITIES.find((a) => a.id === id);
+export const activity = (id: string, list: readonly Activity[] = ACTIVITIES) => list.find((a) => a.id === id);
+
+/** Colours a new activity can take: the design's tokens. */
+export const ACTIVITY_COLOURS = ["#51deff", "#af9bff", "#ffc15a", "#5ee0a8", "#ff8a7a", "#ff9aa8", "#9be37a", "#7aa8ff"] as const;
+export const ACTIVITY_KINDS: readonly ActivityKind[] = ["revision", "paper", "practice", "other"];
+export const MAX_ACTIVITY_NAME = 40;
+
+export type ActivityBody = Omit<Activity, "id">;
+export interface ActivityList {
+  /** What the pickers offer: built-ins and Dan's own, minus deleted ones. */
+  active: Activity[];
+  /** Everything ever known, so old blocks keep their names. */
+  all: Activity[];
+}
+
+/**
+ * Built-in activities plus Dan's own (R10's activity records); latest edit
+ * wins. A delete hides an activity from the pickers, built-in ones included.
+ */
+export function foldActivities(records: readonly EntRecord[]): ActivityList {
+  const own = new Map<string, { body: ActivityBody; at: number; id: string }>();
+  const deleted = new Set<string>();
+  for (const r of records) {
+    if (r.kind === "activity.delete") deleted.add(r.ref);
+    if (r.kind === "activity.create" || r.kind === "activity.edit") {
+      const prev = own.get(r.ref);
+      if (!prev || r.createdAt > prev.at || (r.createdAt === prev.at && r.id > prev.id)) own.set(r.ref, { body: r.body as ActivityBody, at: r.createdAt, id: r.id });
+    }
+  }
+  const mine = [...own.entries()].sort((a, b) => a[1].at - b[1].at).map(([id, v]) => ({ id, ...v.body }));
+  const all = [...ACTIVITIES, ...mine.filter((a) => !ACTIVITIES.some((b) => b.id === a.id))];
+  return { all, active: all.filter((a) => !deleted.has(a.id)) };
+}
 
 /** Dan's subjects as calendar labels (D-022 order). */
 export const BLOCK_SUBJECTS = ["AQA Maths", "Edexcel Further Maths", "OCR Computer Science"] as const;
@@ -101,8 +133,8 @@ export interface BlockView extends BlockBody {
   deleted: boolean;
 }
 
-export const blockTitle = (b: Pick<BlockBody, "activityId" | "subject">) =>
-  [activity(b.activityId)?.name ?? "Plan", b.subject].filter(Boolean).join(" · ");
+export const blockTitle = (b: Pick<BlockBody, "activityId" | "subject">, list: readonly Activity[] = ACTIVITIES) =>
+  [activity(b.activityId, list)?.name ?? "Plan", b.subject].filter(Boolean).join(" · ");
 
 export function foldBlocks(records: readonly EntRecord[]): BlockView[] {
   const byRef = new Map<string, EntRecord[]>();
@@ -135,10 +167,10 @@ const gcalTime = (at: number) => new Date(at).toISOString().replace(/[-:]/g, "")
  * only when Dan presses Save. The reference lets direct sync (D-038) match the
  * event to its block later.
  */
-export function calendarDraftUrl(block: BlockBody & { id: string }): string {
+export function calendarDraftUrl(block: BlockBody & { id: string }, list: readonly Activity[] = ACTIVITIES): string {
   const q = new URLSearchParams({
     action: "TEMPLATE",
-    text: blockTitle(block),
+    text: blockTitle(block, list),
     dates: `${gcalTime(block.start)}/${gcalTime(block.end)}`,
     ctz: HOME_TIME_ZONE,
     details: `Planned in Entelechy (ref ${block.id})`,

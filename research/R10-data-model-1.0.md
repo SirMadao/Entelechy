@@ -29,7 +29,7 @@ Two devices editing the same field while offline: the later edit wins and the ea
 |---|---|---|---|
 | `timer.event` *(built)* | a session | start, pause, resume, finish, with time. The start also carries the planned length, **activity**, and optionally a **subject and topic** | Sanctuary, Cockpit, XP |
 | `timer.trim`, `timer.confirm`, `timer.discard` *(built)* | a session | Corrections and the 3-hour check | Same |
-| `activity.create` / `.edit` / `.delete` | an activity | Name, colour, kind (revision, past paper, practice or other), default length | Sanctuary's pickers, Chronos's tiles (Revision, Past paper, Chess, Piano, Gym in the design) |
+| `activity.create` / `.edit` / `.delete` *(built)* | an activity | Name, colour, kind (revision, past paper, practice or other), default length | Sanctuary's pickers, Chronos's tiles (Revision, Past paper, Chess, Piano, Gym in the design) |
 | `paper.create` / `.edit` | a paper | Subject, component, series or source ("June 2023"), and its parts: label, marks available, one or two topic codes. An edit replaces the parts list as a whole, which is how a mapping is corrected. | Academy. The mapping belongs to the paper, so a re-sit reuses it ([D-027](../DECISIONS.md)). |
 | `attempt.create` / `.delete` | an attempt | Paper, how it was sat (timed, untimed or with help, [D-025](../DECISIONS.md)), date sat (or unknown) | Academy, the ranking ([D-041](../DECISIONS.md)), the paper award |
 | `attempt.marks` | an attempt | Marks for one or more parts, each a score or **skipped** ([D-033](../DECISIONS.md)), with an optional mistake type. The latest value per part wins. | Same |

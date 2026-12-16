@@ -295,12 +295,13 @@ button.square { width: 38px; min-height: 38px; padding: 0; font-size: 20px; }
 .chronos .field select, .chronos .field input { width: 100%; justify-content: flex-start; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .dayview select { min-height: 36px; font: 14px var(--font-mono); }
-.timeline { position: relative; display: grid; grid-template-columns: 76px 1fr; height: calc(var(--hours) * 88px); margin: 22px 0 14px; }
+.day-scroll { height: calc(var(--visible) * 72px + 28px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; margin: 10px 0 14px; }
+.timeline { position: relative; display: grid; grid-template-columns: 76px 1fr; height: calc(var(--hours) * 72px); margin: 12px 0; }
 .hours { position: relative; }
 .hours span { position: absolute; left: 0; transform: translateY(-50%); font: 14px var(--font-mono); color: var(--text-muted); }
 .hours span.gold { color: var(--xp); background: var(--panel); }
 .track { position: relative; border-top: 1px solid #305069; cursor: copy;
-  background: repeating-linear-gradient(transparent 0 43px, #163149 43px 44px, transparent 44px 87px, #305069 87px 88px); }
+  background: repeating-linear-gradient(transparent 0 35px, #163149 35px 36px, transparent 36px 71px, #305069 71px 72px); }
 .track.over { outline: 1px dashed var(--accent); }
 .drop-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--accent); color: var(--accent); font: 13px var(--font-mono); pointer-events: none; z-index: 3; }
 .event { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; overflow: hidden; padding: 0 16px; cursor: pointer;
@@ -310,6 +311,19 @@ button.square { width: 38px; min-height: 38px; padding: 0; font-size: 20px; }
 .event-actions { display: flex; gap: 16px; width: 100%; padding-bottom: 6px; }
 .event-actions a { color: var(--accent); }
 .event.draft { border: 1px dashed var(--accent); background: #0c2638cc; pointer-events: none; z-index: 2; }
+.event.draft .clear-draft { pointer-events: auto; min-height: 28px; width: 32px; padding: 0; margin-left: 8px; font-size: 18px; }
+.activities li .remove { min-height: 28px; width: 32px; padding: 0; font-size: 18px; color: var(--danger); border-color: var(--danger); }
+.act-tools { gap: 16px; align-items: center; margin-bottom: 8px; }
+.new-activity { border: 1px solid var(--line-panel); padding: 12px; margin-bottom: 12px; background: #0c1d2c; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 14px; }
+.swatches button { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+.swatches button[aria-checked="true"] { border-color: #fff; }
+.event.gcal-event { --t: #8aa4b8; background: #0f2233; border-left-style: dotted; }
+.event-actions .danger { color: var(--danger); }
+.google-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; }
+.upcoming { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.upcoming li { display: grid; grid-template-columns: 110px 52px 1fr; gap: 8px; align-items: baseline; font-size: 15px; }
+.upcoming button.link { text-align: left; }
 .now-line { position: absolute; left: 0; right: 0; border-top: 1px solid #ffffffcc; pointer-events: none; z-index: 3; }
 .now-line::before { content: ""; position: absolute; left: -5px; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--xp); }
 @media (max-width: 930px) {
@@ -319,9 +333,9 @@ button.square { width: 38px; min-height: 38px; padding: 0; font-size: 20px; }
   .day-strip .gcal { margin-left: 0; font-size: 14px; }
   .acts { padding: 0; border: none; background: none; }
   .acts::before { display: none; }
-  .activities { grid-template-columns: repeat(6, 1fr); gap: 8px; }
-  .activities li { grid-column: span 2; height: 34px; padding: 0 10px; font-size: 14px; gap: 8px; }
-  .activities li:nth-child(n+4) { grid-column: span 3; }
+  .activities { display: flex; flex-wrap: wrap; gap: 8px; }
+  .activities li { flex: 1 1 30%; height: 34px; padding: 0 10px; font-size: 14px; gap: 8px; }
+  .day-scroll { height: calc(var(--visible) * 44px + 28px); }
   .timeline { grid-template-columns: 48px 1fr; height: calc(var(--hours) * 44px); }
   .hours span { font-size: 12px; }
   .track { background: repeating-linear-gradient(transparent 0 43px, #25435a 43px 44px); }

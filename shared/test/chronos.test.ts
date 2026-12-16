@@ -32,7 +32,9 @@ describe("blocks", () => {
     const id = newId(clock);
     expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: "AQA Maths", start, end: start + 50 * 60_000 })).ok).toBe(true);
     expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: "Art", start, end: start + 60_000 })).ok).toBe(false);
-    expect(validateRecord(rec("block.create", id, { activityId: newId(clock), subject: null, start, end: start + 60_000 })).ok).toBe(false);
+    // Any well-formed activity ID: Dan's own activities are records too.
+    expect(validateRecord(rec("block.create", id, { activityId: newId(clock), subject: null, start, end: start + 60_000 })).ok).toBe(true);
+    expect(validateRecord(rec("block.create", id, { activityId: "gym", subject: null, start, end: start + 60_000 })).ok).toBe(false);
     expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: null, start, end: start })).ok).toBe(false);
     expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: null, start, end: start + 13 * 3_600_000 })).ok).toBe(false);
   });
@@ -56,5 +58,39 @@ describe("blocks", () => {
     expect(url.searchParams.get("text")).toBe("Revision · AQA Maths");
     expect(url.searchParams.get("dates")).toBe("20270414T170000Z/20270414T175000Z");
     expect(url.searchParams.get("details")).toContain("ref x");
+  });
+});
+
+describe("Dan's own activities (R10)", async () => {
+  const { foldActivities, ACTIVITIES } = await import("../src/chronos");
+  const { validateRecord } = await import("../src/records");
+  const dev = "00000000-0000-7000-8000-0000000000aa";
+  const mk = (kind: string, ref: string, body: unknown, n: number, id = `00000000-0000-7000-8000-${String(n).padStart(12, "0")}`) =>
+    ({ id, kind, ref, deviceId: dev, createdAt: Date.UTC(2027, 0, 1) + n, body }) as never;
+  const reading = "00000000-0000-7000-8000-000000000101";
+
+  it("adds created ones after the built-ins and hides deleted ones, built-in or not", () => {
+    const list = foldActivities([
+      mk("activity.create", reading, { name: "Reading", colour: "#51deff", kind: "other", defaultMin: 30 }, 1),
+      mk("activity.edit", reading, { name: "Reading club", colour: "#51deff", kind: "other", defaultMin: 45 }, 2),
+      mk("activity.delete", ACTIVITIES[4]!.id, {}, 3),
+    ]);
+    expect(list.active.map((a) => a.name)).toEqual(["Revision", "Past paper", "Chess", "Piano", "Reading club"]);
+    expect(list.all.map((a) => a.name)).toContain("Gym");
+    const gone = foldActivities([mk("activity.create", reading, { name: "Reading", colour: "#51deff", kind: "other", defaultMin: 30 }, 1), mk("activity.delete", reading, {}, 2)]);
+    expect(gone.active.some((a) => a.id === reading)).toBe(false);
+    expect(gone.all.some((a) => a.id === reading)).toBe(true);
+  });
+
+  it("validates new activities", () => {
+    const ok = { name: "Reading", colour: "#51deff", kind: "other", defaultMin: 30 };
+    expect(validateRecord(mk("activity.create", reading, ok, 1)).ok).toBe(true);
+    expect(validateRecord(mk("activity.create", reading, { ...ok, name: "  " }, 1)).ok).toBe(false);
+    expect(validateRecord(mk("activity.create", reading, { ...ok, colour: "red" }, 1)).ok).toBe(false);
+    expect(validateRecord(mk("activity.create", reading, { ...ok, kind: "nap" }, 1)).ok).toBe(false);
+    expect(validateRecord(mk("activity.create", reading, { ...ok, defaultMin: 2 }, 1)).ok).toBe(false);
+    // A block may use an activity the server has never seen.
+    const block = { activityId: reading, subject: null, start: Date.UTC(2027, 3, 14, 17), end: Date.UTC(2027, 3, 14, 18) };
+    expect(validateRecord(mk("block.create", "00000000-0000-7000-8000-000000000201", block, 1)).ok).toBe(true);
   });
 });
