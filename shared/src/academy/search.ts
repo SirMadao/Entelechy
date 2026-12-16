@@ -6,7 +6,7 @@
  * few words; only topics the component can examine are offered.
  */
 import { PART_LABEL } from "../records";
-import { topicOnComponent, type SubjectSpec } from "./subjects";
+import { sectionOf, topicOnComponent, type SubjectSpec } from "./subjects";
 
 export interface TopicMatch {
   code: string;
@@ -19,10 +19,11 @@ export function searchTopics(spec: SubjectSpec, component: string, query: string
   const words = q.split(/\s+/).map((w) => w.replace(/[^a-z0-9]/g, "")).filter(Boolean);
   return spec.topics
     .filter(([code]) => topicOnComponent(spec, component, code))
-    .map(([code, title]) => {
+    .map(([code, title, extra]) => {
       const c = code.toLowerCase();
-      const section = (spec.sections[code[0]!] ?? "").toLowerCase();
+      const section = (spec.sections[sectionOf(spec, code)] ?? "").toLowerCase();
       const hay = `${title} ${section}`.toLowerCase();
+      const words2 = (extra ?? "").toLowerCase();
       let score = 0;
       if (c === q) score = 100;
       else if (c.startsWith(q)) score = 50;
@@ -31,6 +32,8 @@ export function searchTopics(spec: SubjectSpec, component: string, query: string
         if (new RegExp(`\\b${w}`).test(hay)) score += 5;
         // A word that names the whole section ("vectors") favours that section.
         if (section.includes(w)) score += 4;
+        // Extra search words count, but less than the title.
+        else if (!hay.includes(w) && new RegExp(`\\b${w}`).test(words2)) score += 8;
       }
       return { score, code, title };
     })

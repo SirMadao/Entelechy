@@ -31,6 +31,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-051: "Revise next" ranks by marks lost first, then time
+Date: 2026-12-16 · Status: approved · Source: Dan's choice on the "Revise next" card ("Marks lost first, then time")
+Decision: Academy's "Revise next" list puts topics losing Dan marks in past papers first, ordered by the D-041 ranking (marks at stake). Topics with no past-paper evidence follow, ordered by time: never tested and never revised, then overdue, then the rest. Each line says why it is there.
+Options considered: time since revised only, as in Euly.
+Reasoning: Euly's priorities went stale because they knew only age. Past-paper marks show where marks are actually lost; time still covers topics no paper has tested yet (Dan: "if i've never done a paper with topic then like").
+Consequences: Revision ticks (R10's revision.tick, and the one-off Sheet import) are needed for "overdue" and "never reviewed". Starting thresholds, provisional like D-041's constants: Recent = revised in the last 7 days; Stale = more than 14 days, or lost marks on a paper after the last revision; Overdue = more than 28 days.
+
 ## D-050: The 1.0 data model
 Date: 2026-12-16 · Status: approved · Source: Dan's choice on Q73 ("Yes, build on it")
 Decision: Entelechy 1.0 stores what [R10](research/R10-data-model-1.0.md) lists. Subjects and their topics are built into the app. Everything Dan does is a record that is never edited: timer events; activities; papers with their mapping; attempts and marks; revision ticks; Chronos blocks; practice items; quotes; and settings. Editable things take each field's latest value. XP, totals and the ranking are always worked out, never stored. Score titles (1.1) are the one exception, recorded once earned.

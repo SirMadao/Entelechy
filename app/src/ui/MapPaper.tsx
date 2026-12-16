@@ -11,24 +11,25 @@ import {
 } from "../../../shared/src/academy/mapping";
 import type { PaperView } from "../../../shared/src/academy/papers";
 import { searchTopics, showLabel } from "../../../shared/src/academy/search";
-import type { SubjectSpec } from "../../../shared/src/academy/subjects";
+import { SUBJECTS, subject, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import type { PaperBody } from "../../../shared/src/records";
 import { getMeta, setMeta } from "../db/write";
 import { db } from "../state";
 
 const DRAFT = "academy.mapDraft";
-interface Draft { component: string; series: string; rows: MapRow[] }
+interface Draft { subject?: string; component: string; series: string; rows: MapRow[] }
 
 let keySeq = 0;
 const newKey = () => `r${Date.now().toString(36)}${keySeq++}`;
 const blankRow = (): MapRow => ({ key: newKey(), q: "", part: "", marks: "", text: "", topics: [] });
 
-export function MapPaper({ spec, initial, onSave, onCancel }: {
+export function MapPaper({ spec: startSpec, initial, onSave, onCancel }: {
   spec: SubjectSpec;
   initial?: PaperView | undefined;
   onSave: (body: PaperBody) => Promise<boolean>;
   onCancel?: (() => void) | undefined;
 }) {
+  const [spec, setSpec] = useState(startSpec);
   const components = Object.keys(spec.components);
   const [component, setComponent] = useState(initial?.component ?? components[0]!);
   const [series, setSeries] = useState(initial?.series ?? "");
@@ -58,7 +59,9 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
     if (initial) return;
     void getMeta<Draft>(db, DRAFT).then((d) => {
       if (d?.rows?.length) {
-        setComponent(d.component);
+        const s = (d.subject && subject(d.subject)) || startSpec;
+        setSpec(s);
+        setComponent(s.components[d.component] ? d.component : Object.keys(s.components)[0]!);
         setSeries(d.series);
         setRows(d.rows);
       }
@@ -67,8 +70,12 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
   }, []);
   useEffect(() => {
     if (initial || !ready) return;
-    void setMeta(db, DRAFT, { component, series, rows } satisfies Draft);
-  }, [component, series, rows, ready]);
+    void setMeta(db, DRAFT, { subject: spec.id, component, series, rows } satisfies Draft);
+  }, [spec, component, series, rows, ready]);
+  // Start where the typing starts.
+  useEffect(() => {
+    if (ready && !initial && rows.length === 1 && isBlank(rows[0]!)) focusField(rows[0]!.key, "q");
+  }, [ready]);
 
   const live = rows.filter((r) => !isBlank(r));
   const mapped = live.filter((r) => r.topics.length && !rowProblem(spec, component, r, rows));
@@ -112,7 +119,7 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
     }
     if (field === "text") {
       const codes = codesIn(spec, component, value);
-      update(row.key, { text: value, topics: codes && /^[A-Za-z]\d/.test(value.trim()) ? codes : [] });
+      update(row.key, { text: value, topics: codes ?? [] });
     } else update(row.key, { [field]: value });
     setPick(0);
   };
@@ -163,7 +170,14 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
         <div>
           <div className="cap cyan">{initial ? "Correct the mapping" : "Map a new paper"}</div>
           <div className="map-title">
-            {spec.name} ·{" "}
+            <select aria-label="Subject" value={spec.id} disabled={!!initial} onChange={(e) => {
+              const s = subject(e.target.value)!;
+              setSpec(s);
+              setComponent(Object.keys(s.components)[0]!);
+            }}>
+              {SUBJECTS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+            <span aria-hidden="true">·</span>
             <select aria-label="Component" value={component} disabled={!!initial} onChange={(e) => setComponent(e.target.value)}>
               {components.map((c) => <option key={c} value={c}>{spec.components[c]!.name}</option>)}
             </select>
@@ -172,7 +186,7 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
         <div className="row map-meta">
           <input ref={(el) => { fields.current.set("series", el); }} aria-label="Series" placeholder="June 2023" value={series} maxLength={60}
             onChange={(e) => setSeries(e.target.value)} />
-          <span className="mono">/ {marks}{paperMarks ? ` of ${paperMarks}` : ""} marks</span>
+          <span className="mono">{marks ? `${marks}${paperMarks ? ` of ${paperMarks}` : ""} marks` : paperMarks ? `${paperMarks} marks on this paper` : ""}</span>
         </div>
       </section>
 
@@ -183,6 +197,13 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
             <span className="muted small wide-only">Type a full row or edit one field at a time</span>
             <span className="cyan mono phone-only">{marks} marks</span>
           </div>
+          {!initial && mapped.length === 0 && (
+            <div className="explain" data-testid="explain">
+              <p><strong>Mapping</strong> tells Entelechy which topic each question tests, so your marks can show your weakest topics.
+                You do it <strong>once per paper</strong>; after that you only type your marks, and a re-sit reuses it.</p>
+              <p>Start with the first question: type <span className="code">1a 3 surds</span> (question, marks, topic words) in the first row and press Enter to accept the suggested topic.</p>
+            </div>
+          )}
           <div className="map-grid" role="table" aria-label="Question parts">
             <div className="map-row head" role="row">
               <span role="columnheader">Q</span><span role="columnheader">Part</span><span role="columnheader">Marks</span>
@@ -216,7 +237,7 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
                     )}
                   </div>
                   <span className="code wide-only">{r.topics.length ? r.topics.join("+") : "—"}</span>
-                  <button className="remove" aria-label={`Remove ${name}`} onClick={() => setRows(rows.length > 1 ? rows.filter((x) => x !== r) : [blankRow()])}>×</button>
+                  <button className="remove" aria-label={`Remove ${name}`} title="Remove this part" onClick={() => setRows(rows.length > 1 ? rows.filter((x) => x !== r) : [blankRow()])}>×</button>
                 </div>
               );
             })}
@@ -231,7 +252,9 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
           <section className="panel" aria-labelledby="progress-title">
             <div className="panel-head"><h2 id="progress-title">Mapping progress</h2></div>
             <div className="row spread">
-              <span><span className="holo small-holo" data-testid="mapped-count">{mapped.length}</span><span className="mono"> / {live.length} parts</span></span>
+              {live.length
+                ? <span><span className="holo small-holo" data-testid="mapped-count">{mapped.length}</span><span className="mono"> / {live.length} parts mapped</span></span>
+                : <span className="muted">No parts yet</span>}
               <span className="mono wide-only">{marks}{paperMarks ? ` / ${paperMarks}` : ""} marks</span>
             </div>
             <div className="bar"><i style={{ width: `${live.length ? (100 * mapped.length) / live.length : 0}%` }} /></div>
@@ -239,7 +262,8 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
           </section>
 
           <section className="panel" aria-labelledby="unmapped-title">
-            <div className="panel-head"><h2 id="unmapped-title">Still unmapped</h2><span className="gold mono">{unmapped.length} left</span></div>
+            <div className="panel-head"><h2 id="unmapped-title">Still unmapped</h2>{unmapped.length > 0 && <span className="gold mono">{unmapped.length} left</span>}</div>
+            {unmapped.length === 0 && <p className="muted small">{live.length ? "Every part has a topic." : "Parts without a topic will be listed here."}</p>}
             <ul className="unmapped">
               {unmapped.map((r) => (
                 <li key={r.key}>
@@ -252,7 +276,7 @@ export function MapPaper({ spec, initial, onSave, onCancel }: {
               ))}
             </ul>
             <button className="primary full" onClick={() => void save()}>Save mapping</button>
-            <p className="muted small" role="status">{message ?? `Draft · ${marks} marks allocated`}</p>
+            <p className="muted small" role="status">{message ?? (live.length ? `Draft · ${marks} marks allocated` : "Saves once every part has a topic.")}</p>
             {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
           </section>
 
