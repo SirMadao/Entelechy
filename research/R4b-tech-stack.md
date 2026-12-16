@@ -1,6 +1,6 @@
 # R4b: Tech stack proposal
 
-Status: proposal for Dan to decide ([Q72](../OPEN_QUESTIONS.md)) · Author: Claude · 16 December 2026
+Status: approved by Dan as proposed ([D-048](../DECISIONS.md)), 16 December 2026 · Author: Claude · 16 December 2026
 
 [D-044](../DECISIONS.md) settled the **kind** of app: one installable web app on the PC and iPhone. It keeps a full copy of the data on each device and syncs through one small free server, which also holds the Google connection ([R3a](R3a-google-calendar-connection.md)). This document proposes **what to build it with**. Nothing here is decided until Dan approves it ([D-003](../DECISIONS.md)).
 

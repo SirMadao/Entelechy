@@ -46,7 +46,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
 ## Phase 4: Technical foundation 🔄
 
-- 🔄 Tech stack decision recorded in DECISIONS.md ([R4b proposal](research/R4b-tech-stack.md), [Q72](OPEN_QUESTIONS.md))
+- ✅ Tech stack decision recorded in DECISIONS.md ([D-048](DECISIONS.md), [R4b](research/R4b-tech-stack.md))
 - ⬜ Feasibility spikes for the riskiest parts
 - ⬜ Repository scaffolding, CI and security checks
 

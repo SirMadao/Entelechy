@@ -15,7 +15,8 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
 | D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
-| D-003: no code of any kind before a stack is approved | [D-024](#d-024-throwaway-prototypes-are-allowed-during-research): throwaway prototypes allowed |
+| D-003: no code of any kind before a stack is approved | [D-024](#d-024-throwaway-prototypes-are-allowed-during-research): throwaway prototypes allowed; [D-048](#d-048-the-tech-stack): stack approved, building starts |
+| D-047: test hosted on Cloudflare Pages | Dan hosted it as a Cloudflare Worker with static assets (16 December); same test |
 
 Template:
 
@@ -29,6 +30,13 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-048: The tech stack
+Date: 2026-12-16 · Status: approved · Source: Dan's choice on Q72 ("Approve as proposed")
+Decision: Entelechy is built with TypeScript throughout. The screens use React with Vite, styled with plain CSS design tokens taken from the approved Cockpit design. Each device stores its data in IndexedDB through Dexie. Sync is our own small outbox protocol. One Cloudflare Worker serves the app, the sync and the Google connection, with a D1 database. Rules are tested with Vitest and whole flows with Playwright, and GitHub Actions runs the tests and deploys ([R4b](research/R4b-tech-stack.md)).
+Options considered: Svelte 5 or no framework for the screens; SQLite in the browser (OPFS, as in Euly) for storage; a ready-made sync engine (Livestore, Zero, PowerSync); Cloudflare Pages plus a separate Worker.
+Reasoning: £0 a month. React is the most reliably written and reviewed by two AIs. IndexedDB avoids the leader-window and file-swap machinery where Euly's serious storage bugs were. Entelechy's data is mostly added, not edited, so a small sync we control is enough. One Worker on one address allows a safe HttpOnly, same-site cookie. None of the open tests (iPhone, Google sign-in, timing, progression) can change these choices.
+Consequences: Building may start, rules first: the shared rules (timer, ranking, XP), then storage, sync and the timer, then export and a restore test, before feature screens. Feature screens still wait for the 1.0 data model and screen designs (roadmap Phases 2 and 3). Throwaway prototypes stay separate from the app ([D-024](#d-024-throwaway-prototypes-are-allowed-during-research)).
 
 ## D-047: Run a one-week iPhone test of the installed web app
 Date: 2026-12-16 · Status: approved · Source: Dan's answer (Q71): "yh", started on 16 December
