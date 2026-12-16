@@ -99,7 +99,14 @@ test("export, then restore into a fresh install with the same total", async ({ b
 test("module navigation works on desktop and through the Modules menu", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
-  await page.getByRole("button", { name: "Modules" }).click();
-  await page.getByRole("dialog", { name: "Modules" }).getByRole("link", { name: "Academy" }).click();
+  const menu = page.getByRole("button", { name: "Modules" });
+  if (await menu.isVisible()) {
+    // iPhone: the sidebar folds into the Modules menu, grouped the same way.
+    await menu.click();
+    await page.getByRole("dialog", { name: "Modules" }).getByRole("link", { name: "Academy" }).click();
+  } else {
+    await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Academy" }).click();
+  }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Academy");
+  await expect(page.getByText("Knowledge　/　Academy")).toBeVisible({ visible: !(await menu.isVisible()) });
 });

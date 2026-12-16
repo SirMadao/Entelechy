@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 1024 1024" role="img" aria-label="Entelechy">
+<defs>
+<radialGradient id="navy" cx=".53" cy=".42" r=".69"><stop stop-color="#0c2a3f"/><stop offset=".72" stop-color="#081524"/><stop offset="1" stop-color="#050c16"/></radialGradient>
+<linearGradient id="ice" x1="0" y1="1" x2=".7" y2="0"><stop stop-color="#09aff3"/><stop offset=".55" stop-color="#43e0ff"/><stop offset="1" stop-color="#b2faff"/></linearGradient>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="32"/></filter>
+<filter id="edge" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+<path id="wing" d="M208 408 336 244H866L740 408ZM208 612 336 448H742L616 612ZM208 816 336 652H618L492 816Z"/>
+</defs>
+
+
+<g transform="translate(3 -18) scale(.94 1)">
+<use href="#wing" filter="url(#glow)" fill="#00caff" opacity=".42"/>
+<use href="#wing" filter="url(#edge)" fill="#00cfff" opacity=".47"/>
+<use href="#wing" fill="url(#ice)"/>
+</g>
+<path stroke="#56deff" stroke-width="28" fill="none" d="M112 208V112H208M816 112H912V208M112 816V912H208M816 912H912V816"/></svg>

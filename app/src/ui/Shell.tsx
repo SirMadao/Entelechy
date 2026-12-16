@@ -10,11 +10,19 @@ export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "practice"
 
 export const MODULES: { route: Route; label: string; icon: IconName }[] = [
   { route: "cockpit", label: "Cockpit", icon: "cockpit" },
-  { route: "academy", label: "Academy", icon: "academy" },
   { route: "chronos", label: "Chronos", icon: "chronos" },
   { route: "sanctuary", label: "Sanctuary", icon: "sanctuary" },
+  { route: "academy", label: "Academy", icon: "academy" },
   { route: "practice", label: "Practice", icon: "practice" },
 ];
+
+/** Sidebar sections, as in Euly. */
+const GROUPS: { name: string; routes: Route[] }[] = [
+  { name: "Command", routes: ["cockpit", "chronos", "sanctuary"] },
+  { name: "Knowledge", routes: ["academy"] },
+  { name: "Development", routes: ["practice"] },
+];
+const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", practice: "Development", device: "System" };
 
 const TITLES: Record<Route, string> = {
   cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", practice: "Practice", device: "Device and data",
@@ -39,16 +47,43 @@ export function useRoute(): Route {
   return route;
 }
 
-function Links({ route, onPick }: { route: Route; onPick?: () => void }) {
+const MOTION_KEY = "entelechy.pauseMotion";
+
+function Groups({ route, onPick }: { route: Route; onPick?: () => void }) {
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const toggle = (g: string) => setClosed((c) => { const n = new Set(c); if (n.has(g)) n.delete(g); else n.add(g); return n; });
   return (
     <>
-      {MODULES.map((m) => (
-        <a key={m.route} href={`#/${m.route}`} aria-current={m.route === route ? "page" : undefined} onClick={onPick}>
-          <Icon name={m.icon} />
-          {m.label}
-        </a>
-      ))}
+      {GROUPS.map((g) => {
+        const open = !closed.has(g.name);
+        return (
+          <div key={g.name} className="group">
+            <button className="group-head" aria-expanded={open} onClick={() => toggle(g.name)}>{g.name}<span aria-hidden="true">{open ? "⌄" : "›"}</span></button>
+            {open && g.routes.map((r) => {
+              const m = MODULES.find((x) => x.route === r)!;
+              return (
+                <a key={r} href={`#/${r}`} aria-current={r === route ? "page" : undefined} onClick={onPick}>
+                  <Icon name={m.icon} />{m.label}
+                </a>
+              );
+            })}
+          </div>
+        );
+      })}
     </>
+  );
+}
+
+function PauseMotion() {
+  const [paused, setPaused] = useState(() => localStorage.getItem(MOTION_KEY) === "1");
+  useEffect(() => {
+    document.documentElement.dataset.motion = paused ? "paused" : "on";
+    localStorage.setItem(MOTION_KEY, paused ? "1" : "0");
+  }, [paused]);
+  return (
+    <label className="pause-motion">
+      <input type="checkbox" checked={paused} onChange={(e) => setPaused(e.target.checked)} />Pause motion
+    </label>
   );
 }
 
@@ -56,28 +91,37 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
   const menu = useRef<HTMLDialogElement>(null);
   const close = () => menu.current?.close();
   return (
-    <main className="shell">
-      <header className="top">
-        <div>
-          <div className="crumb">Entelechy　/　{CRUMBS[route]}</div>
-          <h1>{TITLES[route]}</h1>
-        </div>
-        <nav className="modules" aria-label="Modules">
-          <Links route={route} />
-          <button className="cyan" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
-            <Icon name="menu" />
-            Modules
-          </button>
+    <div className="frame">
+      <aside className="side-nav">
+        <a className="brand" href="#/cockpit"><img src="/logo.svg" alt="" width="34" height="34" />Entelechy</a>
+        <nav aria-label="Modules">
+          <Groups route={route} />
         </nav>
-      </header>
-      {children}
-      {footer}
-      <dialog className="menu" ref={menu} aria-label="Modules">
-        <button style={{ width: "100%" }} onClick={close}>Close</button>
-        <Links route={route} onPick={close} />
-        <a href="#/device" onClick={close}>Device and data</a>
-      </dialog>
-    </main>
+        <a className="device-link" href="#/device" aria-current={route === "device" ? "page" : undefined}>Device and data</a>
+      </aside>
+      <main className="shell">
+        <header className="top">
+          <div>
+            <div className="crumb">{GROUP_OF[route]}　/　{CRUMBS[route]}</div>
+            <h1>{TITLES[route]}</h1>
+          </div>
+          <div className="top-tools">
+            <PauseMotion />
+            <button className="cyan menu-button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
+              <Icon name="menu" />
+              Modules
+            </button>
+          </div>
+        </header>
+        {children}
+        {footer}
+        <dialog className="menu" ref={menu} aria-label="Modules">
+          <button style={{ width: "100%" }} onClick={close}>Close</button>
+          <Groups route={route} onPick={close} />
+          <a href="#/device" onClick={close}>Device and data</a>
+        </dialog>
+      </main>
+    </div>
   );
 }
 

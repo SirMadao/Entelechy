@@ -3,10 +3,10 @@
 // - Page loads try the network first, then fall back to the last saved copy.
 // - Other files (scripts, styles, icons; their names change with each build)
 //   are served from the cache and refreshed in the background.
-const CACHE = "entelechy-app-v1";
+const CACHE = "entelechy-app-v2";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png", "/icon-512.png"])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png", "/icon-512.png", "/logo.svg", "/favicon.svg"])));
   self.skipWaiting();
 });
 

@@ -9,7 +9,7 @@ import { daysBetween, lastRevised, reviseNext, type ExamDate } from "../../../sh
 import { SUBJECTS, subject as subjectById } from "../../../shared/src/academy/subjects";
 import { activity, addDays, blocksOnDay, blockTitle, londonInstant, minuteOfDay, showClock, type ActivityList, type BlockView } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
-import { focusByDay, focusMs, needsSettling } from "../../../shared/src/timer";
+import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
 import { levelFor, xpTotals } from "../../../shared/src/xp";
 import { loadAcademy, type AcademyData } from "../db/academy";
 import { loadActivities, loadBlocks } from "../db/chronos";
@@ -122,7 +122,6 @@ export function Cockpit() {
     }
     return items.sort((a, b) => a.from - b.from);
   }, [blocks, events, acts, today]);
-  const upcoming = plan.find((p) => p.from > now);
 
   /* ---------- Academy ---------- */
   const exam = useMemo(() => {
@@ -138,15 +137,6 @@ export function Cockpit() {
     const next = reviseNext(spec, ranking, lastRevised(academy.ticks, spec.id), today).slice(0, 3);
     return { weak, next };
   }, [academy, spec, today]);
-
-  /* ---------- briefing (rules only until Nexus, design/v1 build notes) ---------- */
-  const briefing = open
-    ? `Focus session ${open.state === "paused" ? "paused" : "running"}: ${duration(openMs)} so far.`
-    : upcoming
-      ? `Next: ${upcoming.title} at ${showClock(minuteOfDay(upcoming.from))}.`
-      : focus?.next[0]
-        ? `Nothing else planned today. Revise next: ${focus.next[0].title}.`
-        : "Nothing planned for the rest of today.";
 
   // Like Sanctuary, keep "last seen" fresh while this device's session runs, so the
   // unfinished-session check stays right when the Cockpit was the screen left open.
@@ -169,14 +159,20 @@ export function Cockpit() {
   const clockNow = showClock(minuteOfDay(now));
 
   if (!loaded) return <Loading />;
+
+  // Learning day: an hour back and five ahead, as in Euly.
+  const winFrom = Math.floor((now - 3_600_000) / 3_600_000) * 3_600_000;
+  const winTo = winFrom + 6 * 3_600_000;
+  const pct = (at: number) => `${(100 * (Math.min(Math.max(at, winFrom), winTo) - winFrom)) / (winTo - winFrom)}%`;
+  const inWin = (from: number, to: number) => to > winFrom && from < winTo;
+  const focusLane = [...creditedSpans(finished).values()].flat().concat(open ? focusSpans(open.events, now) : []).filter((sp) => inWin(sp.from, sp.to));
+  const planLane = plan.filter((p) => inWin(p.from, p.to));
+  const openName = open?.activityId ? activity(open.activityId, acts?.all ?? [])?.name : null;
+  const todaySessions = finished.filter((x) => dayKey(x.events[0]!.at) === today).length + (open ? 1 : 0);
+
   return (
     <div className="cockpit">
-      <section className="strip briefing" aria-label="Briefing">
-        <span className="cap cyan">Briefing</span>
-        <strong>{briefing}</strong>
-      </section>
-
-      <div className="cards top4">
+      <div className="cards top3">
         <section className="panel now-card" aria-labelledby="now-title">
           <div>
             <h2 id="now-title">Now</h2>
@@ -203,22 +199,50 @@ export function Cockpit() {
         <section className="panel" aria-labelledby="ft-title">
           <h2 id="ft-title">Focus today</h2>
           <div className="holo" data-testid="focus-today">{duration(todayMs)}</div>
-          <div className="mono">{(() => { const n = finished.filter((s) => dayKey(s.events[0]!.at) === today).length + (open ? 1 : 0); return `${n} ${n === 1 ? "session" : "sessions"}`; })()}</div>
-        </section>
-
-        <section className="panel" aria-labelledby="ex-title">
-          <h2 id="ex-title">Next exam</h2>
-          {exam ? (
-            <>
-              <div className="holo" data-testid="exam-days">{daysBetween(today, exam.day) === 0 ? "Today" : `${daysBetween(today, exam.day)} ${daysBetween(today, exam.day) === 1 ? "day" : "days"}`}</div>
-              <div className="mono">{subjectById(exam.subject)?.name} · {exam.code}</div>
-              <div className="mono">{examDate(exam.day)} · {exam.session}</div>
-            </>
-          ) : <p className="muted">No exam dates ahead. Add them in Academy.</p>}
+          <div className="mono">{todaySessions} {todaySessions === 1 ? "session" : "sessions"}</div>
         </section>
       </div>
 
-      <div className="cards mid4">
+      <section className="panel lday" aria-labelledby="ld-title">
+        <h2 id="ld-title">Learning day</h2>
+        <div className="lanes">
+          <div className="lane" aria-label="Calendar">
+            {planLane.length === 0 && <span className="empty">Nothing planned in this window</span>}
+            {planLane.map((p) => (
+              <span key={p.key} className={p.google ? "seg google" : "seg"} style={{ "--tone": p.tone, left: pct(p.from), width: `calc(${pct(p.to)} - ${pct(p.from)})` } as React.CSSProperties} title={`${p.title} · ${showClock(minuteOfDay(p.from))}`}>{p.title}</span>
+            ))}
+          </div>
+          <div className="lane" aria-label="Focus">
+            {focusLane.length === 0 && <span className="empty">No focus in this window</span>}
+            {focusLane.map((sp, i) => <span key={i} className="seg focus" style={{ left: pct(sp.from), width: `calc(${pct(sp.to)} - ${pct(sp.from)})` }} />)}
+          </div>
+          <div className="now-mark" style={{ left: pct(now) }} aria-hidden="true" />
+        </div>
+        <div className="hours">{Array.from({ length: 7 }, (_, i) => <time key={i}>{showClock(minuteOfDay(winFrom + i * 3_600_000))}</time>)}</div>
+        <p className="hint">Top lane: your plan and Google Calendar. Bottom lane: focus Entelechy counted.</p>
+      </section>
+
+      <section className="panel session-bar" aria-labelledby="ss-title">
+        <span className="ss-icon" aria-hidden="true">◷</span>
+        <div className="grow">
+          <h2 id="ss-title" className={open?.state === "running" ? "live" : ""}>{!open ? "No active session" : open.state === "paused" ? "Session paused" : "Active session"}</h2>
+          <strong className="ss-title">{open ? `${openName ?? "Focus"} · ${duration(openMs)}${open.plannedMin ? ` of ${open.plannedMin}m` : ""}` : "Ready when you are"}</strong>
+          <p className="muted">{open ? (mine ? "Counting on this device." : "Running on your other device.") : "Pick an activity in Sanctuary to start the clock."}</p>
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+        <div className="row">
+          {mine ? (
+            <>
+              {mine.state === "running"
+                ? <button className="primary" onClick={() => void act(() => pauseSession(db, mine.id))}>Pause</button>
+                : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
+              <button onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
+            </>
+          ) : !open && <a className="button primary" href="#/sanctuary">Choose an activity</a>}
+        </div>
+      </section>
+
+      <div className="cards low2">
         <section className="panel schedule" aria-labelledby="sch-title">
           <div className="panel-head"><h2 id="sch-title">Today's schedule</h2><a className="cyan" href="#/chronos">Chronos →</a></div>
           {plan.length === 0 ? <p className="muted">Nothing planned today. Plan blocks in Chronos.</p> : (
@@ -238,32 +262,11 @@ export function Cockpit() {
           )}
         </section>
 
-        <section className="panel timer-card" aria-labelledby="tm-title">
-          <div className="panel-head">
-            <h2 id="tm-title">Focus timer</h2>
-            <span className={`cap cyan${open?.state === "running" ? " live" : ""}`}>● {!open ? "Ready" : open.state === "paused" ? "Paused" : "Live"}</span>
-          </div>
-          <div className="holo small-holo" role="timer">{open ? duration(openMs) : "—"}</div>
-          {open?.plannedMin && <div className="mono">of {open.plannedMin} min</div>}
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="row">
-            {mine ? (
-              <>
-                {mine.state === "running"
-                  ? <button className="primary" onClick={() => void act(() => pauseSession(db, mine.id))}>Pause</button>
-                  : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
-                <button onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
-              </>
-            ) : open ? (
-              <span className="muted">Running on your other device.</span>
-            ) : (
-              <a className="button primary" href="#/sanctuary">Start in Sanctuary</a>
-            )}
-          </div>
-        </section>
-
         <section className="panel acad" aria-labelledby="ac-title">
-          <h2 id="ac-title">Academy / {spec.name}</h2>
+          <h2 id="ac-title">Academy · {spec.name}</h2>
+          {exam ? (
+            <p className="exam-line"><strong className="num cyan" data-testid="exam-days">{daysBetween(today, exam.day) === 0 ? "Today" : `${daysBetween(today, exam.day)} ${daysBetween(today, exam.day) === 1 ? "day" : "days"}`}</strong> to {spec.name} {exam.component} · {examDate(exam.day)} {exam.session}</p>
+          ) : <p className="muted">No exam dates ahead. Add them in Academy.</p>}
           {focus && focus.weak.length > 0 ? (
             <>
               <div className="cap">Weakest topics · share of marks lost</div>
@@ -285,19 +288,21 @@ export function Cockpit() {
           <a className="button wide" href="#/academy">Open Academy →</a>
         </section>
 
-        <section className="panel week" aria-labelledby="wk-title">
-          <h2 id="wk-title">This week</h2>
-          <div><span className="num cyan" data-testid="week">{duration(weekMs)}</span></div>
-          <div className="bars" aria-label="Focus per day this week">
-            {week.map((d) => (
-              <div key={d.day} className={d.day === today ? "today" : ""}>
-                <i style={{ height: `${(100 * d.ms) / weekTop}%` }} title={`${d.name}: ${duration(d.ms)}`} />
-                <span>{d.name}</span>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
+
+      <section className="panel week" aria-labelledby="wk-title">
+        <div className="panel-head"><h2 id="wk-title">This week</h2><span className="mono"><span data-testid="week">{duration(weekMs)}</span> focused</span></div>
+        <div className="days">
+          {week.map((d) => (
+            <div key={d.day} className={d.day === today ? "day today" : "day"}>
+              <strong>{d.name}</strong>
+              <span>{new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</span>
+              <span className="mono">{d.day > today ? "–" : d.ms ? duration(d.ms) : "No focus"}</span>
+              <i style={{ width: `${(100 * d.ms) / weekTop}%` }} aria-hidden="true" />
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
