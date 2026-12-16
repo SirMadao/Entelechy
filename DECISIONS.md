@@ -31,6 +31,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-049: The V1 design handoff is the screen reference
+Date: 2026-12-16 · Status: approved · Source: Dan, sending the "Entelechy · V1 design handoff" (Cockpit, Academy, Chronos and Sanctuary on desktop and iPhone) to build the screens from
+Decision: The screens for Cockpit, Academy, Chronos and Sanctuary follow [design/v1/](design/v1/), with its fonts, colours, buttons and motion. The handoff's data and behaviour are made up; where they differ from an earlier decision, the decision wins, as listed in [design/v1/README.md](design/v1/README.md#build-notes-where-the-handoff-meets-earlier-decisions).
+Options considered: building only from the Cockpit mock-ups ([D-046](#d-046-the-cockpit-design-is-approved)).
+Reasoning: It covers all four 1.0 modules on both devices in the approved look.
+Consequences: Chronos uses Google Calendar's draft link until the sign-in test ends (6 January), then writes directly ([D-038](#d-038-chronos-writes-to-its-own-entelechy-calendar)). Sanctuary's countdown is a planned length on top of count-up sessions. The first-time mapping screen in Academy still needs a design. Goal settings (daily and weekly focus) are new and default to off.
+
 ## D-048: The tech stack
 Date: 2026-12-16 · Status: approved · Source: Dan's choice on Q72 ("Approve as proposed")
 Decision: Entelechy is built with TypeScript throughout. The screens use React with Vite, styled with plain CSS design tokens taken from the approved Cockpit design. Each device stores its data in IndexedDB through Dexie. Sync is our own small outbox protocol. One Cloudflare Worker serves the app, the sync and the Google connection, with a D1 database. Rules are tested with Vitest and whole flows with Playwright, and GitHub Actions runs the tests and deploys ([R4b](research/R4b-tech-stack.md)).

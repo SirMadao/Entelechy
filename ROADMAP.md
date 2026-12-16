@@ -41,7 +41,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 ## Phase 3: Design ⬜
 
 - ⬜ Visual identity and design system in Figma
-- ⬜ Key screens for the MVP
+- ✅ Key screens for the MVP: [V1 design handoff](design/v1/) for Cockpit, Academy, Chronos and Sanctuary ([D-049](DECISIONS.md)); first-time paper mapping still to design
 - ⬜ Prototype tested by Dan on PC and phone
 
 ## Phase 4: Technical foundation 🔄
