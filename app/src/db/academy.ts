@@ -76,3 +76,13 @@ export async function untick(db: EntelechyDb, tickId: string, now = Date.now()):
 export async function setExamDate(db: EntelechyDb, e: { subject: string; component: string; day: string | null; session: "AM" | "PM" }, now = Date.now()): Promise<void> {
   await write(db, "exam.set", newId(now), e, { now });
 }
+
+/** Writes the ticks from a Sheet import (D-018), one record per topic. */
+export async function importTicks(db: EntelechyDb, subject: string, ticks: readonly { topic: string; on: string }[], now = Date.now()): Promise<number> {
+  let n = 0;
+  for (const t of ticks) {
+    await write(db, "revision.tick", newId(now + n), { subject, topic: t.topic, on: t.on }, { now: now + n });
+    n++;
+  }
+  return n;
+}
