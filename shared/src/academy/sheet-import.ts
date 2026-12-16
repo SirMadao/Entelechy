@@ -200,6 +200,9 @@ export function matchRow(spec: SubjectSpec, row: Pick<SheetRow, "ref" | "title">
   if (exact.length) return exact.map((t) => t[0]);
   const fixed = OVERRIDES[spec.id]?.[plainKey(row.title)];
   if (fixed) return fixed;
+  // A Ref this subject does not have means the row belongs to another
+  // subject (or a stray table): never guess a topic for it.
+  if (row.ref && !section) return [];
   const scored = spec.topics.map(([code, title, extra]) => {
     const own = new Set(stems(`${title} ${extra ?? ""}`));
     let shared = 0;

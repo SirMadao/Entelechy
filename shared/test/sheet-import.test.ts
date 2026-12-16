@@ -103,3 +103,11 @@ describe("several tabs in one file", () => {
     expect(readSheets(CSV)).toHaveLength(1);
   });
 });
+
+describe("rows from another subject", () => {
+  it("are never matched by words", () => {
+    expect(matchRow(aqa, { ref: "1.1.2", title: "GPUs, multicore and parallel systems" })).toEqual([]);
+    expect(matchRow(aqa, { ref: "CP2", title: "Loci and regions in the Argand diagram" })).toEqual([]);
+    expect(matchRow(cs, { ref: "B", title: "Surds and rationalising denominators" })).toEqual([]);
+  });
+});
