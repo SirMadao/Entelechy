@@ -9,7 +9,7 @@
 import { isId } from "./ids";
 import type { TimerEventType } from "./timer";
 import { subject, topicOnComponent } from "./academy/subjects";
-import { ACTIVITY_COLOURS, ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
+import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
 export interface PaperPart {
@@ -207,7 +207,7 @@ export function validateRecord(input: unknown): Validation {
     case "activity.edit": {
       if (!onlyKeys(body, ["name", "colour", "kind", "defaultMin"])) return { ok: false, problem: "unexpected field" };
       if (typeof body.name !== "string" || !body.name.trim() || body.name.length > MAX_ACTIVITY_NAME || body.name !== body.name.trim()) return { ok: false, problem: "bad name" };
-      if (!(ACTIVITY_COLOURS as readonly unknown[]).includes(body.colour)) return { ok: false, problem: "bad colour" };
+      if (typeof body.colour !== "string" || !/^#[0-9a-f]{6}$/i.test(body.colour)) return { ok: false, problem: "bad colour" };
       if (!(ACTIVITY_KINDS as readonly unknown[]).includes(body.kind)) return { ok: false, problem: "bad kind" };
       if (!Number.isInteger(body.defaultMin) || (body.defaultMin as number) < 5 || (body.defaultMin as number) > 720) return { ok: false, problem: "bad length" };
       break;

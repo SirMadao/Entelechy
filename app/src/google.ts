@@ -30,3 +30,5 @@ export const CONNECT_RESULT: Record<string, string> = {
   "no-calendar": "Google did not give calendar access. Connect again and tick the calendar box.",
   "not-set-up": "Google is not set up on the server yet.",
 };
+export const updateEvent = (e: ({ calendarId: string; eventId: string } | { blockId: string }) & { start: number; end: number; title?: string }) =>
+  api<{ ok: true }>("/api/google/events/update", { method: "POST", body: JSON.stringify(e) });

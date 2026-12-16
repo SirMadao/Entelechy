@@ -1,121 +1,190 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // 16:32 London on Wed 14 April 2027 (BST).
 const T = new Date("2027-04-14T15:32:00Z");
+const WED = /Wed(nesday)?,? 14 Apr(il)? 2027/;
 
-test("plan a block and open it as a Google Calendar draft", async ({ page }) => {
+/** Clicks the day view at a London clock time, scrolling it there first. */
+async function clickAt(page: Page, hours: number) {
+  const scroll = page.getByTestId("day-scroll");
+  await scroll.scrollIntoViewIfNeeded();
+  await scroll.evaluate((el, h) => { el.scrollTop = (el.scrollHeight * (h - 1)) / 24; }, hours);
+  const box = (await page.getByTestId("track").boundingBox())!;
+  await page.mouse.click(box.x + box.width - 10, box.y + box.height * (hours / 24) + 2);
+}
+
+/** Deletes with the block's own × on desktop; the phone hides it, so select and use Delete. */
+async function deleteBlock(page: Page, block: Locator, name: string) {
+  if (await page.locator(".chronos2 .cross").first().isVisible()) {
+    await block.hover();
+    await page.getByRole("button", { name: `Delete ${name}`, exact: true }).click();
+  } else {
+    await block.click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+  }
+}
+
+test("plan a block without Google: draft, save, then delete with undo", async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { opened: string[] }).opened = [];
     window.open = ((url: string) => { (window as unknown as { opened: string[] }).opened.push(url); return null; }) as typeof window.open;
   });
   await page.clock.install({ time: T });
   await page.goto("/#/chronos");
-  await expect(page.getByTestId("day")).toHaveText("Wed, 14 April 2027");
+  await expect(page.getByTestId("day")).toHaveText(WED);
   // The day view opens an hour before now (16:32 → 15:00 at the top).
   const top = await page.getByTestId("day-scroll").evaluate((el) => Math.round((24 * el.scrollTop) / el.scrollHeight));
   expect(top).toBe(15);
 
+  // Picking an activity makes a draft with its usual length.
   await page.getByRole("option", { name: /Past paper/ }).click();
-  await expect(page.getByLabel("Duration")).toHaveValue("90");
+  await expect(page.locator(".selection h2")).toHaveText("Draft block");
+  await expect(page.getByLabel("Minutes")).toHaveValue("90");
   await page.getByLabel("Subject").selectOption("AQA Maths");
   await page.getByLabel("Start").fill("17:15");
-  await page.getByLabel("Duration").selectOption("45");
-  await page.getByRole("button", { name: "Open in Google Calendar ↗" }).click();
-  await expect(page.getByRole("status").first()).toContainText("Added Past paper · AQA Maths at 17:15");
+  await page.getByLabel("Minutes").fill("45");
+  await expect(page.getByRole("button", { name: /Past paper.*DRAFT.*17:15 – 18:00/ })).toBeVisible();
+  await page.getByRole("button", { name: "Save and open Google ↗" }).click();
+  await expect(page.locator(".toast")).toContainText("Past paper · AQA Maths saved");
 
   const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
   const url = new URL(opened[0]!);
   expect(url.searchParams.get("text")).toBe("Past paper · AQA Maths");
   expect(url.searchParams.get("dates")).toBe("20270414T161500Z/20270414T170000Z");
 
-  // It stays on the plan after a reload, and can be removed.
+  // It stays after a reload; deleting it offers Undo, and the delete only lands after that.
   await page.reload();
-  const block = page.getByRole("button", { name: /Past paper.*17:15 – 18:00/ });
+  const block = page.getByRole("button", { name: /Past paper · AQA Maths.*17:15 – 18:00/ });
   await expect(block).toBeVisible();
   await block.click();
-  await page.getByRole("button", { name: "Remove from plan", exact: true }).click();
+  await expect(page.locator(".selection h2")).toHaveText("Planned block");
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(block).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(block).toBeVisible();
+  await deleteBlock(page, block, "Past paper · AQA Maths");
+  await expect(block).toHaveCount(0);
+  await page.clock.runFor(8000);
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("day")).toHaveText(WED);
   await expect(block).toHaveCount(0);
 });
 
-test("tapping the day view sets the start time; days move with the arrows", async ({ page }) => {
+test("tap the day to draft, delete the draft, and move between days", async ({ page }) => {
   await page.clock.install({ time: T });
   await page.goto("/#/chronos");
-  const track = page.getByTestId("track");
-  await expect(page.getByRole("button", { name: "Clear draft" })).toHaveCount(0); // no draft until a time is picked
-  await page.getByTestId("day-scroll").scrollIntoViewIfNeeded();
-  await page.getByTestId("day-scroll").evaluate((el) => { el.scrollTop = (el.scrollHeight * 17) / 24; });
-  const box = (await track.boundingBox())!;
-  // The track is the whole day: a quarter past 18:00 is 18.25 hours down it.
-  await page.mouse.click(box.x + box.width - 10, box.y + box.height * (18.25 / 24) + 2);
+  await expect(page.locator(".selection h2")).toHaveText("Choose a time");
+  await clickAt(page, 18.25);
   await expect(page.getByLabel("Start")).toHaveValue("18:15");
-  // The draft shows, and one tap clears it.
-  await page.getByRole("button", { name: "Clear draft" }).click();
-  await expect(page.getByRole("button", { name: "Clear draft" })).toHaveCount(0);
+  const draft = page.getByRole("button", { name: /DRAFT.*18:15/ });
+  await expect(draft).toBeVisible();
+
+  // One tap deletes the draft, and Undo brings it back.
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(draft).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(draft).toBeVisible();
+
   await page.getByRole("button", { name: "Next day" }).click();
-  await expect(page.getByTestId("day")).toHaveText("Thu, 15 April 2027");
+  await expect(page.getByTestId("day")).toHaveText(/Thu(rsday)?,? 15 Apr(il)? 2027/);
+  await expect(draft).toHaveCount(0);
+  await page.getByLabel("Choose date").fill("2027-05-20");
+  await expect(page.getByTestId("day")).toHaveText(/Thu(rsday)?,? 20 May 2027/);
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await expect(page.getByTestId("day")).toHaveText(/Wed(nesday)?,? 19 May 2027/);
   await page.getByRole("button", { name: "Today" }).click();
-  await expect(page.getByTestId("day")).toHaveText("Wed, 14 April 2027");
+  await expect(page.getByTestId("day")).toHaveText(WED);
 });
 
-test("add your own activity, plan with it, then delete it", async ({ page }) => {
-  await page.addInitScript(() => { window.open = (() => null) as typeof window.open; });
+test("make, edit and delete your own activity", async ({ page }) => {
   await page.clock.install({ time: T });
   await page.goto("/#/chronos");
-  await page.getByRole("button", { name: "+ New activity" }).click();
+  await page.getByRole("button", { name: "＋ New activity" }).click();
   await page.getByLabel("Activity name").fill("Reading");
-  await page.getByLabel("Usual length").selectOption("45");
-  await page.getByRole("button", { name: "Add activity" }).click();
-  await expect(page.getByRole("option", { name: /Reading/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByLabel("Duration")).toHaveValue("45");
-  await page.getByLabel("Start").fill("19:00");
-  await page.getByRole("button", { name: "Next day" }).click();
-  await page.getByRole("button", { name: "Open in Google Calendar ↗" }).click();
-  await expect(page.getByRole("status").first()).toContainText("Added Reading at 19:00");
+  await page.getByLabel("Default length in minutes").fill("45");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const chip = page.getByRole("option", { name: /Reading/ });
+  await expect(chip).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("Minutes")).toHaveValue("45");
 
-  // It shows under "Coming up" from today, and the link jumps to that day.
-  await page.getByRole("button", { name: "Today" }).click();
-  await page.getByRole("button", { name: /Thu, 15 Apr/ }).click();
-  await expect(page.getByTestId("day")).toHaveText("Thu, 15 April 2027");
+  // Rename it from its ••• button.
+  await page.getByRole("button", { name: "Edit or delete Reading" }).click();
+  await expect(page.getByLabel("Activity name")).toHaveValue("Reading");
+  await page.getByLabel("Activity name").fill("Reading club");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("option", { name: /Reading club/ })).toBeVisible();
 
-  // Deleting the activity hides it from the list but keeps the planned block's name.
-  await page.getByRole("button", { name: "Delete activities" }).click();
-  await page.getByRole("button", { name: "Delete Reading" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("option", { name: /Reading/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Reading.*19:00 – 19:45/ })).toBeVisible();
+  // Delete it, undo, then delete for good.
+  await page.getByRole("button", { name: "Edit or delete Reading club" }).click();
+  await page.getByRole("button", { name: "Delete activity" }).click();
+  await expect(chip).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(chip).toBeVisible();
+  await page.getByRole("button", { name: "Edit or delete Reading club" }).click();
+  await page.getByRole("button", { name: "Delete activity" }).click();
+  await page.clock.runFor(8000);
   await page.reload();
-  await expect(page.getByRole("option", { name: /Reading/ })).toHaveCount(0);
+  await expect(page.getByRole("option", { name: /Past paper/ })).toBeVisible();
+  await expect(chip).toHaveCount(0);
 });
 
-test("with Google connected: see events, add directly, delete an event", async ({ page }) => {
+test("with Google connected: see, move, add and delete events", async ({ page }) => {
   const posted: unknown[] = [];
+  const updated: unknown[] = [];
   const deleted: unknown[] = [];
-  let events = [{ calendarId: "primary", id: "abc", title: "Dentist", start: Date.parse("2027-04-14T17:00:00Z"), end: Date.parse("2027-04-14T18:00:00Z"), allDay: false, blockId: null }];
+  let events = [{ calendarId: "primary", id: "abc", title: "Dentist", start: Date.parse("2027-04-14T17:00:00Z"), end: Date.parse("2027-04-14T18:00:00Z"), allDay: false, blockId: null as string | null }];
   await page.route("**/api/google/status", (r) => r.fulfill({ json: { configured: true, connected: true, account: "dan@example.com" } }));
   await page.route("**/api/google/events?**", (r) => r.fulfill({ json: { events } }));
   await page.route("**/api/google/events", (r) => { posted.push(r.request().postDataJSON()); return r.fulfill({ json: { calendarId: "ent", id: "x" } }); });
+  await page.route("**/api/google/events/update", (r) => {
+    const body = r.request().postDataJSON() as { start: number; end: number };
+    updated.push(body);
+    events = events.map((e) => ({ ...e, start: body.start, end: body.end }));
+    return r.fulfill({ json: { ok: true } });
+  });
   await page.route("**/api/google/events/delete", (r) => { deleted.push(r.request().postDataJSON()); events = []; return r.fulfill({ json: { ok: true } }); });
   await page.addInitScript(() => { window.open = (() => { throw new Error("no drafts when connected"); }) as typeof window.open; });
   await page.clock.install({ time: T });
   await page.goto("/#/chronos?google=connected");
-  await expect(page.getByRole("status").first()).toContainText("Google Calendar connected.");
-  await expect(page.getByText("Google Calendar connected (dan@example.com).")).toBeVisible();
+  await expect(page.locator(".toast")).toContainText("Google Calendar connected.");
+  await expect(page.getByRole("button", { name: "Google connection" })).toContainText("Connected as dan@example.com");
 
-  // Google's own event shows in the day view (18:00 London).
+  // Google's own event shows, marked as Google (18:00 London). Moving it updates Google.
   const dentist = page.getByRole("button", { name: /Dentist.*18:00 – 19:00/ });
   await expect(dentist).toBeVisible();
-
-  // Adding goes straight to Google, no draft tab.
-  await page.getByLabel("Start").fill("20:00");
-  await page.getByRole("button", { name: "Add to Google Calendar" }).click();
-  await expect(page.getByRole("status").first()).toContainText("to Google Calendar");
-  expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({ title: "Revision · AQA Maths", start: Date.parse("2027-04-14T19:00:00Z") });
-
-  // Deleting asks once.
+  await expect(dentist).toHaveClass(/gcal/);
   await dentist.click();
-  await page.getByRole("button", { name: "Delete from Google Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Yes, delete", exact: true }).click();
-  expect(deleted).toEqual([{ calendarId: "primary", eventId: "abc" }]);
-  await expect(dentist).toHaveCount(0);
+  await expect(page.locator(".selection h2")).toHaveText("Google event");
+  await page.getByLabel("Start").fill("19:00");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".toast")).toContainText("Google event updated.");
+  expect(updated).toEqual([{ calendarId: "primary", eventId: "abc", start: Date.parse("2027-04-14T18:00:00Z"), end: Date.parse("2027-04-14T19:00:00Z") }]);
+  const moved = page.getByRole("button", { name: /Dentist.*19:00 – 20:00/ });
+  await expect(moved).toBeVisible();
+
+  // Saving a draft goes straight to Google, no draft tab.
+  await clickAt(page, 20.5);
+  await page.getByRole("button", { name: "Save block" }).click();
+  await expect(page.locator(".toast")).toContainText("saved to Google Calendar");
+  expect(posted).toHaveLength(1);
+  expect(posted[0]).toMatchObject({ title: "Revision · AQA Maths", start: Date.parse("2027-04-14T19:30:00Z") });
+
+  // Deleting a Google event can be undone; it reaches Google once Undo goes.
+  await deleteBlock(page, moved, "Dentist");
+  await expect(moved).toHaveCount(0);
+  expect(deleted).toEqual([]);
+  await page.clock.runFor(8000);
+  await expect.poll(() => deleted).toEqual([{ calendarId: "primary", eventId: "abc" }]);
+  await expect(moved).toHaveCount(0);
+});
+
+test("a Google problem stays on screen with the reason", async ({ page }) => {
+  await page.route("**/api/google/status", (r) => r.fulfill({ json: { configured: true, connected: true, account: "dan@example.com" } }));
+  await page.route("**/api/google/events?**", (r) => r.fulfill({ status: 502, json: { error: "The Google Calendar API is turned off in your Google Cloud project." } }));
+  await page.clock.install({ time: T });
+  await page.goto("/#/chronos");
+  await expect(page.getByRole("alert")).toContainText("Calendar API is turned off");
+  await page.clock.runFor(10_000);
+  await expect(page.getByRole("alert")).toBeVisible();
 });
