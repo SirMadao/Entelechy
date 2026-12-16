@@ -1,0 +1,22 @@
+/* Foundation styles: plain and legible. The designed Cockpit look arrives with the screens. */
+main { max-width: 560px; margin: 0 auto; padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-4) var(--space-6); }
+header h1 { font-family: var(--font-display); color: var(--accent); letter-spacing: 0.12em; font-size: 1.1rem; margin: 0 0 var(--space-4); }
+h2 { font-size: 1rem; margin: 0 0 var(--space-3); }
+.panel { background: var(--panel); border: 1px solid var(--line-faint); border-radius: var(--radius); padding: var(--space-4); margin-bottom: var(--space-4); }
+.timer { text-align: center; }
+.label { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.15em; font-size: 0.8rem; }
+.digits { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(3rem, 14vw, 4.5rem); margin: var(--space-2) 0 var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; align-items: center; }
+button, input { font: inherit; min-height: var(--target); border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel-raised); color: var(--text); padding: 0 var(--space-4); }
+input { width: 9rem; }
+button { cursor: pointer; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.link { border: none; background: none; color: var(--accent); min-height: auto; padding: 0; text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--text-muted); }
+.error { color: #ff8a8a; }
+.sessions { list-style: none; margin: 0; padding: 0; }
+.sessions li { display: flex; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line-faint); font-variant-numeric: tabular-nums; }
+.sessions li span:first-of-type { margin-left: auto; }
+.sync { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 0.9rem; }

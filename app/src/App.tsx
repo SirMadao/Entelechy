@@ -1,9 +1,22 @@
-/** Placeholder shell: screens arrive with the 1.0 data model and designs (D-048). */
+import { useEffect } from "react";
+import { db, sync } from "./state";
+import { SyncPanel } from "./ui/SyncPanel";
+import { Timer } from "./ui/Timer";
+
+/** Foundation shell: a bare timer and sync. Designed screens come with the 1.0 data model (D-048). */
 export function App() {
+  useEffect(() => sync.start(), []);
+  useEffect(() => {
+    void navigator.storage?.persist?.();
+    db.open().catch((err) => console.error("Could not open the device database", err));
+  }, []);
   return (
-    <main style={{ padding: "var(--space-6)" }}>
-      <h1 style={{ fontFamily: "var(--font-display)", color: "var(--accent)", letterSpacing: "0.08em" }}>ENTELECHY</h1>
-      <p style={{ color: "var(--text-muted)" }}>The art of becoming.</p>
+    <main>
+      <header>
+        <h1>ENTELECHY</h1>
+      </header>
+      <Timer />
+      <SyncPanel />
     </main>
   );
 }

@@ -31,6 +31,7 @@ Needs Node 22. `npm ci`, then:
 - `npm test`: the rules' tests
 - `npm run check`: type checks, tests and a production build (what CI runs on every PR)
 - `npm run preview`: the built app served by the Worker locally
+- `npm run e2e`: whole flows in a browser against the Worker and a local database (after `npm run build`)
 
 Merges to `main` deploy to Cloudflare once the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets exist.
 
