@@ -14,6 +14,27 @@ It is the successor to [Euly](https://github.com/SirMadao/Euly). Euly is a refer
 
 The first release is built in two steps ([D-032](DECISIONS.md)). **1.0:** revision and past paper tracking, Cockpit (today at a glance), Chronos (a quick way to add things to Google Calendar), a focus timer, basic XP, and storage, sync and backups. **1.1:** titles, quests and Nexus's AI features. See [DECISIONS.md](DECISIONS.md).
 
+## Development
+
+The stack is set out in [D-048](DECISIONS.md) and [research/R4b-tech-stack.md](research/R4b-tech-stack.md).
+
+| Folder | What lives there |
+|---|---|
+| `shared/` | The rules (timer, days, IDs; later ranking and XP), plain TypeScript with tests in `shared/test/` |
+| `app/` | The installable web app (React + Vite) |
+| `worker/` | The Cloudflare Worker: serves the app and, under `/api/`, sync and the Google connection |
+| `prototypes/` | Throwaway research tests, never part of the app ([D-024](DECISIONS.md)) |
+
+Needs Node 22. `npm ci`, then:
+
+- `npm run dev`: the app on a local address
+- `npm test`: the rules' tests
+- `npm run check`: type checks, tests and a production build (what CI runs on every PR)
+- `npm run preview`: the built app served by the Worker locally
+- `npm run e2e`: whole flows in a browser against the Worker and a local database (after `npm run build`)
+
+Merges to `main` deploy to Cloudflare once the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets exist.
+
 ## Documents
 
 | File | Purpose |

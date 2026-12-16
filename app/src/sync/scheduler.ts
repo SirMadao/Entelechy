@@ -1,0 +1,83 @@
+/**
+ * When to sync: on opening, shortly after every change, when the device comes
+ * back online, and every minute while the app is visible. Only one sync runs
+ * at a time; a request during a sync runs once more after it.
+ */
+import type { EntelechyDb } from "../db/db";
+import { NotPairedError, syncOnce, type Fetch, type SyncReport } from "./client";
+
+export type SyncStatus =
+  | { state: "idle"; lastOk: number | null; report: SyncReport | null }
+  | { state: "syncing"; lastOk: number | null; report: SyncReport | null }
+  | { state: "offline" | "error"; lastOk: number | null; report: SyncReport | null; message: string }
+  | { state: "unpaired"; lastOk: number | null; report: null };
+
+export class SyncScheduler {
+  private running = false;
+  private again = false;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private listeners = new Set<(s: SyncStatus) => void>();
+  status: SyncStatus = { state: "idle", lastOk: null, report: null };
+
+  constructor(private db: EntelechyDb, private fetcher: Fetch) {}
+
+  subscribe(fn: (s: SyncStatus) => void): () => void {
+    this.listeners.add(fn);
+    fn(this.status);
+    return () => this.listeners.delete(fn);
+  }
+
+  private set(s: SyncStatus) {
+    this.status = s;
+    for (const fn of this.listeners) fn(s);
+  }
+
+  /** Ask for a sync soon (debounced, so a burst of changes syncs once). */
+  soon(delayMs = 1500) {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.now(), delayMs);
+  }
+
+  async now(): Promise<void> {
+    if (this.running) {
+      this.again = true;
+      return;
+    }
+    this.running = true;
+    const lastOk = this.status.lastOk;
+    this.set({ state: "syncing", lastOk, report: this.status.state === "unpaired" ? null : this.status.report });
+    try {
+      const report = await syncOnce(this.db, this.fetcher);
+      this.set({ state: "idle", lastOk: Date.now(), report });
+    } catch (err) {
+      if (err instanceof NotPairedError) this.set({ state: "unpaired", lastOk, report: null });
+      else if (typeof navigator !== "undefined" && !navigator.onLine) this.set({ state: "offline", lastOk, report: null, message: "Offline: changes are saved and will sync later" });
+      else this.set({ state: "error", lastOk, report: null, message: err instanceof Error ? err.message : String(err) });
+    } finally {
+      this.running = false;
+      if (this.again) {
+        this.again = false;
+        void this.now();
+      }
+    }
+  }
+
+  /** Starts the automatic triggers. Returns a function that stops them. */
+  start(): () => void {
+    const onOnline = () => void this.now();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void this.now();
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    const every = setInterval(() => {
+      if (document.visibilityState === "visible") void this.now();
+    }, 60_000);
+    void this.now();
+    return () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(every);
+    };
+  }
+}

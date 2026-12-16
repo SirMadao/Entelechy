@@ -8,7 +8,7 @@ Entelechy is moving from research into building. The tech stack is approved ([D-
 
 - Stay inside the approved stack ([research/R4b-tech-stack.md](research/R4b-tech-stack.md)). A new framework, database or paid service needs a new decision.
 - Feature screens wait for the 1.0 data model and screen designs.
-- Work at this stage is research, product planning, technical feasibility studies and design (Figma).
+- Work now is building the foundation, alongside the remaining research, product planning and design (Figma).
 - Small throwaway prototypes that answer one research question are allowed ([D-024](DECISIONS.md)). They never become the real app and do not count as choosing a stack.
 - Every major decision should be researched, challenged and justified before it is made. Present options with trade-offs rather than committing on Dan's behalf.
 

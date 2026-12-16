@@ -1,0 +1,24 @@
+{
+  // One Worker serves the app and the API (D-048, research/R4b-tech-stack.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "entelechy",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "entelechy",
+      // Dan creates the database once (`npx wrangler d1 create entelechy`) and pastes its ID here.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  // PAIRING_PASSPHRASE is a secret: `npx wrangler secret put PAIRING_PASSPHRASE`. Never put it in this file.
+  "observability": { "enabled": false }
+}
