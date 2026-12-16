@@ -14,8 +14,8 @@
     {
       "binding": "DB",
       "database_name": "entelechy",
-      // Dan creates the database once (`npx wrangler d1 create entelechy`) and pastes its ID here.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Dan's D1 database "entelechy" (created 16 December 2026). The ID is not a secret.
+      "database_id": "a265ff60-3541-48e8-9926-303c3e621d02",
       "migrations_dir": "worker/migrations"
     }
   ],

@@ -34,14 +34,14 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 ## Phase 2: Product definition ⬜
 
 - ⬜ Final module list and information architecture
-- ⬜ Core data model (concepts, not tables)
+- ✅ Core data model (concepts, not tables): [R10](research/R10-data-model-1.0.md), [D-050](DECISIONS.md)
 - ⬜ Progression system specification
 - 🔄 First release scope (MVP) agreed: revision and past paper tracking, Cockpit, Chronos, the focus timer and progression (XP, titles, quests), with Nexus's first abilities ([D-006](DECISIONS.md), [D-012](DECISIONS.md) to [D-018](DECISIONS.md)). Build order 1.0 then 1.1 ([D-032](DECISIONS.md))
 
 ## Phase 3: Design ⬜
 
 - ⬜ Visual identity and design system in Figma
-- ⬜ Key screens for the MVP
+- ✅ Key screens for the MVP: [V1 design handoff](design/v1/) for Cockpit, Academy, Chronos and Sanctuary ([D-049](DECISIONS.md)); first-time paper mapping still to design
 - ⬜ Prototype tested by Dan on PC and phone
 
 ## Phase 4: Technical foundation 🔄

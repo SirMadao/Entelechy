@@ -4,8 +4,9 @@ import { atTimeOnDayOf, clock, duration, timeOfDay } from "../src/ui/format";
 describe("format", () => {
   it("formats clocks and durations", () => {
     expect(clock(3_909_000)).toBe("1:05:09");
-    expect(duration(25 * 60_000)).toBe("25 m");
-    expect(duration(65 * 60_000)).toBe("1 h 05 m");
+    expect(duration(25 * 60_000)).toBe("25m");
+    expect(duration(25 * 60_000 + 59_000)).toBe("25m");
+    expect(duration(65 * 60_000)).toBe("1h 05m");
   });
   it("reads a time on the same London day, in winter and summer", () => {
     const winter = Date.UTC(2027, 0, 10, 15, 0);

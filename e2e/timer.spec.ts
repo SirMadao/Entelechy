@@ -1,27 +1,41 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const T = new Date("2027-01-10T09:00:00Z");
+const focusToday = (page: Page) => page.getByTestId("focus-today");
 
 test("pair, run a session with a pause, and see today's total", async ({ page }) => {
   await page.clock.install({ time: T });
-  await page.goto("/");
+  await page.goto("/#/device");
   await page.clock.pauseAt(T.getTime() + 60_000); // time moves only when the test says so
   await expect(page.getByRole("heading", { name: "Pair this device" })).toBeVisible();
   await page.getByLabel("Passphrase").fill("e2e-pass");
   await page.getByRole("button", { name: "Pair" }).click();
   await expect(page.getByText(/^Synced /)).toBeVisible();
 
+  await page.goto("/#/sanctuary");
   await page.getByRole("button", { name: "Start" }).click();
   await page.clock.runFor(25 * 60_000);
   await page.getByRole("button", { name: "Pause" }).click();
   await page.clock.runFor(5 * 60_000);
   await page.getByRole("button", { name: "Resume" }).click();
   await page.clock.runFor(30 * 60_000);
-  // The display ticks once a second; exact arithmetic is covered by the unit tests.
-  await expect(page.getByRole("timer")).toHaveText(/^0:5[45]:\d\d$/);
+  // 50-minute plan, 55 minutes focused: the dial shows overtime.
+  await expect(page.getByRole("timer")).toHaveText("+05:00");
   await page.getByRole("button", { name: "Finish" }).click();
-  await expect(page.getByRole("heading", { name: "Today: 55 m" })).toBeVisible();
+  await expect(focusToday(page)).toHaveText("55m");
+  await expect(page.getByText("+55 XP")).toBeVisible();
   await expect(page.getByText(/^Synced /)).toBeVisible();
+});
+
+test("counts down the planned length", async ({ page }) => {
+  await page.clock.install({ time: T });
+  await page.goto("/");
+  await page.clock.pauseAt(T.getTime() + 60_000);
+  await page.getByLabel("Planned length").selectOption("25");
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.clock.runFor(10 * 60_000);
+  await expect(page.getByRole("timer")).toHaveText("15:00");
+  await expect(page.getByText("10 of 25 min")).toBeVisible();
 });
 
 test("an unfinished session left for over 10 minutes asks how to finish", async ({ browser }) => {
@@ -39,7 +53,7 @@ test("an unfinished session left for over 10 minutes asks how to finish", async 
   await expect(later.getByRole("heading", { name: "Unfinished session" })).toBeVisible();
   await later.getByRole("button", { name: /^Finish at / }).click();
   // Last seen was about 40 minutes in, not 90.
-  await expect(later.getByRole("heading", { name: /^Today: (39|40) m$/ })).toBeVisible();
+  await expect(focusToday(later)).toHaveText(/^(39|40)m$/);
   await context.close();
 });
 
@@ -50,7 +64,7 @@ test("works offline once loaded", async ({ page, context }) => {
   await context.setOffline(true);
   await page.reload();
   await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByText("Focus", { exact: true })).toBeVisible();
+  await expect(page.getByText("● Live")).toBeVisible();
   await context.setOffline(false);
 });
 
@@ -63,7 +77,8 @@ test("export, then restore into a fresh install with the same total", async ({ b
   await pa.getByRole("button", { name: "Start" }).click();
   await pa.clock.runFor(45 * 60_000);
   await pa.getByRole("button", { name: "Finish" }).click();
-  await expect(pa.getByRole("heading", { name: "Today: 45 m" })).toBeVisible();
+  await expect(focusToday(pa)).toHaveText("45m");
+  await pa.goto("/#/device");
   const [download] = await Promise.all([pa.waitForEvent("download"), pa.getByRole("button", { name: "Export" }).click()]);
   const path = testInfo.outputPath("export.json");
   await download.saveAs(path);
@@ -72,11 +87,18 @@ test("export, then restore into a fresh install with the same total", async ({ b
   const b = await browser.newContext();
   const pb = await b.newPage();
   await pb.clock.install({ time: new Date(T.getTime() + 2 * 60 * 60_000) });
-  await pb.goto("/");
-  await expect(pb.getByRole("heading", { name: "Today: 0 m" })).toBeVisible();
+  await pb.goto("/#/device");
   await pb.getByText("Restore from file").locator("input").setInputFiles(path);
-  await expect(pb.getByRole("status")).toHaveText("Restored: 2 records added, 0 already here.");
-  await pb.reload();
-  await expect(pb.getByRole("heading", { name: "Today: 45 m" })).toBeVisible();
+  await expect(pb.getByTestId("data-message")).toHaveText("Restored: 2 records added, 0 already here.");
+  await pb.goto("/#/sanctuary");
+  await expect(focusToday(pb)).toHaveText("45m");
   await b.close();
+});
+
+test("module navigation works on desktop and through the Modules menu", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sanctuary");
+  await page.getByRole("button", { name: "Modules" }).click();
+  await page.getByRole("dialog", { name: "Modules" }).getByRole("link", { name: "Academy" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Academy");
 });

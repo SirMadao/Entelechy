@@ -1,35 +1,40 @@
 /*
- * Design tokens taken from the approved Cockpit mock-ups (D-046, design/cockpit/).
- * Screens use these variables, never raw colours.
+ * Design tokens from the V1 design handoff (D-049, design/v1/) and the
+ * approved Cockpit (D-046). Screens use these variables, never raw colours.
  */
 :root {
   --bg: #050b14;
-  --panel: #091422;
-  --panel-raised: #0c1928;
+  --panel-top: #0e2031;
+  --panel: #0a1523;
+  --field: #0b1726;
   --line: #214962;
-  --line-faint: #102b40;
+  --line-panel: #26516c;
+  --line-control: #6298b7;
+  --strip: #102b40;
   --accent: #51deff;
+  --accent-bright: #ceffff;
   --xp: #ffc15a;
-  --text: #edf6ff;
-  --text-muted: #6298b7;
+  --violet: #af9bff;
+  --text: #edf3fa;
+  --text-muted: #b7cee2;
+  --danger: #ff8a7a;
 
-  --font-display: "Orbitron", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Orbitron Variable", "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
-  --radius: 6px;
+  --radius: 3px;
   --target: 44px; /* minimum touch target */
 
   color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
-
-html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); }

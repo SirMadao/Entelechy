@@ -4,6 +4,12 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 13 (16 December 2026): from R10, the 1.0 data model
+
+From [research/R10-data-model-1.0.md](research/R10-data-model-1.0.md). Claude's recommendation follows the question.
+
+- ✅ **Q73 (P0).** → Yes ([D-050](DECISIONS.md)). Original: Does the data model cover what 1.0 needs to store? It has subjects and topics built in; activities, papers, attempts and marks; Chronos blocks; practice items; your quotes; and goal settings. XP and totals are always worked out, never stored. *Recommend yes: it is what R9 and the V1 design already need, and nothing more.*
+
 ## Round 12 (16 December 2026): from R4b, the tech stack
 
 From [research/R4b-tech-stack.md](research/R4b-tech-stack.md). Claude's recommendation follows the question.
