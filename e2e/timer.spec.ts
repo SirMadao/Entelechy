@@ -53,3 +53,30 @@ test("works offline once loaded", async ({ page, context }) => {
   await expect(page.getByText("Focus", { exact: true })).toBeVisible();
   await context.setOffline(false);
 });
+
+test("export, then restore into a fresh install with the same total", async ({ browser }, testInfo) => {
+  const a = await browser.newContext();
+  const pa = await a.newPage();
+  await pa.clock.install({ time: T });
+  await pa.goto("/");
+  await pa.clock.pauseAt(T.getTime() + 60_000);
+  await pa.getByRole("button", { name: "Start" }).click();
+  await pa.clock.runFor(45 * 60_000);
+  await pa.getByRole("button", { name: "Finish" }).click();
+  await expect(pa.getByRole("heading", { name: "Today: 45 m" })).toBeVisible();
+  const [download] = await Promise.all([pa.waitForEvent("download"), pa.getByRole("button", { name: "Export" }).click()]);
+  const path = testInfo.outputPath("export.json");
+  await download.saveAs(path);
+  await a.close();
+
+  const b = await browser.newContext();
+  const pb = await b.newPage();
+  await pb.clock.install({ time: new Date(T.getTime() + 2 * 60 * 60_000) });
+  await pb.goto("/");
+  await expect(pb.getByRole("heading", { name: "Today: 0 m" })).toBeVisible();
+  await pb.getByText("Restore from file").locator("input").setInputFiles(path);
+  await expect(pb.getByRole("status")).toHaveText("Restored: 2 records added, 0 already here.");
+  await pb.reload();
+  await expect(pb.getByRole("heading", { name: "Today: 45 m" })).toBeVisible();
+  await b.close();
+});

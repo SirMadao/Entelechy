@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { db, sync } from "./state";
+import { DataPanel } from "./ui/DataPanel";
 import { SyncPanel } from "./ui/SyncPanel";
 import { Timer } from "./ui/Timer";
 
@@ -16,6 +17,7 @@ export function App() {
         <h1>ENTELECHY</h1>
       </header>
       <Timer />
+      <DataPanel />
       <SyncPanel />
     </main>
   );
