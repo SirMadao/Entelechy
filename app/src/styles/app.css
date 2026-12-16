@@ -262,11 +262,6 @@ button.tick.done { background: #12402f; border-color: #5ee0a8; color: #5ee0a8; }
 button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 
 /* Sheet import */
-.sheet-import { margin-bottom: 16px; }
-.sheet-import .row { gap: 16px; align-items: center; margin: 10px 0; }
-.sheet-import label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.sheet-import label.file .button { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius); cursor: pointer; }
-.sheet-import label.file:focus-within .button { outline: 2px solid var(--accent); }
 .import-subject h3 { font: 600 16px var(--font-body); margin: 16px 0 4px; }
 .import-list { max-height: 420px; overflow: auto; }
 .import-list table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -394,4 +389,43 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   .chronos2 .operations { margin-top: 11px; }
   .chronos2 .operations button { min-height: 34px; height: 34px; font-size: 13px; }
   .chronos2 .toast { font-size: 13px; }
+}
+
+/* Button motion, ported from Euly's ambient.css: a glint sweeps across on hover or
+   keyboard focus, the button lifts on hover and presses down on click. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(button:not(.link), label.button, nav.modules a) { transition: box-shadow .2s, border-color .2s, color .16s, background-color .2s, translate .18s; }
+  :is(button:not(.link):enabled, label.button, nav.modules a):is(:hover, :focus-visible) {
+    border-color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent), inset 0 0 16px #57e8ff20, 0 0 14px #16d6ff36;
+  }
+  :is(button.primary:enabled):is(:hover, :focus-visible) { box-shadow: inset 0 1px 0 #fff9, 0 0 18px #42e6ff70; }
+  :where(button:not(.link):enabled, label.button) { position: relative; }
+  :is(button:not(.link):enabled, label.button):is(:hover, :focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 25%, #bcfaff45 50%, transparent 75%) 0 0 / 55% 100% no-repeat;
+    animation: hud-glint .48s ease-out both;
+  }
+  @media (hover: hover) {
+    :is(button:not(.link):enabled, label.button):hover { translate: 0 -2px; }
+  }
+  :is(button:not(.link):enabled, label.button, nav.modules a):active { translate: 0 1px; transition-duration: .06s; }
+  /* Tapping on a phone has no hover, so the glint runs on the press instead. */
+  :is(button:not(.link):enabled, label.button):active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 25%, #bcfaff45 50%, transparent 75%) 0 0 / 55% 100% no-repeat;
+    animation: hud-glint .48s ease-out both;
+  }
+}
+@keyframes hud-glint {
+  from { background-position-x: -125%; }
+  to { background-position-x: 225%; }
 }

@@ -11,7 +11,6 @@ import { SUBJECTS, sectionOf, subject as subjectById, topicOnComponent, type Sub
 import { dayKey } from "../../../shared/src/day";
 import { setExamDate, tickTopic, untick, type AcademyData } from "../db/academy";
 import { db, sync } from "../state";
-import { SheetImport } from "./SheetImport";
 
 const COLOURS: Record<string, string> = { "aqa-7357": "#ff9aa8", "edexcel-9fm0": "#af9bff", "ocr-h446": "#9be37a" };
 const STATUS_TEXT: Record<TopicStatus, string> = { never: "Never revised", recent: "Recent", ok: "Revised", stale: "Stale", overdue: "Overdue" };
@@ -34,7 +33,6 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
   const today = dayKey(Date.now());
   const [scope, setScope] = useState<string | null>(null); // a component, or all
   const [filter, setFilter] = useState<Filter>("all");
-  const [importing, setImporting] = useState(false);
   const components = scope ? [scope] : Object.keys(spec.components);
   const inScope = (code: string) => components.some((c) => topicOnComponent(spec, c, code));
 
@@ -101,11 +99,10 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
         })}
       </div>
 
-      {importing && <SheetImport subjectId={spec.id} ticks={data.ticks} onSubject={onSubject} onClose={() => setImporting(false)} refresh={refresh} />}
 
       <div className="overview-grid">
         <section className="panel" aria-labelledby="sum-title">
-          <div className="panel-head"><h2 id="sum-title">{spec.name}</h2><button className="link" onClick={() => setImporting(true)}>Import from Sheet</button></div>
+          <div className="panel-head"><h2 id="sum-title">{spec.name}</h2></div>
           <div className="stats-row">
             <div>
               <div className="muted">Coverage</div>

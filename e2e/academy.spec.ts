@@ -168,48 +168,10 @@ test("overview: exam dates, Revise next, ticking a topic and filters", async ({ 
   await expect(page.getByRole("button", { name: "Computer systems / 8 Jun" })).toBeVisible();
 });
 
-test("import revision dates from a Sheet tab downloaded as CSV", async ({ page }) => {
-  await page.clock.install({ time: new Date("2027-01-10T09:00:00Z") });
-  await page.goto("/#/academy");
-  await page.getByRole("button", { name: "Import from Sheet" }).click();
-  const csv = [
-    "OCR A Level Computer Science (H446),,,",
-    "Ref,Topic,Last Reviewed,Days Since",
-    "\"Paper 1, 1.1: Processors\",,,",
-    "1.1.1,\"CPU components: ALU, CU, registers, buses\",9/8/26,129",
-    "1.1.1,Fetch-decode-execute cycle,20/12/26,21",
-    "1.4.2,\"Stacks, queues and linked lists\",,",
-  ].join("\n");
-  await page.getByLabel("Sheet CSV file").setInputFiles({ name: "cs.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  // The file names its subject, so the overview switches to it.
-  await expect(page.getByRole("button", { name: /OCR Computer Science/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("import-summary")).toContainText("2 rows with a date, 1 topic to mark revised");
-  await page.getByRole("button", { name: "Import 1 topic" }).click();
-  await expect(page.getByText("Imported 1 topic as revised.")).toBeVisible();
-  await expect(page.getByTestId("coverage")).toHaveText("1");
-  await page.getByRole("button", { name: /^Recent/ }).click();
-  await expect(page.locator(".topic-list li")).toHaveCount(0); // 21 days ago is not recent
-  await page.getByRole("button", { name: /^Stale/ }).click();
-  await expect(page.locator(".topic-list li")).toContainText(["Structure and function of the processor"]);
-});
-
 test("the mapping screen has a clear way back to Academy", async ({ page }) => {
   await page.goto("/#/academy");
   await page.getByRole("button", { name: "Past papers →" }).click();
   await expect(page.getByText("Map a new paper")).toBeVisible();
   await page.getByRole("button", { name: "← Back to Academy" }).click();
   await expect(page.getByTestId("coverage")).toBeVisible();
-});
-
-test("one file can hold several Sheet tabs", async ({ page }) => {
-  await page.goto("/#/academy");
-  await page.getByRole("button", { name: "Import from Sheet" }).click();
-  const csv = [
-    "AQA A Level Maths (7357),,", "Ref,Topic,Last Reviewed", "B,Surds and rationalising denominators,9/9/25",
-    "OCR A Level Computer Science (H446),,", "Ref,Topic,Last Reviewed", "1.4.2,\"Stacks, queues and linked lists\",1/12/26",
-  ].join("\n");
-  await page.getByLabel("Sheet CSV file").setInputFiles({ name: "all.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  await expect(page.getByTestId("import-summary")).toHaveCount(2);
-  await page.getByRole("button", { name: "Import 2 topics" }).click();
-  await expect(page.getByText("Imported 2 topics as revised.")).toBeVisible();
 });
