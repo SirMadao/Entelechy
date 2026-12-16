@@ -30,3 +30,12 @@ export async function createActivity(db: EntelechyDb, body: ActivityBody, now = 
 export async function deleteActivity(db: EntelechyDb, id: string, now = Date.now()): Promise<void> {
   await write(db, "activity.delete", id, {}, { now });
 }
+
+export async function editBlock(db: EntelechyDb, id: string, body: BlockBody, now = Date.now()): Promise<void> {
+  await write(db, "block.edit", id, body, { now });
+}
+
+export async function editActivity(db: EntelechyDb, id: string, body: ActivityBody, now = Date.now()): Promise<void> {
+  await write(db, "activity.edit", id, body, { now });
+}
+

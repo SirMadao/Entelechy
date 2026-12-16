@@ -175,26 +175,66 @@ const blockIdFrom = (eventId: string) =>
 
 interface GEvent { id: string; summary?: string; status?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string } }
 
-/** Events between two instants on the primary calendar and Chronos's own one. */
+/** Turns a failed Google answer into a message Dan can act on. */
+export async function googleProblem(res: Response): Promise<GoogleError> {
+  const data = (await res.json().catch(() => ({}))) as { error?: { message?: string; errors?: { reason?: string }[]; details?: { reason?: string }[] } };
+  const reasons = [...(data.error?.errors ?? []), ...(data.error?.details ?? [])].map((e) => e.reason ?? "");
+  const message = data.error?.message ?? "";
+  if (reasons.some((r) => /accessNotConfigured|SERVICE_DISABLED/i.test(r)) || /has not been used|is disabled/i.test(message))
+    return new GoogleError(502, "The Google Calendar API is turned off in your Google Cloud project. Turn it on (APIs & Services → Library → Google Calendar API → Enable), wait a minute, then reload.");
+  if (res.status === 403 && /insufficient/i.test(message + reasons.join(" ")))
+    return new GoogleError(409, "Google did not give Entelechy calendar access. Disconnect, connect again and tick the calendar box.");
+  return new GoogleError(502, `Google Calendar refused (${res.status})${message ? `: ${message}` : ""}`);
+}
+
+interface ListedCalendar { id: string; selected?: boolean; hidden?: boolean; deleted?: boolean; primary?: boolean }
+
+/** The calendars Dan sees in Google Calendar (ticked in its sidebar), plus Chronos's own. */
+async function calendarsToRead(env: GoogleEnv, now: number, f: Fetch, own: string | null): Promise<string[]> {
+  const ids: string[] = [];
+  let page: string | undefined;
+  do {
+    const q = new URLSearchParams({ minAccessRole: "reader", maxResults: "250", ...(page ? { pageToken: page } : {}) });
+    const res = await call(env, now, f, `/users/me/calendarList?${q}`);
+    if (!res.ok) throw await googleProblem(res);
+    const data = (await res.json()) as { items?: ListedCalendar[]; nextPageToken?: string };
+    for (const c of data.items ?? []) {
+      if (c.deleted || c.hidden) continue;
+      if (c.primary) ids.unshift("primary");
+      else if (c.selected || c.id === own) ids.push(c.id);
+    }
+    page = data.nextPageToken;
+  } while (page);
+  if (!ids.includes("primary")) ids.unshift("primary");
+  if (own && !ids.includes(own)) ids.push(own);
+  return ids;
+}
+
+/** Events between two instants on every calendar Dan shows in Google Calendar. */
 export async function listEvents(env: GoogleEnv, from: number, to: number, now: number, f: Fetch = fetch): Promise<CalEvent[]> {
-  const own = await env.DB.prepare("SELECT calendar_id FROM google_auth WHERE id = 1").first<{ calendar_id: string | null }>();
-  const calendars = ["primary", ...(own?.calendar_id ? [own.calendar_id] : [])];
+  const own = (await env.DB.prepare("SELECT calendar_id FROM google_auth WHERE id = 1").first<{ calendar_id: string | null }>())?.calendar_id ?? null;
+  const calendars = await calendarsToRead(env, now, f, own);
   const out: CalEvent[] = [];
-  for (const cal of calendars) {
+  const seen = new Set<string>();
+  await Promise.all(calendars.map(async (cal) => {
     const q = new URLSearchParams({ timeMin: new Date(from).toISOString(), timeMax: new Date(to).toISOString(), singleEvents: "true", orderBy: "startTime", maxResults: "250" });
     const res = await call(env, now, f, `/calendars/${encodeURIComponent(cal)}/events?${q}`);
-    if (res.status === 404) continue; // the Entelechy calendar was deleted in Google
-    if (!res.ok) throw new GoogleError(502, "could not read Google Calendar");
+    // A calendar that was deleted, or a shared one we may no longer read, is skipped; the main one must work.
+    if (!res.ok) { if (cal !== "primary" && (res.status === 404 || res.status === 403)) return; throw await googleProblem(res); }
     const items = ((await res.json()) as { items?: GEvent[] }).items ?? [];
     for (const e of items) {
       if (e.status === "cancelled" || !e.start || !e.end) continue;
       const allDay = !e.start.dateTime;
       const start = Date.parse(e.start.dateTime ?? `${e.start.date}T00:00:00Z`);
       const end = Date.parse(e.end.dateTime ?? `${e.end.date}T00:00:00Z`);
-      out.push({ calendarId: cal, id: e.id, title: e.summary ?? "(no title)", start, end, allDay, blockId: cal === "primary" ? null : blockIdFrom(e.id) });
+      // The same meeting can sit on two calendars; show it once.
+      const dup = `${e.summary ?? ""}|${start}|${end}`;
+      if (seen.has(dup)) continue;
+      seen.add(dup);
+      out.push({ calendarId: cal, id: e.id, title: e.summary ?? "(no title)", start, end, allDay, blockId: cal === own ? blockIdFrom(e.id) : null });
     }
-  }
-  return out.sort((a, b) => a.start - b.start);
+  }));
+  return out.sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
 }
 
 async function ownCalendar(env: GoogleEnv, now: number, f: Fetch): Promise<string> {
@@ -246,4 +286,34 @@ export async function deleteBlockEvent(env: GoogleEnv, blockId: string, now: num
   const row = await env.DB.prepare("SELECT calendar_id FROM google_auth WHERE id = 1").first<{ calendar_id: string | null }>();
   if (!row?.calendar_id) return;
   await deleteEvent(env, row.calendar_id, eventIdFor(blockId), now, f);
+}
+
+/** Moves or renames an event: a Chronos block's (by blockId) or any other (by calendar and event ID). */
+export async function updateEvent(env: GoogleEnv, input: unknown, now: number, f: Fetch = fetch): Promise<void> {
+  const b = input as { blockId?: unknown; calendarId?: unknown; eventId?: unknown; title?: unknown; start?: unknown; end?: unknown };
+  if (typeof b?.start !== "number" || typeof b.end !== "number" || !(b.end > b.start) || b.end - b.start > 24 * 3_600_000) throw new GoogleError(400, "bad times");
+  if (b.title !== undefined && (typeof b.title !== "string" || !b.title.trim() || b.title.length > 200)) throw new GoogleError(400, "bad title");
+  let calendarId: string;
+  let eventId: string;
+  if (typeof b.blockId === "string") {
+    const row = await env.DB.prepare("SELECT calendar_id FROM google_auth WHERE id = 1").first<{ calendar_id: string | null }>();
+    if (!row?.calendar_id) return; // never added to Google
+    calendarId = row.calendar_id;
+    eventId = eventIdFor(b.blockId);
+  } else {
+    if (typeof b.calendarId !== "string" || typeof b.eventId !== "string" || !b.calendarId || !b.eventId) throw new GoogleError(400, "bad event");
+    calendarId = b.calendarId;
+    eventId = b.eventId;
+  }
+  const res = await call(env, now, f, `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      ...(typeof b.title === "string" ? { summary: b.title } : {}),
+      start: { dateTime: new Date(b.start).toISOString(), timeZone: HOME_ZONE },
+      end: { dateTime: new Date(b.end).toISOString(), timeZone: HOME_ZONE },
+    }),
+  });
+  if (res.status === 404 && typeof b.blockId === "string") return;
+  if (!res.ok) throw new GoogleError(502, "Google did not update the event");
 }

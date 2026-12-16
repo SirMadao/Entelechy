@@ -1,32 +1,77 @@
 /**
- * Chronos: plan a day and send blocks to Google Calendar, built to the V1
- * design (D-049, design/v1/). Pick or drag an activity onto a time, check the
- * details, and "Open in Google Calendar" opens a filled-in draft that Dan saves
- * there. Writing straight into the "Entelechy" calendar (D-038) comes with
- * direct Google sign-in. Dan can add and delete his own activities (R10).
+ * Chronos, built to ChatGPT's Chronos redesign (Entelechy-v1-Chronos, 16
+ * December 2026): day navigation with a date picker, an activities panel with
+ * new / edit / delete, a full-day view that scrolls, Google events told apart
+ * from Entelechy blocks and the draft, and deletes that can be undone.
+ *
+ * With Google connected (D-052) blocks go straight into the "Entelechy"
+ * calendar and any event can be moved or deleted. Without it, saving a block
+ * opens a filled-in Google draft, as before.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ACTIVITIES, activity, ACTIVITY_COLOURS, ACTIVITY_KINDS, addDays, BLOCK_SUBJECTS, blocksOnDay, blockTitle, calendarDayUrl, calendarDraftUrl, londonInstant,
-  MAX_ACTIVITY_NAME, minuteOfDay, parseClock, showClock, type Activity, type ActivityKind, type ActivityList, type BlockView,
+  ACTIVITIES, activity, ACTIVITY_KINDS, addDays, BLOCK_SUBJECTS, blocksOnDay, blockTitle, calendarDraftUrl, londonInstant,
+  MAX_ACTIVITY_NAME, minuteOfDay, showClock, type Activity, type ActivityBody, type ActivityKind, type ActivityList, type BlockBody, type BlockView,
 } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { newId } from "../../../shared/src/ids";
-import { createActivity, createBlock, deleteActivity, deleteBlock, loadActivities, loadBlocks } from "../db/chronos";
+import { createActivity, createBlock, deleteActivity, deleteBlock, editActivity, editBlock, loadActivities, loadBlocks } from "../db/chronos";
 import { getMeta, setMeta } from "../db/write";
-import { addEvent, CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, type CalEvent, type GoogleStatus } from "../google";
+import {
+  addEvent, CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, updateEvent, type CalEvent, type GoogleStatus,
+} from "../google";
 import { db, sync, useNow } from "../state";
 import { Icon } from "./Icon";
 
-/** The day view shows the whole day and scrolls; this many hours fit at once. */
-const VISIBLE_HOURS = 7;
-const KIND_TEXT: Record<ActivityKind, string> = { revision: "Revision (asks for a subject)", paper: "Past paper (asks for a subject)", practice: "Practice", other: "Other" };
-const DURATIONS = [15, 25, 30, 45, 50, 60, 75, 90, 120, 150, 180];
 const SUBJECT_KEY = "chronos.subject";
+const UNDO_MS = 7000;
+const GOOGLE_TONE = "#abbcff";
 const needsSubject = (a: Activity) => a.kind === "revision" || a.kind === "paper";
+const KIND_TEXT: Record<ActivityKind, string> = { revision: "Revision (asks for a subject)", paper: "Past paper (asks for a subject)", practice: "Practice", other: "Other" };
 
-const longDay = (day: string, short = false) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
+const dayTitle = (day: string, short: boolean) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: short ? "short" : "long", day: "numeric", month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
+const clockToMin = (s: string) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim());
+  return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/** Something on the day view. Minutes are London minutes from this day's midnight. */
+interface Item {
+  key: string;
+  type: "block" | "google" | "draft";
+  name: string;
+  tone: string;
+  from: number;
+  to: number;
+  block?: BlockView;
+  event?: CalEvent;
+}
+type Selection = { type: "draft" } | { type: "block"; id: string } | { type: "google"; key: string } | null;
+interface Draft { activityId: string; start: number; min: number }
+interface Pending { message: string; run: () => Promise<void>; undo: () => void }
+
+/** Side-by-side lanes for items that overlap, as in the design. */
+function lanes(items: Item[]): Map<string, { lane: number; of: number }> {
+  const out = new Map<string, { lane: number; of: number }>();
+  const sorted = [...items].sort((a, b) => a.from - b.from || a.to - b.to);
+  let group: Item[] = [];
+  let end = -1;
+  const close = () => {
+    const width = Math.max(0, ...group.map((g) => out.get(g.key)!.lane)) + 1;
+    for (const g of group) out.get(g.key)!.of = width;
+  };
+  for (const it of sorted) {
+    if (it.from >= end && group.length) { close(); group = []; }
+    end = Math.max(end, it.to);
+    let lane = 0;
+    while (group.some((g) => out.get(g.key)!.lane === lane && g.to > it.from)) lane++;
+    out.set(it.key, { lane, of: 1 });
+    group.push(it);
+  }
+  if (group.length) close();
+  return out;
+}
 
 export function Chronos() {
   const now = useNow(30_000);
@@ -34,23 +79,31 @@ export function Chronos() {
   const [day, setDay] = useState(today);
   const [blocks, setBlocks] = useState<BlockView[]>([]);
   const [acts, setActs] = useState<ActivityList>({ active: [...ACTIVITIES], all: [...ACTIVITIES] });
-  const [chosenId, setChosenId] = useState<string>(ACTIVITIES[0]!.id);
+  const [toolId, setToolId] = useState<string>(ACTIVITIES[0]!.id);
   const [subject, setSubject] = useState<string>(BLOCK_SUBJECTS[0]);
-  const [startText, setStartText] = useState(() => showClock(Math.min(23 * 60, Math.ceil((minuteOfDay(Date.now()) + 1) / 15) * 15)));
-  const [minutes, setMinutes] = useState(ACTIVITIES[0]!.defaultMin);
-  // The draft shows only once Dan has picked a time, and one tap clears it.
-  const [draftOn, setDraftOn] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [selection, setSelection] = useState<Selection>(null);
+  const [whenText, setWhenText] = useState("");
+  const [minsText, setMinsText] = useState("");
+  const [editor, setEditor] = useState<{ id: string | null } | null>(null);
+  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
   const [gEvents, setGEvents] = useState<CalEvent[]>([]);
-  const [gOpen, setGOpen] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [gError, setGError] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [phone, setPhone] = useState(() => matchMedia("(max-width: 930px)").matches);
+  const scroller = useRef<HTMLDivElement>(null);
+  const axis = useRef<HTMLDivElement>(null);
+  const pending = useRef<{ p: Pending; timer: number } | null>(null);
   const connected = !!google?.connected;
-  const [selected, setSelected] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [dropAt, setDropAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    const mq = matchMedia("(max-width: 930px)");
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   const refresh = useCallback(async () => {
     setBlocks(await loadBlocks(db));
@@ -62,371 +115,455 @@ export function Chronos() {
   }, [refresh]);
   useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
 
-  // Google: the result of a sign-in comes back in the address; then the status.
+  /* ---------- notices and undo ---------- */
+
+  const notify = (message: string) => setToast({ message });
+  const fail = (err: unknown) => notify(err instanceof Error ? err.message : String(err));
+  const flush = useCallback(async () => {
+    const cur = pending.current;
+    if (!cur) return;
+    pending.current = null;
+    clearTimeout(cur.timer);
+    try { await cur.p.run(); } catch (err) { setToast({ message: err instanceof Error ? err.message : String(err) }); }
+  }, []);
+  /** Hides something at once and really deletes it only when Undo is no longer offered. */
+  const later = (p: Pending) => {
+    void flush();
+    const timer = window.setTimeout(() => { void flush().then(() => setToast((t) => (t?.message === p.message ? null : t))); }, UNDO_MS);
+    pending.current = { p, timer };
+    setToast({
+      message: p.message,
+      undo: () => {
+        if (pending.current?.p !== p) return;
+        clearTimeout(pending.current.timer);
+        pending.current = null;
+        p.undo();
+        setToast(null);
+      },
+    });
+  };
+  useEffect(() => () => { void flush(); }, [flush]);
+  useEffect(() => {
+    if (!toast || toast.undo) return;
+    const t = window.setTimeout(() => setToast(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const hide = (key: string) => setHidden((h) => new Set(h).add(key));
+  const unhide = (key: string) => setHidden((h) => { const n = new Set(h); n.delete(key); return n; });
+
+  /* ---------- Google ---------- */
+
   useEffect(() => {
     const result = /[?&]google=([a-z-]+)/.exec(location.hash)?.[1];
     if (result) {
-      setMessage(CONNECT_RESULT[result] ?? null);
+      if (CONNECT_RESULT[result]) notify(CONNECT_RESULT[result]!);
       history.replaceState(null, "", "#/chronos");
     }
     googleStatus().then(setGoogle, () => setGoogle(null));
   }, []);
   const loadGoogle = useCallback(async () => {
-    if (!connected) { setGEvents([]); return; }
+    if (!connected) { setGEvents([]); setGError(null); return; }
     try {
       setGEvents(await listEvents(londonInstant(day, 0), londonInstant(addDays(day, 1), 0)));
+      setGError(null);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : String(err));
+      // Kept on screen (not a passing notice) so a Google problem is never silent.
+      setGError(err instanceof Error ? err.message : String(err));
       googleStatus().then(setGoogle, () => undefined);
     }
   }, [connected, day]);
   useEffect(() => { void loadGoogle(); }, [loadGoogle]);
 
-  const chosen = activity(chosenId, acts.active) ?? acts.active[0] ?? ACTIVITIES[0]!;
-  const pickActivity = (a: Activity) => {
-    setChosenId(a.id);
-    setMinutes(a.defaultMin);
-    setMessage(null);
+  /* ---------- what is on the day ---------- */
+
+  const dayStart = londonInstant(day, 0);
+  const dayEnd = londonInstant(addDays(day, 1), 0);
+  const toMin = (at: number) => (at <= dayStart ? 0 : at >= dayEnd ? 1440 : Math.round((at - dayStart) / 60_000));
+  const tool = activity(toolId, acts.active) ?? acts.active[0] ?? ACTIVITIES[0]!;
+  const visibleActs = acts.active.filter((a) => !hidden.has(`a:${a.id}`));
+
+  const items = useMemo<Item[]>(() => {
+    const list: Item[] = [];
+    const ownBlocks = new Set(blocks.filter((b) => !b.deleted).map((b) => b.id));
+    for (const b of blocksOnDay(blocks, day)) {
+      if (hidden.has(`b:${b.id}`)) continue;
+      const a = activity(b.activityId, acts.all);
+      list.push({ key: `b:${b.id}`, type: "block", name: blockTitle(b, acts.all), tone: a?.colour ?? "#51deff", from: toMin(b.start), to: toMin(b.end), block: b });
+    }
+    for (const e of gEvents) {
+      const key = `g:${e.calendarId}/${e.id}`;
+      if (e.allDay || hidden.has(key) || (e.blockId && ownBlocks.has(e.blockId))) continue;
+      list.push({ key, type: "google", name: e.title, tone: GOOGLE_TONE, from: toMin(e.start), to: toMin(e.end), event: e });
+    }
+    if (draft) {
+      const a = activity(draft.activityId, acts.all) ?? tool;
+      list.push({ key: "draft", type: "draft", name: a.name, tone: a.colour, from: draft.start, to: Math.min(1440, draft.start + draft.min) });
+    }
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocks, gEvents, draft, day, acts, hidden]);
+  const allDay = gEvents.filter((e) => e.allDay && !hidden.has(`g:${e.calendarId}/${e.id}`));
+  const placed = useMemo(() => lanes(items), [items]);
+
+  const selected: Item | null =
+    selection?.type === "draft" ? items.find((i) => i.type === "draft") ?? null
+    : selection?.type === "block" ? items.find((i) => i.key === `b:${selection.id}`) ?? null
+    : selection?.type === "google" ? items.find((i) => i.key === selection.key) ?? null
+    : null;
+  const selectedAct = selected?.block ? activity(selected.block.activityId, acts.all) : selected?.type === "draft" && draft ? activity(draft.activityId, acts.all) : undefined;
+
+  // The form shows the selection's time and length.
+  useEffect(() => {
+    if (selected) { setWhenText(showClock(selected.from)); setMinsText(String(selected.to - selected.from)); }
+    else { setWhenText(""); setMinsText(String(tool.defaultMin)); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.key, selected?.from, selected?.to, tool.id]);
+
+  /* ---------- scrolling ---------- */
+
+  const scrollTo = (minute: number) => {
+    const el = scroller.current;
+    const ax = axis.current;
+    // The axis sits a little below the top of the scroller, so add that gap and keep the hour label in view.
+    if (el && ax) el.scrollTop = ax.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop + (ax.offsetHeight * minute) / 1440 - 12;
   };
-  const startMin = parseClock(startText);
-  const draft = startMin === null || !draftOn ? null : {
-    activityId: chosen.id,
-    subject: needsSubject(chosen) ? subject : null,
-    start: londonInstant(day, startMin),
-    end: londonInstant(day, startMin + minutes),
+  useEffect(() => {
+    scrollTo(day === today ? Math.max(0, minuteOfDay(Date.now()) - 60) : 8 * 60);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day]);
+  const goDay = (d: string) => { if (!d) return; setDay(d); setDraft(null); setSelection(null); };
+  const jumpToNow = () => {
+    if (day !== today) goDay(today);
+    requestAnimationFrame(() => scrollTo(Math.max(0, minuteOfDay(Date.now()) - 60)));
   };
 
-  const send = async () => {
-    if (startMin === null) {
-      setMessage("Type the start as HH:MM, for example 18:00.");
-      return;
-    }
-    const body = {
-      activityId: chosen.id,
-      subject: needsSubject(chosen) ? subject : null,
-      start: londonInstant(day, startMin),
-      end: londonInstant(day, startMin + minutes),
-    };
-    const id = newId();
-    const title = blockTitle(body, acts.all);
-    // Without the connection, open the draft straight from the click, so the browser allows the new tab.
-    if (!connected) window.open(calendarDraftUrl({ id, ...body }, acts.all), "_blank", "noopener");
-    try {
+  /* ---------- drafting ---------- */
+
+  const makeDraft = (start: number, a: Activity = tool) => {
+    setToolId(a.id);
+    setDraft({ activityId: a.id, start, min: Math.max(15, Math.min(a.defaultMin, 1440 - start)) });
+    setSelection({ type: "draft" });
+  };
+  const slotAt = (clientY: number) => {
+    const r = axis.current!.getBoundingClientRect();
+    return Math.max(0, Math.min(1425, Math.floor(((clientY - r.top) / r.height) * 96) * 15));
+  };
+  const pickTool = (a: Activity) => {
+    const el = scroller.current;
+    const hourOnScreen = el && axis.current ? Math.round((el.scrollTop / axis.current.offsetHeight) * 24) + 1 : 16;
+    makeDraft(draft?.start ?? Math.min(23, hourOnScreen) * 60, a);
+  };
+
+  /* ---------- saving and deleting ---------- */
+
+  const blockBody = (a: Activity, start: number, min: number, subj: string | null): BlockBody => ({
+    activityId: a.id,
+    subject: needsSubject(a) ? subj ?? subject : null,
+    start: londonInstant(day, start),
+    end: londonInstant(day, start + min),
+  });
+
+  const commit = async () => {
+    const start = clockToMin(whenText);
+    const min = Number(minsText);
+    if (start === null || !Number.isInteger(min) || min < 15 || start + min > 1440) { notify("Choose at least 15 minutes within the day."); return; }
+    if (!selected) { makeDraft(start); setDraft((d) => (d ? { ...d, min } : d)); return; }
+
+    if (selected.type === "draft") {
+      const a = selectedAct ?? tool;
+      const body = blockBody(a, start, min, null);
+      const id = newId();
+      const title = blockTitle(body, acts.all);
+      // Without Google, the draft must open from the click itself so the browser allows the tab.
+      if (!connected) window.open(calendarDraftUrl({ id, ...body }, acts.all), "_blank", "noopener");
       await createBlock(db, id, body);
-      setDraftOn(false);
+      setDraft(null);
+      setSelection({ type: "block", id });
       await refresh();
       sync.soon();
       if (connected) {
-        try {
-          await addEvent({ blockId: id, title, start: body.start, end: body.end });
-          setMessage(`Added ${title} at ${startText} to Google Calendar.`);
-          await loadGoogle();
-        } catch (err) {
-          setMessage(`${title} is on your plan, but Google did not add it: ${err instanceof Error ? err.message : String(err)}`);
-        }
-      } else {
-        setMessage(`Added ${title} at ${startText}. Press Save in Google Calendar to keep it there.`);
+        try { await addEvent({ blockId: id, title, start: body.start, end: body.end }); notify(`${title} saved to Google Calendar.`); await loadGoogle(); }
+        catch (err) { notify(`${title} is on your plan, but Google did not add it: ${err instanceof Error ? err.message : String(err)}`); }
+      } else notify(`${title} saved. Press Save in the Google tab to keep it there too.`);
+      return;
+    }
+    if (selected.type === "block" && selected.block) {
+      const b = selected.block;
+      const a = activity(b.activityId, acts.all) ?? tool;
+      const body = blockBody(a, start, min, b.subject);
+      await editBlock(db, b.id, body);
+      await refresh();
+      sync.soon();
+      if (connected) {
+        try { await updateEvent({ blockId: b.id, start: body.start, end: body.end, title: blockTitle(body, acts.all) }); await loadGoogle(); }
+        catch (err) { fail(err); return; }
       }
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : String(err));
+      notify("Block saved.");
+      return;
+    }
+    if (selected.type === "google" && selected.event) {
+      const e = selected.event;
+      try {
+        await updateEvent({ calendarId: e.calendarId, eventId: e.id, start: londonInstant(day, start), end: londonInstant(day, start + min) });
+        await loadGoogle();
+        notify("Google event updated.");
+      } catch (err) { fail(err); }
     }
   };
 
-  const w = { from: 0, to: 24 };
-  const onDay = useMemo(() => blocksOnDay(blocks, day), [blocks, day]);
-  const fromMs = londonInstant(day, w.from * 60);
-  const toMs = londonInstant(day, w.to * 60);
-  const shown = onDay.filter((b) => b.end > fromMs && b.start < toMs);
-  // Google's events, less the ones that are already shown as Chronos blocks.
-  const blockIds = new Set(blocks.filter((b) => !b.deleted).map((b) => b.id));
-  const googleShown = gEvents.filter((e) => !e.allDay && !(e.blockId && blockIds.has(e.blockId)) && e.end > fromMs && e.start < toMs);
-  const allDay = gEvents.filter((e) => e.allDay);
-  const span = toMs - fromMs;
-  const pos = (start: number, end: number) => ({
-    top: `${(100 * (Math.max(start, fromMs) - fromMs)) / span}%`,
-    height: `${(100 * (Math.min(end, toMs) - Math.max(start, fromMs))) / span}%`,
-  });
-  /** The 15-minute slot under a pointer on the track. */
-  const slotAt = (e: React.MouseEvent | React.DragEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const m = w.from * 60 + ((e.clientY - r.top) / r.height) * (w.to - w.from) * 60;
-    return Math.max(w.from * 60, Math.min(w.to * 60 - 15, Math.floor(m / 15) * 15));
+  const remove = (it: Item | null) => {
+    if (!it) return;
+    if (selected?.key === it.key) setSelection(draft && it.type !== "draft" ? { type: "draft" } : null);
+    if (it.type === "draft") {
+      const old = draft;
+      setDraft(null);
+      setToast({ message: "Draft deleted", undo: () => { setDraft(old); setToast(null); } });
+      return;
+    }
+    hide(it.key);
+    if (it.type === "block" && it.block) {
+      const b = it.block;
+      later({
+        message: "Block deleted",
+        undo: () => unhide(it.key),
+        run: async () => {
+          await deleteBlock(db, b.id);
+          await refresh();
+          unhide(it.key);
+          sync.soon();
+          if (connected) await deleteEvent({ blockId: b.id });
+        },
+      });
+    } else if (it.type === "google" && it.event) {
+      const e = it.event;
+      later({
+        message: "Google event deleted",
+        undo: () => unhide(it.key),
+        run: async () => {
+          await deleteEvent({ calendarId: e.calendarId, eventId: e.id });
+          await loadGoogle();
+          unhide(it.key);
+        },
+      });
+    }
   };
+
+  const saveActivity = async (id: string | null, body: ActivityBody) => {
+    if (id) await editActivity(db, id, body);
+    const made = id ?? (await createActivity(db, body));
+    setEditor(null);
+    await refresh();
+    sync.soon();
+    const a = { id: made, ...body };
+    setToolId(made);
+    makeDraft(draft?.start ?? 16 * 60, a);
+  };
+  const removeActivity = (a: Activity) => {
+    setEditor(null);
+    const key = `a:${a.id}`;
+    hide(key);
+    if (toolId === a.id) setToolId(visibleActs.find((x) => x.id !== a.id)?.id ?? ACTIVITIES[0]!.id);
+    later({
+      message: "Activity deleted",
+      undo: () => unhide(key),
+      run: async () => { await deleteActivity(db, a.id); await refresh(); unhide(key); sync.soon(); },
+    });
+  };
+
+  /* ---------- view ---------- */
+
   const nowMin = day === today ? minuteOfDay(now) : null;
-  const setStart = (min: number) => { setStartText(showClock(min)); setDraftOn(true); setMessage(null); };
-
-  // Open each day on the hours that matter: an hour before now today, else 08:00.
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const hour = day === today ? Math.max(0, Math.floor(minuteOfDay(Date.now()) / 60) - 1) : 8;
-    el.scrollTop = (el.scrollHeight * hour) / 24;
-  }, [day, today]);
-
-  // Plans on the coming days, to jump to.
-  const upcoming = useMemo(() => {
-    const from = londonInstant(addDays(day, 1), 0);
-    const to = londonInstant(addDays(day, 8), 0);
-    return blocks.filter((b) => !b.deleted && b.start >= from && b.start < to);
-  }, [blocks, day]);
+  const heading = !selected ? "Choose a time" : selected.type === "draft" ? "Draft block" : selected.type === "google" ? "Google event" : "Planned block";
+  const commitText = !selected ? "Create draft" : selected.type === "draft" ? (connected ? "Save block" : "Save and open Google ↗") : "Save changes";
+  const subjectAct = selected?.type === "draft" ? selectedAct ?? tool : undefined;
 
   return (
-    <div className="chronos">
-      <section className="strip day-strip" aria-label="Day">
-        <button className="square" aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>‹</button>
-        <strong className="day-name" data-testid="day">{longDay(day)}</strong>
-        {day !== today && <button className="link" onClick={() => setDay(today)}>Today</button>}
-        <a className="gcal end" href={calendarDayUrl(day)} target="_blank" rel="noopener noreferrer">
-          <Icon name="chronos" /><span className="wide-only">Google Calendar · </span>Preview
-        </a>
-        <button className="square" aria-label="Next day" onClick={() => setDay(addDays(day, 1))}>›</button>
+    <div className="chronos2">
+      <section className="toolbar" aria-label="Day">
+        <button className="arrow" aria-label="Previous day" onClick={() => goDay(addDays(day, -1))}>‹</button>
+        <button onClick={jumpToNow}>Today</button>
+        <button className="arrow" aria-label="Next day" onClick={() => goDay(addDays(day, 1))}>›</button>
+        <strong data-testid="day">{dayTitle(day, phone)}</strong>
+        <label className="pick" title="Choose a date">
+          <Icon name="chronos" />
+          <input type="date" aria-label="Choose date" value={day} onChange={(e) => goDay(e.target.value)} />
+        </label>
+        <div className="grow" />
+        {connected ? (
+          <button className="g-link" onClick={() => setToast({
+            message: `Connected as ${google?.account ?? "Google"}`,
+          })} aria-label="Google connection">
+            <i className="led" />Connected{google?.account ? ` as ${google.account}` : ""}
+          </button>
+        ) : google?.configured ? (
+          <button className="g-link" onClick={() => void connectGoogle().catch(fail)}>Connect Google</button>
+        ) : (
+          <span className="g-link muted">{google ? "Google not set up on the server" : "Pair this device to connect Google"}</span>
+        )}
       </section>
+      {gError && <p className="g-error" role="alert">Google events could not be shown. {gError} <button className="link" onClick={() => void loadGoogle()}>Try again</button></p>}
 
-      <div className="chronos-grid">
-        <div>
-          <section className="panel acts" aria-labelledby="acts-title">
-            <div className="panel-head wide-only"><h2 id="acts-title">Activities</h2></div>
-            <ul className={`activities${editing ? " editing" : ""}`} role="listbox" aria-label="Activities">
-              {acts.active.map((a) => (
-                <li key={a.id} role="option" aria-selected={a.id === chosen.id} tabIndex={0} draggable={!editing}
-                  onClick={() => pickActivity(a)}
-                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickActivity(a); } }}
-                  onDragStart={(e) => { e.dataTransfer.setData("text/x-entelechy-activity", a.id); e.dataTransfer.effectAllowed = "copy"; }}>
-                  <span className="grip wide-only" aria-hidden="true">⠿</span>
-                  <i style={{ background: a.colour }} aria-hidden="true" />
-                  <span className="name">{a.name}</span>
-                  <span className="mono wide-only">{a.defaultMin}m</span>
-                  {editing && acts.active.length > 1 && (
-                    <button className="remove" aria-label={`Delete ${a.name}`} title="Delete this activity"
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        await deleteActivity(db, a.id);
-                        await refresh();
-                        sync.soon();
-                      }}>×</button>
-                  )}
+      <div className="planner">
+        <div className="rail">
+          <section className="panel library" aria-labelledby="acts-title">
+            <h2 id="acts-title" className="panel-title">Activities</h2>
+            <ul className="chips" role="listbox" aria-label="Activities">
+              {visibleActs.map((a) => (
+                <li key={a.id} role="option" aria-selected={a.id === tool.id} tabIndex={0} draggable className={a.id === tool.id ? "chip sel" : "chip"}
+                  style={{ "--tone": a.colour } as React.CSSProperties}
+                  onClick={() => pickTool(a)}
+                  onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickTool(a); } }}
+                  onDragStart={(e) => { e.dataTransfer.setData("text/x-entelechy-activity", a.id); e.dataTransfer.effectAllowed = "copy"; }}
+                  onDragEnd={() => setCursor(null)}>
+                  <span className="grab" aria-hidden="true">⠿</span>
+                  <i aria-hidden="true" />
+                  <b>{a.name}</b>
+                  <time>{a.defaultMin}m</time>
+                  <button className="more" aria-label={`Edit or delete ${a.name}`} onClick={(e) => { e.stopPropagation(); setEditor({ id: a.id }); }}>•••</button>
                 </li>
               ))}
             </ul>
-            {adding && <NewActivity onCancel={() => setAdding(false)} onSave={async (body) => {
-              const id = await createActivity(db, body);
-              setAdding(false);
-              await refresh();
-              setChosenId(id);
-              setMinutes(body.defaultMin);
-              sync.soon();
-            }} />}
-            <div className="row act-tools">
-              {!adding && <button onClick={() => { setAdding(true); setEditing(false); }}>+ New activity</button>}
-              <button className="link" onClick={() => { setEditing(!editing); setAdding(false); }}>{editing ? "Done" : "Delete activities"}</button>
-            </div>
-            <p className="muted small wide-only">{editing ? "Deleting an activity keeps the blocks you already planned with it." : "Drag to a time or select an activity."}</p>
+            <button className="new" onClick={() => setEditor({ id: null })}>＋ New activity</button>
+            <p className="hint">Drag onto the day or select a time slot.</p>
           </section>
 
-          <section className="panel" aria-labelledby="new-title">
-            <div className="panel-head"><h2 id="new-title">New event / {chosen.name}</h2></div>
-            {needsSubject(chosen) && (
+          <section className="panel selection" aria-labelledby="sel-title">
+            <div className="selhead">
+              <h2 id="sel-title" className="panel-title">{heading}</h2>
+              <h3>{selected?.name ?? tool.name}</h3>
+            </div>
+            {subjectAct && needsSubject(subjectAct) && (
               <label className="field">
-                <span className="cap wide-only">Subject</span>
+                <small>Subject</small>
                 <select aria-label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); void setMeta(db, SUBJECT_KEY, e.target.value); }}>
                   {BLOCK_SUBJECTS.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
             )}
-            <div className="two">
-              <label className="field">
-                <span className="cap">Start</span>
-                <input aria-label="Start" value={startText} inputMode="numeric" placeholder="18:00" onChange={(e) => { setStartText(e.target.value); setDraftOn(true); }}
-                  onBlur={() => startMin !== null && setStartText(showClock(startMin))} aria-invalid={startMin === null} />
-              </label>
-              <label className="field">
-                <span className="cap">Duration</span>
-                <select aria-label="Duration" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-                  {[...new Set([...DURATIONS, chosen.defaultMin])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} min</option>)}
-                </select>
-              </label>
+            <div className="inputs">
+              <label><small>Start time</small><input type="time" aria-label="Start" step={900} value={whenText} onChange={(e) => {
+                setWhenText(e.target.value);
+                const m = clockToMin(e.target.value);
+                if (m !== null && selected?.type === "draft") setDraft((d) => (d ? { ...d, start: m } : d));
+              }} /></label>
+              <label><small>Minutes</small><input type="number" aria-label="Minutes" min={15} max={1440} step={1} value={minsText} onChange={(e) => {
+                setMinsText(e.target.value);
+                const n = Number(e.target.value);
+                if (Number.isInteger(n) && n >= 15 && selected?.type === "draft") setDraft((d) => (d ? { ...d, min: Math.min(n, 1440 - d.start) } : d));
+              }} /></label>
             </div>
-            <button className="primary full" onClick={() => void send()}>{connected ? "Add to Google Calendar" : "Open in Google Calendar ↗"}</button>
-            <p className="muted small" role="status">{message ?? (connected ? "Goes straight into your Entelechy calendar." : "Save the event in Google Calendar.")}</p>
+            <div className="operations">
+              <button className="primary" onClick={() => void commit().catch(fail)}>{commitText}</button>
+              <button className="danger" disabled={!selected} onClick={() => remove(selected)}>Delete</button>
+            </div>
           </section>
-
-          {upcoming.length > 0 && (
-            <section className="panel" aria-labelledby="up-title">
-              <div className="panel-head"><h2 id="up-title">Coming up</h2></div>
-              <ul className="upcoming">
-                {upcoming.map((b) => {
-                  const d = dayKey(b.start);
-                  return (
-                    <li key={b.id}>
-                      <button className="link" onClick={() => setDay(d)}>{longDay(d, true).replace(/ \d{4}$/, "")}</button>
-                      <span className="mono">{showClock(minuteOfDay(b.start))}</span>
-                      <span>{blockTitle(b, acts.all)}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
         </div>
 
-        <section className="panel dayview" aria-labelledby="day-title">
-          <div className="panel-head">
-            <div className="row">
-              <h2 id="day-title">Day view</h2>
-              <span className="cap wide-only">Europe / London　·　15 min grid</span>
-            </div>
-            <span className="muted small">Scroll for the rest of the day</span>
+        <section className="panel agenda" aria-labelledby="day-title">
+          <div className="legend">
+            <h2 id="day-title" className="panel-title grow">Day view</h2>
+            <span><i className="google" />Google Calendar</span>
+            <span><i />Entelechy</span>
+            <span><i className="draft" />Draft</span>
           </div>
-          <div className="day-scroll" ref={scroller} style={{ "--visible": VISIBLE_HOURS } as React.CSSProperties} data-testid="day-scroll">
-          <div className="timeline" style={{ "--hours": w.to - w.from } as React.CSSProperties}>
-            <div className="hours" aria-hidden="true">
-              {Array.from({ length: w.to - w.from + 1 }, (_, i) => <span key={i} style={{ top: `${(100 * i) / (w.to - w.from)}%` }}>{showClock((w.from + i) * 60)}</span>)}
-              {nowMin !== null && nowMin >= w.from * 60 && nowMin <= w.to * 60 && (
-                <span className="gold" style={{ top: `${(100 * (nowMin - w.from * 60)) / ((w.to - w.from) * 60)}%` }}>{showClock(nowMin)}</span>
-              )}
-            </div>
-            <div
-              className={`track${dropAt !== null ? " over" : ""}`}
-              data-testid="track"
-              onClick={(e) => { if (e.target === e.currentTarget) setStart(slotAt(e)); }}
-              onDragOver={(e) => { e.preventDefault(); setDropAt(slotAt(e)); }}
-              onDragLeave={() => setDropAt(null)}
+          {allDay.length > 0 && <p className="allday">All day: {allDay.map((e) => e.title).join(", ")}</p>}
+          <div className="scroll" ref={scroller} tabIndex={0} aria-label="Full day, midnight to midnight" data-testid="day-scroll">
+            <div className="axis" ref={axis} data-testid="track"
+              onClick={(e) => { if (e.target === e.currentTarget) makeDraft(slotAt(e.clientY)); }}
+              onDragOver={(e) => { e.preventDefault(); setCursor(slotAt(e.clientY)); }}
+              onDragLeave={() => setCursor(null)}
               onDrop={(e) => {
                 e.preventDefault();
                 const a = activity(e.dataTransfer.getData("text/x-entelechy-activity"), acts.active);
-                if (a) pickActivity(a);
-                setStart(slotAt(e));
-                setDropAt(null);
-              }}
-            >
-              {dropAt !== null && <div className="drop-line" style={{ top: `${(100 * (dropAt - w.from * 60)) / ((w.to - w.from) * 60)}%` }}>{showClock(dropAt)}</div>}
-              {shown.map((b) => {
-                const a = activity(b.activityId, acts.all);
-                const open = selected === b.id;
+                if (a) makeDraft(slotAt(e.clientY), a);
+                setCursor(null);
+              }}>
+              {Array.from({ length: 25 }, (_, i) => <time key={i} className="tick" style={{ top: `${(100 * i) / 24}%` }}>{showClock(i * 60)}</time>)}
+              {items.map((it) => {
+                const p = placed.get(it.key)!;
+                const width = 100 / p.of;
+                const isSel = selected?.key === it.key;
+                const narrow = p.of > 1 && phone;
                 return (
-                  <div key={b.id} className={`event${open ? " open" : ""}`} style={{ ...pos(b.start, b.end), "--t": a?.colour ?? "#51deff" } as React.CSSProperties}
-                    role="button" tabIndex={0} aria-expanded={open} onClick={() => setSelected(open ? null : b.id)}
-                    onKeyDown={(e) => { if (e.key === "Enter") setSelected(open ? null : b.id); }}>
-                    <strong>{a?.name ?? "Plan"}</strong>
-                    {b.subject && <span className="muted wide-only">{b.subject}</span>}
-                    <span className="mono end">{showClock(minuteOfDay(b.start))} – {showClock(minuteOfDay(b.end))}</span>
-                    {open && (
-                      <span className="event-actions" onClick={(e) => e.stopPropagation()}>
-                        {!connected && <a href={calendarDraftUrl(b, acts.all)} target="_blank" rel="noopener noreferrer">Draft again ↗</a>}
-                        <button className="link" onClick={async () => {
-                          await deleteBlock(db, b.id);
-                          setSelected(null);
-                          await refresh();
-                          sync.soon();
-                          if (connected) {
-                            try { await deleteEvent({ blockId: b.id }); await loadGoogle(); }
-                            catch (err) { setMessage(`Removed from your plan, but Google did not delete it: ${err instanceof Error ? err.message : String(err)}`); }
-                          }
-                        }}>{connected ? "Remove (and from Google)" : "Remove from plan"}</button>
-                      </span>
-                    )}
+                  <div key={it.key} className={`block ${it.type === "draft" ? "draft" : it.type === "google" ? "gcal" : ""}${isSel ? " chosen" : ""}`}
+                    role="button" tabIndex={0} aria-pressed={isSel}
+                    title={`${it.name} · ${showClock(it.from)} – ${showClock(it.to)}`}
+                    style={{ "--tone": it.tone, top: `${(it.from * 100) / 1440}%`, height: `max(20px, calc(${((it.to - it.from) * 100) / 1440}% - 3px))`, width: `calc(${width}% - 3px)`, left: `${width * p.lane}%` } as React.CSSProperties}
+                    onClick={(e) => { e.stopPropagation(); setSelection(it.type === "draft" ? { type: "draft" } : it.type === "block" ? { type: "block", id: it.block!.id } : { type: "google", key: it.key }); }}
+                    onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === "Enter") e.currentTarget.click(); if (e.key === "Delete") remove(it); }}>
+                    <strong>{it.name}</strong>
+                    {!narrow && it.type !== "block" && <span className={`tag${it.type === "draft" ? " drafttag" : ""}`}>{it.type === "draft" ? "DRAFT" : "GOOGLE"}</span>}
+                    {!narrow && <time>{showClock(it.from)} – {showClock(it.to)}</time>}
+                    <button className="cross" aria-label={`Delete ${it.name}`} onClick={(e) => { e.stopPropagation(); remove(it); }}>×</button>
                   </div>
                 );
               })}
-              {googleShown.map((e) => {
-                const key = `${e.calendarId}/${e.id}`;
-                const open = gOpen === key;
-                return (
-                  <div key={key} className={`event gcal-event${open ? " open" : ""}`} style={pos(e.start, e.end)}
-                    role="button" tabIndex={0} aria-expanded={open} onClick={() => { setGOpen(open ? null : key); setConfirmDelete(false); }}
-                    onKeyDown={(ev) => { if (ev.key === "Enter") { setGOpen(open ? null : key); setConfirmDelete(false); } }}>
-                    <strong>{e.title}</strong>
-                    <span className="muted wide-only">Google</span>
-                    <span className="mono end">{showClock(minuteOfDay(e.start))} – {showClock(minuteOfDay(e.end))}</span>
-                    {open && (
-                      <span className="event-actions" onClick={(ev) => ev.stopPropagation()}>
-                        {!confirmDelete
-                          ? <button className="link danger" onClick={() => setConfirmDelete(true)}>Delete from Google Calendar</button>
-                          : <>
-                              <span>Delete “{e.title}”?</span>
-                              <button className="link danger" onClick={async () => {
-                                try { await deleteEvent({ calendarId: e.calendarId, eventId: e.id }); setMessage(`Deleted ${e.title} from Google Calendar.`); }
-                                catch (err) { setMessage(err instanceof Error ? err.message : String(err)); }
-                                setGOpen(null); setConfirmDelete(false); await loadGoogle();
-                              }}>Yes, delete</button>
-                              <button className="link" onClick={() => setConfirmDelete(false)}>Keep</button>
-                            </>}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-              {draft && dayKey(draft.start) === day && draft.end > fromMs && draft.start < toMs && (
-                <div className="event draft" style={{ ...pos(draft.start, draft.end), "--t": chosen.colour } as React.CSSProperties}>
-                  <strong>{chosen.name} · Draft</strong>
-                  {draft.subject && <span className="muted wide-only">{draft.subject}</span>}
-                  <span className="mono end">{showClock(startMin!)} – {showClock((startMin! + minutes) % 1440)}</span>
-                  <button className="clear-draft" aria-label="Clear draft" title="Clear draft" onClick={() => setDraftOn(false)}>×</button>
-                </div>
-              )}
-              {nowMin !== null && nowMin >= w.from * 60 && nowMin <= w.to * 60 && (
-                <div className="now-line" style={{ top: `${(100 * (nowMin - w.from * 60)) / ((w.to - w.from) * 60)}%` }} aria-hidden="true" />
-              )}
+              {cursor !== null && <div className="cursor" style={{ top: `${(cursor * 100) / 1440}%` }}>{showClock(cursor)}</div>}
+              {nowMin !== null && <div className="now" style={{ top: `${(nowMin * 100) / 1440}%` }}><time>{showClock(nowMin)}</time></div>}
             </div>
           </div>
-          </div>
-          {allDay.length > 0 && <p className="muted small">All day: {allDay.map((e) => e.title).join(", ")}</p>}
-          <div className="google-row">
-            {connected ? (
-              <>
-                <span className="muted small">Google Calendar connected{google?.account ? ` (${google.account})` : ""}.</span>
-                <button className="link" onClick={async () => { await disconnectGoogle(); setGoogle(await googleStatus()); setGEvents([]); setMessage("Google disconnected."); }}>Disconnect</button>
-              </>
-            ) : google?.configured ? (
-              <>
-                <span className="muted small">Connect Google to see your other events here, add straight to your calendar and delete events.</span>
-                <button onClick={() => void connectGoogle().catch((err) => setMessage(err instanceof Error ? err.message : String(err)))}>Connect Google</button>
-              </>
-            ) : (
-              <span className="muted small">{google ? "Google Calendar isn't set up on the server yet." : "Pair this device to connect Google Calendar."} Until then, events open as Google drafts.</span>
-            )}
+          <div className="foot">
+            <span className="hint">Europe / London　·　15-minute slots</span>
+            <span className="row">
+              {connected && <button className="link" onClick={async () => { await disconnectGoogle(); setGoogle(await googleStatus()); setGEvents([]); notify("Google disconnected."); }}>Disconnect Google</button>}
+              <button onClick={jumpToNow}>Jump to now</button>
+            </span>
           </div>
         </section>
       </div>
+
+      <div className="toast" role="status">
+        {toast && <>{toast.message}{toast.undo && <button onClick={toast.undo}>Undo</button>}</>}
+      </div>
+
+      {editor && (
+        <ActivityEditor
+          activity={editor.id ? acts.all.find((a) => a.id === editor.id) ?? null : null}
+          canDelete={visibleActs.length > 1}
+          onCancel={() => setEditor(null)}
+          onSave={(body) => void saveActivity(editor.id, body).catch(fail)}
+          onDelete={(a) => removeActivity(a)}
+        />
+      )}
     </div>
   );
 }
 
-function NewActivity({ onSave, onCancel }: { onSave: (a: { name: string; colour: string; kind: ActivityKind; defaultMin: number }) => Promise<void>; onCancel: () => void }) {
-  const [name, setName] = useState("");
-  const [colour, setColour] = useState<string>(ACTIVITY_COLOURS[0]);
-  const [kind, setKind] = useState<ActivityKind>("other");
-  const [mins, setMins] = useState(30);
-  const clean = name.trim();
+function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDelete }: {
+  activity: Activity | null;
+  canDelete: boolean;
+  onSave: (body: ActivityBody) => void;
+  onCancel: () => void;
+  onDelete: (a: Activity) => void;
+}) {
+  const [name, setName] = useState(a?.name ?? "");
+  const [colour, setColour] = useState(a?.colour ?? "#51deff");
+  const [kind, setKind] = useState<ActivityKind>(a?.kind ?? "other");
+  const [mins, setMins] = useState(String(a?.defaultMin ?? 30));
+  const n = Number(mins);
+  const ok = !!name.trim() && Number.isInteger(n) && n >= 15 && n <= 720;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [onCancel]);
   return (
-    <form className="new-activity" aria-label="New activity" onSubmit={(e) => { e.preventDefault(); if (clean) void onSave({ name: clean, colour, kind, defaultMin: mins }); }}>
-      <label className="field">
-        <span className="cap">Name</span>
-        <input aria-label="Activity name" value={name} maxLength={MAX_ACTIVITY_NAME} placeholder="Reading" autoFocus onChange={(e) => setName(e.target.value)} />
-      </label>
-      <div className="swatches" role="radiogroup" aria-label="Colour">
-        {ACTIVITY_COLOURS.map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={c === colour} aria-label={`Colour ${c}`} style={{ background: c }} onClick={() => setColour(c)} />
-        ))}
-      </div>
-      <div className="two">
-        <label className="field">
-          <span className="cap">Kind</span>
-          <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as ActivityKind)}>
-            {ACTIVITY_KINDS.map((k) => <option key={k} value={k}>{KIND_TEXT[k]}</option>)}
-          </select>
-        </label>
-        <label className="field">
-          <span className="cap">Usual length</span>
-          <select aria-label="Usual length" value={mins} onChange={(e) => setMins(Number(e.target.value))}>
-            {DURATIONS.map((m) => <option key={m} value={m}>{m} min</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="row">
-        <button className="primary" type="submit" disabled={!clean}>Add activity</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
+    <div className="modal-back" onClick={onCancel}>
+      <form className="panel editor" role="dialog" aria-modal="true" aria-labelledby="ed-title" onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ name: name.trim(), colour: colour.toLowerCase(), kind, defaultMin: n }); }}>
+        <h2 id="ed-title" className="panel-title">{a ? "Edit" : "New"} activity</h2>
+        <label>Name<input aria-label="Activity name" value={name} maxLength={MAX_ACTIVITY_NAME} required autoFocus onChange={(e) => setName(e.target.value)} /></label>
+        <label>Colour<input aria-label="Colour" type="color" value={colour} onChange={(e) => setColour(e.target.value)} /></label>
+        <label>Kind<select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as ActivityKind)}>
+          {ACTIVITY_KINDS.map((k) => <option key={k} value={k}>{KIND_TEXT[k]}</option>)}
+        </select></label>
+        <label>Default length in minutes<input aria-label="Default length in minutes" type="number" min={15} max={720} required value={mins} onChange={(e) => setMins(e.target.value)} /></label>
+        <div className="row">
+          <button className="primary" type="submit" disabled={!ok}>Save</button>
+          <button type="button" onClick={onCancel}>Cancel</button>
+        </div>
+        {a && canDelete && <button type="button" className="danger wide" onClick={() => onDelete(a)}>Delete activity</button>}
+      </form>
+    </div>
   );
 }

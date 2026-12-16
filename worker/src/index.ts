@@ -3,7 +3,7 @@
  * device pairing, sync and the Google Calendar connection (D-052).
  */
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
-import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status } from "./google";
+import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
 import { pull, push } from "./sync";
 
 export interface Env {
@@ -90,6 +90,7 @@ async function google(path: string, method: string, request: Request, url: URL, 
     return json({ events: await listEvents(env, from, to, now, f) });
   }
   if (path === "/api/google/events" && method === "POST") return json(await addEvent(env, await body(request), now, f));
+  if (path === "/api/google/events/update" && method === "POST") { await updateEvent(env, await body(request), now, f); return json({ ok: true }); }
   if (path === "/api/google/events/delete" && method === "POST") {
     const b = ((await body(request)) ?? {}) as { calendarId?: unknown; eventId?: unknown; blockId?: unknown };
     if (typeof b.blockId === "string") await deleteBlockEvent(env, b.blockId, now, f);
