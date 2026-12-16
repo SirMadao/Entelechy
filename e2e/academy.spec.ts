@@ -34,6 +34,7 @@ test("map a new paper by typing topic words, then mark it", async ({ page }) => 
   await page.clock.install({ time: T });
   await page.goto("/#/academy");
   await expect(page.getByText("Map a new paper", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("explain")).toContainText("once per paper");
 
   // Suggestions: words find topics, arrows choose, Tab accepts and moves on.
   await page.getByLabel("Question for new part").focus();
@@ -60,7 +61,7 @@ test("map a new paper by typing topic words, then mark it", async ({ page }) => 
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("mapped-count")).toHaveText("4");
-  await expect(page.getByText("/ 14 of 100 marks")).toBeVisible();
+  await expect(page.getByText("14 of 100 marks", { exact: true })).toBeVisible();
   // The draft survives a reload until it is saved.
   await page.reload();
   await expect(page.getByLabel("Topic for 2")).toHaveValue("Integration by substitution and by parts");
@@ -116,4 +117,23 @@ test("weakest topics appear once two papers give enough evidence", async ({ page
   await expect(weakest.getByRole("button").first()).toContainText("B2");
   await weakest.getByRole("button").first().click();
   await expect(weakest.getByText(/lost 9 of 12 marks/)).toBeVisible();
+});
+
+test("Further Maths and Computer Science papers map to their own spec topics", async ({ page }) => {
+  test.setTimeout(60_000); // two papers typed key by key
+  await page.goto("/#/academy");
+  await page.getByLabel("Subject").selectOption({ label: "Edexcel Further Maths" });
+  await page.getByLabel("Component").selectOption({ label: "Core Pure 1" });
+  await expect(page.getByText("75 marks on this paper")).toBeVisible();
+  await mapPaper(page, "June 2023", ["1 5 de moivre", "2 7 integrating factor"]);
+  await expect(page.getByRole("combobox", { name: "Paper" }).locator("option:checked")).toHaveText("Edexcel Further Maths CP1 · June 2023");
+  await page.getByRole("button", { name: "Start marking" }).click();
+  await expect(page.getByText("De Moivre's theorem")).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Paper" }).selectOption({ label: "+ Map a new paper" });
+  await page.getByLabel("Subject").selectOption({ label: "OCR Computer Science" });
+  await page.getByLabel("Component").selectOption({ label: "Algorithms and programming" });
+  await mapPaper(page, "June 2024", ["1a 4 binary search"]);
+  await page.getByRole("button", { name: "Start marking" }).click();
+  await expect(page.getByRole("cell", { name: "Algorithms", exact: true })).toBeVisible(); // 2.3.1
 });

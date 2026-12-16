@@ -55,7 +55,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 Built in two steps ([D-032](DECISIONS.md)). **1.0:** revision and past paper tracking, Cockpit, Chronos, the focus timer, basic XP, and storage, sync and backups. **1.1:** titles, quests and Nexus's AI features. Planned in detail in Phase 2.
 
 - ✅ Sanctuary: the focus timer, to the V1 design
-- 🔄 Academy: mapping a paper by typing topic words, sittings (timed, untimed, with help), mark entry, paper total, marks lost per paper and weakest topics by the D-041 ranking. Still to come: the paper logging award (its size is R6a's), revision ticks from the Sheet import, and topic lists for the other three subjects ([D-022](DECISIONS.md) order)
+- 🔄 Academy: mapping a paper by typing topic words, sittings (timed, untimed, with help), mark entry, paper total, marks lost per paper and weakest topics by the D-041 ranking. Still to come: the paper logging award (its size is R6a's), revision ticks from the Sheet import, and the Academy overview (exam dates, coverage, Revise next by [D-051](DECISIONS.md), topic filters). Edexcel Further Maths (Core Pure, Further Mechanics 1 and 2) and OCR Computer Science topic lists added 16 December
 - ⬜ Chronos, Cockpit, basic XP
 
 ## Phase 6 onward: Iterate ⬜
