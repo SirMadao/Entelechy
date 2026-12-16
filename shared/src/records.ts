@@ -9,6 +9,7 @@
 import { isId } from "./ids";
 import type { TimerEventType } from "./timer";
 import { subject, topicOnComponent } from "./academy/subjects";
+import { activity, BLOCK_SUBJECTS, MAX_BLOCK_MS, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
 export interface PaperPart {
@@ -59,6 +60,12 @@ export interface RecordBodies {
   "revision.delete": Record<string, never>;
   /** Dan's date for one exam paper; latest wins per subject and component. `ref` is the record's own ID. */
   "exam.set": { subject: string; component: string; day: string | null; session: "AM" | "PM" };
+  /** A planned block in Chronos (D-016). `ref` is the block ID. */
+  "block.create": BlockBody;
+  /** A moved or changed block: the whole block again, latest wins. */
+  "block.edit": BlockBody;
+  /** Take a block off the plan. `ref` is the block ID. */
+  "block.delete": Record<string, never>;
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -88,6 +95,9 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "revision.tick",
   "revision.delete",
   "exam.set",
+  "block.create",
+  "block.edit",
+  "block.delete",
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -184,6 +194,15 @@ export function validateRecord(input: unknown): Validation {
       }
       break;
     }
+    case "block.create":
+    case "block.edit": {
+      if (!onlyKeys(body, ["activityId", "subject", "start", "end"])) return { ok: false, problem: "unexpected field" };
+      if (!isId(body.activityId) || !activity(body.activityId)) return { ok: false, problem: "unknown activity" };
+      if (body.subject !== null && !(BLOCK_SUBJECTS as readonly unknown[]).includes(body.subject)) return { ok: false, problem: "unknown subject" };
+      if (!isTime(body.start) || !isTime(body.end)) return { ok: false, problem: "bad block time" };
+      if ((body.end as number) <= (body.start as number) || (body.end as number) - (body.start as number) > MAX_BLOCK_MS) return { ok: false, problem: "bad block length" };
+      break;
+    }
     case "revision.tick": {
       if (!onlyKeys(body, ["subject", "topic", "on"])) return { ok: false, problem: "unexpected field" };
       const spec = typeof body.subject === "string" ? subject(body.subject) : undefined;
@@ -203,6 +222,7 @@ export function validateRecord(input: unknown): Validation {
     case "revision.delete":
     case "timer.confirm":
     case "timer.discard":
+    case "block.delete":
     case "paper.delete":
     case "attempt.delete": {
       if (Object.keys(body).length !== 0) return { ok: false, problem: "unexpected field" };
