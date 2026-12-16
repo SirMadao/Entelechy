@@ -258,12 +258,16 @@ button.tick.done { background: #12402f; border-color: #5ee0a8; color: #5ee0a8; }
   .topic-list li button.tick { grid-row: 1 / span 2; grid-column: 3; }
 }
 
+/* A way out of the mapping screen */
+button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
+
 /* Sheet import */
 .sheet-import { margin-bottom: 16px; }
 .sheet-import .row { gap: 16px; align-items: center; margin: 10px 0; }
 .sheet-import label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .sheet-import label.file .button { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius); cursor: pointer; }
 .sheet-import label.file:focus-within .button { outline: 2px solid var(--accent); }
+.import-subject h3 { font: 600 16px var(--font-body); margin: 16px 0 4px; }
 .import-list { max-height: 420px; overflow: auto; }
 .import-list table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .import-list th { text-align: left; color: var(--text-muted); font-weight: 600; padding: 4px 8px; position: sticky; top: 0; background: var(--panel); }

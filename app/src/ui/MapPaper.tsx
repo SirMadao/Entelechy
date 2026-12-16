@@ -23,11 +23,13 @@ let keySeq = 0;
 const newKey = () => `r${Date.now().toString(36)}${keySeq++}`;
 const blankRow = (): MapRow => ({ key: newKey(), q: "", part: "", marks: "", text: "", topics: [] });
 
-export function MapPaper({ spec: startSpec, initial, onSave, onCancel }: {
+export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
   spec: SubjectSpec;
   initial?: PaperView | undefined;
   onSave: (body: PaperBody) => Promise<boolean>;
   onCancel?: (() => void) | undefined;
+  /** A clear way out at the top of the screen (Dan could not find the Cancel link). */
+  back?: { label: string; onClick: () => void } | undefined;
 }) {
   const [spec, setSpec] = useState(startSpec);
   const components = Object.keys(spec.components);
@@ -166,6 +168,7 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel }: {
 
   return (
     <div className="mapping">
+      {back && <button className="link back-link" onClick={back.onClick}>← {back.label}</button>}
       <section className="strip map-strip" aria-label="Paper being mapped">
         <div>
           <div className="cap cyan">{initial ? "Correct the mapping" : "Map a new paper"}</div>

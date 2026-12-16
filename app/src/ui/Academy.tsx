@@ -122,6 +122,7 @@ export function Academy() {
       <MapPaper
         spec={spec}
         onCancel={papers.length ? () => setMode("marks") : () => showView("overview")}
+        back={{ label: "Back to Academy", onClick: () => { if (papers.length) setMode("marks"); showView("overview"); } }}
         onSave={async (body) => {
           let id = "";
           const ok = await act(async () => { id = await createPaper(db, body); });
@@ -144,6 +145,7 @@ export function Academy() {
         spec={spec}
         initial={paper}
         onCancel={() => setMode("marks")}
+        back={{ label: "Back to the paper", onClick: () => setMode("marks") }}
         onSave={async (body) => {
           const ok = await act(() => editPaper(db, paper.id, body));
           if (ok) setMode("marks");

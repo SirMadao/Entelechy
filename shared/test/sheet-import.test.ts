@@ -83,3 +83,23 @@ describe("Sheet import (D-018)", () => {
     expect(ticksToWrite(planImport(aqa, rows), {})).toEqual([{ topic: "A1", on: "2026-05-01" }]);
   });
 });
+
+describe("several tabs in one file", () => {
+  it("splits at each tab's title row", async () => {
+    const { readSheets } = await import("../src/academy/sheet-import");
+    const two = [
+      "AQA A Level Maths (7357),,",
+      "Ref,Topic,Last Reviewed",
+      "B,Surds and rationalising denominators,9/9/25",
+      "OCR A Level Computer Science (H446),,",
+      "Ref,Topic,Last Reviewed",
+      "1.4.2,\"Stacks, queues and linked lists\",1/12/26",
+    ].join("\n");
+    const reads = readSheets(two);
+    expect(reads.map((r) => [r.subjectId, r.rows.map((x) => x.title)])).toEqual([
+      ["aqa-7357", ["Surds and rationalising denominators"]],
+      ["ocr-h446", ["Stacks, queues and linked lists"]],
+    ]);
+    expect(readSheets(CSV)).toHaveLength(1);
+  });
+});
