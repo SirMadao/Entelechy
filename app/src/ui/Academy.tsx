@@ -9,10 +9,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attemptTotal, marksFor, paperName, rankingInputs, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
 import { explain, rank, type TopicRow } from "../../../shared/src/academy/ranking";
-import { parseLine, resolveLine, searchTopics, showLabel, type PartDraft } from "../../../shared/src/academy/search";
-import { SUBJECTS, subject, topicOnComponent, topicTitle, type SubjectSpec } from "../../../shared/src/academy/subjects";
+import { showLabel } from "../../../shared/src/academy/search";
+import { MapPaper } from "./MapPaper";
+import { SUBJECTS, subject, topicTitle, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
-import type { PaperBody, SatCondition } from "../../../shared/src/records";
+import type { SatCondition } from "../../../shared/src/records";
 import { createAttempt, createPaper, deleteAttempt, deletePaper, editPaper, loadAcademy, saveMarks, type AcademyData } from "../db/academy";
 import { getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
@@ -94,20 +95,59 @@ export function Academy() {
   const total = paper && attempt ? attemptTotal(paper, attempt) : null;
   const showMarks = paper && mode === "marks";
 
+  if (mode === "map" && spec) {
+    return (
+      <>
+      {error && <p className="error" role="alert">{error}</p>}
+      <MapPaper
+        spec={spec}
+        onCancel={papers.length ? () => setMode("marks") : undefined}
+        onSave={async (body) => {
+          let id = "";
+          const ok = await act(async () => { id = await createPaper(db, body); });
+          if (ok) {
+            choose(id);
+            setMode("sit");
+          }
+          return ok;
+        }}
+      />
+      </>
+    );
+  }
+  if (mode === "edit" && paper && spec) {
+    return (
+      <>
+      {error && <p className="error" role="alert">{error}</p>}
+      <MapPaper
+        key={paper.id}
+        spec={spec}
+        initial={paper}
+        onCancel={() => setMode("marks")}
+        onSave={async (body) => {
+          const ok = await act(() => editPaper(db, paper.id, body));
+          if (ok) setMode("marks");
+          return ok;
+        }}
+      />
+      </>
+    );
+  }
+
   return (
     <div className="academy">
       <section className="strip" aria-label="Past paper">
         <h2>Past paper</h2>
-        <select aria-label="Paper" value={mode === "map" ? NEW : (paper?.id ?? NEW)} onChange={(e) => choose(e.target.value)}>
+        <select aria-label="Paper" value={paper?.id ?? NEW} onChange={(e) => choose(e.target.value)}>
           {papers.map((p) => <option key={p.id} value={p.id}>{paperName(p)}</option>)}
           <option value={NEW}>+ Map a new paper</option>
         </select>
-        {paper && mode !== "map" && sittings.length > 1 && (
+        {paper && sittings.length > 1 && (
           <select aria-label="Sitting" value={attempt?.id} onChange={(e) => setAttemptId(e.target.value)}>
             {sittings.map((a) => <option key={a.id} value={a.id}>{sittingName(a)}</option>)}
           </select>
         )}
-        {paper && mode !== "map" && sittings.length === 1 && attempt && <span className="muted">{sittingName(attempt)}</span>}
+        {paper && sittings.length === 1 && attempt && <span className="muted">{sittingName(attempt)}</span>}
         {total && mode === "marks" && (
           <span className="cap cyan end" data-testid="parts-marked">{total.entered} / {paper!.parts.length} parts marked</span>
         )}
@@ -116,28 +156,6 @@ export function Academy() {
 
       <div className="academy-grid">
         <div>
-          {mode === "map" && spec && (
-            <MapPaper
-              spec={spec}
-              onCancel={papers.length ? () => setMode("marks") : undefined}
-              onSave={async (body) => {
-                let id = "";
-                const ok = await act(async () => { id = await createPaper(db, body); });
-                if (ok) {
-                  choose(id);
-                  setMode("sit");
-                }
-              }}
-            />
-          )}
-          {mode === "edit" && paper && spec && (
-            <MapPaper
-              spec={spec}
-              initial={paper}
-              onCancel={() => setMode("marks")}
-              onSave={async (body) => { if (await act(() => editPaper(db, paper.id, body))) setMode("marks"); }}
-            />
-          )}
           {paper && (mode === "sit" || (mode === "marks" && !attempt)) && (
             <SitPaper
               paper={paper}
@@ -190,145 +208,6 @@ export function Academy() {
       </div>
     </div>
   );
-}
-
-/* ---------- Mapping a paper by typing ---------- */
-
-function MapPaper({ spec, initial, onSave, onCancel }: {
-  spec: SubjectSpec;
-  initial?: PaperView;
-  onSave: (body: PaperBody) => Promise<void>;
-  onCancel?: (() => void) | undefined;
-}) {
-  const components = Object.keys(spec.components);
-  const [component, setComponent] = useState(initial?.component ?? components[0]!);
-  const [series, setSeries] = useState(initial?.series ?? "");
-  const [parts, setParts] = useState<PartDraft[]>(initial?.parts.map((p) => ({ ...p, topics: [...p.topics] })) ?? []);
-  const [line, setLine] = useState("");
-  const [pick, setPick] = useState(0);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  // Suggestions for the topic words being typed (the last "+" segment).
-  const parsed = parseLine(line);
-  const typing = parsed.topicTexts.length ? parsed.topicTexts[parsed.topicTexts.length - 1]! : "";
-  const typingCode = typing && topicOnComponent(spec, component, typing.toUpperCase());
-  const suggestions = typing && !typingCode && line.split(/\s+/).length >= 3 ? searchTopics(spec, component, typing) : [];
-  const bad = parts.filter((p) => !p.topics.every((t) => topicOnComponent(spec, component, t)));
-  const marks = parts.reduce((s, p) => s + p.marks, 0);
-
-  const add = (useCode?: string) => {
-    let text = line;
-    if (useCode) text = replaceLastTopic(line, useCode);
-    const r = resolveLine(spec, component, text, parts, pick);
-    if (!r.ok) {
-      setProblem(r.problem);
-      return;
-    }
-    setParts([...parts, r.part]);
-    setLine("");
-    setPick(0);
-    setProblem(null);
-  };
-
-  return (
-    <section className="panel" aria-labelledby="map-title">
-      <div className="panel-head">
-        <h2 id="map-title">{initial ? "Correct the mapping" : "Map a new paper"}</h2>
-        <span className="mono">{parts.length} parts · {marks} marks</span>
-      </div>
-      <div className="row">
-        <label className="field">
-          <span className="cap">Paper</span>
-          <select value={component} disabled={!!initial} onChange={(e) => setComponent(e.target.value)} aria-label="Component">
-            {components.map((c) => <option key={c} value={c}>{spec.name} {c} · {spec.components[c]!.name}</option>)}
-          </select>
-        </label>
-        <label className="field">
-          <span className="cap">Series</span>
-          <input value={series} onChange={(e) => setSeries(e.target.value)} placeholder="June 2023" aria-label="Series" maxLength={60} />
-        </label>
-      </div>
-
-      <label className="field wide">
-        <span className="cap">Part · marks · topic</span>
-        <input
-          className="line"
-          value={line}
-          aria-label="Add a part"
-          aria-describedby="map-help"
-          placeholder="2 5 integration by parts"
-          autoComplete="off"
-          spellCheck={false}
-          role="combobox"
-          aria-expanded={suggestions.length > 0}
-          aria-controls="topic-suggestions"
-          aria-activedescendant={suggestions.length ? `sugg-${suggestions[Math.min(pick, suggestions.length - 1)]!.code}` : undefined}
-          onChange={(e) => { setLine(e.target.value); setPick(0); setProblem(null); }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown" && suggestions.length) { e.preventDefault(); setPick((pick + 1) % suggestions.length); }
-            else if (e.key === "ArrowUp" && suggestions.length) { e.preventDefault(); setPick((pick - 1 + suggestions.length) % suggestions.length); }
-            else if (e.key === "Tab" && suggestions.length) { e.preventDefault(); setLine(replaceLastTopic(line, suggestions[Math.min(pick, suggestions.length - 1)]!.code)); setPick(0); }
-            else if (e.key === "Enter") { e.preventDefault(); add(); }
-          }}
-        />
-      </label>
-      {suggestions.length > 0 && (
-        <ul className="suggestions" id="topic-suggestions" role="listbox" aria-label="Matching topics">
-          {suggestions.map((s, i) => (
-            <li key={s.code} id={`sugg-${s.code}`} role="option" aria-selected={i === pick} onMouseDown={(e) => { e.preventDefault(); add(s.code); }}>
-              <span className="code">{s.code}</span> {s.title}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p id="map-help" className="muted small">
-        Type the part, its marks and the topic in words, then Enter. ↑↓ choose a topic, Tab fills its code. Leave the topic off for later parts of the same question. Two topics: 3b 4 h5+e6.
-      </p>
-      {problem && <p className="error" role="alert">{problem}</p>}
-
-      {parts.length > 0 && (
-        <table className="parts">
-          <thead><tr><th>Part</th><th>Spec</th><th>Topic</th><th className="num-col">Max</th><th aria-label="Remove" /></tr></thead>
-          <tbody>
-            {parts.map((p) => (
-              <tr key={p.label} className={bad.includes(p) ? "invalid" : undefined}>
-                <td className="mono">{showLabel(p.label)}</td>
-                <td className="code">{p.topics.join("+")}</td>
-                <td>{p.topics.map((t) => titleOf(spec, t)).join(" + ")}</td>
-                <td className="num-col">{p.marks}</td>
-                <td><button className="link" aria-label={`Remove part ${showLabel(p.label)}`} onClick={() => setParts(parts.filter((x) => x !== p))}>Remove</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {bad.length > 0 && <p className="error">Some topics aren't on {component}. Remove those parts or pick another paper.</p>}
-
-      <div className="row end-row">
-        {onCancel && <button onClick={onCancel}>Cancel</button>}
-        <button
-          className="primary"
-          disabled={saving || !parts.length || !series.trim() || bad.length > 0}
-          onClick={async () => {
-            setSaving(true);
-            await onSave({ subject: spec.id, component, series: series.trim(), parts });
-            setSaving(false);
-          }}
-        >
-          {initial ? "Save mapping" : "Save paper"}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function replaceLastTopic(line: string, code: string): string {
-  const tok = line.trim().split(/\s+/);
-  const head = tok.slice(0, 2).join(" ");
-  const topics = tok.slice(2).join(" ").split("+");
-  topics[topics.length - 1] = code;
-  return `${head} ${topics.map((t) => t.trim()).join("+")}`;
 }
 
 /* ---------- Logging a sitting ---------- */

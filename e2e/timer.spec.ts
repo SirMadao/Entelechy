@@ -52,8 +52,9 @@ test("an unfinished session left for over 10 minutes asks how to finish", async 
   await later.goto("/");
   await expect(later.getByRole("heading", { name: "Unfinished session" })).toBeVisible();
   await later.getByRole("button", { name: /^Finish at / }).click();
-  // Last seen was about 40 minutes in, not 90.
-  await expect(focusToday(later)).toHaveText(/^(39|40)m$/);
+  // Last seen was about 40 minutes in, not 90. "Last seen" is written every 15 s,
+  // and the last write can still be in flight when the page closes, so allow 38–40.
+  await expect(focusToday(later)).toHaveText(/^(38|39|40)m$/);
   await context.close();
 });
 
