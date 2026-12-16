@@ -1,0 +1,153 @@
+/**
+ * Chronos: planned blocks (D-016, R10). A block is Dan's plan for a slot of
+ * time; until the sign-in test ends (D-039), it reaches Google Calendar as a
+ * draft link Dan saves himself, then Chronos writes directly (D-038).
+ *
+ * Times are stored as exact instants; days and clock times are London's.
+ */
+import { HOME_TIME_ZONE } from "./day";
+import type { EntRecord } from "./records";
+
+export type ActivityKind = "revision" | "paper" | "practice" | "other";
+export interface Activity {
+  id: string;
+  name: string;
+  /** Design token colour. */
+  colour: string;
+  kind: ActivityKind;
+  defaultMin: number;
+}
+
+/**
+ * The V1 design's activities, built in for 1.0 with fixed IDs so every device
+ * agrees on them. Editable activities (R10's activity records) can come later.
+ */
+export const ACTIVITIES: readonly Activity[] = [
+  { id: "00000000-0000-7000-8000-000000000001", name: "Revision", colour: "#51deff", kind: "revision", defaultMin: 50 },
+  { id: "00000000-0000-7000-8000-000000000002", name: "Past paper", colour: "#af9bff", kind: "paper", defaultMin: 90 },
+  { id: "00000000-0000-7000-8000-000000000003", name: "Chess", colour: "#ffc15a", kind: "practice", defaultMin: 30 },
+  { id: "00000000-0000-7000-8000-000000000004", name: "Piano", colour: "#5ee0a8", kind: "practice", defaultMin: 30 },
+  { id: "00000000-0000-7000-8000-000000000005", name: "Gym", colour: "#ff8a7a", kind: "other", defaultMin: 60 },
+];
+export const activity = (id: string) => ACTIVITIES.find((a) => a.id === id);
+
+/** Dan's subjects as calendar labels (D-022 order). */
+export const BLOCK_SUBJECTS = ["AQA Maths", "Edexcel Further Maths", "OCR Computer Science"] as const;
+
+export const MAX_BLOCK_MS = 12 * 3_600_000;
+
+/* ---------- London days and times ---------- */
+
+const parts = new Map<string, Intl.DateTimeFormat>();
+function londonParts(at: number) {
+  let f = parts.get(HOME_TIME_ZONE);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-GB", {
+      timeZone: HOME_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+    parts.set(HOME_TIME_ZONE, f);
+  }
+  const p = f.formatToParts(at);
+  const get = (t: string) => Number(p.find((x) => x.type === t)?.value);
+  return { y: get("year"), mo: get("month"), d: get("day"), h: get("hour"), mi: get("minute") };
+}
+
+/** London's offset from UTC at an instant, in ms (0 or 3,600,000). */
+function offsetAt(at: number): number {
+  const p = londonParts(at);
+  return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(at / 60_000) * 60_000;
+}
+
+/** The instant of a London clock time: `minutes` after midnight on `day` ("2027-04-14"). */
+export function londonInstant(day: string, minutes: number): number {
+  const [y, mo, d] = day.split("-").map(Number) as [number, number, number];
+  const naive = Date.UTC(y, mo - 1, d, 0, minutes);
+  const first = naive - offsetAt(naive);
+  return naive - offsetAt(first); // re-check across a clock change
+}
+
+/** Minutes after London midnight. */
+export function minuteOfDay(at: number): number {
+  const p = londonParts(at);
+  return p.h * 60 + p.mi;
+}
+
+export function addDays(day: string, n: number): string {
+  const [y, mo, d] = day.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, mo - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** "18:05" → 1085; null if not a time. */
+export function parseClock(text: string): number | null {
+  const m = /^(\d{1,2})(?::?(\d{2}))?$/.exec(text.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mi = Number(m[2] ?? 0);
+  return h < 24 && mi < 60 ? h * 60 + mi : null;
+}
+export const showClock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/* ---------- Blocks ---------- */
+
+export interface BlockBody {
+  activityId: string;
+  /** A subject label, for revision and papers. */
+  subject: string | null;
+  start: number;
+  end: number;
+}
+export interface BlockView extends BlockBody {
+  id: string;
+  deleted: boolean;
+}
+
+export const blockTitle = (b: Pick<BlockBody, "activityId" | "subject">) =>
+  [activity(b.activityId)?.name ?? "Plan", b.subject].filter(Boolean).join(" · ");
+
+export function foldBlocks(records: readonly EntRecord[]): BlockView[] {
+  const byRef = new Map<string, EntRecord[]>();
+  for (const r of records) if (r.kind.startsWith("block.")) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
+  const out: BlockView[] = [];
+  for (const [id, recs] of byRef) {
+    const versions = recs
+      .filter((r) => r.kind === "block.create" || r.kind === "block.edit")
+      .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+    if (!versions.some((r) => r.kind === "block.create")) continue;
+    const body = versions[versions.length - 1]!.body as BlockBody;
+    out.push({ id, ...body, deleted: recs.some((r) => r.kind === "block.delete") });
+  }
+  return out.sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1));
+}
+
+/** Blocks overlapping a London day, earliest first. */
+export function blocksOnDay(blocks: readonly BlockView[], day: string): BlockView[] {
+  const from = londonInstant(day, 0);
+  const to = londonInstant(addDays(day, 1), 0);
+  return blocks.filter((b) => !b.deleted && b.end > from && b.start < to);
+}
+
+/* ---------- Google Calendar ---------- */
+
+const gcalTime = (at: number) => new Date(at).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+/**
+ * A Google Calendar "new event" link with the block filled in. Google saves it
+ * only when Dan presses Save. The reference lets direct sync (D-038) match the
+ * event to its block later.
+ */
+export function calendarDraftUrl(block: BlockBody & { id: string }): string {
+  const q = new URLSearchParams({
+    action: "TEMPLATE",
+    text: blockTitle(block),
+    dates: `${gcalTime(block.start)}/${gcalTime(block.end)}`,
+    ctz: HOME_TIME_ZONE,
+    details: `Planned in Entelechy (ref ${block.id})`,
+  });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+
+/** Google Calendar's own view of a London day. */
+export function calendarDayUrl(day: string): string {
+  const [y, mo, d] = day.split("-").map(Number) as [number, number, number];
+  return `https://calendar.google.com/calendar/r/day/${y}/${mo}/${d}`;
+}

@@ -35,7 +35,7 @@ Two devices editing the same field while offline: the later edit wins and the ea
 | `attempt.marks` | an attempt | Marks for one or more parts, each a score or **skipped** ([D-033](../DECISIONS.md)), with an optional mistake type. The latest value per part wins. | Same |
 | `revision.tick` / `revision.delete` *(built)* | a topic | Subject, topic and date revised: ticked on the Academy overview, later also from the one-off Sheet import ([D-018](../DECISIONS.md)). A delete undoes one tick. | Academy's coverage, topic filters and Revise next ([D-051](../DECISIONS.md)) |
 | `exam.set` *(built)* | an exam paper | Subject, component, day (or none) and AM/PM. The latest per paper wins over the built-in dates. | Academy's exam papers and countdowns |
-| `block.create` / `.edit` / `.delete` | a Chronos block | Activity, subject, start, end, and the calendar event ID chosen in advance (R3a) | Chronos, Cockpit's schedule, the "plan kept" bonus |
+| `block.create` / `.edit` / `.delete` *(built)* | a Chronos block | Activity, subject, start, end, and the calendar event ID chosen in advance (R3a) | Chronos, Cockpit's schedule, the "plan kept" bonus |
 | `practice.create` / `.edit` / `.delete` | a practice item | Chess or piano, what to practise, minutes ([D-022](../DECISIONS.md)) | Cockpit's Practice panel |
 | `quote.create` / `.delete` | a quote | Text and author: Dan's own quotes for Transmission ([D-020](../DECISIONS.md)) | Cockpit |
 | `setting.set` | a setting name | A value: daily and weekly focus goals (off by default, [D-049](../DECISIONS.md)) | Cockpit, Sanctuary |

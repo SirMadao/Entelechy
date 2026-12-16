@@ -56,7 +56,8 @@ Built in two steps ([D-032](DECISIONS.md)). **1.0:** revision and past paper tra
 
 - ✅ Sanctuary: the focus timer, to the V1 design
 - 🔄 Academy: mapping a paper by typing topic words, sittings (timed, untimed, with help), mark entry, paper total, marks lost per paper and weakest topics by the D-041 ranking. Still to come: the paper logging award (its size is R6a's), and revision ticks from the Sheet import. The Academy overview (exam dates with countdowns, coverage, Revise next by [D-051](DECISIONS.md), topic filters including Recent, ticking a topic revised) was built 16 December. Edexcel Further Maths (Core Pure, Further Mechanics 1 and 2) and OCR Computer Science topic lists added 16 December
-- ⬜ Chronos, Cockpit, basic XP
+- 🔄 Chronos: day view, activity tiles (Revision, Past paper, Chess, Piano, Gym), tap or drag to plan a block, blocks kept and synced. Until the sign-in test ends on 6 January ([D-039](DECISIONS.md)) each block opens as a Google Calendar draft Dan saves; writing straight to the Entelechy calendar ([D-038](DECISIONS.md)) comes after.
+- ⬜ Cockpit, basic XP
 
 ## Phase 6 onward: Iterate ⬜
 

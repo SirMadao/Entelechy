@@ -257,3 +257,55 @@ button.tick.done { background: #12402f; border-color: #5ee0a8; color: #5ee0a8; }
   .topic-list .status { grid-column: 2; font-size: 13px; }
   .topic-list li button.tick { grid-row: 1 / span 2; grid-column: 3; }
 }
+
+/* Chronos */
+.day-strip { gap: 14px; padding: 8px 18px; }
+.day-strip .day-name { font-size: 17px; font-weight: 600; }
+.day-strip .gcal { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); text-decoration: none; margin-left: auto; }
+.day-strip .gcal svg { width: 21px; height: 21px; }
+button.square { width: 38px; min-height: 38px; padding: 0; font-size: 20px; }
+.chronos-grid { display: grid; grid-template-columns: 358px minmax(0, 1fr); gap: 16px; align-items: start; }
+.activities { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.activities li { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border: 1px solid var(--line-panel); border-radius: var(--radius); cursor: grab; background: var(--field); }
+.activities li[aria-selected="true"] { border-color: var(--accent); background: #11374b; }
+.activities li:focus-visible { outline: 2px solid var(--accent); }
+.activities li i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.activities li .name { flex: 1; font-weight: 600; }
+.activities .grip { color: var(--text-muted); }
+.chronos .field { margin-bottom: 14px; }
+.chronos .field select, .chronos .field input { width: 100%; justify-content: flex-start; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dayview select { min-height: 36px; font: 14px var(--font-mono); }
+.timeline { position: relative; display: grid; grid-template-columns: 76px 1fr; height: calc(var(--hours) * 88px); margin: 22px 0 14px; }
+.hours { position: relative; }
+.hours span { position: absolute; left: 0; transform: translateY(-50%); font: 14px var(--font-mono); color: var(--text-muted); }
+.hours span.gold { color: var(--xp); background: var(--panel); }
+.track { position: relative; border-top: 1px solid #305069; cursor: copy;
+  background: repeating-linear-gradient(transparent 0 43px, #163149 43px 44px, transparent 44px 87px, #305069 87px 88px); }
+.track.over { outline: 1px dashed var(--accent); }
+.drop-line { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--accent); color: var(--accent); font: 13px var(--font-mono); pointer-events: none; z-index: 3; }
+.event { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; overflow: hidden; padding: 0 16px; cursor: pointer;
+  background: color-mix(in srgb, var(--t) 12%, #071522); border-left: 3px solid var(--t); border-radius: 3px; border-bottom: 1px solid #071522; }
+.event .end { margin-left: auto; }
+.event.open { overflow: visible; z-index: 4; box-shadow: 0 0 0 1px var(--t); }
+.event-actions { display: flex; gap: 16px; width: 100%; padding-bottom: 6px; }
+.event-actions a { color: var(--accent); }
+.event.draft { border: 1px dashed var(--accent); background: #0c2638cc; pointer-events: none; z-index: 2; }
+.now-line { position: absolute; left: 0; right: 0; border-top: 1px solid #ffffffcc; pointer-events: none; z-index: 3; }
+.now-line::before { content: ""; position: absolute; left: -5px; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--xp); }
+@media (max-width: 930px) {
+  .chronos-grid { grid-template-columns: 1fr; }
+  .day-strip { padding: 8px 10px; gap: 8px; }
+  .day-strip .day-name { font-size: 14px; flex: 1; text-align: center; }
+  .day-strip .gcal { margin-left: 0; font-size: 14px; }
+  .acts { padding: 0; border: none; background: none; }
+  .acts::before { display: none; }
+  .activities { grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .activities li { grid-column: span 2; height: 34px; padding: 0 10px; font-size: 14px; gap: 8px; }
+  .activities li:nth-child(n+4) { grid-column: span 3; }
+  .timeline { grid-template-columns: 48px 1fr; height: calc(var(--hours) * 44px); }
+  .hours span { font-size: 12px; }
+  .track { background: repeating-linear-gradient(transparent 0 43px, #25435a 43px 44px); }
+  .event { padding: 0 8px; font-size: 13px; gap: 8px; }
+  .event .mono { font-size: 12px; }
+}
