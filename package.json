@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
     "check": "npm run typecheck && npm test && npm run build",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler d1 migrations apply entelechy --remote && wrangler deploy",
+    "db:local": "wrangler d1 migrations apply entelechy --local"
   },
   "dependencies": {
     "dexie": "^4.4.7",

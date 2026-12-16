@@ -14,5 +14,7 @@
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
-  "include": ["shared", "app", "vite.config.ts"]
+  "include": ["shared", "app", "vite.config.ts"],
+  // Tests that reach into the Worker run under Vitest only: Worker and DOM types cannot share one program.
+  "exclude": ["app/test"]
 }
