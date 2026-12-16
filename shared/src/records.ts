@@ -8,6 +8,24 @@
  */
 import { isId } from "./ids";
 import type { TimerEventType } from "./timer";
+import { subject, topicOnComponent } from "./academy/subjects";
+
+/** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
+export interface PaperPart {
+  label: string;
+  marks: number;
+  topics: string[];
+}
+/** A paper and its mapping. An edit carries the whole paper again and replaces it (R10). */
+export interface PaperBody {
+  subject: string;
+  component: string;
+  /** Series or source, e.g. "June 2023". */
+  series: string;
+  parts: PaperPart[];
+}
+export type SatCondition = "timed" | "untimed" | "help";
+export type MistakeType = "slip" | "method" | "knowledge";
 
 /** What each kind of record carries. */
 export interface RecordBodies {
@@ -23,6 +41,18 @@ export interface RecordBodies {
   "timer.confirm": Record<string, never>;
   /** Leave a session out of all totals, e.g. the loser of an overlap. `ref` is the session ID. */
   "timer.discard": Record<string, never>;
+  /** A new paper and its mapping. `ref` is the paper ID (D-027: re-sits reuse it). */
+  "paper.create": PaperBody;
+  /** A corrected paper: the whole paper again, latest wins. `ref` is the paper ID. */
+  "paper.edit": PaperBody;
+  /** Hide a paper and its attempts from every figure. `ref` is the paper ID. */
+  "paper.delete": Record<string, never>;
+  /** Dan sat a paper (D-025). `ref` is the attempt ID; `satOn` is a London day, or null for an old paper with no date. */
+  "attempt.create": { paperId: string; condition: SatCondition; satOn: string | null };
+  /** Marks for some parts: a score or "skip" (D-033), optional mistake types. Latest per part wins. `ref` is the attempt ID. */
+  "attempt.marks": { marks: Record<string, number | "skip">; mistakes?: Record<string, MistakeType> };
+  /** Hide an attempt. `ref` is the attempt ID. */
+  "attempt.delete": Record<string, never>;
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -38,7 +68,46 @@ export interface EntRecord<K extends RecordKind = RecordKind> {
   body: RecordBodies[K];
 }
 
-export const RECORD_KINDS: readonly RecordKind[] = ["timer.event", "timer.trim", "timer.confirm", "timer.discard"];
+export const RECORD_KINDS: readonly RecordKind[] = [
+  "timer.event",
+  "timer.trim",
+  "timer.confirm",
+  "timer.discard",
+  "paper.create",
+  "paper.edit",
+  "paper.delete",
+  "attempt.create",
+  "attempt.marks",
+  "attempt.delete",
+];
+
+/** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
+export const PART_LABEL = /^[0-9]{1,2}[a-z]{0,6}$/;
+const CONDITIONS = new Set(["timed", "untimed", "help"]);
+const MISTAKES = new Set(["slip", "method", "knowledge"]);
+const isDay = (v: unknown): v is string => typeof v === "string" && /^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/.test(v);
+const onlyKeys = (o: Record<string, unknown>, keys: string[]) => Object.keys(o).every((k) => keys.includes(k));
+
+function checkPaper(body: Record<string, unknown>): string | null {
+  if (!onlyKeys(body, ["subject", "component", "series", "parts"])) return "unexpected field";
+  const spec = typeof body.subject === "string" ? subject(body.subject) : undefined;
+  if (!spec) return "unknown subject";
+  const component = body.component;
+  if (typeof component !== "string" || !spec.components[component]) return "unknown component";
+  if (typeof body.series !== "string" || body.series.trim().length === 0 || body.series.length > 60) return "bad series";
+  if (!Array.isArray(body.parts) || body.parts.length < 1 || body.parts.length > 80) return "bad parts";
+  const seen = new Set<string>();
+  for (const part of body.parts as unknown[]) {
+    if (!isObject(part) || !onlyKeys(part, ["label", "marks", "topics"])) return "bad part";
+    const { label, marks, topics } = part;
+    if (typeof label !== "string" || !PART_LABEL.test(label) || seen.has(label)) return "bad part label";
+    seen.add(label);
+    if (!Number.isInteger(marks) || (marks as number) < 1 || (marks as number) > 40) return "bad part marks";
+    if (!Array.isArray(topics) || topics.length < 1 || topics.length > 2 || new Set(topics).size !== topics.length) return "bad part topics";
+    if (!topics.every((t) => typeof t === "string" && topicOnComponent(spec, component, t))) return "topic not on this paper";
+  }
+  return null;
+}
 
 const TIMER_TYPES = new Set(["start", "pause", "resume", "finish"]);
 /** Reject times outside 2020–2100: catches seconds-vs-milliseconds mistakes. */
@@ -76,8 +145,40 @@ export function validateRecord(input: unknown): Validation {
       if (Object.keys(body).length !== 1) return { ok: false, problem: "unexpected field" };
       break;
     }
+    case "paper.create":
+    case "paper.edit": {
+      const problem = checkPaper(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "attempt.create": {
+      if (!onlyKeys(body, ["paperId", "condition", "satOn"])) return { ok: false, problem: "unexpected field" };
+      if (!isId(body.paperId)) return { ok: false, problem: "bad paperId" };
+      if (!CONDITIONS.has(body.condition as string)) return { ok: false, problem: "bad condition" };
+      if (body.satOn !== null && !isDay(body.satOn)) return { ok: false, problem: "bad satOn" };
+      break;
+    }
+    case "attempt.marks": {
+      if (!onlyKeys(body, ["marks", "mistakes"])) return { ok: false, problem: "unexpected field" };
+      if (!isObject(body.marks)) return { ok: false, problem: "bad marks" };
+      const labels = Object.keys(body.marks);
+      if (labels.length > 80) return { ok: false, problem: "bad marks" };
+      for (const [label, v] of Object.entries(body.marks)) {
+        if (!PART_LABEL.test(label)) return { ok: false, problem: "bad part label" };
+        if (v !== "skip" && !(Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 40)) return { ok: false, problem: "bad mark" };
+      }
+      if (body.mistakes !== undefined) {
+        if (!isObject(body.mistakes)) return { ok: false, problem: "bad mistakes" };
+        for (const [label, v] of Object.entries(body.mistakes)) {
+          if (!PART_LABEL.test(label) || !MISTAKES.has(v as string)) return { ok: false, problem: "bad mistake" };
+        }
+      }
+      break;
+    }
     case "timer.confirm":
-    case "timer.discard": {
+    case "timer.discard":
+    case "paper.delete":
+    case "attempt.delete": {
       if (Object.keys(body).length !== 0) return { ok: false, problem: "unexpected field" };
       break;
     }
