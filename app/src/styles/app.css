@@ -147,7 +147,7 @@ button.topic .name { flex: 1; }
 /* Map a new paper (design: Entelechy-v1-Mapping) */
 .map-strip { justify-content: space-between; padding: 12px 22px; }
 .map-title { font: 600 22px var(--font-body); display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.map-title select { font: 600 20px var(--font-body); min-height: 36px; padding: 0 8px; background: transparent; border-color: transparent; }
+.map-title select { font: 600 20px var(--font-body); min-height: 36px; padding: 0 8px; background-color: var(--strip); border-color: transparent; }
 .map-title select:hover:not(:disabled) { border-color: var(--line-control); }
 .map-title select:disabled { opacity: 1; cursor: default; appearance: none; padding: 0; }
 .map-meta input { width: 150px; font: 15px var(--font-mono); min-height: 36px; }
@@ -199,3 +199,8 @@ button.full { width: 100%; height: 46px; margin: 4px 0 6px; }
   .kw .suggestions { left: 4px; right: 4px; }
   .suggestions kbd { display: none; }
 }
+
+/* Dropdown lists: Windows draws options with the select's own background, so a
+   transparent select gave pale text on white. Every option gets the dark theme. */
+select { background-color: var(--field); }
+option, optgroup { background-color: var(--field); color: var(--text); }
