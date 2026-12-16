@@ -33,11 +33,12 @@ Two devices editing the same field while offline: the later edit wins and the ea
 | `paper.create` / `.edit` | a paper | Subject, component, series or source ("June 2023"), and its parts: label, marks available, one or two topic codes. An edit replaces the parts list as a whole, which is how a mapping is corrected. | Academy. The mapping belongs to the paper, so a re-sit reuses it ([D-027](../DECISIONS.md)). |
 | `attempt.create` / `.delete` | an attempt | Paper, how it was sat (timed, untimed or with help, [D-025](../DECISIONS.md)), date sat (or unknown) | Academy, the ranking ([D-041](../DECISIONS.md)), the paper award |
 | `attempt.marks` | an attempt | Marks for one or more parts, each a score or **skipped** ([D-033](../DECISIONS.md)), with an optional mistake type. The latest value per part wins. | Same |
-| `revision.tick` | a topic | Date revised (from the one-off Sheet import, [D-018](../DECISIONS.md)) | Academy's "revised since your last paper on it" |
+| `revision.tick` / `revision.delete` *(built)* | a topic | Subject, topic and date revised: ticked on the Academy overview, later also from the one-off Sheet import ([D-018](../DECISIONS.md)). A delete undoes one tick. | Academy's coverage, topic filters and Revise next ([D-051](../DECISIONS.md)) |
+| `exam.set` *(built)* | an exam paper | Subject, component, day (or none) and AM/PM. The latest per paper wins over the built-in dates. | Academy's exam papers and countdowns |
 | `block.create` / `.edit` / `.delete` | a Chronos block | Activity, subject, start, end, and the calendar event ID chosen in advance (R3a) | Chronos, Cockpit's schedule, the "plan kept" bonus |
 | `practice.create` / `.edit` / `.delete` | a practice item | Chess or piano, what to practise, minutes ([D-022](../DECISIONS.md)) | Cockpit's Practice panel |
 | `quote.create` / `.delete` | a quote | Text and author: Dan's own quotes for Transmission ([D-020](../DECISIONS.md)) | Cockpit |
-| `setting.set` | a setting name | A value: daily and weekly focus goals (off by default, [D-049](../DECISIONS.md)), exam date overrides | Cockpit, Sanctuary |
+| `setting.set` | a setting name | A value: daily and weekly focus goals (off by default, [D-049](../DECISIONS.md)) | Cockpit, Sanctuary |
 
 **Titles** (1.1) are the one exception to "worked out": a score title, once earned, is never taken away ([D-029](../DECISIONS.md)), so earning one is recorded as a `title.award` event. That comes with R6b.
 

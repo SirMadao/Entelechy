@@ -33,6 +33,7 @@ async function sitAndMark(page: Page, scores: string[]) {
 test("map a new paper by typing topic words, then mark it", async ({ page }) => {
   await page.clock.install({ time: T });
   await page.goto("/#/academy");
+  await page.getByRole("button", { name: "Past papers →" }).click();
   await expect(page.getByText("Map a new paper", { exact: true })).toBeVisible();
   await expect(page.getByTestId("explain")).toContainText("once per paper");
 
@@ -104,6 +105,7 @@ test("map a new paper by typing topic words, then mark it", async ({ page }) => 
 test("weakest topics appear once two papers give enough evidence", async ({ page }) => {
   await page.clock.install({ time: T });
   await page.goto("/#/academy");
+  await page.getByRole("button", { name: "Past papers →" }).click();
   await mapPaper(page, "June 2022", ["1 6 surds", "2 6 quadratics"]);
   await sitAndMark(page, ["1", "6"]);
   await expect(page.getByTestId("fully-logged")).toBeVisible();
@@ -122,6 +124,7 @@ test("weakest topics appear once two papers give enough evidence", async ({ page
 test("Further Maths and Computer Science papers map to their own spec topics", async ({ page }) => {
   test.setTimeout(60_000); // two papers typed key by key
   await page.goto("/#/academy");
+  await page.getByRole("button", { name: "Past papers →" }).click();
   await page.getByLabel("Subject").selectOption({ label: "Edexcel Further Maths" });
   await page.getByLabel("Component").selectOption({ label: "Core Pure 1" });
   await expect(page.getByText("75 marks on this paper")).toBeVisible();
@@ -136,4 +139,30 @@ test("Further Maths and Computer Science papers map to their own spec topics", a
   await mapPaper(page, "June 2024", ["1a 4 binary search"]);
   await page.getByRole("button", { name: "Start marking" }).click();
   await expect(page.getByRole("cell", { name: "Algorithms", exact: true })).toBeVisible(); // 2.3.1
+});
+
+test("overview: exam dates, Revise next, ticking a topic and filters", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-01-10T09:00:00Z") });
+  await page.goto("/#/academy");
+  await page.getByRole("button", { name: /Edexcel Further Maths/ }).click();
+  await expect(page.getByRole("button", { name: "Core Pure 1 / 12 May" })).toBeVisible();
+  await expect(page.getByText("122 days")).toBeVisible(); // 10 Jan → 12 May
+  await expect(page.getByTestId("coverage")).toHaveText("0");
+  await expect(page.getByTestId("revise-next")).toContainText("Never tested, never revised");
+
+  // Tick a topic revised today: coverage goes up, it shows as Recent.
+  await page.getByRole("button", { name: "Mark De Moivre's theorem revised today" }).click();
+  await expect(page.getByTestId("coverage")).toHaveText("1");
+  await page.getByRole("button", { name: /^Recent \(/ }).click();
+  await expect(page.getByRole("button", { name: "Recent (1)" })).toBeVisible();
+  await expect(page.locator(".topic-list li")).toHaveCount(1);
+  await page.getByRole("button", { name: "Undo: revised De Moivre's theorem today" }).click();
+  await expect(page.getByTestId("coverage")).toHaveText("0");
+
+  // OCR dates start empty; Dan sets one.
+  await page.getByRole("button", { name: /OCR Computer Science/ }).click();
+  await page.getByRole("button", { name: "Edit Computer systems date" }).click();
+  await page.getByLabel("Date of Computer systems").fill("2027-06-08");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Computer systems / 8 Jun" })).toBeVisible();
 });

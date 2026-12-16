@@ -212,3 +212,48 @@ option, optgroup { background-color: var(--field); color: var(--text); }
   .map-title select { max-width: 100%; }
   .map-title span[aria-hidden] { display: none; }
 }
+
+/* Academy overview */
+.subjects { padding: 14px 20px; }
+.subjects .row { gap: 12px; }
+.subjects .end { margin-left: auto; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 9px; }
+.scope { margin-bottom: 16px; gap: 8px; }
+.scope .cap { margin-right: 6px; }
+.scope button, .filters button { min-height: 38px; font-size: 14px; }
+.overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.stats-row { display: flex; gap: 48px; margin-bottom: 14px; }
+.big-num { font: 700 44px var(--font-display); color: var(--accent); }
+.exams { list-style: none; margin: 0; padding: 0; }
+.exams li { display: grid; grid-template-columns: minmax(0, 1fr) auto 80px auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid #1a374d; }
+.exams li .row { grid-column: 2 / -1; gap: 8px; }
+.exams li input { min-height: 36px; }
+.exams .days { text-align: right; color: var(--text); }
+ol.next { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+ol.next li { border: 1px solid var(--line-panel); background: #12263a; padding: 10px 14px; border-radius: var(--radius); }
+ol.next li.marks { border-left: 3px solid var(--violet); }
+ol.next li.time { border-left: 3px solid var(--accent); }
+.filters { gap: 8px; margin-bottom: 10px; }
+.topic-list { max-height: 560px; overflow: auto; padding-right: 6px; }
+.topic-list h3 { font: 600 15px var(--font-body); color: var(--text-muted); margin: 14px 0 4px; }
+.topic-list ul { list-style: none; margin: 0; padding: 0; }
+.topic-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto 40px; gap: 10px; align-items: center; padding: 5px 0; }
+.status { font-size: 14px; color: var(--text-muted); white-space: nowrap; }
+.status.overdue { color: var(--danger); }
+.status.stale { color: var(--xp); }
+.status.recent { color: #5ee0a8; }
+button.tick { min-height: 32px; width: 36px; padding: 0; font-size: 16px; color: var(--text-muted); }
+button.tick.done { background: #12402f; border-color: #5ee0a8; color: #5ee0a8; }
+@media (max-width: 930px) {
+  .overview-grid { grid-template-columns: 1fr; }
+  .subjects .row { gap: 8px; }
+  .subjects button { min-height: 38px; font-size: 14px; padding: 0 10px; }
+  .subjects .end { margin-left: 0; width: 100%; }
+  .stats-row { gap: 28px; }
+  .big-num { font-size: 32px; }
+  .exams li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .exams li > .muted:not(.mono) { grid-column: 1 / -1; order: 5; font-size: 14px; }
+  .topic-list li { grid-template-columns: 52px minmax(0, 1fr) 36px; }
+  .topic-list .status { grid-column: 2; font-size: 13px; }
+  .topic-list li button.tick { grid-row: 1 / span 2; grid-column: 3; }
+}

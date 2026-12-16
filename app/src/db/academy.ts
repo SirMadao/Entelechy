@@ -4,6 +4,7 @@
  */
 import { newId } from "../../../shared/src/ids";
 import { foldAttempts, foldPapers, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
+import { foldExams, foldTicks, type ExamDate, type Tick } from "../../../shared/src/academy/revision";
 import type { EntRecord, MistakeType, PaperBody, SatCondition } from "../../../shared/src/records";
 import type { EntelechyDb } from "./db";
 import { write } from "./write";
@@ -11,14 +12,16 @@ import { write } from "./write";
 export interface AcademyData {
   papers: PaperView[];
   attempts: AttemptView[];
+  ticks: Tick[];
+  exams: ExamDate[];
 }
 
 export async function loadAcademy(db: EntelechyDb): Promise<AcademyData> {
   const records: EntRecord[] = await db.records
     .where("kind")
-    .anyOf("paper.create", "paper.edit", "paper.delete", "attempt.create", "attempt.marks", "attempt.delete")
+    .anyOf("paper.create", "paper.edit", "paper.delete", "attempt.create", "attempt.marks", "attempt.delete", "revision.tick", "revision.delete", "exam.set")
     .toArray();
-  return { papers: foldPapers(records), attempts: foldAttempts(records) };
+  return { papers: foldPapers(records), attempts: foldAttempts(records), ticks: foldTicks(records), exams: foldExams(records) };
 }
 
 export async function createPaper(db: EntelechyDb, body: PaperBody, now = Date.now()): Promise<string> {
@@ -59,4 +62,17 @@ export async function saveMarks(
 
 export async function deleteAttempt(db: EntelechyDb, id: string, now = Date.now()): Promise<void> {
   await write(db, "attempt.delete", id, {}, { now });
+}
+
+/** Dan revised a topic on a day. */
+export async function tickTopic(db: EntelechyDb, subject: string, topic: string, on: string, now = Date.now()): Promise<void> {
+  await write(db, "revision.tick", newId(now), { subject, topic, on }, { now });
+}
+
+export async function untick(db: EntelechyDb, tickId: string, now = Date.now()): Promise<void> {
+  await write(db, "revision.delete", tickId, {}, { now });
+}
+
+export async function setExamDate(db: EntelechyDb, e: { subject: string; component: string; day: string | null; session: "AM" | "PM" }, now = Date.now()): Promise<void> {
+  await write(db, "exam.set", newId(now), e, { now });
 }

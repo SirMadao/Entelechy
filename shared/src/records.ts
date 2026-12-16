@@ -53,6 +53,12 @@ export interface RecordBodies {
   "attempt.marks": { marks: Record<string, number | "skip">; mistakes?: Record<string, MistakeType> };
   /** Hide an attempt. `ref` is the attempt ID. */
   "attempt.delete": Record<string, never>;
+  /** Dan revised a topic on a London day (D-018). `ref` is the tick's own ID. */
+  "revision.tick": { subject: string; topic: string; on: string };
+  /** Undo a tick. `ref` is the tick ID. */
+  "revision.delete": Record<string, never>;
+  /** Dan's date for one exam paper; latest wins per subject and component. `ref` is the record's own ID. */
+  "exam.set": { subject: string; component: string; day: string | null; session: "AM" | "PM" };
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -79,6 +85,9 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "attempt.create",
   "attempt.marks",
   "attempt.delete",
+  "revision.tick",
+  "revision.delete",
+  "exam.set",
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -175,6 +184,23 @@ export function validateRecord(input: unknown): Validation {
       }
       break;
     }
+    case "revision.tick": {
+      if (!onlyKeys(body, ["subject", "topic", "on"])) return { ok: false, problem: "unexpected field" };
+      const spec = typeof body.subject === "string" ? subject(body.subject) : undefined;
+      if (!spec) return { ok: false, problem: "unknown subject" };
+      if (typeof body.topic !== "string" || !spec.topics.some((t) => t[0] === body.topic)) return { ok: false, problem: "unknown topic" };
+      if (!isDay(body.on)) return { ok: false, problem: "bad day" };
+      break;
+    }
+    case "exam.set": {
+      if (!onlyKeys(body, ["subject", "component", "day", "session"])) return { ok: false, problem: "unexpected field" };
+      const spec = typeof body.subject === "string" ? subject(body.subject) : undefined;
+      if (!spec || typeof body.component !== "string" || !spec.components[body.component]) return { ok: false, problem: "unknown paper" };
+      if (body.day !== null && !isDay(body.day)) return { ok: false, problem: "bad day" };
+      if (body.session !== "AM" && body.session !== "PM") return { ok: false, problem: "bad session" };
+      break;
+    }
+    case "revision.delete":
     case "timer.confirm":
     case "timer.discard":
     case "paper.delete":
