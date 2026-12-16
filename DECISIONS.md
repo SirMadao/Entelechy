@@ -33,6 +33,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-053: Basic XP rules (R6a)
+Date: 2026-12-16 · Status: approved
+Decision: 1.0's XP is: 1 XP per whole focused minute ([D-023](#d-023-no-daily-xp-cap), unchanged; sessions over 3 hours count once confirmed or trimmed); +50 XP for each fully logged paper (every part has a mark, so a paper with skipped parts earns none, [D-033](#d-033-untested-topics-skipped-questions-and-mapping-time)); +10 XP when focus covers at least 80% of a planned Chronos block ("plan kept"). Levels follow Euly's curve: going from level L to L+1 costs round(120 × L^1.35) XP, so level 2 is at 120 XP and level 3 at 426.
+Options considered: as proposed; the same with levels at half the cost; deciding later and showing total XP only.
+Reasoning: Euly's progression review checked this curve, and Dan liked how Euly felt. The paper award is about half the timer XP of a 90-minute paper, so logging papers is not worth farming. All XP is worked out from records ([D-050](#d-050-the-10-data-model)), so deleting a paper, session or block takes its XP back ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).
+Consequences: Built in shared/src/xp.ts and shown on the Cockpit. Revisit the curve after a few weeks of real use; any change is a new decision.
+
 ## D-052: Google Calendar connects now, with full calendar access
 Date: 2026-12-16 · Status: approved · Source: Dan ("thas too long can we not do it today"; card: "Any event in my calendar")
 Decision: Chronos connects to Google Calendar directly now rather than after the sign-in test ends on 6 January. It shows Dan's events in the day view, adds blocks straight to the "Entelechy" calendar (D-038), and can delete any event in Dan's calendar. Scope: `https://www.googleapis.com/auth/calendar`.

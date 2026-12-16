@@ -29,7 +29,7 @@ test("pair, run a session with a pause, and see today's total", async ({ page })
 
 test("counts down the planned length", async ({ page }) => {
   await page.clock.install({ time: T });
-  await page.goto("/");
+  await page.goto("/#/sanctuary");
   await page.clock.pauseAt(T.getTime() + 60_000);
   await page.getByLabel("Planned length").selectOption("25");
   await page.getByRole("button", { name: "Start" }).click();
@@ -42,14 +42,14 @@ test("an unfinished session left for over 10 minutes asks how to finish", async 
   const context = await browser.newContext();
   const first = await context.newPage();
   await first.clock.install({ time: T });
-  await first.goto("/");
+  await first.goto("/#/sanctuary");
   await first.getByRole("button", { name: "Start" }).click();
   await first.clock.runFor(40 * 60_000);
   await first.close(); // swiped away mid-session
 
   const later = await context.newPage();
   await later.clock.install({ time: new Date(T.getTime() + 90 * 60_000) });
-  await later.goto("/");
+  await later.goto("/"); // opens on Cockpit, which hands over to Sanctuary to ask
   await expect(later.getByRole("heading", { name: "Unfinished session" })).toBeVisible();
   await later.getByRole("button", { name: /^Finish at / }).click();
   // Last seen was about 40 minutes in, not 90. "Last seen" is written every 15 s,
@@ -59,7 +59,7 @@ test("an unfinished session left for over 10 minutes asks how to finish", async 
 });
 
 test("works offline once loaded", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/#/sanctuary");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await context.setOffline(true);
@@ -73,7 +73,7 @@ test("export, then restore into a fresh install with the same total", async ({ b
   const a = await browser.newContext();
   const pa = await a.newPage();
   await pa.clock.install({ time: T });
-  await pa.goto("/");
+  await pa.goto("/#/sanctuary");
   await pa.clock.pauseAt(T.getTime() + 60_000);
   await pa.getByRole("button", { name: "Start" }).click();
   await pa.clock.runFor(45 * 60_000);
@@ -98,7 +98,7 @@ test("export, then restore into a fresh install with the same total", async ({ b
 
 test("module navigation works on desktop and through the Modules menu", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sanctuary");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
   await page.getByRole("button", { name: "Modules" }).click();
   await page.getByRole("dialog", { name: "Modules" }).getByRole("link", { name: "Academy" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Academy");

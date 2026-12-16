@@ -23,7 +23,7 @@ const CRUMBS: Record<Route, string> = { ...TITLES, cockpit: "Cockpit" };
 
 export function routeFromHash(hash: string): Route {
   const r = hash.replace(/^#\/?/, "").split("?")[0]!;
-  return (Object.keys(TITLES) as Route[]).includes(r as Route) ? (r as Route) : "sanctuary";
+  return (Object.keys(TITLES) as Route[]).includes(r as Route) ? (r as Route) : "cockpit";
 }
 
 export function useRoute(): Route {
@@ -82,6 +82,15 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
 }
 
 /** Modules not built yet. */
+/** Shown for the moment a screen is reading this device's data. */
+export function Loading() {
+  return (
+    <section className="panel loading" aria-busy="true" aria-live="polite">
+      <span className="cap cyan live">● Loading</span>
+    </section>
+  );
+}
+
 export function NotYet({ name }: { name: string }) {
   return (
     <section className="panel">

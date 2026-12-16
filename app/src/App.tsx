@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { db, sync } from "./state";
 import { Academy } from "./ui/Academy";
 import { Chronos } from "./ui/Chronos";
+import { Cockpit } from "./ui/Cockpit";
 import { DataPanel } from "./ui/DataPanel";
 import { Sanctuary } from "./ui/Sanctuary";
 import { NotYet, Shell, useRoute } from "./ui/Shell";
@@ -23,7 +24,7 @@ export function App() {
           <DataPanel />
         </>
       )}
-      {route === "cockpit" && <NotYet name="Cockpit" />}
+      {route === "cockpit" && <Cockpit />}
       {route === "academy" && <Academy />}
       {route === "chronos" && <Chronos />}
       {route === "practice" && <NotYet name="Practice" />}

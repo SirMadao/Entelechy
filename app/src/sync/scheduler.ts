@@ -12,6 +12,9 @@ export type SyncStatus =
   | { state: "offline" | "error"; lastOk: number | null; report: SyncReport | null; message: string }
   | { state: "unpaired"; lastOk: number | null; report: null };
 
+/** How long after opening the app the first sync waits. */
+export const FIRST_SYNC_DELAY_MS = 1500;
+
 export class SyncScheduler {
   private running = false;
   private again = false;
@@ -73,8 +76,11 @@ export class SyncScheduler {
     const every = setInterval(() => {
       if (document.visibilityState === "visible") void this.now();
     }, 60_000);
-    void this.now();
+    // Let the screen read this device's own data first; a sync started at once
+    // writes to the same store and holds those reads back (Dan saw a blank Academy).
+    const first = setTimeout(() => void this.now(), FIRST_SYNC_DELAY_MS);
     return () => {
+      clearTimeout(first);
       window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisible);
       clearInterval(every);
