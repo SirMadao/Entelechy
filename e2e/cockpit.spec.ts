@@ -18,18 +18,18 @@ test("Cockpit opens first and shows the day, focus, XP and the next exam", async
   await page.clock.pauseAt(T.getTime() + 60_000);
   await page.getByRole("button", { name: "Start" }).click();
   await page.goto("/#/cockpit");
-  await expect(page.getByText("● Live")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Active session" })).toBeVisible();
   await page.clock.runFor(30 * 60_000);
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect(page.getByText("● Paused")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Session paused" })).toBeVisible();
   await page.getByRole("button", { name: "End" }).click();
-  await expect(page.getByText("● Ready")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No active session" })).toBeVisible();
   await expect(page.getByTestId("focus-today")).toHaveText("30m");
   await expect(page.getByTestId("xp")).toHaveText("30");
   await expect(page.getByTestId("week")).toHaveText("30m");
 });
 
-test("today's schedule lists planned blocks and the briefing names the next one", async ({ page }) => {
+test("today's schedule and the learning day show planned blocks", async ({ page }) => {
   await page.addInitScript(() => { window.open = (() => null) as typeof window.open; });
   await page.clock.install({ time: T });
   await page.goto("/#/chronos");
@@ -38,6 +38,7 @@ test("today's schedule lists planned blocks and the briefing names the next one"
   await page.getByRole("button", { name: "Save and open Google ↗" }).click();
   await expect(page.locator(".toast")).toContainText("saved");
   await page.goto("/#/cockpit");
-  await expect(page.getByLabel("Briefing")).toContainText("Next: Chess at 19:00.");
+  // 16:32 now: the learning day runs 15:00–21:00, so 19:00 Chess sits in its plan lane.
+  await expect(page.getByLabel("Calendar")).toContainText("Chess");
   await expect(page.locator(".schedule li")).toContainText(["19:00Chess30m"]);
 });

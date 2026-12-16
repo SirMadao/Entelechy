@@ -1,8 +1,26 @@
 /* HUD styles ported from the V1 design handoff (design/v1/). */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px var(--font-body); }
-main.shell { max-width: 1440px; margin: auto; padding: 0 32px 16px; padding-top: env(safe-area-inset-top);
+.frame { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+main.shell { width: 100%; max-width: 1760px; margin: 0; padding: 0 32px 16px; padding-top: env(safe-area-inset-top);
   background: radial-gradient(ellipse 64% 140px at 60% 0, #0d2231, transparent); }
+
+/* Left sidebar, grouped like Euly's */
+.side-nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; background: #07101b; border-right: 1px solid #16304a; padding: 18px 12px; display: flex; flex-direction: column; gap: 6px; }
+.side-nav .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 14px; color: var(--text); text-decoration: none; font: 700 17px var(--font-display); letter-spacing: 2px; text-transform: uppercase; }
+.side-nav .brand img { filter: drop-shadow(0 0 6px #51deff66); }
+.group-head { width: 100%; justify-content: space-between; background: none; border: none; min-height: 40px; padding: 0 10px; margin-top: 10px; font: 13px var(--font-mono); text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); }
+.group-head:hover { box-shadow: none !important; translate: none !important; color: var(--accent); }
+.side-nav a:not(.brand), dialog.menu .group a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; margin: 2px 0; color: var(--accent); text-decoration: none; border-radius: var(--radius); border-left: 2px solid transparent; font-size: 15px; }
+.side-nav a svg, dialog.menu .group a svg { width: 20px; height: 20px; flex: none; }
+.side-nav a[aria-current="page"], .side-nav a:not(.brand):hover { background: #11374b; color: #b7f3ff; border-left-color: var(--accent); }
+.side-nav a[aria-current="page"]::after { content: ""; margin-left: auto; width: 6px; height: 6px; rotate: 45deg; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.side-nav .device-link { margin-top: auto !important; font-size: 14px !important; color: var(--text-muted) !important; }
+.top-tools { display: flex; align-items: center; gap: 16px; }
+.pause-motion { display: inline-flex; align-items: center; gap: 8px; font: 13px var(--font-mono); text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); cursor: pointer; }
+.pause-motion input { accent-color: var(--accent); width: 16px; height: 16px; min-height: 0; padding: 0; }
+.menu-button { display: none !important; }
+:root[data-motion="paused"] *, :root[data-motion="paused"] *::before, :root[data-motion="paused"] *::after { animation: none !important; }
 
 /* Header and navigation */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 77px; border-bottom: 1px solid var(--line); position: relative; margin-bottom: 15px; }
@@ -13,10 +31,6 @@ h1, h2, .display { font-family: var(--font-display); font-weight: 700; letter-sp
 h1 { font-size: 30px; margin-top: 4px; text-transform: uppercase; }
 h2 { font-size: 14px; color: var(--xp); letter-spacing: 1.5px; display: flex; align-items: center; gap: 8px; }
 h2::before { content: ""; width: 3px; height: 12px; background: var(--xp); box-shadow: 5px 0 #946d37; margin-right: 4px; }
-nav.modules { display: flex; align-items: center; gap: 12px; }
-nav.modules a { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 15px; color: var(--accent); text-decoration: none; border-radius: var(--radius); }
-nav.modules a[aria-current="page"], nav.modules a:hover { background: #11374b; color: #b7f3ff; }
-nav.modules svg { width: 21px; height: 21px; flex: none; }
 
 /* Text helpers */
 .cap { font: 13px var(--font-mono); text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); }
@@ -79,9 +93,13 @@ dialog.menu a { display: flex; gap: 10px; padding: 14px; color: var(--accent); t
 .mobile-only { display: none; }
 
 @media (max-width: 930px) {
+  .frame { display: block; }
+  .side-nav { display: none; }
+  .menu-button { display: inline-flex !important; }
+  .pause-motion { display: none; }
   main.shell { padding: env(safe-area-inset-top) 12px 12px; }
   .top { height: 60px; margin-bottom: 12px; }
-  .crumb, nav.modules a { display: none; }
+  .crumb { display: none; }
   .mobile-only { display: inline-flex; }
   h1 { font-size: 21px; letter-spacing: 1px; }
   h2 { font-size: 12px; letter-spacing: 1px; }
@@ -394,8 +412,8 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 /* Button motion, ported from Euly's ambient.css: a glint sweeps across on hover or
    keyboard focus, the button lifts on hover and presses down on click. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :is(button:not(.link), label.button, nav.modules a) { transition: box-shadow .2s, border-color .2s, color .16s, background-color .2s, translate .18s; }
-  :is(button:not(.link):enabled, label.button, nav.modules a):is(:hover, :focus-visible) {
+  :is(button:not(.link), label.button, .side-nav a:not(.brand)) { transition: box-shadow .2s, border-color .2s, color .16s, background-color .2s, translate .18s; }
+  :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):is(:hover, :focus-visible) {
     border-color: var(--accent);
     box-shadow: inset 0 -2px 0 var(--accent), inset 0 0 16px #57e8ff20, 0 0 14px #16d6ff36;
   }
@@ -412,8 +430,9 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   }
   @media (hover: hover) {
     :is(button:not(.link):enabled, label.button):hover { translate: 0 -2px; }
+    .side-nav a:not(.brand):hover { translate: 3px 0; }
   }
-  :is(button:not(.link):enabled, label.button, nav.modules a):active { translate: 0 1px; transition-duration: .06s; }
+  :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):active { translate: 0 1px; transition-duration: .06s; }
   /* Tapping on a phone has no hover, so the glint runs on the press instead. */
   :is(button:not(.link):enabled, label.button):active::after {
     content: "";
@@ -430,30 +449,48 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   to { background-position-x: 225%; }
 }
 
-/* Cockpit (design/v1 cockpit, D-046) */
+/* Cockpit: Euly's structure (Dan, 16 Dec) in the V1 look */
 .cockpit .panel { margin-bottom: 0; }
-.cockpit .briefing { min-height: 54px; gap: 34px; }
-.cockpit .briefing strong { font-size: 18px; font-weight: 600; }
-.cockpit .cards { display: grid; gap: 16px; margin-bottom: 16px; }
-.cockpit .top4 { grid-template-columns: 1.25fr 1.1fr .8fr .99fr; }
-.cockpit .mid4 { grid-template-columns: 1fr .8fr 1fr .95fr; }
+.cockpit > * + * { margin-top: 16px; }
+.cockpit .cards { display: grid; gap: 16px; }
+.cockpit .top3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cockpit .low2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cockpit h2 { margin-bottom: 12px; }
-.cockpit .holo { font-size: 54px; line-height: 1.1; margin: 4px 0 8px; }
-.cockpit .small-holo { font-size: 46px; text-align: center; margin: 22px 0 6px; }
+.cockpit .holo { font-size: 58px; line-height: 1.1; margin: 4px 0 8px; }
 .cockpit a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: var(--target); padding: 0 15px; border: 1px solid var(--line-control); border-radius: var(--radius); color: var(--text); font-weight: 600; }
 .cockpit a.button.primary { color: #061826; }
-.cockpit a.button.wide { width: 100%; margin-top: 14px; }
+.cockpit a.button.wide { margin-top: 14px; }
 .cockpit .between { display: flex; justify-content: space-between; gap: 10px; }
 .cockpit .now-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cockpit .reactor { width: 124px; height: 124px; flex: none; filter: drop-shadow(0 0 8px #51deff55); }
+.cockpit .reactor { width: 160px; height: 160px; flex: none; filter: drop-shadow(0 0 8px #51deff55); }
 .cockpit .reactor .spin { transform-origin: 60px 60px; transform-box: view-box; }
 .cockpit .lvl-row { display: flex; align-items: center; gap: 18px; }
-.cockpit .badge { width: 74px; height: 74px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 3px solid #2b6b86; box-shadow: inset 0 0 14px #51deff44, 0 0 10px #51deff33; background: radial-gradient(circle, #0f3347, #081723); }
+.cockpit .badge { width: 74px; height: 74px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--xp); box-shadow: inset 0 0 14px #ffc15a33, 0 0 10px #ffc15a33; background: radial-gradient(circle, #1a2a33, #081723); }
 .cockpit .badge span { font: 700 30px var(--font-display); color: var(--xp); text-shadow: 0 0 8px #ffc15a66; }
 .cockpit .xp-line { display: flex; align-items: baseline; gap: 10px; }
 .cockpit .segments { display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; height: 12px; margin: 10px 0 8px; }
 .cockpit .segments i { background: #1b3a4f; }
-.cockpit .segments i.on { background: var(--accent); box-shadow: 0 0 4px #51deff99; }
+.cockpit .segments i.on { background: linear-gradient(90deg, var(--violet), var(--accent)); box-shadow: 0 0 4px #51deff99; }
+/* Learning day */
+.cockpit .lanes { position: relative; display: grid; gap: 6px; }
+.cockpit .lane { position: relative; height: 40px; border: 1px solid #1d3b52; background: radial-gradient(#1d3b52 1px, transparent 1px) 0 0 / 9px 9px, #07131f; overflow: hidden; }
+.cockpit .lane .empty { position: absolute; left: 8px; top: 50%; translate: 0 -50%; font-size: 14px; color: var(--text-muted); }
+.cockpit .seg { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; padding: 0 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--tone) 18%, #081624); border-left: 3px solid var(--tone); }
+.cockpit .seg.google { background: repeating-linear-gradient(130deg, #1c2844 0 5px, #1e2c4b 5px 10px); }
+.cockpit .seg.focus { background: #0f4256; border-left: 2px solid var(--accent); box-shadow: inset 0 0 10px #51deff33; }
+.cockpit .now-mark { position: absolute; top: -8px; bottom: -4px; width: 2px; background: var(--xp); box-shadow: 0 0 6px #ffc15a99; }
+.cockpit .now-mark::before { content: ""; position: absolute; top: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--xp); }
+.cockpit .hours { display: flex; justify-content: space-between; margin-top: 10px; font: 14px var(--font-mono); color: var(--text-muted); }
+.cockpit .lday .hint { margin: 10px 0 0; }
+/* Active session */
+.cockpit .session-bar { display: flex; align-items: center; gap: 20px; }
+.cockpit .grow { flex: 1; min-width: 0; }
+.cockpit .session-bar h2 { margin-bottom: 4px; }
+.cockpit .ss-icon { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 1px solid #2d5168; color: var(--text-muted); font-size: 22px; }
+.cockpit .ss-title { display: block; font: 600 20px var(--font-mono); letter-spacing: 1px; }
+.cockpit .session-bar p { margin: 4px 0 0; }
+/* Schedule and Academy */
 .cockpit .schedule ul, .cockpit .next { list-style: none; margin: 0; padding: 0; }
 .cockpit .schedule li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; min-height: 46px; padding: 0 10px; border-left: 3px solid var(--tone); margin-bottom: 4px; }
 .cockpit .schedule li time { font: 15px var(--font-mono); color: var(--text-muted); }
@@ -462,34 +499,42 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .cockpit .schedule li.live-row .title, .cockpit .schedule li.live-row .mono { color: var(--accent); }
 .cockpit .schedule li.done-row { opacity: .6; }
 .cockpit .gtag { color: #abbcff; }
-.cockpit .timer-card { text-align: center; }
-.cockpit .timer-card .row { justify-content: center; margin-top: 18px; }
+.cockpit .exam-line { margin: 0 0 12px; font-size: 17px; }
+.cockpit .exam-line .num { font-size: 22px; margin-right: 4px; }
 .cockpit .weak-row { margin-top: 12px; }
 .cockpit .weak-row .bar i { background: var(--violet); box-shadow: none; }
 .cockpit .next li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid #1a374d; }
-.cockpit .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 150px; margin-top: 14px; align-items: end; }
-.cockpit .bars div { display: flex; flex-direction: column; align-items: center; justify-content: end; height: 100%; gap: 6px; }
-.cockpit .bars i { width: 70%; min-height: 2px; background: var(--violet); }
-.cockpit .bars .today i { background: var(--accent); box-shadow: 0 0 8px #51deff77; }
-.cockpit .bars span { font: 13px var(--font-mono); color: var(--text-muted); }
-.cockpit .bars .today span { color: var(--accent); }
+/* This week as day cards */
+.cockpit .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
+.cockpit .day { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px 12px 16px; border: 1px solid #2a4b62; background: #07131f; overflow: hidden; }
+.cockpit .day strong { font-size: 17px; }
+.cockpit .day span { font-size: 14px; color: var(--text-muted); }
+.cockpit .day.today { border-color: var(--accent); box-shadow: inset 0 0 12px #51deff22; }
+.cockpit .day i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); box-shadow: 0 0 6px #51deff88; }
 @media (max-width: 1180px) {
-  .cockpit .top4, .cockpit .mid4 { grid-template-columns: 1fr 1fr; }
+  .cockpit .top3 { grid-template-columns: 1fr 1fr; }
+  .cockpit .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 930px) {
-  .cockpit .briefing { gap: 10px; min-height: 0; }
-  .cockpit .briefing strong { font-size: 15px; }
-  .cockpit .cards { gap: 12px; margin-bottom: 12px; }
-  .cockpit .top4, .cockpit .mid4 { grid-template-columns: 1fr; }
-  .cockpit .holo { font-size: 42px; }
-  .cockpit .reactor { width: 92px; height: 92px; }
-  /* The iPhone leads with the clock, timer, schedule and Academy (D-046). */
-  .cockpit { display: flex; flex-direction: column; }
-  .cockpit .cards { display: contents; }
-  .cockpit > * { margin-bottom: 12px; }
-  .cockpit .now-card { order: 1; } .cockpit .timer-card { order: 2; } .cockpit .schedule { order: 3; } .cockpit .acad { order: 4; }
-  .cockpit .level { order: 5; } .cockpit .top4 > :nth-child(3) { order: 6; } .cockpit .top4 > :nth-child(4) { order: 7; } .cockpit .week { order: 8; }
-  .cockpit .panel { margin-bottom: 12px; }
-  .cockpit .bars { height: 110px; }
+  /* The iPhone leads with the clock and the session, then the plan. */
+  .cockpit { display: flex; flex-direction: column; gap: 12px; }
+  .cockpit > * + * { margin-top: 0; }
+  .cockpit .top3 { display: contents; }
+  .cockpit .now-card { order: 1; } .cockpit .session-bar { order: 2; } .cockpit .low2 { order: 3; } .cockpit .lday { order: 4; }
+  .cockpit .level { order: 5; } .cockpit .top3 > :nth-child(3) { order: 6; } .cockpit .week { order: 7; }
+  .cockpit .cards { gap: 12px; }
+  .cockpit .top3, .cockpit .low2 { grid-template-columns: 1fr; }
+  .cockpit .holo { font-size: 44px; }
+  .cockpit .reactor { width: 96px; height: 96px; }
+  .cockpit .session-bar { flex-wrap: wrap; gap: 12px; }
+  .cockpit .ss-icon { display: none; }
+  .cockpit .ss-title { font-size: 16px; }
+  .cockpit .seg { font-size: 12px; }
+  .cockpit .hours { font-size: 11px; }
+  .cockpit .days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cockpit .day { padding: 6px 4px 10px; align-items: center; }
+  .cockpit .day strong { font-size: 13px; }
+  .cockpit .day span:not(.mono) { display: none; }
+  .cockpit .day .mono { font-size: 10px; text-align: center; }
 }
 .panel.loading { min-height: 120px; display: grid; place-items: center; }
