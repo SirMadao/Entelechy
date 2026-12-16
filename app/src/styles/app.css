@@ -258,6 +258,21 @@ button.tick.done { background: #12402f; border-color: #5ee0a8; color: #5ee0a8; }
   .topic-list li button.tick { grid-row: 1 / span 2; grid-column: 3; }
 }
 
+/* Sheet import */
+.sheet-import { margin-bottom: 16px; }
+.sheet-import .row { gap: 16px; align-items: center; margin: 10px 0; }
+.sheet-import label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.sheet-import label.file .button { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius); cursor: pointer; }
+.sheet-import label.file:focus-within .button { outline: 2px solid var(--accent); }
+.import-list { max-height: 420px; overflow: auto; }
+.import-list table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.import-list th { text-align: left; color: var(--text-muted); font-weight: 600; padding: 4px 8px; position: sticky; top: 0; background: var(--panel); }
+.import-list td { padding: 5px 8px; border-top: 1px solid #1a374d; vertical-align: top; }
+.import-list tr.unmatched td { color: var(--xp); }
+@media (max-width: 930px) {
+  .import-list th:nth-child(2), .import-list td:nth-child(2) { display: none; }
+}
+
 /* Chronos */
 .day-strip { gap: 14px; padding: 8px 18px; }
 .day-strip .day-name { font-size: 17px; font-weight: 600; }
