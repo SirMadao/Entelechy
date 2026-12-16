@@ -12,6 +12,8 @@ export interface SessionView {
   id: string;
   deviceId: string;
   activityId: string | null;
+  /** Planned length in minutes, if one was chosen at the start. */
+  plannedMin: number | null;
   events: TimerEvent[];
   state: SessionState;
   trimEnd: number | null;
@@ -50,6 +52,7 @@ export async function loadSessions(db: EntelechyDb): Promise<{ sessions: Session
       id,
       deviceId: eventRecs[0]!.deviceId,
       activityId: eventRecs[0]!.body.activityId ?? null,
+      plannedMin: eventRecs[0]!.body.plannedMin ?? null,
       events,
       state: sessionState(events),
       trimEnd: trims.length ? trims[trims.length - 1]!.body.end : null,
@@ -68,8 +71,10 @@ export async function openSession(db: EntelechyDb): Promise<SessionView | null> 
   return sessions.find((s) => s.deviceId === me && s.state !== "finished" && !s.discarded) ?? null;
 }
 
-async function addEvent(db: EntelechyDb, sessionId: string, type: TimerEventType, at: number, activityId?: string): Promise<void> {
-  const body = activityId === undefined ? { type, at } : { type, at, activityId };
+async function addEvent(
+  db: EntelechyDb, sessionId: string, type: TimerEventType, at: number, extra: { activityId?: string; plannedMin?: number } = {},
+): Promise<void> {
+  const body = { type, at, ...extra };
   await write(db, "timer.event", sessionId, body, {
     now: at,
     check: (siblings) => {
@@ -80,11 +85,16 @@ async function addEvent(db: EntelechyDb, sessionId: string, type: TimerEventType
 }
 
 /** Starts a session on this device. Refuses if one is already open here. */
-export async function startSession(db: EntelechyDb, opts: { now?: number; activityId?: string } = {}): Promise<string> {
+export async function startSession(
+  db: EntelechyDb, opts: { now?: number; activityId?: string; plannedMin?: number } = {},
+): Promise<string> {
   if (await openSession(db)) throw new Error("A session is already open on this device");
   const now = opts.now ?? Date.now();
   const id = newId(now);
-  await addEvent(db, id, "start", now, opts.activityId);
+  const extra: { activityId?: string; plannedMin?: number } = {};
+  if (opts.activityId !== undefined) extra.activityId = opts.activityId;
+  if (opts.plannedMin !== undefined) extra.plannedMin = opts.plannedMin;
+  await addEvent(db, id, "start", now, extra);
   return id;
 }
 

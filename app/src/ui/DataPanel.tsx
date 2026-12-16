@@ -36,8 +36,9 @@ export function DataPanel() {
   };
 
   return (
-    <section className="panel" aria-labelledby="data-title">
+    <section className="panel data" aria-labelledby="data-title">
       <h2 id="data-title">Your data</h2>
+      <p className="muted">Export saves everything on this device to one file. Restoring only adds what is missing, so it never overwrites anything.</p>
       <div className="row">
         <button onClick={() => void download()}>Export</button>
         <label className="button">
@@ -45,7 +46,7 @@ export function DataPanel() {
           <input type="file" accept="application/json,.json" hidden onChange={(e) => void upload(e.target.files?.[0])} />
         </label>
       </div>
-      {message && <p className={message.error ? "error" : "muted"} role="status">{message.text}</p>}
+      {message && <p className={message.error ? "error" : "muted"} role="status" data-testid="data-message">{message.text}</p>}
     </section>
   );
 }

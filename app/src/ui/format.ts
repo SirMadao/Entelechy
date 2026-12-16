@@ -6,10 +6,10 @@ export function clock(ms: number): string {
   return `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-/** "1 h 05 m" or "25 m", for totals. */
+/** "1h 05m" or "25m", for totals (the V1 design's style). Whole minutes, rounded down. */
 export function duration(ms: number): string {
-  const m = Math.max(0, Math.round(ms / 60_000));
-  return m >= 60 ? `${Math.floor(m / 60)} h ${pad(m % 60)} m` : `${m} m`;
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  return m >= 60 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : `${m}m`;
 }
 
 /** "17:42" in London time. */

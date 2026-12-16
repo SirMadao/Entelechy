@@ -132,3 +132,18 @@ describe("days", () => {
     expect([...focusByDay([s])]).toEqual([["2027-03-28", 60 * MIN]]);
   });
 });
+
+import { validateRecord } from "../src/records";
+import { newId } from "../src/ids";
+
+describe("planned length on a start event (D-049)", () => {
+  const base = (body: Record<string, unknown>) => ({ id: newId(T0), kind: "timer.event", ref: newId(T0), deviceId: newId(T0), createdAt: T0, body });
+  it("is allowed on a start, as whole minutes from 1 to 600", () => {
+    expect(validateRecord(base({ type: "start", at: T0, plannedMin: 50 })).ok).toBe(true);
+    expect(validateRecord(base({ type: "start", at: T0, plannedMin: 0 })).ok).toBe(false);
+    expect(validateRecord(base({ type: "start", at: T0, plannedMin: 2.5 })).ok).toBe(false);
+  });
+  it("is refused on other events", () => {
+    expect(validateRecord(base({ type: "pause", at: T0, plannedMin: 50 })).ok).toBe(false);
+  });
+});
