@@ -11,7 +11,9 @@ test("plan a block and open it as a Google Calendar draft", async ({ page }) => 
   await page.clock.install({ time: T });
   await page.goto("/#/chronos");
   await expect(page.getByTestId("day")).toHaveText("Wed, 14 April 2027");
-  await expect(page.getByLabel("Hours shown")).toHaveValue("2"); // 14:00 – 21:00 around now
+  // The day view opens an hour before now (16:32 → 15:00 at the top).
+  const top = await page.getByTestId("day-scroll").evaluate((el) => Math.round((24 * el.scrollTop) / el.scrollHeight));
+  expect(top).toBe(15);
 
   await page.getByRole("option", { name: /Past paper/ }).click();
   await expect(page.getByLabel("Duration")).toHaveValue("90");
@@ -39,12 +41,48 @@ test("tapping the day view sets the start time; days move with the arrows", asyn
   await page.clock.install({ time: T });
   await page.goto("/#/chronos");
   const track = page.getByTestId("track");
+  await expect(page.getByRole("button", { name: "Clear draft" })).toHaveCount(0); // no draft until a time is picked
+  await page.getByTestId("day-scroll").scrollIntoViewIfNeeded();
+  await page.getByTestId("day-scroll").evaluate((el) => { el.scrollTop = (el.scrollHeight * 17) / 24; });
   const box = (await track.boundingBox())!;
-  // 14:00–21:00 is 7 hours; a quarter past the 4th hour is 18:15.
-  await track.click({ position: { x: box.width - 10, y: box.height * (4.25 / 7) + 2 } });
+  // The track is the whole day: a quarter past 18:00 is 18.25 hours down it.
+  await page.mouse.click(box.x + box.width - 10, box.y + box.height * (18.25 / 24) + 2);
   await expect(page.getByLabel("Start")).toHaveValue("18:15");
+  // The draft shows, and one tap clears it.
+  await page.getByRole("button", { name: "Clear draft" }).click();
+  await expect(page.getByRole("button", { name: "Clear draft" })).toHaveCount(0);
   await page.getByRole("button", { name: "Next day" }).click();
   await expect(page.getByTestId("day")).toHaveText("Thu, 15 April 2027");
   await page.getByRole("button", { name: "Today" }).click();
   await expect(page.getByTestId("day")).toHaveText("Wed, 14 April 2027");
+});
+
+test("add your own activity, plan with it, then delete it", async ({ page }) => {
+  await page.addInitScript(() => { window.open = (() => null) as typeof window.open; });
+  await page.clock.install({ time: T });
+  await page.goto("/#/chronos");
+  await page.getByRole("button", { name: "+ New activity" }).click();
+  await page.getByLabel("Activity name").fill("Reading");
+  await page.getByLabel("Usual length").selectOption("45");
+  await page.getByRole("button", { name: "Add activity" }).click();
+  await expect(page.getByRole("option", { name: /Reading/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("Duration")).toHaveValue("45");
+  await page.getByLabel("Start").fill("19:00");
+  await page.getByRole("button", { name: "Next day" }).click();
+  await page.getByRole("button", { name: "Open in Google Calendar ↗" }).click();
+  await expect(page.getByRole("status").first()).toContainText("Added Reading at 19:00");
+
+  // It shows under "Coming up" from today, and the link jumps to that day.
+  await page.getByRole("button", { name: "Today" }).click();
+  await page.getByRole("button", { name: /Thu, 15 Apr/ }).click();
+  await expect(page.getByTestId("day")).toHaveText("Thu, 15 April 2027");
+
+  // Deleting the activity hides it from the list but keeps the planned block's name.
+  await page.getByRole("button", { name: "Delete activities" }).click();
+  await page.getByRole("button", { name: "Delete Reading" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("option", { name: /Reading/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Reading.*19:00 – 19:45/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("option", { name: /Reading/ })).toHaveCount(0);
 });
