@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entelechy iPhone test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1018">
+<style>
+:root{--bg:#0b1018;--panel:#131c29;--line:#223044;--ink:#edf3fa;--mut:#a5b3c4;--cyan:#66d9ef;--gold:#e5ba75;--bad:#f08a6c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+h1{font:600 22px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em;margin:4px 0 2px}
+.mut{color:var(--mut);font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.clock{font:600 56px/1 ui-monospace,Menlo,monospace;color:var(--cyan);text-align:center;margin:10px 0;text-shadow:0 0 18px #66d9ef55}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{flex:1;min-height:48px;font:600 17px system-ui;border-radius:8px;border:1px solid var(--line);background:#1a2636;color:var(--ink)}
+button.go{background:var(--cyan);color:#0b1018;border-color:var(--cyan)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right}
+.ok{color:var(--cyan)}.bad{color:var(--bad)}.gold{color:var(--gold)}
+input{font-size:16px;min-height:44px;width:5em;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+#dlg{display:none}
+textarea{width:100%;height:120px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px ui-monospace,monospace}
+</style>
+</head>
+<body>
+<h1>ENTELECHY · IPHONE TEST</h1>
+<div class="mut">Throwaway one-week test. Made-up data only. Not the real app.</div>
+
+<div class="panel" id="dlg">
+  <b class="gold">Unfinished session</b>
+  <p class="mut" id="dlgText"></p>
+  <div class="row"><button id="finLast">Finish at last seen</button><button id="finNow">Finish now</button><button id="keep">Keep going</button></div>
+</div>
+
+<div class="panel">
+  <div class="mut" id="state">No session</div>
+  <div class="clock" id="clock">0:00:00</div>
+  <div class="row"><button class="go" id="start">Start</button><button id="pause">Pause</button><button id="finish">Finish</button></div>
+</div>
+
+<div class="panel">
+  <b>Log a made-up mark</b> <span class="mut">(try it in airplane mode)</span>
+  <div class="row" style="margin-top:8px"><input id="mark" inputmode="numeric" placeholder="4"><button id="logMark">Log</button></div>
+</div>
+
+<div class="panel">
+  <b>Checks</b>
+  <table id="checks"></table>
+  <div class="row" style="margin-top:10px"><button id="notify">Test a notification</button></div>
+</div>
+
+<div class="panel">
+  <b>Sessions</b>
+  <table id="sessions"></table>
+</div>
+
+<div class="panel">
+  <b>Copy for the Entelechy thread</b>
+  <div class="row" style="margin:8px 0"><button class="go" id="copy">Copy results</button></div>
+  <textarea id="out" readonly></textarea>
+</div>
+
+<script>
+{
+const KEY = "entelechy-r4-test-v1";
+const $ = id => document.getElementById(id);
+const now = () => Date.now();
+let s;
+try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+s = s || { firstOpened: now(), opens: [], sessions: [], active: null, marks: [], notes: {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const lastOpen = s.opens.length ? s.opens[s.opens.length - 1].at : null;
+s.opens.push({ at: now(), standalone, online: navigator.onLine });
+if (s.opens.length > 200) s.opens.splice(0, s.opens.length - 200);
+save();
+
+// A session is a list of timestamped events; time is worked out from them, never counted.
+function focusMs(sess, until) {
+  let ms = 0, runningSince = null;
+  for (const ev of sess.events) {
+    if (ev.t === "start" || ev.t === "resume") runningSince = ev.at;
+    if ((ev.t === "pause" || ev.t === "finish") && runningSince != null) { ms += ev.at - runningSince; runningSince = null; }
+  }
+  if (runningSince != null) ms += (until || now()) - runningSince;
+  return ms;
+}
+const isPaused = sess => sess.events[sess.events.length - 1].t === "pause";
+const fmt = ms => { const t = Math.floor(ms / 1000); return Math.floor(t / 3600) + ":" + String(Math.floor(t / 60) % 60).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+const clock = t => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+function add(t, at) { s.active.events.push({ t, at: at || now() }); s.active.lastSeen = now(); save(); render(); }
+$("start").onclick = () => { if (s.active) return; s.active = { id: crypto.randomUUID(), events: [{ t: "start", at: now() }], lastSeen: now() }; save(); render(); };
+$("pause").onclick = () => { if (!s.active) return; add(isPaused(s.active) ? "resume" : "pause"); };
+function finish(at) {
+  if (!s.active) return;
+  if (!isPaused(s.active)) s.active.events.push({ t: "finish", at }); else s.active.events.push({ t: "finish", at: s.active.events[s.active.events.length - 1].at });
+  s.sessions.unshift({ id: s.active.id, start: s.active.events[0].at, end: at, focusMs: focusMs(s.active, at), pauses: s.active.events.filter(e => e.t === "pause").length });
+  s.active = null; $("dlg").style.display = "none"; save(); render();
+}
+$("finish").onclick = () => finish(now());
+$("finLast").onclick = () => finish(s.active.lastSeen);
+$("finNow").onclick = () => finish(now());
+$("keep").onclick = () => { $("dlg").style.display = "none"; };
+$("logMark").onclick = () => { const v = $("mark").value.trim(); if (!v) return; s.marks.push({ v, at: now(), online: navigator.onLine }); $("mark").value = ""; save(); render(); };
+
+// Unfinished session from an earlier visit: ask, as Entelechy would.
+if (s.active && lastOpen && now() - s.active.lastSeen > 10 * 60000) {
+  $("dlg").style.display = "block";
+  $("dlgText").textContent = "Started " + clock(s.active.events[0].at) + ", last seen " + clock(s.active.lastSeen) + ". Focus so far: " + fmt(focusMs(s.active)) + " if it ran until now.";
+}
+
+async function checks() {
+  const rows = [];
+  rows.push(["Opened from Home Screen", standalone ? "yes" : "no: use Add to Home Screen", standalone]);
+  let persisted = null;
+  try { persisted = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : null; } catch (e) {}
+  s.notes.persisted = persisted;
+  rows.push(["Persistent storage granted", persisted === null ? "not supported" : persisted ? "yes" : "no", persisted]);
+  const days = (now() - s.firstOpened) / 86400000;
+  rows.push(["Data kept since first open", days.toFixed(1) + " days", days >= 0]);
+  const gaps = s.opens.slice(1).map((o, i) => o.at - s.opens[i].at);
+  const longest = gaps.length ? Math.max(...gaps) / 86400000 : 0;
+  rows.push(["Longest gap between opens", longest.toFixed(1) + " days", longest >= 4 ? true : null]);
+  rows.push(["Opens so far", String(s.opens.length), null]);
+  rows.push(["Offline service worker", navigator.serviceWorker && navigator.serviceWorker.controller ? "active" : "not yet (reopen once)", !!(navigator.serviceWorker && navigator.serviceWorker.controller)]);
+  rows.push(["Marks logged offline", String(s.marks.filter(m => !m.online).length), null]);
+  rows.push(["Notification permission", "Notification" in window ? Notification.permission : "not available", "Notification" in window && Notification.permission === "granted"]);
+  $("checks").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="${r[2] === true ? "ok" : r[2] === false ? "bad" : ""}">${r[1]}</td></tr>`).join("");
+  s.notes.checks = rows.map(r => [r[0], r[1]]);
+  save(); output();
+}
+$("notify").onclick = async () => {
+  try {
+    const p = await Notification.requestPermission();
+    if (p === "granted") { const reg = await navigator.serviceWorker.ready; await reg.showNotification("Entelechy test", { body: "Notifications work on this iPhone." }); s.notes.notificationShown = now(); }
+    s.notes.notificationPermission = p;
+  } catch (e) { s.notes.notificationError = String(e); }
+  save(); checks();
+};
+
+function render() {
+  const a = s.active;
+  $("state").textContent = !a ? "No session" : isPaused(a) ? "Paused" : "Running since " + clock(a.events[0].at);
+  $("pause").textContent = a && isPaused(a) ? "Resume" : "Pause";
+  $("clock").textContent = fmt(a ? focusMs(a) : 0);
+  $("sessions").innerHTML = s.sessions.slice(0, 10).map(x => `<tr><td>${new Date(x.start).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })} to ${clock(x.end)} <span class="mut">${x.pauses} pause${x.pauses === 1 ? "" : "s"}</span></td><td>${fmt(x.focusMs)}</td></tr>`).join("") || `<tr><td class="mut">None yet</td><td></td></tr>`;
+  output();
+}
+function output() {
+  $("out").value = JSON.stringify({ test: "R4 iPhone", ua: navigator.userAgent, firstOpened: new Date(s.firstOpened).toISOString(), opens: s.opens.length, checks: s.notes.checks, sessions: s.sessions.slice(0, 10).map(x => ({ start: new Date(x.start).toISOString(), end: new Date(x.end).toISOString(), focusMin: +(x.focusMs / 60000).toFixed(2), pauses: x.pauses })), marks: s.marks.length, notification: s.notes.notificationPermission || null });
+}
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("out").value); $("copy").textContent = "Copied"; } catch (e) { $("out").select(); } };
+setInterval(() => { if (s.active) { s.active.lastSeen = now(); save(); } render(); }, 1000);
+document.addEventListener("visibilitychange", () => { if (s.active) { s.active.lastSeen = now(); save(); } render(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+render(); checks();
+}
+</script>
+</body>
+</html>

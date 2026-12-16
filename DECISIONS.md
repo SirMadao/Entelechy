@@ -30,6 +30,12 @@ Consequences: what this commits us to.
 
 ---
 
+## D-047: Run a one-week iPhone test of the installed web app
+Date: 2026-12-16 · Status: approved · Source: Dan's answer (Q71): "yh", started on 16 December
+Decision: Claude prepares the throwaway test in [prototypes/r4-iphone-pwa/](prototypes/r4-iphone-pwa/); Dan hosts it on a free Cloudflare Pages site on Dan's account, adds it to the iPhone's Home Screen and uses it for a week.
+Reasoning: Checks the iPhone half of [D-044](#d-044-entelechy-is-one-installable-web-app-local-first-on-pc-and-iphone) before anything depends on it: time after locking, offline use, persistent storage, notifications ([R4/R7](research/R4-R7-platform-and-data.md#the-test-throwaway-d-024)).
+Consequences: Made-up data only. If storage is lost or the timer is wrong, D-044's fallback (a native iPhone app, [Q36](OPEN_QUESTIONS.md)) is reconsidered.
+
 ## D-046: The Cockpit design is approved
 Date: 2026-12-15 · Status: approved · Source: Dan, sending ChatGPT's final desktop and iPhone mock-ups to be saved as the approved designs
 Decision: Cockpit follows the mock-ups in [design/cockpit/](design/cockpit/): the JARVIS-style Aether look ([D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit)) with an Orbitron-style display font; outlined "hologram" numbers only on the clock, exam countdown and focus today; solid digits for XP, level and the focus timer; a top navigation of Cockpit, Academy, Chronos, Sanctuary and Practice, with everything else (including Mission Control, not in 1.0) under Modules; and short motion for earning XP and levelling up. The iPhone version leads with the briefing, clock, timer, today's schedule and a route into Academy.
@@ -42,6 +48,13 @@ Date: 2026-12-15 · Status: approved, refines D-043 · Source: Dan, with a scree
 Decision: Aether leans further towards a JARVIS-style heads-up display, like Euly's Cockpit: glowing cyan on blue-black, corner-bracket panels, a reactor-ring clock, monospace labels and numbers, and a gold accent for progression.
 Reasoning: Dan really liked Euly's Cockpit ([D-016](#d-016-cockpit-starts-from-eulys-cockpit-without-quick-capture)) and wants that feel kept, not toned down.
 Consequences: D-043's "no constant glows" restraint is relaxed. What stays from it: legibility first ([PROJECT_BRIEF.md §12](PROJECT_BRIEF.md#12-design-principles)), a "pause motion" switch as Euly had, motion off under reduced-motion settings, contrast to WCAG AA, and design must check that Cockpit does not become cluttered ([review 002](reviews/002-chatgpt-foundation-to-research.md)).
+
+## D-044: Entelechy is one installable web app, local-first, on PC and iPhone
+Date: 2026-12-15 · Status: approved · Source: Dan's choice on Q70
+Decision: Entelechy is built as one installable web app (installed from Edge on the PC, added to the Home Screen on the iPhone). Each device keeps a full copy of Dan's data and works offline; changes sync through a small free server, the same one that holds the Google connection ([R4/R7](research/R4-R7-platform-and-data.md)).
+Options considered: installable web app on both; native iPhone app plus the web app on the PC; native apps on both; an ordinary website.
+Reasoning: Meets every 1.0 need at £0 a month with one codebase. The only loss on iPhone is a live Lock Screen countdown; the timer itself is stored as timestamps and stays correct.
+Consequences: This is the kind of platform, not the stack: the framework, language and database still need Dan's explicit approval ([D-003](#d-003-research-and-planning-before-implementation)). A native iPhone app is reconsidered when health data arrives ([Q36](OPEN_QUESTIONS.md)). The iPhone behaviour is tested before it is relied on ([Q71](OPEN_QUESTIONS.md)).
 
 ## D-043: Visual direction is Aether, kept restrained
 Date: 2026-12-15 · Status: approved · Source: Dan's choice on Q68
