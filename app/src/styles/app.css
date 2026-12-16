@@ -143,3 +143,59 @@ button.topic .name { flex: 1; }
   .parts .num-col { width: 56px; }
   .parts input.score { width: 52px; }
 }
+
+/* Map a new paper (design: Entelechy-v1-Mapping) */
+.map-strip { justify-content: space-between; padding: 12px 22px; }
+.map-title { font: 600 22px var(--font-body); display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.map-title select { font: 600 20px var(--font-body); min-height: 36px; padding: 0 8px; background: transparent; border-color: transparent; }
+.map-title select:hover:not(:disabled) { border-color: var(--line-control); }
+.map-title select:disabled { opacity: 1; cursor: default; appearance: none; padding: 0; }
+.map-meta input { width: 150px; font: 15px var(--font-mono); min-height: 36px; }
+.map-grid { margin-top: 6px; }
+.map-row { display: grid; grid-template-columns: 72px 72px 78px minmax(0, 1fr) 120px 44px; gap: 10px; align-items: center; padding: 9px 10px; border-bottom: 1px solid #1a374d; border-left: 3px solid transparent; }
+.map-row.head { background: #0a1a29; font: 12px var(--font-mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); padding: 12px 10px; }
+.map-row.active { background: #10304a; border-left-color: var(--accent); }
+.map-row.invalid input { border-color: var(--danger); }
+.map-row input { width: 100%; min-height: 36px; padding: 0 10px; font: 16px var(--font-body); text-align: center; background: #071321; border-color: #38637d; }
+.map-row .kw { position: relative; min-width: 0; }
+.map-row .kw input { text-align: left; }
+.map-row .kw input:focus { border-color: var(--accent); }
+.map-row button.remove { min-height: 36px; width: 36px; padding: 0; border: none; background: none; font-size: 20px; color: var(--text-muted); }
+.map-row button.remove:hover { color: var(--text); outline: none; }
+.kw .suggestions { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); box-shadow: 0 10px 24px #000a; }
+.suggestions li { display: flex; align-items: center; gap: 12px; }
+.suggestions li .name { flex: 1; }
+.suggestions li[aria-selected="true"] { box-shadow: inset 3px 0 var(--accent); }
+kbd { font: 12px var(--font-mono); border: 1px solid var(--line-control); border-radius: 3px; padding: 2px 7px; color: var(--text); background: #0a1827; }
+.small-holo { font-size: 40px; }
+.unmapped { list-style: none; margin: 0 0 14px; padding: 0; }
+.unmapped li { border-bottom: 1px solid #1a374d; }
+.unmapped button.topic { min-height: 42px; gap: 18px; }
+button.full { width: 100%; height: 46px; margin: 4px 0 6px; }
+.keys-list { display: grid; grid-template-columns: 1fr auto; gap: 10px 0; margin: 0; font-size: 15px; color: var(--text-muted); }
+.keys-list dd { margin: 0; text-align: right; }
+.phone-only { display: none; }
+@media (max-width: 930px) {
+  .phone-only { display: inline; }
+  .map-strip { padding: 8px 12px; }
+  .map-title { font-size: 16px; }
+  .map-title select { font-size: 16px; }
+  .map-meta { width: 100%; }
+  .map-meta input { flex: 1; }
+  .map-row { grid-template-columns: 40px 40px 46px minmax(0, 1fr) 28px; gap: 6px; padding: 7px 4px; }
+  .map-row input { padding: 0 4px; }
+  .map-row .kw input { padding: 0 8px; font-size: 15px; }
+  .map-row button.remove { width: 28px; }
+  .unmapped { display: flex; flex-wrap: wrap; gap: 8px; }
+  .unmapped li { border: 1px solid var(--line-control); border-radius: 3px; }
+  .unmapped button.topic { width: auto; padding: 0 10px; }
+}
+.map-title { white-space: nowrap; }
+.map-title select { field-sizing: content; padding-right: 28px; }
+.map-row { position: relative; }
+@media (max-width: 930px) {
+  .map-title { gap: 2px; }
+  .map-row .kw { position: static; }
+  .kw .suggestions { left: 4px; right: 4px; }
+  .suggestions kbd { display: none; }
+}

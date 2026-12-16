@@ -10,9 +10,9 @@ export const AQA_MATHS_7357: SubjectSpec = {
   name: "AQA Maths",
   fullName: "AQA A-level Mathematics (7357)",
   components: {
-    P1: { name: "Paper 1", sections: "ABCDEFGHI" },
-    P2: { name: "Paper 2", sections: "ABCDEFGHIJPQRS" },
-    P3: { name: "Paper 3", sections: "ABCDEFGHIKLMNO" },
+    P1: { name: "Paper 1", marks: 100, sections: "ABCDEFGHI" },
+    P2: { name: "Paper 2", marks: 100, sections: "ABCDEFGHIJPQRS" },
+    P3: { name: "Paper 3", marks: 100, sections: "ABCDEFGHIKLMNO" },
   },
   sections: {
     A: "Proof",

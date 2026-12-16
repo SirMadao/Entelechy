@@ -2,15 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 
 const T = new Date("2027-01-10T09:00:00Z");
 
+/** Types whole rows into the mapping grid, Enter after each (accepts the top suggestion). */
+async function typeRows(page: Page, lines: string[]) {
+  await page.getByLabel("Question for new part").last().focus();
+  for (const l of lines) {
+    await page.keyboard.type(l);
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Question for new part").last()).toBeFocused();
+  }
+}
+
 async function mapPaper(page: Page, series: string, lines: string[]) {
   await page.getByLabel("Series").fill(series);
-  const line = page.getByLabel("Add a part");
-  for (const l of lines) {
-    await line.fill(l);
-    await line.press("Enter");
-    await expect(line).toHaveValue("");
-  }
-  await page.getByRole("button", { name: "Save paper" }).click();
+  await typeRows(page, lines);
+  await page.getByRole("button", { name: "Save mapping" }).click();
 }
 
 async function sitAndMark(page: Page, scores: string[]) {
@@ -28,29 +33,39 @@ async function sitAndMark(page: Page, scores: string[]) {
 test("map a new paper by typing topic words, then mark it", async ({ page }) => {
   await page.clock.install({ time: T });
   await page.goto("/#/academy");
-  await expect(page.getByRole("heading", { name: "Map a new paper" })).toBeVisible();
+  await expect(page.getByText("Map a new paper", { exact: true })).toBeVisible();
 
-  // Suggestions: words find topics, arrows choose, Tab fills the code.
-  const line = page.getByLabel("Add a part");
-  await line.fill("1a 2 surds");
-  await expect(page.getByRole("listbox", { name: "Matching topics" }).getByRole("option").first()).toContainText("B2");
-  await line.press("Tab");
-  await expect(line).toHaveValue("1a 2 B2");
-  await line.press("Enter");
-  // A later part of the same question inherits the topic.
-  await line.fill("1b 3");
-  await line.press("Enter");
-  await line.fill("2 5 integration by parts");
-  await line.press("Enter");
-  // Mistakes are explained, and the line is kept to fix.
-  await line.fill("3 four vectors");
-  await line.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("Marks must be a whole number");
-  await line.fill("3 4 quadratics");
-  await line.press("Enter");
-  await expect(page.getByText("4 parts · 14 marks")).toBeVisible();
+  // Suggestions: words find topics, arrows choose, Tab accepts and moves on.
+  await page.getByLabel("Question for new part").focus();
+  await page.keyboard.type("1a 2 surds");
+  const list = page.getByRole("listbox", { name: "Matching topics" });
+  await expect(list.getByRole("option").first()).toContainText("B2");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Topic for 1(a)")).toHaveValue("Surds and rationalising denominators");
+  // A later part of the same question inherits the topic; Enter moves to the next gap.
+  await page.keyboard.type("1b 3");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Topic for 1(b)")).toHaveValue("Surds and rationalising denominators");
+  await typeRows(page, ["2 5 integration by parts"]);
+  // A row left unmapped stops the save and is listed.
+  await page.keyboard.type("3 4 zzzz ");
+  await page.keyboard.press("Enter");
   await page.getByLabel("Series").fill("June 2023");
-  await page.getByRole("button", { name: "Save paper" }).click();
+  await page.getByRole("button", { name: "Save mapping" }).click();
+  await expect(page.getByText(/Map 1 more part/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Still unmapped" })).toContainText("Q3");
+  // Fixing it by typing other words and picking with the arrow keys.
+  await page.getByLabel("Topic for 3").fill("quadratic");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("mapped-count")).toHaveText("4");
+  await expect(page.getByText("/ 14 of 100 marks")).toBeVisible();
+  // The draft survives a reload until it is saved.
+  await page.reload();
+  await expect(page.getByLabel("Topic for 2")).toHaveValue("Integration by substitution and by parts");
+  await page.getByLabel("Topic for 3").focus();
+  await page.keyboard.press("Control+s");
 
   // How it was sat, then marks: Enter moves on, s skips, Shift+Enter goes back.
   await page.getByRole("radio", { name: "Untimed" }).click();

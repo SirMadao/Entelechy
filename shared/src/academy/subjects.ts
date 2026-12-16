@@ -9,7 +9,7 @@ export interface SubjectSpec {
   name: string;
   fullName: string;
   /** Exam components, e.g. P1, and which sections (first letter of a code) each can examine. */
-  components: Record<string, { name: string; sections: string }>;
+  components: Record<string, { name: string; /** Marks on the whole paper, if fixed. */ marks?: number; sections: string }>;
   sections: Record<string, string>;
   /** [code, short title] */
   topics: readonly (readonly [string, string])[];
