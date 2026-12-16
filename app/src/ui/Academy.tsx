@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attemptTotal, marksFor, paperName, rankingInputs, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
 import { explain, rank, type TopicRow } from "../../../shared/src/academy/ranking";
 import { showLabel } from "../../../shared/src/academy/search";
+import { AcademyOverview } from "./AcademyOverview";
 import { MapPaper } from "./MapPaper";
 import { SUBJECTS, subject, topicTitle, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
@@ -19,6 +20,8 @@ import { getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
 
 const SELECTED = "academy.paperId";
+const VIEW = "academy.view";
+const SUBJECT = "academy.subject";
 const NEW = "new";
 const CONDITIONS: { value: SatCondition; label: string }[] = [
   { value: "timed", label: "Timed" },
@@ -32,17 +35,21 @@ const sittingName = (a: AttemptView) =>
   `${a.satOn ? new Date(`${a.satOn}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Date unknown"} · ${CONDITIONS.find((c) => c.value === a.condition)?.label.toLowerCase()}`;
 
 export function Academy() {
-  const [data, setData] = useState<AcademyData>({ papers: [], attempts: [] });
+  const [data, setData] = useState<AcademyData>({ papers: [], attempts: [], ticks: [], exams: [] });
   const [selected, setSelected] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [mode, setMode] = useState<"marks" | "map" | "edit" | "sit">("marks");
   const [loaded, setLoaded] = useState(false);
+  const [view, setView] = useState<"overview" | "papers">("overview");
+  const [subjectId, setSubjectId] = useState<string>(SUBJECTS[0]!.id);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => setData(await loadAcademy(db)), []);
   useEffect(() => {
     void (async () => {
-      const [d, sel] = await Promise.all([loadAcademy(db), getMeta<string>(db, SELECTED)]);
+      const [d, sel, v, sub] = await Promise.all([loadAcademy(db), getMeta<string>(db, SELECTED), getMeta<"overview" | "papers">(db, VIEW), getMeta<string>(db, SUBJECT)]);
+      if (v) setView(v);
+      if (sub && subject(sub)) setSubjectId(sub);
       setData(d);
       const live = d.papers.filter((p) => !p.deleted);
       const pick = live.find((p) => p.id === sel)?.id ?? live[live.length - 1]?.id ?? null;
@@ -95,13 +102,26 @@ export function Academy() {
   const total = paper && attempt ? attemptTotal(paper, attempt) : null;
   const showMarks = paper && mode === "marks";
 
+  const showView = (v: "overview" | "papers") => { setView(v); void setMeta(db, VIEW, v); };
+  if (view === "overview") {
+    return (
+      <AcademyOverview
+        data={data}
+        subjectId={subjectId}
+        onSubject={(id) => { setSubjectId(id); void setMeta(db, SUBJECT, id); }}
+        onPapers={() => showView("papers")}
+        refresh={refresh}
+      />
+    );
+  }
+
   if (mode === "map" && spec) {
     return (
       <>
       {error && <p className="error" role="alert">{error}</p>}
       <MapPaper
         spec={spec}
-        onCancel={papers.length ? () => setMode("marks") : undefined}
+        onCancel={papers.length ? () => setMode("marks") : () => showView("overview")}
         onSave={async (body) => {
           let id = "";
           const ok = await act(async () => { id = await createPaper(db, body); });
@@ -137,6 +157,7 @@ export function Academy() {
   return (
     <div className="academy">
       <section className="strip" aria-label="Past paper">
+        <button className="link" onClick={() => showView("overview")}>← Overview</button>
         <h2>Past paper</h2>
         <select aria-label="Paper" value={paper?.id ?? NEW} onChange={(e) => choose(e.target.value)}>
           {papers.map((p) => <option key={p.id} value={p.id}>{paperName(p)}</option>)}
