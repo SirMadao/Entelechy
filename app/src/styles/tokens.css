@@ -1,0 +1,35 @@
+/*
+ * Design tokens taken from the approved Cockpit mock-ups (D-046, design/cockpit/).
+ * Screens use these variables, never raw colours.
+ */
+:root {
+  --bg: #050b14;
+  --panel: #091422;
+  --panel-raised: #0c1928;
+  --line: #214962;
+  --line-faint: #102b40;
+  --accent: #51deff;
+  --xp: #ffc15a;
+  --text: #edf6ff;
+  --text-muted: #6298b7;
+
+  --font-display: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius: 6px;
+  --target: 44px; /* minimum touch target */
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); }
