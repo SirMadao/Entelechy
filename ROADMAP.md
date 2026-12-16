@@ -48,7 +48,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
 - ✅ Tech stack decision recorded in DECISIONS.md ([D-048](DECISIONS.md), [R4b](research/R4b-tech-stack.md))
 - ⬜ Feasibility spikes for the riskiest parts
-- ⬜ Repository scaffolding, CI and security checks
+- 🔄 Repository scaffolding, CI and security checks (skeleton, CI, device storage, sync and pairing built; timer screen, export and restore next)
 
 ## Phase 5: MVP build ⬜
 
