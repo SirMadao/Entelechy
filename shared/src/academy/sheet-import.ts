@@ -68,7 +68,23 @@ function subjectFromText(text: string): string | null {
 }
 
 export function readSheet(csv: string): SheetRead {
+  return readCells(parseCsv(csv));
+}
+
+/**
+ * Reads a file holding one tab, or several tabs one after another (each
+ * starting with its title row naming the specification).
+ */
+export function readSheets(csv: string): SheetRead[] {
   const cells = parseCsv(csv);
+  const starts = cells
+    .map((r, i) => (subjectFromText(r.join(" ")) && !r.some((c) => parseSheetDate(c)) ? i : -1))
+    .filter((i) => i !== -1);
+  if (starts.length <= 1) return [readCells(cells)];
+  return starts.map((from, k) => readCells(cells.slice(from, starts[k + 1] ?? cells.length)));
+}
+
+function readCells(cells: string[][]): SheetRead {
   const subjectId = subjectFromText(cells.slice(0, 4).map((r) => r.join(" ")).join(" "));
   const header = cells.findIndex((r) => r.some((c) => c.trim() === "Topic") && r.some((c) => /^last reviewed/i.test(c.trim())));
   if (header === -1) return { subjectId, rows: [], problem: "No header row with “Topic” and “Last Reviewed” was found." };
