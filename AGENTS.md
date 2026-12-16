@@ -6,7 +6,7 @@ Shared instructions for every AI assistant working on Entelechy (Claude, ChatGPT
 
 - Entelechy is Dan's personal operating system and the successor to Euly. Read [README.md](README.md), [VISION.md](VISION.md) and [PROJECT_BRIEF.md](PROJECT_BRIEF.md) before starting work.
 - The built-in assistant is **Nexus**.
-- The project is in the **research and planning phase**. Do not choose a tech stack, framework, language or database, and do not scaffold an app, unless Dan explicitly asks.
+- The tech stack is approved ([D-048](DECISIONS.md#d-048-the-tech-stack)): TypeScript, React + Vite, IndexedDB (Dexie), our own sync, and one Cloudflare Worker with D1. Do not add a framework, database or paid service outside it without a new decision. Research continues alongside building; feature screens wait for the 1.0 data model and screen designs.
 
 ## Source of truth
 

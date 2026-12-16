@@ -44,9 +44,9 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 - ⬜ Key screens for the MVP
 - ⬜ Prototype tested by Dan on PC and phone
 
-## Phase 4: Technical foundation ⬜
+## Phase 4: Technical foundation 🔄
 
-- ⬜ Tech stack decision recorded in DECISIONS.md
+- ✅ Tech stack decision recorded in DECISIONS.md ([D-048](DECISIONS.md), [R4b](research/R4b-tech-stack.md))
 - ⬜ Feasibility spikes for the riskiest parts
 - ⬜ Repository scaffolding, CI and security checks
 

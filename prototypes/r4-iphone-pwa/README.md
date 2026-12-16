@@ -9,6 +9,7 @@ Answers one question for [R4/R7](../../research/R4-R7-platform-and-data.md#the-t
 1. Download `site/` (or the zip Claude attached in the thread).
 2. Sign in at [dash.cloudflare.com](https://dash.cloudflare.com) with the account Euly used.
 3. **Workers & Pages → Create → Pages → Upload assets.** Name the project something like `entelechy-test`, then drag in the `site` folder (or the zip) and deploy.
+   *Dan deployed it on 16 December as a Worker with static assets instead (Workers & Pages → Create → Worker → upload), which works the same for this test.*
 4. Cloudflare gives an address like `https://entelechy-test.pages.dev`.
 
 ## On the iPhone
