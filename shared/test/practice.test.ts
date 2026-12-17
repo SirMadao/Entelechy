@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newId } from "../src/ids";
-import { foldPractice, foldQuotes, PRACTICE_ACTIVITY, practiceToday, quoteOfDay } from "../src/practice";
+import { foldPractice, foldQuotes, PLACEHOLDER_QUOTE, PRACTICE_ACTIVITY, practiceToday, quoteOfDay } from "../src/practice";
 import { validateRecord, type EntRecord, type RecordBodies, type RecordKind } from "../src/records";
 
 const T = Date.UTC(2027, 3, 14, 9);
@@ -59,8 +59,8 @@ describe("folding", () => {
 describe("what Cockpit shows each day", () => {
   const quotes = ["A", "B", "C"].map((text, i) => ({ id: `q${i}`, createdAt: T + i, text, author: "" }));
   it("steps through quotes one a day, the same on every device", () => {
-    expect(quoteOfDay([], "2027-04-14")).toBeNull();
-    const days = ["2027-04-14", "2027-04-15", "2027-04-16", "2027-04-17"].map((d) => quoteOfDay(quotes, d)!.text);
+    expect(quoteOfDay([], "2027-04-14")).toBe(PLACEHOLDER_QUOTE);
+    const days = ["2027-04-14", "2027-04-15", "2027-04-16", "2027-04-17"].map((d) => quoteOfDay(quotes, d).text);
     expect(new Set(days.slice(0, 3)).size).toBe(3);
     expect(days[3]).toBe(days[0]);
   });

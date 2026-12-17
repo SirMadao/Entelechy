@@ -63,9 +63,15 @@ export function foldQuotes(records: readonly EntRecord[]): Quote[] {
 /** Days since 1 Jan 1970 for a London day "YYYY-MM-DD": the same number on every device. */
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 
-/** Transmission's quote for a London day: steps through the list one a day, so every device shows the same one. */
-export function quoteOfDay(quotes: readonly Quote[], day: string): Quote | null {
-  if (quotes.length === 0) return null;
+/** Shown by Transmission until Dan has added quotes of his own. Not a record. */
+export const PLACEHOLDER_QUOTE: Quote = { id: "placeholder", createdAt: 0, text: "The art of becoming.", author: "Entelechy" };
+
+/**
+ * Transmission's quote for a London day: steps through the list one a day, so
+ * every device shows the same one. With no quotes yet, the placeholder.
+ */
+export function quoteOfDay(quotes: readonly Quote[], day: string): Quote {
+  if (quotes.length === 0) return PLACEHOLDER_QUOTE;
   return quotes[((dayNumber(day) % quotes.length) + quotes.length) % quotes.length]!;
 }
 
