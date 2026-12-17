@@ -1,3 +1,4 @@
+import { LearningDay } from "./LearningDay";
 import { Insignia } from "./Insignia";
 import { quoteOfDay, type Quote } from "../../../shared/src/practice";
 import { loadQuotes } from "../db/practice";
@@ -247,8 +248,8 @@ export function Cockpit() {
 
   if (!loaded) return <Loading />;
 
-  const winFrom = londonInstant(today, 9 * 60);
-  const winTo = londonInstant(today, 15 * 60);
+  const winFrom = londonInstant(today, 0);
+  const winTo = londonInstant(addDays(today, 1), 0);
   const pct = (at: number) => `${(100 * (Math.min(Math.max(at, winFrom), winTo) - winFrom)) / (winTo - winFrom)}%`;
   const inWin = (from: number, to: number) => to > winFrom && from < winTo;
   const focusLane = [...credited.values()].flat().concat(open ? focusSpans(open.events, now) : []).filter((sp) => inWin(sp.from, sp.to));
@@ -315,30 +316,21 @@ export function Cockpit() {
         </section>
       </div>
 
-      <section className="panel lday" aria-labelledby="ld-title">
-        <div className="panel-head">
-          <h2 id="ld-title">Learning day</h2>
-          <span className="mono">{planLane.length} planned · {duration(windowFocus)} focus</span>
-        </div>
+      <LearningDay start={winFrom} end={winTo} summary={<>{planLane.length} planned · {duration(windowFocus)} focus</>}>
         <div className="lanes">
           <div className="lane" aria-label="Calendar">
-            {planLane.length === 0 && <span className="empty">Nothing planned in this window</span>}
+            {planLane.length === 0 && <span className="empty">Nothing planned today</span>}
             {planLane.map((p) => (
               <span key={p.key} className={p.google ? "seg google" : "seg"} style={{ "--tone": p.tone, left: pct(p.from), width: `calc(${pct(p.to)} - ${pct(p.from)})` } as React.CSSProperties} title={`${p.title} · ${showClock(minuteOfDay(p.from))}`}><span>{p.title}</span><b aria-hidden="true">{p.title.split(" · ")[0]?.slice(0, 3)}</b></span>
             ))}
           </div>
           <div className="lane" aria-label="Focus">
-            {focusLane.length === 0 && <span className="empty">No focus in this window</span>}
+            {focusLane.length === 0 && <span className="empty">No focus today</span>}
             {focusLane.map((sp, i) => <span key={i} className="seg focus" title={duration(windowMs(sp))} style={{ left: pct(sp.from), width: `calc(${pct(sp.to)} - ${pct(sp.from)})` }}><span>{duration(windowMs(sp))}</span></span>)}
           </div>
           {now >= winFrom && now <= winTo && <div className="now-mark" style={{ left: pct(now) }} aria-hidden="true" />}
         </div>
-        <div className="hours">{Array.from({ length: 7 }, (_, i) => <time key={i}>{showClock(minuteOfDay(winFrom + i * 3_600_000))}</time>)}</div>
-        <div className="lane-key">
-          <span>Plan</span><span>Google Calendar</span><span>Focus</span>
-          <a className="button od-chronos" href="#/chronos">Open Chronos →</a>
-        </div>
-      </section>
+      </LearningDay>
 
       <section className="panel session-bar" aria-labelledby="ss-title">
         <span className="ss-icon"><Icon name="sanctuary" /></span>

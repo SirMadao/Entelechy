@@ -42,8 +42,18 @@ test("today's schedule and the learning day show planned blocks", async ({ page 
   await page.getByRole("button", { name: "Save block" }).click();
   await expect(page.locator(".toast")).toContainText("saved");
   await page.goto("/#/cockpit");
-  // The fixed London learning day stays visible after 15:00.
-  await expect(page.locator(".hours time")).toHaveText(["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"]);
+  const strip = page.locator(".day-viewport");
+  await expect(page.locator(".hours time")).toHaveCount(25);
+  await strip.scrollIntoViewIfNeeded();
+  await expect(page.locator(".now-mark")).toBeInViewport();
+  await page.getByRole("button", { name: "Earlier hour" }).click();
+  await strip.focus();
+  await page.keyboard.press("Home");
+  await expect(page.locator(".hours time").first()).toBeInViewport();
+  await page.keyboard.press("End");
+  await expect(page.locator(".hours time").last()).toBeInViewport();
+  await page.getByRole("button", { name: "Now", exact: true }).click();
+  await expect(page.locator(".now-mark")).toBeInViewport();
   await expect(page.getByLabel("Calendar")).toContainText("Chess");
   await expect(page.locator(".schedule li")).toContainText(["10:00ChessDone"]);
 });

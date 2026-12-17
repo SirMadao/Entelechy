@@ -198,7 +198,10 @@ function Milestones({ prog, data, now }: { prog: Progression; data: Data; now: n
   const days = [...new Set(prog.ledger.filter(g => g.source === "focus").map(g => dayKey(g.at)))].reverse();
   return <>
     <div className="od-pair">
-      <section className="panel"><div className="panel-head"><h2>Achievements</h2><a href={badgesUrl}>{earned.length} / {prog.achievements.length} →</a></div>
+      <section className="panel"><div className="panel-head od-awards-head">
+        <div><h2>Achievements</h2><span className="od-stat">{earned.length} of {prog.achievements.length} earned</span></div>
+        <a href={badgesUrl} aria-label="View all achievements">View all →</a>
+      </div>
         {[...earned, ...prog.achievements.filter(a => a.earnedAt === null)].slice(0,5).map(a =>
           <div className={"od-line od-" + a.group} key={a.id}><div>{a.name} · <span>{a.earnedAt === null ? "Locked" : date(a.earnedAt)}</span><br /><span>{a.description}</span></div></div>)}
       </section>
