@@ -1,3 +1,6 @@
+import { activity } from "../../../shared/src/chronos";
+import { dayKey } from "../../../shared/src/day";
+import { daysBetween } from "../../../shared/src/academy/revision";
 import { loadAthlete } from "../db/athlete";
 import { paperName } from "../../../shared/src/academy/papers";
 import { liveQuery } from "dexie";
@@ -7,9 +10,9 @@ import {
   freshUnlocks, loggedAt, progression, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
   type Progression, type QuestStatus, type AchievementStatus, type TitleStatus,
 } from "../../../shared/src/progression";
-import { liveSession } from "../../../shared/src/xp";
+import { liveSession, levelCost } from "../../../shared/src/xp";
 import { loadAcademy } from "../db/academy";
-import { loadBlocks } from "../db/chronos";
+import { loadBlocks, loadActivities } from "../db/chronos";
 import { acceptQuest, dropQuest, loadProgressionChoices, wearTitle } from "../db/progression";
 import { loadSessions } from "../db/timer";
 import { db, sync, useNow } from "../state";
@@ -18,12 +21,12 @@ import { Loading } from "./Shell";
 import "../styles/odyssey.css";
 
 async function readData() {
-  const [{ sessions }, academy, blocks, choices, athlete] = await Promise.all([
-    loadSessions(db), loadAcademy(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db),
+  const [{ sessions }, academy, blocks, choices, athlete, activities] = await Promise.all([
+    loadSessions(db), loadAcademy(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db), loadActivities(db),
   ]);
   const open = sessions.find(s => !s.discarded && s.state !== "finished");
   const finished = sessions.filter(s => !s.discarded && s.state === "finished");
-  return { open, finished, academy, blocks, choices, athlete };
+  return { open, finished, academy, blocks, choices, athlete, activities };
 }
 type Data = Awaited<ReturnType<typeof readData>>;
 
@@ -68,31 +71,167 @@ function countdown(ms: number) {
 }
 
 type Save = (action: () => Promise<unknown>) => void;
-function Board({ prog, now, save }: { prog: Progression; now: number; save: Save }) {
+function Crest() {
+  return <svg className="od-crest" viewBox="-100 -100 200 200" aria-hidden="true" fill="none" stroke="currentColor">
+    <g className="od-orbit">
+      <circle r="94" strokeWidth="4" strokeDasharray="32 12 18 3 6 3" />
+      <circle r="87" strokeDasharray="1 4" strokeWidth="5" />
+      <circle r="82" strokeDasharray="84 6 30 9" />
+    </g>
+    <circle r="77" opacity=".6" /><circle r="71" strokeDasharray="98 14" />
+    <path strokeWidth="2" d="M0 -60 52 -30V30L0 60 -52 30V-30Z M0 -52 45 -26V26L0 52 -45 26V-26Z" />
+    <path fill="currentColor" fillRule="evenodd" d="M0 -41 10 -10 34 0 10 10 0 41 -10 10 -34 0 -10 -10Z M0 -29V29L7 6 24 0 7 -6Z" />
+    {[0,90,180,270].map(a => <path key={a} transform={"rotate(" + a + ")"} fill="currentColor" d="M-3 -86H3L0 -77Z" />)}
+  </svg>;
+}
+
+function Profile({ prog }: { prog: Progression }) {
+  const { level, into, cost } = prog.level;
+  return <section className="panel od-profile">
+    <h2>Your profile</h2>
+    <div className="od-identity">
+      <Crest />
+      <div><strong>Level {level}</strong>
+        <div role="meter" aria-label="Level progress" aria-valuenow={into} aria-valuemin={0} aria-valuemax={cost}>
+          <Meter have={into} need={cost} />
+        </div>
+        <b>{into.toLocaleString("en-GB")} / {cost.toLocaleString("en-GB")} XP</b>
+        <div>{(cost - into).toLocaleString("en-GB")} XP to level {level + 1}</div>
+      </div>
+      <div className="od-life">
+        <div className="od-line">Lifetime XP <b>{prog.total.toLocaleString("en-GB")}</b></div>
+        <details><summary>How levels work</summary>Each level needs more XP. Extra XP carries over. Rest days cost nothing.</details>
+        <a href="#/odyssey?tab=titles">Title · {prog.worn.name}</a>
+      </div>
+    </div>
+  </section>;
+}
+
+type Gain = Progression["ledger"][number];
+function activityNames(data: Data, prog: Progression) {
+  const sessions = new Map(data.finished.map(s => [s.id, s]));
+  if (data.open) sessions.set(data.open.id, data.open);
+  const quests = new Map(prog.quests.map(q => [q.id, q.name]));
+  return (g: Gain) => {
+    if (g.source === "focus") {
+      const id = sessions.get(g.ref)?.activityId;
+      return id && activity(id, data.activities.all)?.name || "Sanctuary";
+    }
+    if (g.source === "quest") return quests.get(g.ref) ?? "Quest bonus";
+    return { plan: "Plan kept", paper: "Academy paper", athlete: "Athlete" }[g.source];
+  };
+}
+
+function History({ prog, data, all = false }: { prog: Progression; data: Data; all?: boolean }) {
+  const label = activityNames(data, prog);
+  const totals = new Map<string, number>();
+  for (const gain of prog.ledger) {
+    const name = gain.source === "quest" ? "Quests" : label(gain);
+    totals.set(name, (totals.get(name) ?? 0) + gain.xp);
+  }
+  const [limit, setLimit] = useState(30);
+  const gains = prog.ledger.slice(-(all ? limit : 5)).reverse();
+  return <div className="od-pair">
+    <section className="panel"><h2>XP by activity</h2>
+      {!totals.size && <p>Earn your first XP in <a href="#/sanctuary">Sanctuary</a>.</p>}
+      {[...totals].sort((a,b) => b[1]-a[1]).map(([name,value]) =>
+        <div key={name} className="od-line od-share">{name}<b>{value} XP</b></div>)}
+    </section>
+    <section className="panel"><div className="panel-head"><h2>{all ? "XP history" : "Recent XP"}</h2>{!all && <a href="#/odyssey?tab=history">View all →</a>}</div>
+      {!gains.length && <p>Your latest gains will appear here.</p>}
+      {gains.map((g,i) => <details key={g.ref + "-" + i} className="od-line">
+        <summary><b>+{g.xp} XP</b> {label(g)} · <span>{date(g.at)}</span></summary>
+        <span>{time(g.at)} London · {g.source}</span>
+      </details>)}
+      {all && prog.ledger.length > limit && <button onClick={() => setLimit(limit + 30)}>Show earlier gains</button>}
+    </section>
+  </div>;
+}
+
+function Milestones({ prog, data, now }: { prog: Progression; data: Data; now: number }) {
+  const today = dayKey(now);
+  const exams = data.academy.exams.filter(e => e.day && e.day >= today).sort((a,b) => a.day!.localeCompare(b.day!));
+  const earned = prog.achievements.filter(a => a.earnedAt !== null);
+  const history = earned.map(a => ({ at: a.earnedAt!, name: a.name, url: badgesUrl + "&badge=" + encodeURIComponent(a.id) }));
+  let sum = 0, level = 1, threshold = levelCost(1);
+  for (const gain of prog.ledger) {
+    sum += gain.xp;
+    while (sum >= threshold) {
+      history.push({ at: gain.at, name: "Reached level " + ++level, url: "#/odyssey?tab=history" });
+      threshold += levelCost(level);
+    }
+  }
+  const days = [...new Set(prog.ledger.filter(g => g.source === "focus").map(g => dayKey(g.at)))].reverse();
+  return <>
+    <div className="od-pair">
+      <section className="panel"><div className="panel-head"><h2>Achievements</h2><a href={badgesUrl}>{earned.length} / {prog.achievements.length} →</a></div>
+        {[...earned, ...prog.achievements.filter(a => a.earnedAt === null)].slice(0,5).map(a =>
+          <div className={"od-line od-" + a.group} key={a.id}><div>{a.name} · <span>{a.earnedAt === null ? "Locked" : date(a.earnedAt)}</span><br /><span>{a.description}</span></div></div>)}
+      </section>
+      <section className="panel"><h2>Hall of fame</h2>
+        {!history.length && <p>Your first unlock will appear here.</p>}
+        {history.sort((a,b) => b.at-a.at).map(h => <div className="od-line" key={h.name}><span>{date(h.at)}</span><a href={h.url}>{h.name}</a></div>)}
+      </section>
+    </div>
+    <div className="od-pair">
+      <section className="panel"><h2>Active days</h2><p>{days.length} days with focus XP · Rest days cost no XP.</p>
+        {!!days.length && <details><summary>View days</summary>{days.join(" · ")}</details>}
+      </section>
+      <section className="panel"><div className="panel-head"><h2>Exam bosses</h2><a href="#/academy">Open Academy →</a></div>
+        {!exams.length && <p>No upcoming exam dates.</p>}
+        {exams.map(e => <div className="od-line" key={e.subject + e.component}><div>{SUBJECTS.find(s => s.id === e.subject)?.name} · {e.component}<br />
+          <span>{daysBetween(today,e.day!)} days · {date(Date.parse(e.day!))} {e.session}</span></div></div>)}
+      </section>
+    </div>
+  </>;
+}
+
+function Board({ prog, now, save, data }: { prog: Progression; now: number; save: Save; data: Data }) {
   const week = weekOf(now);
   const selected = current(prog, now);
   const full = selected.length >= QUESTS_PER_WEEK;
+  const today = dayKey(now);
+  const gains = prog.ledger.filter(g => dayKey(g.at) === today);
+  const sources = new Map<Gain["source"], number>();
+  for (const g of gains) sources.set(g.source, (sources.get(g.source) ?? 0) + g.xp);
+  const names = { focus: "Sanctuary focus", plan: "Plans kept", quest: "Quest rewards", athlete: "Athlete", paper: "Academy papers" };
+  const total = gains.reduce((sum, g) => sum + g.xp, 0);
   return <>
-    <section className="panel od-week">
-      <div className="panel-head"><h2>Weekly quests</h2><span className="od-stat">{selected.length} / {QUESTS_PER_WEEK} accepted</span></div>
-      <div className="od-reset"><strong>{countdown(weekEnd(week) - now)}</strong> until Monday’s reset</div>
-      <p>Complete all {QUESTS_PER_WEEK} for an extra <b className="gold">+{SWEEP_XP} XP</b>. Drop unfinished quests to free a slot.</p>
-      <div className="od-grid">{selected.map(q => <article className="lit" key={q.id}>
-        <div className="od-kicker">+{q.reward} XP</div><h3>{q.name}</h3><p>{q.text}</p>
-        <Progress q={q} />
-        {q.state === "active" && <button onClick={() => save(() => dropQuest(db, q.id))}>Drop quest</button>}
-      </article>)}</div>
-    </section>
-    <h2>Monday’s suggestions</h2>
-    <div className="od-grid">{prog.offers.map(q => <article key={q.kind}>
-      <div className="od-kicker">+{q.reward} XP</div><h3>{q.name}</h3><p>{q.text}</p>
-      <button disabled={full} onClick={() => save(async () => {
+    <Profile prog={prog} />
+    <div className="od-pair">
+      <section className="panel"><div className="panel-head"><h2>Today’s progress</h2><b className="od-stat">+{total} XP</b></div>
+        <p>Focus, plans and rewards credited today.</p>
+        {!gains.length && <a href="#/sanctuary">Start a focus session →</a>}
+        {[...sources].sort((a,b) => b[1]-a[1]).map(([source,xp]) => <div className="od-task" key={source}>
+          <Crest /><div><div className="od-line">{names[source]}<b>+{xp} XP</b></div>
+          <Meter have={xp} need={total || 1} /><small>{Math.round(xp * 100 / (total || 1))}% of today’s XP</small></div>
+        </div>)}
+      </section>
+      <section className="panel"><div className="panel-head"><h2>Weekly quests</h2><span className="od-stat">{selected.length} / {QUESTS_PER_WEEK} accepted</span></div>
+        <p>Resets Monday in {countdown(weekEnd(week) - now)} · Sweep +{SWEEP_XP} XP</p>
+        {!selected.length && <p>Choose up to {QUESTS_PER_WEEK} from Monday’s suggestions below.</p>}
+        {selected.map(q => <div className="od-task" key={q.id}><Crest /><div>
+          {q.text}<Progress q={q} />
+          <div className="od-line"><small>Reward +{q.reward} XP</small>
+            {q.state === "active" && <button className="link" onClick={() => save(() => dropQuest(db, q.id))}>Drop quest</button>}
+          </div>
+        </div></div>)}
+      </section>
+    </div>
+    <details className="panel od-offers" open={!full}>
+      <summary className="od-kicker">Monday’s suggestions · {prog.offers.length}</summary>
+      <div className="od-pair">{prog.offers.map(q => <article key={q.kind}>
+        <div><strong>{q.name}</strong> <small>+{q.reward} XP</small><p>{q.text}</p></div>
+        <button disabled={full} onClick={() => save(async () => {
         const at = Date.now();
         const fresh = calculate(await readData(), at);
         const offer = fresh.offers.find(o => o.kind === q.kind && o.week === week);
         if (offer && current(fresh, at).length < QUESTS_PER_WEEK) await acceptQuest(db, offer, at);
       })}>{full ? "Board full" : "Accept quest"}</button>
-    </article>)}</div>
+      </article>)}</div>
+    </details>
+    <History prog={prog} data={data} />
+    <Milestones prog={prog} data={data} now={now} />
   </>;
 }
 
@@ -231,15 +370,16 @@ export function Odyssey({ visible }: { visible: boolean }) {
   return <>
     <Unlocks prog={prog} />
     {visible && <div className="odyssey">
-      <nav aria-label="Odyssey">{["Quest board", "Titles", "Achievements"].map((label, i) => {
-        const key = i ? label.toLowerCase() : "quests";
+      <nav aria-label="Odyssey">{["Quest board", "Titles", "Achievements", "XP history"].map((label, i) => {
+        const key = i === 3 ? "history" : i ? label.toLowerCase() : "quests";
         return <a key={key} href={"#/odyssey?tab=" + key} aria-current={key === tab ? "page" : undefined}>{label}</a>;
       })}</nav>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         {tab === "titles" ? <Titles prog={prog} save={save} automatic={data.choices.worn === null} />
           : tab === "achievements" ? <Badges prog={prog} data={data} badge={params.get("badge")} />
-          : <Board prog={prog} now={now} save={save} />}
+          : tab === "history" ? <History prog={prog} data={data} all />
+          : <Board data={data} prog={prog} now={now} save={save} />}
       </fieldset>
     </div>}
   </>;

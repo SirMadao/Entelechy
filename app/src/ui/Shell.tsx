@@ -48,8 +48,6 @@ export function useRoute(): Route {
   return route;
 }
 
-const MOTION_KEY = "entelechy.pauseMotion";
-
 function Groups({ route, onPick }: { route: Route; onPick?: () => void }) {
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const toggle = (g: string) => setClosed((c) => { const n = new Set(c); if (n.has(g)) n.delete(g); else n.add(g); return n; });
@@ -75,19 +73,6 @@ function Groups({ route, onPick }: { route: Route; onPick?: () => void }) {
   );
 }
 
-function PauseMotion() {
-  const [paused, setPaused] = useState(() => localStorage.getItem(MOTION_KEY) === "1");
-  useEffect(() => {
-    document.documentElement.dataset.motion = paused ? "paused" : "on";
-    localStorage.setItem(MOTION_KEY, paused ? "1" : "0");
-  }, [paused]);
-  return (
-    <label className="pause-motion">
-      <input type="checkbox" checked={paused} onChange={(e) => setPaused(e.target.checked)} />Pause motion
-    </label>
-  );
-}
-
 export function Shell({ route, children, footer }: { route: Route; children: ReactNode; footer: ReactNode }) {
   const menu = useRef<HTMLDialogElement>(null);
   const close = () => menu.current?.close();
@@ -107,7 +92,6 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
             <h1>{TITLES[route]}</h1>
           </div>
           <div className="top-tools">
-            <PauseMotion />
             <button className="cyan menu-button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
               <Icon name="menu" />
               Modules
