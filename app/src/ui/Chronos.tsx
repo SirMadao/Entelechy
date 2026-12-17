@@ -1,3 +1,4 @@
+import "./Draft.css";
 /**
  * Chronos, built to ChatGPT's Chronos redesign (Entelechy-v1-Chronos, 16
  * December 2026): day navigation with a date picker, an activities panel with
@@ -94,6 +95,7 @@ export function Chronos() {
   const [gError, setGError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [phone, setPhone] = useState(() => matchMedia("(max-width: 930px)").matches);
+  const [typedStart, setTypedStart] = useState<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const axis = useRef<HTMLDivElement>(null);
   const pending = useRef<{ p: Pending; timer: number } | null>(null);
@@ -251,6 +253,13 @@ export function Chronos() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);
   const goDay = (d: string) => { if (!d) return; setDay(d); setDraft(null); setSelection(null); };
+  useEffect(() => {
+    if (typedStart === null) return;
+    scrollTo(Math.max(0, typedStart - 30));
+    const clear = window.setTimeout(() => setTypedStart(null), 950);
+    return () => window.clearTimeout(clear);
+  }, [typedStart]);
+
   const jumpToNow = () => {
     if (day !== today) goDay(today);
     requestAnimationFrame(() => scrollTo(Math.max(0, minuteOfDay(Date.now()) - 60)));
@@ -466,13 +475,21 @@ export function Chronos() {
               <label><small>Start time</small><input type="time" aria-label="Start" step={900} value={whenText} onChange={(e) => {
                 setWhenText(e.target.value);
                 const m = clockToMin(e.target.value);
-                if (m !== null && selected?.type === "draft") setDraft((d) => (d ? { ...d, start: m } : d));
+                if (m !== null && (!selected || selected.type === "draft")) {
+                  if (!selected) makeDraft(m);
+                  else setDraft(d => d && { ...d, start: m });
+                  setTypedStart(m);
+                }
               }} /></label>
               <label><small>Minutes</small><input type="number" aria-label="Minutes" min={15} max={1440} step={1} value={minsText} onChange={(e) => {
                 setMinsText(e.target.value);
                 const n = Number(e.target.value);
                 if (Number.isInteger(n) && n >= 15 && selected?.type === "draft") setDraft((d) => (d ? { ...d, min: Math.min(n, 1440 - d.start) } : d));
               }} /></label>
+            </div>
+            <div className="save-destination" data-testid="save-destination">
+              {selected?.type === "google" ? "Updates Google Calendar" : connected
+                ? "Saves to Entelechy and syncs to Google Calendar" : "Saves to Entelechy only"}
             </div>
             <div className="operations">
               <button className="primary" onClick={() => void commit().catch(fail)}>{commitText}</button>
@@ -507,7 +524,7 @@ export function Chronos() {
                 const isSel = selected?.key === it.key;
                 const narrow = p.of > 1 && phone;
                 return (
-                  <div key={it.key} className={`block ${it.type === "draft" ? "draft" : it.type === "google" ? "gcal" : ""}${isSel ? " chosen" : ""}`}
+                  <div key={it.key} data-reveal={it.type === "draft" && typedStart === it.from} className={`block ${it.type === "draft" ? "draft" : it.type === "google" ? "gcal" : ""}${isSel ? " chosen" : ""}`}
                     role="button" tabIndex={0} aria-pressed={isSel}
                     title={`${it.name} · ${showClock(it.from)} – ${showClock(it.to)}`}
                     style={{ "--tone": it.tone, top: `${(it.from * 100) / 1440}%`, height: `max(20px, calc(${((it.to - it.from) * 100) / 1440}% - 3px))`, width: `calc(${width}% - 3px)`, left: `${width * p.lane}%` } as React.CSSProperties}
