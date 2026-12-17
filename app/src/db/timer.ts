@@ -130,3 +130,20 @@ export async function brokenSessionStart(db: EntelechyDb, id: string): Promise<n
   const ats = (await db.records.where({ kind: "timer.event", ref: id }).toArray()).map((r) => (r.body as { at: number }).at);
   return ats.length ? Math.min(...ats) : null;
 }
+
+/** Another device's unfinished session counts as live only this long after it started (review 006, S2). */
+export const OTHER_DEVICE_LIVE_MS = 6 * 60 * 60_000;
+
+/**
+ * The session to show as running: this device's own, or else the newest one
+ * running on another device, if it started recently. An old unfinished session
+ * on another device (a phone left with the timer on) is not counted as live:
+ * it is settled when that device is opened again.
+ */
+export function currentSession(sessions: readonly SessionView[], me: string | null, now: number): SessionView | null {
+  const open = sessions.filter((s) => s.state !== "finished" && !s.discarded);
+  const own = open.find((s) => s.deviceId === me);
+  if (own) return own;
+  const others = open.filter((s) => now - s.events[0]!.at <= OTHER_DEVICE_LIVE_MS);
+  return others[others.length - 1] ?? null;
+}

@@ -13,6 +13,9 @@ import { getMeta, setMeta } from "./write";
 /** Overlaps shorter than this are left alone: a minute is not worth a question. */
 export const OVERLAP_MIN_MS = 60_000;
 const KEPT_BOTH = "attention.keptBoth";
+/** When this device last saved an export file (review 006, S1: the weekly export on the PC). */
+export const LAST_EXPORT = "export.lastAt";
+export const EXPORT_EVERY_MS = 7 * 86_400_000;
 
 export interface Overlap { a: SessionView; b: SessionView; ms: number }
 
@@ -21,6 +24,8 @@ export interface Attention {
   held: number;
   broken: { id: string; startedAt: number | null }[];
   overlaps: Overlap[];
+  /** When this device last exported, or null for never. Only the PC is asked to export weekly; the screen decides. */
+  lastExport: number | null;
   count: number;
 }
 
@@ -43,13 +48,16 @@ export function findOverlaps(sessions: readonly SessionView[], keptBoth: Readonl
 }
 
 export async function loadAttention(db: EntelechyDb): Promise<Attention> {
-  const [{ sessions, broken }, rejected, held, kept] = await Promise.all([
-    loadSessions(db), rejectedRecords(db), heldRecords(db), getMeta<string[]>(db, KEPT_BOTH),
+  const [{ sessions, broken }, rejected, held, kept, lastExport] = await Promise.all([
+    loadSessions(db), rejectedRecords(db), heldRecords(db), getMeta<string[]>(db, KEPT_BOTH), getMeta<number>(db, LAST_EXPORT),
   ]);
   const brokenList = await Promise.all(broken.map(async (id) => ({ id, startedAt: await brokenSessionStart(db, id) })));
   const overlaps = findOverlaps(sessions, new Set(kept ?? []));
   const r = rejected ?? [];
-  return { rejected: r, held, broken: brokenList, overlaps, count: (r.length ? 1 : 0) + (held ? 1 : 0) + brokenList.length + overlaps.length };
+  return {
+    rejected: r, held, broken: brokenList, overlaps, lastExport: lastExport ?? null,
+    count: (r.length ? 1 : 0) + (held ? 1 : 0) + brokenList.length + overlaps.length,
+  };
 }
 
 /** Keep one of two overlapping sessions: the other is left out of every total. */
@@ -65,3 +73,7 @@ export async function keepBoth(db: EntelechyDb, a: string, b: string): Promise<v
 export const acknowledgeBroken = (db: EntelechyDb, id: string) => discardSession(db, id);
 
 export const dismissRejected = clearRejected;
+
+/** True when this device should export again: never, or over a week ago. */
+export const exportDue = (a: Pick<Attention, "lastExport">, now: number) => a.lastExport === null || now - a.lastExport > EXPORT_EVERY_MS;
+export const markExported = (db: EntelechyDb, at = Date.now()) => setMeta(db, LAST_EXPORT, at);

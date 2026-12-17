@@ -49,6 +49,16 @@ describe("paper and plan awards (D-053)", () => {
     expect(plansKept([session("s", T + 13 * 60_000, 60)], [block])).toEqual([]);
     expect(xpTotals([session("s", T, 60)], papers, [], [block])).toEqual({ focus: 60, papers: 0, plans: 10, quests: 0, athlete: 0, total: 70, held: 0 });
   });
+  it("only pays for real plans: not blocks drawn afterwards, and stacked blocks once (review 006, S7)", () => {
+    const hour = { start: T, end: T + 60 * 60_000 };
+    const s = [session("s", T, 60)];
+    expect(plansKept(s, [{ id: "ahead", ...hour, plannedAt: T - 60 * 60_000 }])).toEqual(["ahead"]);
+    expect(plansKept(s, [{ id: "atStart", ...hour, plannedAt: T + 10 * 60_000 }])).toEqual(["atStart"]);
+    expect(plansKept(s, [{ id: "after", ...hour, plannedAt: T + 61 * 60_000 }])).toEqual([]);
+    expect(plansKept(s, [
+      { id: "a", ...hour, plannedAt: T - 1 }, { id: "b", ...hour, plannedAt: T - 1 }, { id: "c", ...hour, plannedAt: T - 1 },
+    ])).toEqual(["a"]);
+  });
 });
 
 describe("live sessions, held XP and the ledger", () => {

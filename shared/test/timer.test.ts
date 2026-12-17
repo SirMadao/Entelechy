@@ -147,3 +147,21 @@ describe("planned length on a start event (D-049)", () => {
     expect(validateRecord(base({ type: "pause", at: T0, plannedMin: 50 })).ok).toBe(false);
   });
 });
+
+describe("typed timer lengths (Dan, 17 December)", () => {
+  it("reads minutes, hours and h:mm", async () => {
+    const { parsePlannedLength } = await import("../src/timer");
+    expect(parsePlannedLength("45")).toBe(45);
+    expect(parsePlannedLength("45m")).toBe(45);
+    expect(parsePlannedLength("90 min")).toBe(90);
+    expect(parsePlannedLength("1h")).toBe(60);
+    expect(parsePlannedLength("1h30")).toBe(90);
+    expect(parsePlannedLength("1h 30m")).toBe(90);
+    expect(parsePlannedLength("2:15")).toBe(135);
+    expect(parsePlannedLength(" 25 ")).toBe(25);
+  });
+  it("refuses what isn't a length, or is outside 1 minute to 10 hours", async () => {
+    const { parsePlannedLength } = await import("../src/timer");
+    for (const bad of ["", "0", "601", "11h", "abc", "1:75", "-5", "1.5h"]) expect(parsePlannedLength(bad)).toBeNull();
+  });
+});

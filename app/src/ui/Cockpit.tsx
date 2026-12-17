@@ -20,7 +20,7 @@ import { loadAthlete, type AthleteData } from "../db/athlete";
 import { loadAcademy, type AcademyData } from "../db/academy";
 import { loadActivities, loadBlocks } from "../db/chronos";
 import { loadProgressionChoices, type ProgressionChoices } from "../db/progression";
-import { finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
+import { currentSession, finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { googleStatus, listEvents, type CalEvent } from "../google";
 import { db, sync, useNow } from "../state";
@@ -163,7 +163,7 @@ export function Cockpit() {
 
   /* ---------- focus and XP ---------- */
   const finished = useMemo(() => sessions.filter((s) => s.state === "finished" && !s.discarded), [sessions]);
-  const open = sessions.find((s) => s.state !== "finished" && !s.discarded) ?? null;
+  const open = currentSession(sessions, me, now);
   const mine = open && open.deviceId === me ? open : null;
   const openMs = open ? focusMs(open.events, now) : 0;
   const credited = useMemo(() => creditedSpans(finished), [finished]);

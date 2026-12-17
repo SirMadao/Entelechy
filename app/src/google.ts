@@ -1,6 +1,10 @@
 /** The app's side of the Google Calendar connection (D-052). Calls go through our Worker. */
 export interface GoogleStatus { configured: boolean; connected: boolean; account: string | null }
-export interface CalEvent { calendarId: string; id: string; title: string; start: number; end: number; allDay: boolean; blockId: string | null }
+export interface CalEvent {
+  calendarId: string; id: string; title: string; start: number; end: number; allDay: boolean; blockId: string | null;
+  /** Guests on an event Dan organised: deleting it cancels it for them too. */
+  guests?: number;
+}
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { credentials: "same-origin", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
@@ -32,6 +36,6 @@ export const CONNECT_RESULT: Record<string, string> = {
 };
 export const updateEvent = (e: ({ calendarId: string; eventId: string } | { blockId: string }) & { start: number; end: number; title?: string }) =>
   api<{ ok: true }>("/api/google/events/update", { method: "POST", body: JSON.stringify(e) });
-export interface MirrorResult { connected: boolean; added: number; updated: number; deleted: number; pending: number }
+export interface MirrorResult { connected: boolean; added: number; updated: number; deleted: number; pending: number; failed: { blockId: string; problem: string }[] }
 /** Asks the Worker to bring Google Calendar in line with the synced blocks (D-052). Push first. */
 export const mirrorGoogle = () => api<MirrorResult>("/api/google/mirror", { method: "POST" });

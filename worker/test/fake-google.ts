@@ -11,6 +11,9 @@ export function fakeGoogle() {
   let calendarApiOff = false;
   let down = false;
   let made = false;
+  /** Event IDs Google refuses to add, as it might for one bad event. */
+  const refuse = new Set<string>();
+  let refreshError: string | null = null;
   const f = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input);
     const method = init.method ?? "GET";
@@ -20,6 +23,7 @@ export function fakeGoogle() {
     if (url === "https://oauth2.googleapis.com/token") {
       const p = new URLSearchParams(body);
       if (p.get("grant_type") === "authorization_code") return ok({ access_token: "a1", refresh_token: "r1", expires_in: 3600, scope: SCOPE });
+      if (refreshError) return ok({ error: refreshError }, 401);
       return refreshOk ? ok({ access_token: "a2", expires_in: 3600 }) : ok({ error: "invalid_grant" }, 400);
     }
     if (url.startsWith("https://oauth2.googleapis.com/revoke")) return ok({});
@@ -32,6 +36,7 @@ export function fakeGoogle() {
     const m = url.match(/\/calendars\/([^/]+)\/events(?:\/([^?]+))?/);
     if (m && method === "POST") {
       const e = JSON.parse(body);
+      if (refuse.has(e.id)) return ok({ error: { code: 400, message: "Invalid start time." } }, 400);
       if (events.has(e.id) || gone.has(e.id)) return ok({ error: "duplicate" }, 409);
       events.set(e.id, { ...e, cal: m[1] });
       return ok(e);
@@ -63,5 +68,5 @@ export function fakeGoogle() {
     }
     return ok({ error: "unexpected " + url }, 500);
   }) as typeof fetch;
-  return { f, calls, events, gone, failRefresh: () => { refreshOk = false; }, turnApiOff: () => { calendarApiOff = true; }, setDown: (v: boolean) => { down = v; } };
+  return { f, calls, events, gone, failRefresh: () => { refreshOk = false; }, turnApiOff: () => { calendarApiOff = true; }, setDown: (v: boolean) => { down = v; }, refuse, setRefreshError: (e: string | null) => { refreshError = e; } };
 }

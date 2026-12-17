@@ -135,6 +135,8 @@ export interface BlockBody {
 export interface BlockView extends BlockBody {
   id: string;
   deleted: boolean;
+  /** When its current times were set: the device time of its latest create or edit. "Plan kept" needs this before the block (review 006, S7). */
+  plannedAt: number;
 }
 
 export const blockTitle = (b: Pick<BlockBody, "activityId" | "subject">, list: readonly Activity[] = ACTIVITIES) =>
@@ -149,8 +151,9 @@ export function foldBlocks(records: readonly EntRecord[]): BlockView[] {
       .filter((r) => r.kind === "block.create" || r.kind === "block.edit")
       .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
     if (!versions.some((r) => r.kind === "block.create")) continue;
-    const body = versions[versions.length - 1]!.body as BlockBody;
-    out.push({ id, ...body, deleted: recs.some((r) => r.kind === "block.delete") });
+    const latest = versions[versions.length - 1]!;
+    const body = latest.body as BlockBody;
+    out.push({ id, ...body, deleted: recs.some((r) => r.kind === "block.delete"), plannedAt: latest.createdAt });
   }
   return out.sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1));
 }

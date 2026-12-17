@@ -28,6 +28,8 @@ export interface MirrorResult {
   deleted: number;
   /** Changes left for the next pass. */
   pending: number;
+  /** Blocks Google refused this pass; the rest still went through (review 006, S3). Tried again next pass. */
+  failed: { blockId: string; problem: string }[];
 }
 
 interface MirrorRow { block_id: string; calendar_id: string; event_id: string; sig: string }
@@ -52,7 +54,7 @@ async function loadRecords(db: D1Database): Promise<EntRecord[]> {
 }
 
 export async function mirrorBlocks(env: GoogleEnv, now: number, f: typeof fetch = fetch): Promise<MirrorResult> {
-  const result: MirrorResult = { connected: false, added: 0, updated: 0, deleted: 0, pending: 0 };
+  const result: MirrorResult = { connected: false, added: 0, updated: 0, deleted: 0, pending: 0, failed: [] };
   if (!configured(env)) return result;
   if (!(await env.DB.prepare("SELECT 1 AS ok FROM google_auth WHERE id = 1").first())) return result;
   result.connected = true;
@@ -89,7 +91,20 @@ export async function mirrorBlocks(env: GoogleEnv, now: number, f: typeof fetch 
   const eventPath = (cal: string, id: string) => `/calendars/${encodeURIComponent(cal)}/events/${encodeURIComponent(id)}`;
   const json = (method: string, body: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
+  // One block Google keeps refusing must not hold back the others (review 006, S3).
   for (const job of todo) {
+    try {
+      await runJob(job);
+    } catch (err) {
+      if (!(err instanceof GoogleError)) throw err;
+      // Not connected or the sign-in expired: every other job would fail the same way.
+      if (err.status === 409) throw err;
+      result.failed.push({ blockId: job.block.id, problem: err.message });
+    }
+  }
+  return result;
+
+  async function runJob(job: Job): Promise<void> {
     const b = job.block;
     const id = eventIdFor(b.id);
     if (job.kind === "delete") {
@@ -97,7 +112,7 @@ export async function mirrorBlocks(env: GoogleEnv, now: number, f: typeof fetch 
       if (!res.ok && res.status !== 404 && res.status !== 410) throw await googleProblem(res);
       await env.DB.prepare("DELETE FROM google_mirror WHERE block_id = ?").bind(b.id).run();
       result.deleted++;
-      continue;
+      return;
     }
     const cal = calendarId!;
     if (job.kind === "update" && job.row!.calendar_id === cal) {
@@ -106,7 +121,7 @@ export async function mirrorBlocks(env: GoogleEnv, now: number, f: typeof fetch 
       if (!res.ok && res.status !== 404 && res.status !== 410) throw await googleProblem(res);
       await save(b, cal, job.title);
       result.updated++;
-      continue;
+      return;
     }
     // A row on another calendar means the Entelechy calendar changed (another Google account): add it afresh.
     const res = await call(env, now, f, `/calendars/${encodeURIComponent(cal)}/events`, json("POST", {
@@ -120,13 +135,13 @@ export async function mirrorBlocks(env: GoogleEnv, now: number, f: typeof fetch 
     await save(b, cal, job.title);
     result.added++;
   }
-  return result;
 }
 
 /** For waitUntil after a push: a failure is retried by the next pass, so it is only logged. */
 export async function mirrorQuietly(env: GoogleEnv, now: number, f: typeof fetch = fetch): Promise<void> {
   try {
-    await mirrorBlocks(env, now, f);
+    const r = await mirrorBlocks(env, now, f);
+    for (const x of r.failed) console.error("Google refused block", x.blockId, x.problem);
   } catch (err) {
     console.error("Google mirror pass failed:", err instanceof GoogleError ? err.message : err);
   }

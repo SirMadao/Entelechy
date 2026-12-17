@@ -125,6 +125,15 @@ export class GoogleError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
+/** The stored refresh token. It can't be read if the client secret changed since sign-in (the key comes from it). */
+async function readRefreshToken(env: GoogleEnv, sealed: string): Promise<string> {
+  try {
+    return await unseal(env.GOOGLE_CLIENT_SECRET!, sealed);
+  } catch {
+    throw new GoogleError(409, "The Google sign-in can't be read since the client secret changed. Connect Google again.");
+  }
+}
+
 async function accessToken(env: GoogleEnv, now: number, f: Fetch): Promise<string> {
   if (cache && cache.until > now) return cache.token;
   const row = await env.DB.prepare("SELECT refresh_enc FROM google_auth WHERE id = 1").first<{ refresh_enc: string }>();
@@ -134,15 +143,19 @@ async function accessToken(env: GoogleEnv, now: number, f: Fetch): Promise<strin
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, grant_type: "refresh_token",
-      refresh_token: await unseal(env.GOOGLE_CLIENT_SECRET!, row.refresh_enc),
+      refresh_token: await readRefreshToken(env, row.refresh_enc),
     }),
   });
   if (!res.ok) {
-    // invalid_grant: the sign-in expired or was revoked. Dan signs in again.
-    if (res.status === 400 || res.status === 401) {
+    const error = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+    // invalid_grant: the sign-in expired or was revoked. Only then is the stored sign-in forgotten (review 006, S4).
+    if (error === "invalid_grant") {
       await env.DB.prepare("DELETE FROM google_auth WHERE id = 1").run();
       throw new GoogleError(409, "Google sign-in expired; connect again");
     }
+    // invalid_client and the like: a setup problem. Keep the sign-in so fixing the secret is enough.
+    if (error === "invalid_client" || error === "unauthorized_client")
+      throw new GoogleError(502, "Google refused the app's client ID or secret. Check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the Worker.");
     throw new GoogleError(502, "Google did not answer");
   }
   const t = (await res.json()) as { access_token: string; expires_in?: number };
@@ -166,6 +179,8 @@ export interface CalEvent {
   allDay: boolean;
   /** The Chronos block this event was added for, if any. */
   blockId: string | null;
+  /** Other people invited, when Dan organised it: deleting it cancels it for them too (review 006, S5). */
+  guests: number;
 }
 
 /** A block's event ID: its UUID without dashes (Google allows 0-9 and a-v). */
@@ -173,7 +188,10 @@ export const eventIdFor = (blockId: string) => blockId.replace(/-/g, "").toLower
 const blockIdFrom = (eventId: string) =>
   /^[0-9a-f]{32}$/.test(eventId) ? `${eventId.slice(0, 8)}-${eventId.slice(8, 12)}-${eventId.slice(12, 16)}-${eventId.slice(16, 20)}-${eventId.slice(20)}` : null;
 
-interface GEvent { id: string; summary?: string; status?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string } }
+interface GEvent {
+  id: string; summary?: string; status?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string };
+  organizer?: { self?: boolean }; attendees?: { self?: boolean; resource?: boolean }[];
+}
 
 /** Turns a failed Google answer into a message Dan can act on. */
 export async function googleProblem(res: Response): Promise<GoogleError> {
@@ -231,7 +249,8 @@ export async function listEvents(env: GoogleEnv, from: number, to: number, now: 
       const dup = `${e.summary ?? ""}|${start}|${end}`;
       if (seen.has(dup)) continue;
       seen.add(dup);
-      out.push({ calendarId: cal, id: e.id, title: e.summary ?? "(no title)", start, end, allDay, blockId: cal === own ? blockIdFrom(e.id) : null });
+      const guests = e.organizer?.self ? (e.attendees ?? []).filter((a) => !a.self && !a.resource).length : 0;
+      out.push({ calendarId: cal, id: e.id, title: e.summary ?? "(no title)", start, end, allDay, blockId: cal === own ? blockIdFrom(e.id) : null, guests });
     }
   }));
   return out.sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
