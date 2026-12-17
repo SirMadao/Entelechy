@@ -1,3 +1,4 @@
+import { PRACTICE_ACTIVITY } from "../../../shared/src/practice";
 import "./Awards.css";
 import { Insignia } from "./Insignia";
 import { activity } from "../../../shared/src/chronos";
