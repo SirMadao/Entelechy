@@ -14,24 +14,27 @@ import { liveSession, levelCost } from "../../../shared/src/xp";
 import { loadAcademy } from "../db/academy";
 import { loadBlocks, loadActivities } from "../db/chronos";
 import { acceptQuest, dropQuest, loadProgressionChoices, wearTitle } from "../db/progression";
-import { loadSessions } from "../db/timer";
+import { currentSession, loadSessions } from "../db/timer";
+import { getMeta } from "../db/write";
 import { db, sync, useNow } from "../state";
 import { Icon } from "./Icon";
 import { Loading } from "./Shell";
 import "../styles/odyssey.css";
 
 async function readData() {
-  const [{ sessions }, academy, blocks, choices, athlete, activities] = await Promise.all([
-    loadSessions(db), loadAcademy(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db), loadActivities(db),
+  const [{ sessions }, academy, blocks, choices, athlete, activities, me] = await Promise.all([
+    loadSessions(db), loadAcademy(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db), loadActivities(db), getMeta<string>(db, "deviceId"),
   ]);
-  const open = sessions.find(s => !s.discarded && s.state !== "finished");
   const finished = sessions.filter(s => !s.discarded && s.state === "finished");
-  return { open, finished, academy, blocks, choices, athlete, activities };
+  // Read-only here: this runs inside a live query, which may not write (deviceId() can).
+  return { sessions, me: me ?? null, finished, academy, blocks, choices, athlete, activities };
 }
 type Data = Awaited<ReturnType<typeof readData>>;
 
 function calculate(data: Data, now: number) {
-  const { open, finished, academy, blocks, choices } = data;
+  const { finished, academy, blocks, choices } = data;
+  // This device's session, or a recent one on another device (review 006, S2).
+  const open = currentSession(data.sessions, data.me, now);
   const live = open && liveSession(open, now);
   return progression({
     sessions: live ? [...finished, live] : finished, papers: academy.papers,
@@ -110,7 +113,7 @@ function Profile({ prog }: { prog: Progression }) {
 type Gain = Progression["ledger"][number];
 function activityNames(data: Data, prog: Progression) {
   const sessions = new Map(data.finished.map(s => [s.id, s]));
-  if (data.open) sessions.set(data.open.id, data.open);
+  for (const s of data.sessions) if (!s.discarded && s.state !== "finished") sessions.set(s.id, s);
   const quests = new Map(prog.quests.map(q => [q.id, q.name]));
   return (g: Gain) => {
     if (g.source === "focus") {
@@ -347,7 +350,7 @@ export function Odyssey({ visible }: { visible: boolean }) {
   const [error, setError] = useState("");
   const [hash, setHash] = useState(location.hash);
   const now = useNow(10000);
-  const tick = data?.open ? now : new Date(now).toDateString() + weekOf(now);
+  const tick = data && currentSession(data.sessions, data.me, now) ? now : new Date(now).toDateString() + weekOf(now);
   const prog = useMemo(() => data && calculate(data, Date.now()), [data, tick]);
   useEffect(() => {
     const onHash = () => setHash(location.hash);

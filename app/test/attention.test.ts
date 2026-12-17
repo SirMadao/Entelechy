@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { newId } from "../../shared/src/ids";
 import { acknowledgeBroken, keepBoth, keepSession, loadAttention } from "../src/db/attention";
 import { openDb, type EntelechyDb } from "../src/db/db";
-import { finishSession, loadSessions, startSession } from "../src/db/timer";
+import { currentSession, finishSession, loadSessions, OTHER_DEVICE_LIVE_MS, startSession } from "../src/db/timer";
+import { deviceId } from "../src/db/write";
 import { applyRemote, setMeta } from "../src/db/write";
 
 const MIN = 60_000;
@@ -83,5 +84,22 @@ describe("needs attention (review 006, M3)", () => {
     const a = await loadAttention(db);
     expect(a).toMatchObject({ held: 1, count: 2 });
     expect(a.rejected).toHaveLength(2);
+  });
+});
+
+describe("the running session Cockpit and Odyssey show (review 006, S2)", () => {
+  it("prefers this device's session, and ignores an old one left running on another device", async () => {
+    const db = fresh();
+    const me = await deviceId(db);
+    const ref = newId(T0);
+    const other = newId(T0);
+    await applyRemote(db, [{ id: newId(T0), kind: "timer.event", ref, deviceId: other, createdAt: T0, body: { type: "start", at: T0 } }]);
+    let { sessions } = await loadSessions(db);
+    expect(currentSession(sessions, me, T0 + 60 * MIN)?.id).toBe(ref);
+    expect(currentSession(sessions, me, T0 + OTHER_DEVICE_LIVE_MS + MIN)).toBeNull();
+
+    const mine = await startSession(db, { now: T0 + 30 * MIN });
+    ({ sessions } = await loadSessions(db));
+    expect(currentSession(sessions, me, T0 + 60 * MIN)?.id).toBe(mine);
   });
 });

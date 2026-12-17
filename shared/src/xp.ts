@@ -100,16 +100,32 @@ export function paperLogged(paper: XpPaper | undefined, attempt: XpAttempt): boo
     && paper.parts.every((p) => typeof attempt.marks[p.label] === "number");
 }
 
-export interface XpBlock { id: string; start: number; end: number; deleted?: boolean }
+export interface XpBlock {
+  id: string; start: number; end: number; deleted?: boolean;
+  /** When the block's times were last set. Left out, the block counts as planned in time. */
+  plannedAt?: number;
+}
 
-/** Blocks that credited focus filled to at least 80% of their length. */
+/** A block still counts as planned if its times were set up to this long after it began (dropping a block in as you start). */
+export const PLAN_GRACE_MS = 15 * 60_000;
+
+/**
+ * Blocks that credited focus filled to at least 80% of their length (D-053).
+ * Only real plans count (review 006, S7): a block drawn or moved more than 15
+ * minutes after it began earns nothing, and where kept blocks overlap only the
+ * earliest counts, so one session cannot fill several stacked blocks.
+ */
 export function plansKept(sessions: readonly XpSession[], blocks: readonly XpBlock[]): string[] {
   const spans = [...creditedSpans(sessions).values()].flat();
-  return blocks.filter((b) => {
+  const kept = blocks.filter((b) => {
     if (b.deleted || b.end <= b.start) return false;
+    if (b.plannedAt !== undefined && b.plannedAt > b.start + PLAN_GRACE_MS) return false;
     const covered = spans.reduce((sum, sp) => sum + Math.max(0, Math.min(sp.to, b.end) - Math.max(sp.from, b.start)), 0);
     return covered >= PLAN_KEPT_SHARE * (b.end - b.start);
-  }).map((b) => b.id);
+  }).sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const out: XpBlock[] = [];
+  for (const b of kept) if (!out.some((o) => o.start < b.end && b.start < o.end)) out.push(b);
+  return out.map((b) => b.id);
 }
 
 /** "quest": a finished weekly quest or a week's full sweep (D-054). "athlete": a stretch or workout (D-055). */

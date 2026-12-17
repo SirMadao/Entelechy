@@ -81,7 +81,7 @@ describe("Chronos blocks reach Google Calendar from the Worker (D-052)", () => {
     await start();
     await push({ kind: "block.create", ref: newId(NOW), body: block(NOW + HOUR) });
     const before = g.calls.length;
-    expect(await mirror()).toEqual({ connected: true, added: 0, updated: 0, deleted: 0, pending: 0 });
+    expect(await mirror()).toEqual({ connected: true, added: 0, updated: 0, deleted: 0, pending: 0, failed: [] });
     // Timer records do not start a pass at all.
     await push({ kind: "timer.event", ref: newId(NOW), body: { type: "start", at: NOW } });
     expect(g.calls.length).toBe(before);
@@ -176,5 +176,44 @@ describe("Chronos blocks reach Google Calendar from the Worker (D-052)", () => {
     await push({ kind: "block.create", ref: newId(NOW), body: block(NOW + 3 * HOUR) });
     expect(g.calls.filter((c) => c.url.endsWith("/calendars") && c.method === "POST")).toHaveLength(1);
     expect(g.events.size).toBe(2);
+  });
+
+  it("carries on past a block Google refuses, and says which (review 006, S3)", async () => {
+    const { g, start, push, mirror, block } = setup();
+    await start();
+    const bad = newId(NOW);
+    g.refuse.add(eventIdFor(bad));
+    const good = newId(NOW + 1);
+    // The refused block is soonest, so it used to stop the pass before the other one.
+    await push({ kind: "block.create", ref: bad, body: block(NOW + HOUR) }, { kind: "block.create", ref: good, body: block(NOW + 5 * HOUR) });
+    expect(g.events.has(eventIdFor(good))).toBe(true);
+    const r = (await mirror()) as unknown as { failed: { blockId: string }[]; added: number };
+    expect(r.failed.map((x) => x.blockId)).toEqual([bad]);
+    expect(r.added).toBe(0);
+  });
+});
+
+describe("Google sign-in problems (review 006, S4)", () => {
+  it("keeps the sign-in when Google refuses the client secret", async () => {
+    const { env, g, call, start } = setup();
+    await start();
+    forgetAccessToken();
+    g.setRefreshError("invalid_client");
+    const cookie = (await call("/api/pair", { method: "POST", body: { deviceId: newId(), name: "PC2", passphrase: PASS } })).headers.get("set-cookie")!.split(";")[0]!;
+    const res = await call(`/api/google/events?from=${NOW}&to=${NOW + HOUR}`, { cookie });
+    expect(res.status).toBe(502);
+    expect(((await res.json()) as { error: string }).error).toMatch(/client ID or secret/);
+    expect(await env.DB.prepare("SELECT 1 AS ok FROM google_auth WHERE id = 1").first()).not.toBeNull();
+  });
+
+  it("says to connect again when the stored sign-in can't be read after the secret changed", async () => {
+    const { env, call, start } = setup();
+    await start();
+    forgetAccessToken();
+    (env as unknown as { GOOGLE_CLIENT_SECRET: string }).GOOGLE_CLIENT_SECRET = "a new secret";
+    const cookie = (await call("/api/pair", { method: "POST", body: { deviceId: newId(), name: "PC2", passphrase: PASS } })).headers.get("set-cookie")!.split(";")[0]!;
+    const res = await call(`/api/google/events?from=${NOW}&to=${NOW + HOUR}`, { cookie });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toMatch(/Connect Google again/);
   });
 });

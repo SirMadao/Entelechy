@@ -179,8 +179,11 @@ export function Chronos() {
   const toGoogle = useCallback(async (): Promise<string | null> => {
     await sync.now();
     try {
-      await mirrorGoogle();
+      const r = await mirrorGoogle();
       await loadGoogle();
+      // The other blocks went through; say which ones Google refused (review 006, S3).
+      const failed = r.failed ?? [];
+      if (failed.length) return `Google refused ${failed.length === 1 ? "1 block" : `${failed.length} blocks`}: ${failed[0]!.problem}`;
       return null;
     } catch (err) {
       return err instanceof Error ? err.message : String(err);
@@ -193,7 +196,8 @@ export function Chronos() {
 
   const dayStart = londonInstant(day, 0);
   const dayEnd = londonInstant(addDays(day, 1), 0);
-  const toMin = (at: number) => (at <= dayStart ? 0 : at >= dayEnd ? 1440 : Math.round((at - dayStart) / 60_000));
+  // London clock minutes, not minutes since midnight: on the two clock-change days those differ by an hour (review 006, S6).
+  const toMin = (at: number) => (at <= dayStart ? 0 : at >= dayEnd ? 1440 : minuteOfDay(at));
   const tool = activity(toolId, acts.active) ?? acts.active[0] ?? ACTIVITIES[0]!;
   const visibleActs = acts.active.filter((a) => !hidden.has(`a:${a.id}`));
 
@@ -352,8 +356,10 @@ export function Chronos() {
       });
     } else if (it.type === "google" && it.event) {
       const e = it.event;
+      const guests = e.guests ?? 0;
       later({
-        message: "Google event deleted",
+        // Deleting a meeting Dan organised cancels it for everyone, as in Google Calendar (review 006, S5).
+        message: guests ? `Google event deleted. This also cancels it for ${guests === 1 ? "its guest" : `its ${guests} guests`}.` : "Google event deleted",
         undo: () => unhide(it.key),
         run: async () => {
           await deleteEvent({ calendarId: e.calendarId, eventId: e.id });

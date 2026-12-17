@@ -2,7 +2,7 @@
 
 Reviewed: `main` at commit f5e856a (17 December 2026), live at https://entelechy.sirmadaoofficial.workers.dev. Written by Claude on 17 December 2026. ChatGPT is reviewing design, copy and progression feel in parallel (review 005), so design is only touched on briefly here.
 
-Dan asked for the fixes on 17 December. M1 to M3 and N2 are fixed in the first follow-up PR; the rest follow.
+Dan asked for the fixes on 17 December. M1 to M3 and N2 are fixed in PR 47; S1 (weekly export reminder), S2 to S7 follow in the next PR. Still open for Dan: re-sending another device's records from an export (S1) needs the server to accept records from a device other than the sender, which is a security trade-off to decide, and N1, N3 to N6.
 
 **Verdict.** The foundation is sound. Records are immutable with device-made IDs, every write goes through one validated path, the server never merges, the timer stores timestamps rather than a counter, and overlapping focus from two devices is counted once. Pairing and the Google connection are careful: hashed device tokens in HttpOnly, SameSite=Strict cookies, a same-origin check on every write, a one-time state on Google sign-in, and the refresh token encrypted at rest. Typecheck passes and all 175 unit tests pass.
 

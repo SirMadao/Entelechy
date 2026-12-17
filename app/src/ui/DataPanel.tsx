@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { dayKey } from "../../../shared/src/day";
+import { markExported } from "../db/attention";
 import { exportAll, restore } from "../db/backup";
 import { db, sync } from "../state";
 
@@ -15,6 +16,7 @@ export function DataPanel() {
     a.download = `entelechy-export-${dayKey(Date.now())}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    await markExported(db);
     setMessage({ text: `Exported ${file.records.length} records.`, error: false });
   };
 

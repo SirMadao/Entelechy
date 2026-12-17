@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
-import { acknowledgeBroken, dismissRejected, keepBoth, keepSession, loadAttention, type Attention } from "../db/attention";
+import { acknowledgeBroken, dismissRejected, exportDue, keepBoth, keepSession, loadAttention, type Attention } from "../db/attention";
 import { db, sync, useSyncStatus } from "../state";
 import { duration, timeOfDay } from "./format";
 
 const when = (at: number) => `${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" }).format(at)} ${timeOfDay(at)}`;
 
+const isPc = () => typeof matchMedia === "function" && matchMedia("(pointer: fine)").matches;
+
 /** Re-reads what needs attention after each sync. */
 export function useAttention(): [Attention | null, () => Promise<void>] {
   const status = useSyncStatus();
   const [a, setA] = useState<Attention | null>(null);
-  const load = useCallback(async () => setA(await loadAttention(db)), []);
+  const load = useCallback(async () => {
+    const found = await loadAttention(db);
+    // The weekly export is the PC's job (R4/R7 backups, review 006, S1): a phone isn't asked.
+    const due = isPc() && exportDue(found, Date.now());
+    setA({ ...found, count: found.count + (due ? 1 : 0) });
+  }, []);
   useEffect(() => { if (status.state !== "syncing") void load(); }, [status, load]);
   return [a, load];
 }
@@ -23,6 +30,11 @@ export function AttentionPanel() {
     <section className="panel attention" aria-labelledby="attention-title" data-testid="attention">
       <h2 id="attention-title">Needs attention</h2>
       <ul className="attention-list">
+        {isPc() && exportDue(a, Date.now()) && (
+          <li>
+            <span>{a.lastExport === null ? "This PC has never saved an export." : `The last export was ${Math.floor((Date.now() - a.lastExport) / 86_400_000)} days ago.`} Save one a week to a folder that backs up (OneDrive or Google Drive), using Export below.</span>
+          </li>
+        )}
         {a.held > 0 && (
           <li>
             <span>{a.held === 1 ? "1 record" : `${a.held} records`} came from a newer version of Entelechy. Reload to see {a.held === 1 ? "it" : "them"}; nothing is lost meanwhile.</span>

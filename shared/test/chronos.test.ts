@@ -94,3 +94,9 @@ describe("Dan's own activities (R10)", async () => {
     expect(validateRecord(mk("block.create", "00000000-0000-7000-8000-000000000201", block, 1)).ok).toBe(true);
   });
 });
+
+describe("clock-change days (review 006, S6)", () => {
+  it("places a time by the London clock, not minutes since midnight", () => {
+    for (const day of ["2027-03-28", "2027-10-31"]) expect(minuteOfDay(londonInstant(day, 600))).toBe(600);
+  });
+});

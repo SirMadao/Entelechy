@@ -190,3 +190,21 @@ export function focusByDay(sessions: readonly CountedSession[], timeZone: string
   }
   return days;
 }
+
+/** Longest planned length a session can carry (records.ts allows 1 to 600 minutes). */
+export const MAX_PLANNED_MIN = 600;
+
+/**
+ * Reads a timer length Dan types: "45", "45m", "1h", "1h30", "1h 30m", "1:30"
+ * or "90 min". Returns whole minutes from 1 to 600, or null if it isn't a
+ * length. For the free-choice timer length Dan asked for on 17 December.
+ */
+export function parsePlannedLength(text: string): number | null {
+  const t = text.trim().toLowerCase().replace(/\s+/g, " ");
+  let min: number | null = null;
+  let m: RegExpExecArray | null;
+  if ((m = /^(\d{1,3})\s*(m|min|mins|minutes?)?$/.exec(t))) min = Number(m[1]);
+  else if ((m = /^(\d{1,2}):([0-5]\d)$/.exec(t))) min = Number(m[1]) * 60 + Number(m[2]);
+  else if ((m = /^(\d{1,2})\s*(h|hr|hrs|hours?)(?:\s*(\d{1,2})\s*(m|min|mins|minutes?)?)?$/.exec(t))) min = Number(m[1]) * 60 + Number(m[3] ?? 0);
+  return min !== null && min >= 1 && min <= MAX_PLANNED_MIN ? min : null;
+}
