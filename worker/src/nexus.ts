@@ -1,0 +1,185 @@
+/**
+ * Nexus's language layer on the server (R5, D-057).
+ *
+ * The Anthropic API key is a Worker secret and never reaches a device. Every
+ * request is held against Dan's £2 monthly cap before it is sent, using the
+ * most it could cost, and settled with what it really cost afterwards. When
+ * the cap would be passed the request is refused and the app falls back to
+ * Nexus Core. Dan's prepaid Anthropic balance, with auto-reload off, is the
+ * final stop if anything here were wrong.
+ *
+ * Only three kinds of request exist, and each checks its input's shape:
+ * a command (what Dan said plus the allowlisted context), a weekly summary
+ * (numbers and names), and a paper mapping (a public exam paper).
+ */
+import Anthropic from "@anthropic-ai/sdk";
+import { newId } from "../../shared/src/ids";
+import { dayKey } from "../../shared/src/day";
+import { subject } from "../../shared/src/academy/subjects";
+import { checkContext, renderContext } from "../../shared/src/nexus/context";
+import { capMicroUsd, costMicroUsd, NEXUS_MODEL, NEXUS_MODEL_NAME, NEXUS_PROVIDER, pence, spendMonth, worstCaseMicroUsd } from "../../shared/src/nexus/cost";
+import { MAPPING_SYSTEM, MAPPING_TOOL, MAX_PAPER_TEXT, MAX_PDF_BYTES, topicListFor } from "../../shared/src/nexus/mapping";
+import { checkWeekFacts } from "../../shared/src/nexus/summary";
+import { NEXUS_SYSTEM, NEXUS_TOOL_NAMES, NEXUS_TOOLS } from "../../shared/src/nexus/tools";
+
+export interface NexusEnv {
+  DB: D1Database;
+  /** Worker secret set by Dan: his Anthropic API key (D-022). */
+  ANTHROPIC_API_KEY?: string;
+}
+
+export class NexusError extends Error {
+  constructor(message: string, readonly status: number, readonly extra: Record<string, unknown> = {}) {
+    super(message);
+  }
+}
+
+const HOLD_TTL_MS = 10 * 60_000;
+export const MAX_SAID = 1000;
+/** Haiku 5.5's prices rise fivefold above this many input tokens; a paper over it is refused (R5). */
+const MAX_INPUT_TOKENS = 100_000;
+
+export const source = { provider: NEXUS_PROVIDER, model: NEXUS_MODEL_NAME };
+
+/* ---------- spending ---------- */
+
+export async function spending(db: D1Database, now: number) {
+  const month = spendMonth(dayKey(now));
+  const row = await db.prepare("SELECT spent, requests FROM nexus_spend WHERE month = ?").bind(month).first<{ spent: number; requests: number }>();
+  const spent = row?.spent ?? 0;
+  return { month, spentMicroUsd: spent, requests: row?.requests ?? 0, spentPence: pence(spent), capPence: pence(capMicroUsd()), capMicroUsd: capMicroUsd() };
+}
+
+/** Holds `micro` against the cap. False if spent + live holds + micro would pass it. One statement, so it is atomic. */
+async function hold(db: D1Database, id: string, month: string, micro: number, now: number): Promise<boolean> {
+  await db.prepare("INSERT OR IGNORE INTO nexus_spend (month, spent, requests) VALUES (?, 0, 0)").bind(month).run();
+  const r = await db
+    .prepare(
+      `INSERT INTO nexus_holds (id, month, micro, at)
+       SELECT ?1, ?2, ?3, ?4
+       WHERE (SELECT spent FROM nexus_spend WHERE month = ?2)
+           + (SELECT COALESCE(SUM(micro), 0) FROM nexus_holds WHERE month = ?2 AND at > ?5)
+           + ?3 <= ?6`,
+    )
+    .bind(id, month, micro, now, now - HOLD_TTL_MS, capMicroUsd())
+    .run();
+  return (r.meta.changes ?? 0) === 1;
+}
+
+async function settle(db: D1Database, id: string, month: string, actual: number | null) {
+  const stmts = [db.prepare("DELETE FROM nexus_holds WHERE id = ?").bind(id)];
+  if (actual !== null) stmts.push(db.prepare("UPDATE nexus_spend SET spent = spent + ?, requests = requests + 1 WHERE month = ?").bind(actual, month));
+  await db.batch(stmts);
+}
+
+/* ---------- calling the model ---------- */
+
+function client(env: NexusEnv, f: typeof fetch): Anthropic {
+  if (!env.ANTHROPIC_API_KEY) throw new NexusError("Nexus's language layer is not set up on the server", 503);
+  return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: f, maxRetries: 1, timeout: 60_000 });
+}
+
+/** A generous estimate of a prompt's tokens from its length (about 3 characters a token, plus the tools). */
+const estimate = (...texts: string[]) => Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 3) + 2500;
+
+async function run(env: NexusEnv, now: number, f: typeof fetch, params: Anthropic.MessageCreateParamsNonStreaming, inputTokens: number) {
+  const api = client(env, f);
+  const month = spendMonth(dayKey(now));
+  const id = newId(now);
+  if (!(await hold(env.DB, id, month, worstCaseMicroUsd(inputTokens, params.max_tokens), now))) {
+    const s = await spending(env.DB, now);
+    throw new NexusError("Nexus has reached this month's £2 limit", 402, { spentPence: s.spentPence, capPence: s.capPence });
+  }
+  let actual: number | null = null;
+  try {
+    const message = await api.messages.create(params);
+    actual = costMicroUsd(message.usage);
+    return { message, costMicroUsd: actual };
+  } catch (err) {
+    if (err instanceof Anthropic.AuthenticationError) throw new NexusError("The Anthropic API key was refused; check the ANTHROPIC_API_KEY secret", 502);
+    if (err instanceof Anthropic.RateLimitError) throw new NexusError("Anthropic is busy; try again in a minute", 503);
+    if (err instanceof Anthropic.APIError) throw new NexusError(`Anthropic error ${err.status ?? ""}`.trim(), 502);
+    throw err;
+  } finally {
+    await settle(env.DB, id, month, actual);
+  }
+}
+
+const textOf = (m: Anthropic.Message) =>
+  m.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join(" ").replace(/\s+/g, " ").trim();
+const toolsOf = (m: Anthropic.Message, allowed: readonly string[]) =>
+  m.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && allowed.includes(b.name)).map((b) => ({ name: b.name, input: b.input }));
+
+async function result(env: NexusEnv, now: number, extra: Record<string, unknown>, cost: number) {
+  const s = await spending(env.DB, now);
+  return { ...extra, source, costPence: pence(cost), spentPence: s.spentPence, capPence: s.capPence };
+}
+
+/* ---------- the three requests ---------- */
+
+/** What Dan said, with the allowlisted context: a reply and proposed tool calls. */
+export async function command(env: NexusEnv, input: unknown, now: number, f: typeof fetch) {
+  const b = (input ?? {}) as { said?: unknown; context?: unknown };
+  const said = typeof b.said === "string" ? b.said.trim() : "";
+  if (!said || said.length > MAX_SAID) throw new NexusError("say something shorter", 400);
+  const context = checkContext(b.context);
+  if (!context) throw new NexusError("context refused", 400);
+  const system = `${NEXUS_SYSTEM}\n\nContext:\n${renderContext(context)}`;
+  const { message, costMicroUsd: cost } = await run(env, now, f, {
+    model: NEXUS_MODEL,
+    max_tokens: 2000,
+    output_config: { effort: "low" },
+    system,
+    tools: NEXUS_TOOLS as unknown as Anthropic.Tool[],
+    messages: [{ role: "user", content: said }],
+  }, estimate(system, said));
+  if (message.stop_reason === "refusal") return result(env, now, { reply: "That one's outside what I can help with.", tools: [] }, cost);
+  return result(env, now, { reply: textOf(message), tools: toolsOf(message, NEXUS_TOOL_NAMES) }, cost);
+}
+
+/** The week's figures written up in Nexus's voice. */
+export async function summary(env: NexusEnv, input: unknown, now: number, f: typeof fetch) {
+  const facts = checkWeekFacts((input as { facts?: unknown } | null)?.facts);
+  if (!facts) throw new NexusError("figures refused", 400);
+  const prompt = `Write Dan's weekly review from these figures in three to five short sentences, in your guide voice. Mention one thing that went well and, if there is one, one topic or habit worth a look next week. No guilt, no streak talk, no lists.\n\n${JSON.stringify(facts)}`;
+  const { message, costMicroUsd: cost } = await run(env, now, f, {
+    model: NEXUS_MODEL,
+    max_tokens: 1500,
+    output_config: { effort: "low" },
+    system: NEXUS_SYSTEM,
+    messages: [{ role: "user", content: prompt }],
+  }, estimate(NEXUS_SYSTEM, prompt));
+  return result(env, now, { text: message.stop_reason === "refusal" ? "" : textOf(message) }, cost);
+}
+
+/** A draft topic mapping for a new paper, from its text or its PDF (D-027). */
+export async function mapping(env: NexusEnv, input: unknown, now: number, f: typeof fetch) {
+  const b = (input ?? {}) as { subject?: unknown; component?: unknown; paperText?: unknown; pdfBase64?: unknown };
+  const spec = subject(String(b.subject ?? ""));
+  const component = String(b.component ?? "");
+  if (!spec || !spec.components[component]) throw new NexusError("unknown paper", 400);
+  const text = typeof b.paperText === "string" ? b.paperText.trim() : "";
+  const pdf = typeof b.pdfBase64 === "string" ? b.pdfBase64 : "";
+  if (!text === !pdf) throw new NexusError("send the paper's text or its PDF", 400);
+  if (text.length > MAX_PAPER_TEXT) throw new NexusError("that paper is too long; paste one paper at a time", 413);
+  if (pdf && (pdf.length * 3) / 4 > MAX_PDF_BYTES) throw new NexusError("that PDF is too big; try the question paper only", 413);
+
+  const list = topicListFor(spec, component);
+  const content: Anthropic.ContentBlockParam[] = [
+    ...(pdf ? [{ type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: pdf } }] : []),
+    { type: "text", text: `${spec.fullName}, paper ${component} (${spec.components[component]!.name}).\n\nTopic list:\n${list}${text ? `\n\nThe paper:\n${text}` : ""}` },
+  ];
+  const base = { model: NEXUS_MODEL, system: MAPPING_SYSTEM, tools: [MAPPING_TOOL as unknown as Anthropic.Tool], messages: [{ role: "user" as const, content }] };
+
+  // Counting tokens is free; it keeps each paper under the price step (R5).
+  const counted = (await client(env, f).messages.countTokens(base)).input_tokens;
+  if (counted > MAX_INPUT_TOKENS) throw new NexusError("that paper is too big to draft in one go; try the question paper without the cover pages", 413);
+  const { message, costMicroUsd: cost } = await run(env, now, f, { ...base, max_tokens: 8000, output_config: { effort: "medium" } }, counted);
+  const call = toolsOf(message, [MAPPING_TOOL.name])[0];
+  return result(env, now, { mapping: call?.input ?? null }, cost);
+}
+
+export async function nexusStatus(env: NexusEnv, now: number) {
+  const s = await spending(env.DB, now);
+  return { configured: !!env.ANTHROPIC_API_KEY, source, month: s.month, spentPence: s.spentPence, capPence: s.capPence, requests: s.requests };
+}

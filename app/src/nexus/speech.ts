@@ -1,0 +1,263 @@
+/**
+ * Tap-to-talk for Nexus (D-057), using the browser's own speech services:
+ * free, and nothing extra to install or pay for.
+ *
+ * - Listening uses the Web Speech API's SpeechRecognition. Where the browser
+ *   offers on-device recognition (processLocally, in recent Chrome and Edge),
+ *   it is asked for, so the audio stays on the device. Elsewhere the browser
+ *   may send the audio to its own maker to transcribe (Google in Chrome,
+ *   Apple in Safari on iPhone); `listenPrivacy()` says which, so the screen
+ *   can tell Dan. Entelechy itself never receives or keeps audio.
+ * - Speaking uses speechSynthesis, which runs on the device.
+ *
+ * Only what Dan said, as text, goes on to Nexus.
+ */
+import { splitWake, WAKE_WINDOW_MS } from "../../../shared/src/nexus/wake";
+
+/** The parts of SpeechRecognition used here (not yet in TypeScript's DOM types). */
+interface Recognition extends EventTarget {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  processLocally?: boolean;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+}
+interface RecognitionClass {
+  new (): Recognition;
+  available?: (o: { langs: string[]; processLocally: boolean }) => Promise<"available" | "downloadable" | "downloading" | "unavailable">;
+  install?: (o: { langs: string[]; processLocally: boolean }) => Promise<boolean>;
+}
+
+const LANG = "en-GB";
+
+function recognitionClass(): RecognitionClass | null {
+  const w = globalThis as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+/** True if this browser can listen at all. */
+export const canListen = () => recognitionClass() !== null;
+/** True if this browser can speak. */
+export const canSpeak = () => typeof speechSynthesis !== "undefined";
+
+export type ListenPrivacy = "on-device" | "can-download" | "browser-service" | "none";
+
+/**
+ * Where speech is turned into text: on this device, on this device after a
+ * one-off download (`prepareOnDevice`), by the browser maker's service, or
+ * not at all.
+ */
+export async function listenPrivacy(): Promise<ListenPrivacy> {
+  const R = recognitionClass();
+  if (!R) return "none";
+  if (!R.available) return "browser-service";
+  try {
+    const a = await R.available({ langs: [LANG], processLocally: true });
+    if (a === "available") return "on-device";
+    if (a === "downloadable" || a === "downloading") return "can-download";
+  } catch { /* fall through */ }
+  return "browser-service";
+}
+
+/** Downloads the on-device speech model where the browser offers one. Needs a tap (a user gesture). */
+export async function prepareOnDevice(): Promise<boolean> {
+  const R = recognitionClass();
+  if (!R?.install) return false;
+  try {
+    return await R.install({ langs: [LANG], processLocally: true });
+  } catch {
+    return false;
+  }
+}
+
+export interface Listening {
+  /** Stop listening and keep what was heard so far. */
+  stop(): void;
+  /** Stop and throw away what was heard. */
+  cancel(): void;
+  /** What Dan said, once he stops talking (or `stop` is called). Empty if nothing was heard. */
+  result: Promise<string>;
+}
+
+export class ListenError extends Error {}
+
+/** Words for the browser's error codes. */
+const LISTEN_ERRORS: Record<string, string> = {
+  "not-allowed": "Microphone access is blocked. Allow it for Entelechy in the browser's settings.",
+  "service-not-allowed": "Speech recognition is turned off on this device. On iPhone, Siri & Dictation must be on.",
+  "audio-capture": "No microphone was found.",
+  network: "Speech recognition needs a connection on this browser.",
+  "language-not-supported": "British English speech isn't available on this browser.",
+};
+
+/** Starts listening. Call from a tap: browsers only allow the microphone after a user gesture. */
+export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boolean } = {}): Listening {
+  const R = recognitionClass();
+  if (!R) return { stop() {}, cancel() {}, result: Promise.reject(new ListenError("This browser can't listen. Type to Nexus instead.")) };
+  const rec = new R();
+  rec.lang = LANG;
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 1;
+  if (opts.onDevice !== false && "processLocally" in rec) rec.processLocally = true;
+
+  let finalText = "";
+  let interim = "";
+  let cancelled = false;
+  const result = new Promise<string>((resolve, reject) => {
+    rec.onresult = (e) => {
+      interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i]!;
+        if (r.isFinal) finalText += r[0]!.transcript;
+        else interim += r[0]!.transcript;
+      }
+      opts.onHeard?.((finalText + interim).trim());
+    };
+    rec.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "aborted") return; // onend resolves with what there is
+      reject(new ListenError(LISTEN_ERRORS[e.error] ?? `Listening stopped (${e.error}).`));
+    };
+    rec.onend = () => resolve(cancelled ? "" : (finalText + interim).trim());
+  });
+  rec.start();
+  return {
+    stop: () => rec.stop(),
+    cancel: () => { cancelled = true; rec.abort(); },
+    result,
+  };
+}
+
+/** A British English voice if the device has one, preferring higher-quality ones. */
+function voice(): SpeechSynthesisVoice | null {
+  const voices = speechSynthesis.getVoices();
+  const gb = voices.filter((v) => v.lang.replace("_", "-").toLowerCase() === "en-gb");
+  const pool = gb.length ? gb : voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+  return pool.find((v) => /premium|enhanced|natural|neural/i.test(v.name)) ?? pool.find((v) => v.localService) ?? pool[0] ?? null;
+}
+
+/** Reads Nexus's reply aloud. Resolves when it finishes (or straight away if speech is unavailable). */
+export function speak(text: string, opts: { rate?: number } = {}): Promise<void> {
+  if (!canSpeak() || !text.trim()) return Promise.resolve();
+  speechSynthesis.cancel();
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voice();
+    if (v) u.voice = v;
+    u.lang = v?.lang ?? LANG;
+    u.rate = opts.rate ?? 1.02;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    speechSynthesis.speak(u);
+  });
+}
+
+export const stopSpeaking = () => { if (canSpeak()) speechSynthesis.cancel(); };
+
+/* ---------- "Hey Nexus" ---------- */
+
+export interface WakeListener {
+  stop(): void;
+}
+
+export interface WakeOptions {
+  /** Dan said "Hey Nexus": open the Nexus panel. */
+  onWake: () => void;
+  /** What he said after it (in the same breath, or within 8 seconds). */
+  onCommand: (said: string) => void;
+  /** Shown while he is talking after the wake phrase. */
+  onHeard?: (soFar: string) => void;
+  onError?: (message: string) => void;
+  /**
+   * Listening all the time is only switched on where speech stays on the
+   * device (D-057). Pass true to allow the browser's online service too; the
+   * screen must tell Dan that the browser's maker then hears everything said
+   * near the device while Entelechy is open.
+   */
+  allowOnline?: boolean;
+}
+
+/**
+ * Listens for "Hey Nexus" while Entelechy is open and on screen. Browsers
+ * stop the microphone when the app is in the background or the device is
+ * locked, so this only works with the app open (best on the PC). It restarts
+ * itself whenever the browser ends a listening session. Start it from a tap.
+ */
+export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener | null> {
+  const R = recognitionClass();
+  if (!R) {
+    opts.onError?.("This browser can't listen.");
+    return null;
+  }
+  const privacy = await listenPrivacy();
+  if (privacy !== "on-device" && !opts.allowOnline) {
+    opts.onError?.(privacy === "can-download"
+      ? "Download on-device speech first, so listening for \"Hey Nexus\" stays on this device."
+      : "This browser can only listen through its maker's online service, so \"Hey Nexus\" stays off. Tap the mic instead.");
+    return null;
+  }
+  let stopped = false;
+  let awakeUntil = 0;
+  let rec: Recognition | null = null;
+  let failures = 0;
+  let running = false;
+
+  const begin = () => {
+    if (stopped || running || document.visibilityState !== "visible") return;
+    running = true;
+    const r = new R();
+    rec = r;
+    r.lang = LANG;
+    r.continuous = true;
+    r.interimResults = true;
+    if (privacy === "on-device" && "processLocally" in r) r.processLocally = true;
+    r.onresult = (e) => {
+      failures = 0;
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i]!;
+        const text = res[0]!.transcript;
+        const wake = splitWake(text);
+        const awake = Date.now() < awakeUntil;
+        if (!res.isFinal) {
+          if (wake.woke && !awake) { awakeUntil = Date.now() + WAKE_WINDOW_MS; opts.onWake(); }
+          if (wake.woke || awake) opts.onHeard?.(wake.woke ? wake.command : text.trim());
+          continue;
+        }
+        if (wake.woke) {
+          if (!awake) opts.onWake();
+          if (wake.command) { awakeUntil = 0; opts.onCommand(wake.command); }
+          else awakeUntil = Date.now() + WAKE_WINDOW_MS;
+        } else if (awake && text.trim()) {
+          awakeUntil = 0;
+          opts.onCommand(text.trim());
+        }
+      }
+    };
+    r.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
+        stopped = true;
+        opts.onError?.(LISTEN_ERRORS[e.error] ?? e.error);
+      } else if (e.error !== "no-speech" && e.error !== "aborted") failures++;
+    };
+    // Browsers end continuous listening now and then; start again, backing off if it keeps failing.
+    r.onend = () => { running = false; if (!stopped) setTimeout(begin, Math.min(30_000, 300 * 2 ** failures)); };
+    try { r.start(); } catch { running = false; failures++; setTimeout(begin, 1000); }
+  };
+  // Coming back to the app starts listening again (the browser stops it in the background).
+  const onVisible = () => begin();
+  document.addEventListener("visibilitychange", onVisible);
+  begin();
+  return {
+    stop() {
+      stopped = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      rec?.abort();
+    },
+  };
+}

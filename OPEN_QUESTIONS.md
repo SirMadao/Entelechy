@@ -4,6 +4,11 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 16 (17 December 2026): Nexus (D-057)
+
+- **Q76 (P2).** When Nexus proposes several records at once ("3 sets of push-ups and my night stretch"), should one tap confirm them all, or should each be confirmed on its own? *Recommend one "Confirm all" with a cross to drop any line first, since every record can still be deleted afterwards.*
+- **Q77 (P2).** Should Nexus speak every reply aloud, or only when Dan used his voice? *Recommend speaking only when he spoke, so typing stays quiet.*
+
 ## Round 15 (17 December 2026): Football, Athletics and Workouts radars
 
 From [D-056](DECISIONS.md).
