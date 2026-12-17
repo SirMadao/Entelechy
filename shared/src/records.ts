@@ -15,6 +15,10 @@ import {
   MAX_EXERCISE_NAME, MAX_EXERCISES, MAX_KG, MAX_MOVE_NAME, MAX_MOVES, MAX_REPS, MAX_SET_SECONDS, MAX_SETS, MAX_WORKOUT_MIN, MAX_WORKOUT_TITLE,
   MOVE_SECONDS, STRETCH_KINDS, type RoutineBody, type StretchBody, type WorkoutBody,
 } from "./athlete";
+import {
+  isStatOf, MAX_BOARD_NAME, MAX_MATCH_GOALS, MAX_MATCH_MIN, MAX_NOTE, MAX_OPPONENT, MAX_POSITION, MAX_RECOVERY_NOTE, MAX_RESULT_VALUE, MAX_TEST_NAME,
+  MAX_TOKEN_LABEL, MAX_TOKENS, SECTIONS, SIDES, UNITS, type BoardBody, type MatchBody, type RecoveryBody, type ResultBody, type Section, type TestBody,
+} from "./sport";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
@@ -109,6 +113,24 @@ export interface RecordBodies {
   "workout.edit": WorkoutBody;
   /** Remove a stretch or workout log, and what it earned. `ref` is its ID. */
   "athlete.delete": Record<string, never>;
+  /** A Workouts, Football or Athletics test, built-in (to edit it) or Dan's own: the whole test, latest wins (D-056). `ref` is the test ID. */
+  "sporttest.set": TestBody;
+  /** A result of one test (D-056). `ref` is the result ID. */
+  "result.create": ResultBody;
+  /** A corrected result: the whole result again, latest wins. */
+  "result.edit": ResultBody;
+  /** A football match Dan played (D-056). `ref` is the match ID. */
+  "match.create": MatchBody;
+  /** A corrected match: the whole match again, latest wins. */
+  "match.edit": MatchBody;
+  /** A tactics board: every token again on each save, latest wins (D-056). `ref` is the board ID. */
+  "board.set": BoardBody;
+  /** A dated recovery note (D-056). `ref` is the note ID. */
+  "recovery.create": RecoveryBody;
+  /** A corrected recovery note, latest wins. */
+  "recovery.edit": RecoveryBody;
+  /** Hide a test (built-in ones too), or remove a result, match, board or recovery note. `ref` is its ID. */
+  "sport.delete": Record<string, never>;
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -157,6 +179,15 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "workout.create",
   "workout.edit",
   "athlete.delete",
+  "sporttest.set",
+  "result.create",
+  "result.edit",
+  "match.create",
+  "match.edit",
+  "board.set",
+  "recovery.create",
+  "recovery.edit",
+  "sport.delete",
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -214,6 +245,51 @@ function checkWorkout(body: Record<string, unknown>): string | null {
       if (set.seconds !== undefined && !isInt(set.seconds, 1, MAX_SET_SECONDS)) return "bad hold";
       if (set.reps === 0 && set.seconds === undefined) return "empty set";
     }
+  }
+  return null;
+}
+
+const isNum = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+
+function checkTest(body: Record<string, unknown>): string | null {
+  if (!onlyKeys(body, ["section", "name", "unit", "better", "stat", "floor", "target", "exercise"])) return "unexpected field";
+  if (!(SECTIONS as readonly unknown[]).includes(body.section)) return "bad section";
+  if (!isTrimmed(body.name, MAX_TEST_NAME) || !body.name) return "bad name";
+  if (!(UNITS as readonly unknown[]).includes(body.unit)) return "bad unit";
+  if (body.better !== "higher" && body.better !== "lower") return "bad direction";
+  if (!isStatOf(body.section as Section, body.stat)) return "bad stat";
+  if (!isNum(body.floor, 0, MAX_RESULT_VALUE) || !isNum(body.target, 0, MAX_RESULT_VALUE)) return "bad scale";
+  // The target must be the better end, or every result would score backwards.
+  if (body.better === "higher" ? body.target <= body.floor : body.target >= body.floor) return "target must beat floor";
+  if (body.exercise !== undefined && (body.section !== "workouts" || !isTrimmed(body.exercise, MAX_EXERCISE_NAME) || !body.exercise)) return "bad exercise";
+  return null;
+}
+
+function checkMatch(body: Record<string, unknown>): string | null {
+  if (!onlyKeys(body, ["at", "opponent", "scoreFor", "scoreAgainst", "minutes", "goals", "assists", "position", "rating", "note"])) return "unexpected field";
+  if (!isTime(body.at)) return "bad time";
+  if (!isTrimmed(body.opponent, MAX_OPPONENT)) return "bad opponent";
+  if ((body.scoreFor === undefined) !== (body.scoreAgainst === undefined)) return "score needs both sides";
+  if (body.scoreFor !== undefined && (!isInt(body.scoreFor, 0, MAX_MATCH_GOALS) || !isInt(body.scoreAgainst, 0, MAX_MATCH_GOALS))) return "bad score";
+  if (!isInt(body.minutes, 0, MAX_MATCH_MIN)) return "bad minutes";
+  if (!isInt(body.goals, 0, MAX_MATCH_GOALS) || !isInt(body.assists, 0, MAX_MATCH_GOALS)) return "bad goals";
+  if (body.scoreFor !== undefined && (body.goals as number) > (body.scoreFor as number)) return "more goals than the team scored";
+  if (body.position !== undefined && (!isTrimmed(body.position, MAX_POSITION) || !body.position)) return "bad position";
+  if (body.rating !== undefined && !isInt(body.rating, 1, 10)) return "bad rating";
+  if (body.note !== undefined && (!isTrimmed(body.note, MAX_NOTE) || !body.note)) return "bad note";
+  return null;
+}
+
+function checkBoard(body: Record<string, unknown>): string | null {
+  if (!onlyKeys(body, ["name", "pitch", "tokens"])) return "unexpected field";
+  if (!isTrimmed(body.name, MAX_BOARD_NAME) || !body.name) return "bad name";
+  if (body.pitch !== "half" && body.pitch !== "full") return "bad pitch";
+  if (!Array.isArray(body.tokens) || body.tokens.length > MAX_TOKENS) return "bad tokens";
+  for (const t of body.tokens as unknown[]) {
+    if (!isObject(t) || !onlyKeys(t, ["side", "x", "y", "label"])) return "bad token";
+    if (!(SIDES as readonly unknown[]).includes(t.side)) return "bad side";
+    if (!isNum(t.x, 0, 1) || !isNum(t.y, 0, 1)) return "token off the pitch";
+    if (t.label !== undefined && (!isTrimmed(t.label, MAX_TOKEN_LABEL) || !t.label)) return "bad label";
   }
   return null;
 }
@@ -368,6 +444,42 @@ export function validateRecord(input: unknown): Validation {
       if (problem) return { ok: false, problem };
       break;
     }
+    case "sporttest.set": {
+      const problem = checkTest(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "result.create":
+    case "result.edit": {
+      if (!onlyKeys(body, ["testId", "at", "value", "note"])) return { ok: false, problem: "unexpected field" };
+      if (!isId(body.testId)) return { ok: false, problem: "bad testId" };
+      if (!isTime(body.at)) return { ok: false, problem: "bad time" };
+      if (!isNum(body.value, 0, MAX_RESULT_VALUE)) return { ok: false, problem: "bad value" };
+      if (body.note !== undefined && (!isTrimmed(body.note, MAX_NOTE) || !body.note)) return { ok: false, problem: "bad note" };
+      break;
+    }
+    case "match.create":
+    case "match.edit": {
+      const problem = checkMatch(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "board.set": {
+      const problem = checkBoard(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "recovery.create":
+    case "recovery.edit": {
+      if (!onlyKeys(body, ["on", "soreness", "energy", "note"])) return { ok: false, problem: "unexpected field" };
+      if (!isDay(body.on)) return { ok: false, problem: "bad day" };
+      if (body.soreness !== undefined && !isInt(body.soreness, 1, 5)) return { ok: false, problem: "bad soreness" };
+      if (body.energy !== undefined && !isInt(body.energy, 1, 5)) return { ok: false, problem: "bad energy" };
+      if (!isTrimmed(body.note, MAX_RECOVERY_NOTE)) return { ok: false, problem: "bad note" };
+      if (!body.note && body.soreness === undefined && body.energy === undefined) return { ok: false, problem: "empty entry" };
+      break;
+    }
+    case "sport.delete":
     case "athlete.delete":
     case "quest.drop":
     case "revision.delete":
