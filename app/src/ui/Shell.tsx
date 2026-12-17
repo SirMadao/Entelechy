@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
-export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "practice" | "device" | "odyssey";
+export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "practice" | "device" | "odyssey" | "athlete";
 
 export const MODULES: { route: Route; label: string; icon: IconName }[] = [
   { route: "cockpit", label: "Cockpit", icon: "cockpit" },
@@ -14,6 +14,7 @@ export const MODULES: { route: Route; label: string; icon: IconName }[] = [
   { route: "sanctuary", label: "Sanctuary", icon: "sanctuary" },
   { route: "academy", label: "Academy", icon: "academy" },
   { route: "odyssey", label: "Odyssey", icon: "odyssey" },
+  { route: "athlete", label: "Athlete", icon: "athlete" },
   { route: "practice", label: "Practice", icon: "practice" },
 ];
 
@@ -21,12 +22,12 @@ export const MODULES: { route: Route; label: string; icon: IconName }[] = [
 const GROUPS: { name: string; routes: Route[] }[] = [
   { name: "Command", routes: ["cockpit", "chronos", "sanctuary"] },
   { name: "Knowledge", routes: ["academy"] },
-  { name: "Development", routes: ["odyssey", "practice"] },
+  { name: "Development", routes: ["odyssey", "athlete", "practice"] },
 ];
-const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", odyssey: "Development", practice: "Development", device: "System" };
+const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", odyssey: "Development", athlete: "Development", practice: "Development", device: "System" };
 
 const TITLES: Record<Route, string> = {
-  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", odyssey: "Odyssey", practice: "Practice", device: "Device and data",
+  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", odyssey: "Odyssey", athlete: "Athlete", practice: "Practice", device: "Device and data",
 };
 const CRUMBS: Record<Route, string> = { ...TITLES, cockpit: "Cockpit" };
 

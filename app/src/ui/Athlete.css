@@ -1,0 +1,72 @@
+.ath, .ath-grid, .ath-radar, .ath-fields {
+  display:grid;
+  gap:16px;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  overflow-wrap:anywhere;
+}
+.ath-grid, .ath-radar, .ath-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+.ath-tests {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.ath nav, .ath-row, .ath footer, .ath-key, .ath-totals {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+}
+.ath-row, .ath-totals {justify-content:space-between; margin:10px 0}
+.ath button[aria-pressed=true] {background:#103549; border-color:var(--accent); color:white}
+.ath h2 {font:700 13px/1.5 var(--font-mono); color:var(--xp); letter-spacing:.14em; text-transform:uppercase}
+.ath p, .ath label {color:var(--text-muted); line-height:1.5; margin:10px 0}
+.ath summary {cursor:pointer; color:var(--accent); padding:12px 0}
+.ath-item {border-left:2px solid #318fae; padding:12px; background:#050d18; margin-top:8px; line-height:1.55}
+.ath-item b, .ath-totals b, .ath em {color:var(--accent); font:600 15px var(--font-mono); margin-left:8px}
+.ath-number {font:700 clamp(32px,4vw,52px) var(--font-mono); color:var(--accent); text-shadow:0 0 18px #38dbff55}
+.ath-radar,.ath-player {
+  align-items:center;
+  background:radial-gradient(ellipse at 27% 50%,#19315888,transparent 52%),
+    repeating-linear-gradient(0deg,#235b721c 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(90deg,#235b721c 0 1px,transparent 1px 26px),#081421;
+}
+.ath-player {text-align:center; padding:8% 2%}
+.ath-player button {margin:8px}
+.ath-scope {width:min(100%,460px); position:relative; margin:12px auto; aspect-ratio:400/352}
+.ath-scope svg,.pitch svg {width:100%; height:100%; display:block}
+.ath .ath-scope button, .ath .pitch .token {
+  position:absolute; transform:translate(-50%,-50%); padding:0; min-width:0; min-height:0;
+  border:none; box-shadow:none; background:transparent; color:#eefaff;
+  font:600 clamp(12px,1vw,14px)/1.2 var(--font-mono); text-shadow:0 1px 4px #020815;
+}
+.ath .ath-scope button {width:28%; min-height:44px}
+.ath-scope b {display:block; color:var(--accent); font-size:16px}
+.ath .ath-scope button:is(:hover,[aria-pressed=true]) {color:var(--accent); text-shadow:0 0 8px #3ddcff88}
+.ath-key {justify-content:center; gap:20px; color:var(--accent); font:14px var(--font-mono)}
+.ath-key span+span {color:var(--violet)}
+.ath .pitch {
+  position:relative; width:90%; max-width:480px; aspect-ratio:100/75; margin:24px auto;
+  background:repeating-linear-gradient(#163638 0 12.5%,#193d3e 12.5% 25%); outline:2px solid #a7c9ca;
+}
+.ath .full-pitch {aspect-ratio:100/150; max-width:360px}
+.ath .pitch .token {touch-action:none; cursor:grab; width:28px; height:28px; border:1px solid #fff9; user-select:none}
+.ath .pitch .token:is(:focus,[aria-pressed=true]) {outline:2px solid var(--xp); outline-offset:2px; z-index:1}
+.ath dialog {width:min(510px,94vw); max-height:88dvh; background:#091725; color:var(--text); border:1px solid var(--accent); padding:0 16px}
+.ath dialog::backdrop {background:#010811cc}
+.ath form {padding-top:16px}
+.ath footer {position:sticky; bottom:0; padding:12px 0; background:#091725; justify-content:end}
+.ath label {display:grid; gap:4px; min-width:0}
+.ath :is(input,select,textarea,fieldset) {min-width:0; width:100%; box-sizing:border-box; font-size:16px}
+.ath fieldset {margin:12px 0; padding:8px; border:1px solid var(--line)}
+.ath-move,.ath-set {display:grid; grid-template-columns:1fr 84px 42px; gap:6px; align-items:end; margin:12px 0}
+.ath-set {grid-template-columns:repeat(3,1fr) 42px}
+.ath-set label,.ath-move label {margin:0}
+.ath button.ath-delete {color:var(--danger)}
+@media(max-width:760px){
+  .ath-grid,.ath-radar {grid-template-columns:minmax(0,1fr)}
+  .ath nav {display:grid; grid-template-columns:1fr 1fr}
+  .ath .panel {padding:14px}
+  .ath .panel-head {flex-wrap:wrap}
+  .ath-scope {margin-block:22px}
+  .ath-fields {gap:6px}
+  .ath-set label {font-size:13px}
+}
+
+.ath .ath-scope button {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:radial-gradient(ellipse,#091829 30%,transparent 73%)}
+.ath-tests section:last-child .ath-item {display:grid; grid-template-columns:1fr auto; gap:6px}
+.ath .panel {margin:0}
+.ath .ath-item:focus {outline:2px solid var(--accent)}

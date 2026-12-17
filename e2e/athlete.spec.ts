@@ -1,0 +1,93 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const button = (p: Page, name: string) => p.locator(".ath").getByRole("button", {name, exact:true});
+async function save(p: Page) {
+  await button(p,"Save").click();
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+}
+async function fits(p: Page) {
+  expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+test.beforeEach(async ({page}) => {
+  await page.goto("/#/athlete");
+  await expect(button(page,"Football")).toBeVisible();
+});
+
+test("Edit and play stretches, then trace a workout PB", async ({page:p}) => {
+  await button(p,"Edit routine").first().click();
+  await p.getByLabel("Move 1",{exact:true}).fill("Shoulder rolls");
+  await save(p);
+  await button(p,"Start morning").click();
+  await expect(p.locator(".ath-player")).toContainText("Shoulder rolls");
+  await button(p,"Pause").click();
+  await button(p,"Stop").click();
+  await button(p,"Workouts").click();
+  await button(p,"Log workout").click();
+  await p.getByLabel("Exercise name").fill("Push-ups");
+  await p.getByLabel("Reps").fill("35");
+  await save(p);
+  const card = p.locator("article").filter({hasText:"Max push-ups"});
+  await expect(card).toContainText("Best 35");
+  await card.locator("summary").click();
+  await expect(card.getByText("Edit result")).toHaveCount(0);
+  await card.getByText("View workout").click();
+  await expect(p.locator("article[id^=workout-]")).toBeFocused();
+  await fits(p);
+});
+
+test("Custom athletics test, records and axis detail", async ({page:p}) => {
+  await button(p,"Athletics").click();
+  await button(p,"Add a test").click();
+  await p.getByLabel("Test name").fill("Hops");
+  await p.getByLabel("Target").fill("40");
+  await save(p);
+  const card = p.locator("article").filter({hasText:"Hops"});
+  for (const score of ["10","20"]) {
+    await card.getByText("Log result").click();
+    await p.locator('input[name=value]').fill(score);
+    await save(p);
+  }
+  await expect(card).toContainText("New PB");
+  await p.locator(".ath-scope button").first().click();
+  await expect(p.locator(".ath-radar")).toContainText("Hops");
+  await expect(p.locator(".ath-tests section").last()).toContainText("Hops");
+  await card.locator("summary").click();
+  await card.getByText("Edit result").first().click();
+  await p.locator('input[name=value]').fill("25");
+  await save(p);
+  await expect(card).toContainText("25");
+  await fits(p);
+});
+
+test("Football season, recovery and saving a formation", async ({page:p}) => {
+  await button(p,"Football").click();
+  await button(p,"Log match").click();
+  await p.getByLabel("Opponent",{exact:true}).fill("Town");
+  await p.getByLabel("Minutes").fill("75");
+  await save(p);
+  await expect(button(p,"Edit match")).toBeVisible();
+  await button(p,"Add entry").click();
+  await p.getByLabel("Energy").fill("4");
+  await p.getByLabel("Soreness").fill("2");
+  await save(p);
+  await expect(button(p,"Edit entry")).toBeVisible();
+  await button(p,"Add teammate").click();
+  await p.getByLabel("Shirt number").fill("8");
+  const t = p.locator(".token").first();
+  const before = await t.getAttribute("style");
+  await t.press("Shift+ArrowRight");
+  await expect(t).not.toHaveAttribute("style",before!);
+  await button(p,"Add opponent").click();
+  await button(p,"Add ball").click();
+  await button(p,"Full pitch").click();
+  await button(p,"4-3-3").click();
+  await expect(p.locator(".token")).toHaveCount(13);
+  await p.getByLabel("Board name").fill("High press");
+  await button(p,"Save board").click();
+  await expect(button(p,"High press")).toBeVisible();
+  await p.reload();
+  await button(p,"Football").click();
+  await button(p,"High press").click();
+  await expect(p.locator(".token")).toHaveCount(13);
+  await fits(p);
+});

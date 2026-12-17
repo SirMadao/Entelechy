@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Odyssey } from "./ui/Odyssey";
 import { useEffect } from "react";
 import { db, sync } from "./state";
@@ -11,6 +12,8 @@ import { Sanctuary } from "./ui/Sanctuary";
 import { NotYet, Shell, useRoute } from "./ui/Shell";
 import { PairPanel, SyncFooter } from "./ui/SyncPanel";
 
+const Athlete = lazy(() => import("./ui/Athlete"));
+
 export function App() {
   const route = useRoute();
   useEffect(() => sync.start(), []);
@@ -20,6 +23,7 @@ export function App() {
   }, []);
   return (
     <Shell route={route} footer={<SyncFooter />}>
+      {route === "athlete" && <Suspense fallback={<p>Loading Athlete…</p>}><Athlete /></Suspense>}
       <Odyssey visible={route === "odyssey"} />
       {route === "sanctuary" && <Sanctuary />}
       {route === "device" && (
