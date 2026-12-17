@@ -17,10 +17,11 @@ import { finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resu
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { googleStatus, listEvents, type CalEvent } from "../google";
 import { db, sync, useNow } from "../state";
-import { duration } from "./format";
+import { clock, duration } from "./format";
+import { Icon } from "./Icon";
 import { Loading } from "./Shell";
 
-const SEGMENTS = 30;
+const SEGMENTS = 20;
 const DAY_LETTERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Monday of the London week holding `day`. */
@@ -29,7 +30,7 @@ function mondayOf(day: string): string {
   return addDays(day, -dow);
 }
 const longDate = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).toUpperCase();
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).toUpperCase();
 const examDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 interface Plan { key: string; title: string; from: number; to: number; tone: string; google: boolean }
@@ -37,14 +38,33 @@ interface Plan { key: string; title: string; from: number; to: number; tone: str
 function Reactor() {
   return (
     <svg className="reactor" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-      <circle cx="60" cy="60" r="57" stroke="#214962" strokeWidth="2" />
-      <circle className="spin" cx="60" cy="60" r="52" stroke="#427e99" strokeWidth="4" strokeDasharray="1.5 4" />
-      <circle className="spin reverse" cx="60" cy="60" r="44" stroke="#51deff" strokeWidth="2" strokeDasharray="40 8 6 10 18 60" />
-      <circle cx="60" cy="60" r="34" stroke="#2b6b86" strokeWidth="3" />
-      <circle cx="60" cy="60" r="22" fill="url(#core)" />
       <defs>
-        <radialGradient id="core"><stop offset="0" stopColor="#c9fbff" /><stop offset=".45" stopColor="#51deff" /><stop offset="1" stopColor="#0b3d55" /></radialGradient>
+        <radialGradient id="core">
+          <stop stopColor="var(--accent-bright)" />
+          <stop offset=".13" stopColor="var(--accent)" />
+          <stop offset=".28" stopColor="var(--accent)" stopOpacity=".35" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+        </radialGradient>
       </defs>
+      <g stroke="var(--line)">
+        {[58, 53, 48, 42, 29, 22].map(r => <circle key={r} cx="60" cy="60" r={r} />)}
+      </g>
+      <g stroke="var(--accent)">
+        <circle className="spin" cx="60" cy="60" r="56" strokeWidth="2" strokeDasharray=".6 2.1" opacity=".6" />
+        <circle className="spin reverse" cx="60" cy="60" r="51" strokeDasharray="28 5 3 7 12 25" />
+        <circle className="spin" cx="60" cy="60" r="45" strokeWidth="2" strokeDasharray="16 3 4 22" opacity=".7" />
+        <circle cx="60" cy="60" r="37" strokeWidth="5" opacity=".3" />
+        <circle className="spin reverse" cx="60" cy="60" r="37" strokeWidth="4" strokeDasharray="16 3.37" />
+      </g>
+      <g className="spin rotor" stroke="var(--accent-bright)">
+        <circle cx="60" cy="60" r="48" strokeDasharray="6 144.8" strokeWidth="2" />
+        <circle cx="60" cy="60" r="32" strokeDasharray="1 4.03" opacity=".5" />
+        <circle cx="60" cy="12" r="1.4" fill="var(--accent)" />
+      </g>
+      <circle className="reactor-core" cx="60" cy="60" r="22" fill="url(#core)" />
+      {[0, 90, 180, 270].map(angle => (
+        <path key={angle} transform={`rotate(${angle} 60 60)`} fill="var(--accent)" d="M58 1h4l-2 4z" />
+      ))}
     </svg>
   );
 }
@@ -94,6 +114,7 @@ export function Cockpit() {
   const open = sessions.find((s) => s.state !== "finished" && !s.discarded) ?? null;
   const mine = open && open.deviceId === me ? open : null;
   const openMs = open ? focusMs(open.events, now) : 0;
+  const credited = useMemo(() => creditedSpans(finished), [finished]);
   const byDay = useMemo(() => focusByDay(finished), [finished]);
   const dayMs = (d: string) => (byDay.get(d) ?? 0) + (open && dayKey(open.events[0]!.at) === d ? openMs : 0);
   const todayMs = dayMs(today);
@@ -167,15 +188,31 @@ export function Cockpit() {
 
   if (!loaded) return <Loading />;
 
-  // Learning day: an hour back and five ahead, as in Euly.
-  const winFrom = Math.floor((now - 3_600_000) / 3_600_000) * 3_600_000;
-  const winTo = winFrom + 6 * 3_600_000;
+  const winFrom = londonInstant(today, 9 * 60);
+  const winTo = londonInstant(today, 15 * 60);
   const pct = (at: number) => `${(100 * (Math.min(Math.max(at, winFrom), winTo) - winFrom)) / (winTo - winFrom)}%`;
   const inWin = (from: number, to: number) => to > winFrom && from < winTo;
-  const focusLane = [...creditedSpans(finished).values()].flat().concat(open ? focusSpans(open.events, now) : []).filter((sp) => inWin(sp.from, sp.to));
+  const focusLane = [...credited.values()].flat().concat(open ? focusSpans(open.events, now) : []).filter((sp) => inWin(sp.from, sp.to));
   const planLane = plan.filter((p) => inWin(p.from, p.to));
   const openName = open?.activityId ? activity(open.activityId, acts?.all ?? [])?.name : null;
-  const todaySessions = finished.filter((x) => dayKey(x.events[0]!.at) === today).length + (open ? 1 : 0);
+  // Use the same credited spans and start-day attribution as the combined total.
+  const onToday = (s: SessionView) => dayKey(s.events[0]!.at) === today;
+  const sessionsToday = finished.filter(onToday);
+  if (open && onToday(open)) sessionsToday.push(open);
+  const todaySessions = sessionsToday.length;
+  const practice = acts?.active.filter(a => a.kind === "practice") ?? [];
+  const practiceTime = new Map<string, number>();
+  let practiceMs = 0;
+  for (const s of sessionsToday) {
+    if (!s.activityId || activity(s.activityId, acts?.all ?? [])?.kind !== "practice") continue;
+    const ms = s === open ? openMs : (credited.get(s.id) ?? []).reduce((sum, span) => sum + span.to - span.from, 0);
+    practiceMs += ms;
+    practiceTime.set(s.activityId, (practiceTime.get(s.activityId) ?? 0) + ms);
+  }
+  const nextPlan = plan.find(p => p.to > now);
+  const windowMs = (span: { from: number; to: number }) => Math.min(winTo, span.to) - Math.max(winFrom, span.from);
+  const windowFocus = focusLane.reduce((sum, span) => sum + windowMs(span), 0);
+  const plannedMs = (open?.plannedMin ?? 0) * 60_000;
 
   return (
     <div className="cockpit">
@@ -183,8 +220,8 @@ export function Cockpit() {
         <section className="panel now-card" aria-labelledby="now-title">
           <div>
             <h2 id="now-title">Now</h2>
-            <div className="mono">{longDate(today)}</div>
-            <div className="holo" data-testid="clock">{clockNow}</div>
+            <div className="mono date-line"><Icon name="chronos" />{longDate(today)}</div>
+            <div className="clock" data-testid="clock">{clockNow}</div>
           </div>
           <Reactor />
         </section>
@@ -194,49 +231,68 @@ export function Cockpit() {
           <div className="lvl-row">
             <div className="badge" aria-hidden="true"><span>{level.level}</span></div>
             <div className="grow">
-              <div className="xp-line"><span className="num gold" data-testid="xp">{level.into.toLocaleString("en-GB")}</span><span className="mono">/ {level.cost.toLocaleString("en-GB")} XP</span></div>
+              <div className="xp-line"><span className="xp-value gold" data-testid="xp">{level.into.toLocaleString("en-GB")}</span><span className="mono">/ {level.cost.toLocaleString("en-GB")} XP</span></div>
               <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
-                {Array.from({ length: SEGMENTS }, (_, i) => <i key={i} className={i < filled ? "on" : ""} />)}
+                {Array.from({ length: SEGMENTS }, (_, i) => <i key={i} className={i < filled ? "on" : ""} style={{ backgroundPositionX: `${100 * i / (SEGMENTS - 1)}%`, "--delay": `${i * 55}ms` } as React.CSSProperties} />)}
               </div>
               <div className="mono small" title={`Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>
         </section>
 
-        <section className="panel" aria-labelledby="ft-title">
+        <section className="panel focus-summary" aria-labelledby="ft-title">
           <h2 id="ft-title">Focus today</h2>
-          <div className="holo" data-testid="focus-today">{duration(todayMs)}</div>
-          <div className="mono">{todaySessions} {todaySessions === 1 ? "session" : "sessions"}</div>
+          <div className="split">
+            <div><div className="cap">Study today</div><strong>{Math.floor((todayMs - practiceMs) / 60000)} min</strong></div>
+            <div><div className="cap">Practice today</div><strong>{Math.floor(practiceMs / 60000)} min</strong></div>
+          </div>
+          <div className="mono"><span data-testid="focus-today">{duration(todayMs)}</span> · {todaySessions} {todaySessions === 1 ? "session" : "sessions"}</div>
         </section>
       </div>
 
       <section className="panel lday" aria-labelledby="ld-title">
-        <h2 id="ld-title">Learning day</h2>
+        <div className="panel-head">
+          <h2 id="ld-title">Learning day</h2>
+          <span className="mono">{planLane.length} planned · {duration(windowFocus)} focus</span>
+        </div>
         <div className="lanes">
           <div className="lane" aria-label="Calendar">
             {planLane.length === 0 && <span className="empty">Nothing planned in this window</span>}
             {planLane.map((p) => (
-              <span key={p.key} className={p.google ? "seg google" : "seg"} style={{ "--tone": p.tone, left: pct(p.from), width: `calc(${pct(p.to)} - ${pct(p.from)})` } as React.CSSProperties} title={`${p.title} · ${showClock(minuteOfDay(p.from))}`}>{p.title}</span>
+              <span key={p.key} className={p.google ? "seg google" : "seg"} style={{ "--tone": p.tone, left: pct(p.from), width: `calc(${pct(p.to)} - ${pct(p.from)})` } as React.CSSProperties} title={`${p.title} · ${showClock(minuteOfDay(p.from))}`}><span>{p.title}</span><b aria-hidden="true">{p.title.split(" · ")[0]?.slice(0, 3)}</b></span>
             ))}
           </div>
           <div className="lane" aria-label="Focus">
             {focusLane.length === 0 && <span className="empty">No focus in this window</span>}
-            {focusLane.map((sp, i) => <span key={i} className="seg focus" style={{ left: pct(sp.from), width: `calc(${pct(sp.to)} - ${pct(sp.from)})` }} />)}
+            {focusLane.map((sp, i) => <span key={i} className="seg focus" title={duration(windowMs(sp))} style={{ left: pct(sp.from), width: `calc(${pct(sp.to)} - ${pct(sp.from)})` }}><span>{duration(windowMs(sp))}</span></span>)}
           </div>
-          <div className="now-mark" style={{ left: pct(now) }} aria-hidden="true" />
+          {now >= winFrom && now <= winTo && <div className="now-mark" style={{ left: pct(now) }} aria-hidden="true" />}
         </div>
         <div className="hours">{Array.from({ length: 7 }, (_, i) => <time key={i}>{showClock(minuteOfDay(winFrom + i * 3_600_000))}</time>)}</div>
-        <p className="hint">Top lane: your plan and Google Calendar. Bottom lane: focus Entelechy counted.</p>
+        <div className="lane-key">
+          <span>Plan</span><span>Google Calendar</span><span>Focus</span>
+          <a href="#/chronos">Open Chronos →</a>
+        </div>
       </section>
 
       <section className="panel session-bar" aria-labelledby="ss-title">
-        <span className="ss-icon" aria-hidden="true">◷</span>
+        <span className="ss-icon"><Icon name="sanctuary" /></span>
         <div className="grow">
-          <h2 id="ss-title" className={open?.state === "running" ? "live" : ""}>{!open ? "No active session" : open.state === "paused" ? "Session paused" : "Active session"}</h2>
-          <strong className="ss-title">{open ? `${openName ?? "Focus"} · ${duration(openMs)}${open.plannedMin ? ` of ${open.plannedMin}m` : ""}` : "Ready when you are"}</strong>
-          <p className="muted">{open ? (mine ? "Counting on this device." : "Running on your other device.") : "Pick an activity in Sanctuary to start the clock."}</p>
+          <h2 id="ss-title" className={open?.state === "running" ? "running" : ""}>{!open ? "No active session" : open.state === "paused" ? "Session paused" : "Active session"}</h2>
+          <strong className="ss-title">{open ? openName ?? "Focus" : nextPlan?.title ?? "Ready when you are"}</strong>
+          {!open && <p className="muted">{nextPlan
+            ? `${nextPlan.from <= now ? "Scheduled now" : "Up next"} · ${showClock(minuteOfDay(nextPlan.from))} – ${showClock(minuteOfDay(nextPlan.to))}`
+            : "Pick an activity in Sanctuary to start the clock."}</p>}
+          {open && !mine && <p className="muted">On your other device</p>}
           {error && <p className="error" role="alert">{error}</p>}
         </div>
+        {open && (
+          <div className="session-time">
+            <strong>{clock(openMs)}</strong>
+            {plannedMs > 0 && <span className="mono"> / {open.plannedMin} min</span>}
+            {plannedMs > 0 && <progress aria-label="Session progress" max={plannedMs} value={Math.min(plannedMs, openMs)} />}
+          </div>
+        )}
         <div className="row">
           {mine ? (
             <>
@@ -245,11 +301,11 @@ export function Cockpit() {
                 : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
               <button onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
             </>
-          ) : !open && <a className="button primary" href="#/sanctuary">Choose an activity</a>}
+          ) : !open && <a className="button primary" href="#/sanctuary"><Icon name="sanctuary" />Choose an activity</a>}
         </div>
       </section>
 
-      <div className="cards low2">
+      <div className="cards lower">
         <section className="panel schedule" aria-labelledby="sch-title">
           <div className="panel-head"><h2 id="sch-title">Today's schedule</h2><a className="cyan" href="#/chronos">Chronos →</a></div>
           {plan.length === 0 ? <p className="muted">Nothing planned today. Plan blocks in Chronos.</p> : (
@@ -272,11 +328,11 @@ export function Cockpit() {
         <section className="panel acad" aria-labelledby="ac-title">
           <h2 id="ac-title">Academy · {spec.name}</h2>
           {exam ? (
-            <p className="exam-line"><strong className="num cyan" data-testid="exam-days">{daysBetween(today, exam.day) === 0 ? "Today" : `${daysBetween(today, exam.day)} ${daysBetween(today, exam.day) === 1 ? "day" : "days"}`}</strong> to {spec.name} {exam.component} · {examDate(exam.day)} {exam.session}</p>
+            <p className="exam-line"><strong className="exam-days cyan" data-testid="exam-days">{daysBetween(today, exam.day) === 0 ? "Today" : `${daysBetween(today, exam.day)} ${daysBetween(today, exam.day) === 1 ? "day" : "days"}`}</strong> to {spec.name} {exam.component} · {examDate(exam.day)} {exam.session}</p>
           ) : <p className="muted">No exam dates ahead. Add them in Academy.</p>}
           {focus && focus.weak.length > 0 ? (
             <>
-              <div className="cap">Weakest topics · share of marks lost</div>
+              <div className="cap">Revise next · marks lost</div>
               {focus.weak.map((r) => (
                 <div key={r.code} className="weak-row">
                   <div className="between"><span>{r.code} {r.title}</span><span className="mono">{Math.round(r.adjustedShare * 100)}%</span></div>
@@ -295,6 +351,17 @@ export function Cockpit() {
           <a className="button wide" href="#/academy">Open Academy →</a>
         </section>
 
+        <section className="panel practice-card" aria-labelledby="practice-title">
+          <h2 id="practice-title">Practice</h2>
+          {practice.map(a => (
+            <div className="practice-line" key={a.id}>
+              <strong><i style={{ backgroundColor: a.colour }} />{a.name}</strong>
+              <span className="mono">{practiceTime.get(a.id) ? `${duration(practiceTime.get(a.id)!)} today` : `${a.defaultMin} min suggested`}</span>
+            </div>
+          ))}
+          {!practice.length && <p className="muted">Add a practice activity in Chronos.</p>}
+          <a className="button" href="#/sanctuary">Open Sanctuary</a>
+        </section>
       </div>
 
       <section className="panel week" aria-labelledby="wk-title">
