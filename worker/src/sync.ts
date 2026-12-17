@@ -19,6 +19,13 @@ export async function push(db: D1Database, device: Device, input: unknown, now: 
   if (!Array.isArray(list)) return { accepted: [], rejected: [{ id: null, problem: "expected { records: [...] }" }] };
   if (list.length > MAX_PUSH) return { accepted: [], rejected: [{ id: null, problem: `at most ${MAX_PUSH} records per push` }] };
 
+  // A device may send records made by itself or by any device that was ever
+  // paired here (revoked ones too), so restoring an export can bring back a
+  // lost phone's records if the server's copy is gone (review 007, item 6;
+  // Dan, 17 December). Records from devices never paired here are refused.
+  const known = new Set(
+    ((await db.prepare("SELECT id FROM devices").all<{ id: string }>()).results).map((r) => r.id),
+  );
   const accepted: string[] = [];
   const rejected: PushResult["rejected"] = [];
   const statements: D1PreparedStatement[] = [];
@@ -28,9 +35,8 @@ export async function push(db: D1Database, device: Device, input: unknown, now: 
       rejected.push({ id: (raw as { id?: unknown })?.id ?? null, problem: v.problem });
       continue;
     }
-    // A device may only send records it made itself.
-    if (v.record.deviceId !== device.id) {
-      rejected.push({ id: v.record.id, problem: "record belongs to another device" });
+    if (v.record.deviceId !== device.id && !known.has(v.record.deviceId)) {
+      rejected.push({ id: v.record.id, problem: "record belongs to a device never paired here" });
       continue;
     }
     const r = v.record;
