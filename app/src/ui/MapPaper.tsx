@@ -224,6 +224,7 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
                   <input aria-label={`Marks for ${name}`} value={r.marks} inputMode="numeric" autoComplete="off" maxLength={2}
                     onFocus={() => setActive(r.key)} onChange={(e) => typed(r, "marks", e.target.value)} onKeyDown={(e) => onKeys(e, r, "marks")} />
                   <div className="kw">
+                    <span className="touch-topic">{r.topics.length ? r.topics.join(" + ") + " · " + r.text : "Topic keywords"}</span>
                     <input aria-label={`Topic for ${name}`} ref={(el) => { fields.current.set(`${r.key}.text`, el); }} value={r.text} autoComplete="off" spellCheck={false}
                       className={r.topics.length ? "mapped" : ""}
                       role="combobox" aria-expanded={r.key === active && suggestions.length > 0} aria-controls={`sugg-${r.key}`}
@@ -245,8 +246,9 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
               );
             })}
           </div>
-          <div className="row spread" style={{ marginTop: 16 }}>
+          <div className="row spread map-actions" style={{ marginTop: 16 }}>
             <button onClick={() => { const f = blankRow(); setRows([...rows, f]); focusField(f.key, "q"); }}>＋ Add part</button>
+            <button className="touch-save primary" onClick={() => void save()}>Save mapping</button>
             <span className="muted small"><span className="wide-only">Example </span><span className="code">2 5 integration by parts</span></span>
           </div>
         </section>
