@@ -1,3 +1,6 @@
+import { quoteOfDay, type Quote } from "../../../shared/src/practice";
+import { loadQuotes } from "../db/practice";
+import { QuestSummary } from "./Odyssey";
 /**
  * Cockpit: today at a glance (D-046, design/v1 cockpit). Everything here is
  * worked out from records on this device; nothing is stored.
@@ -34,11 +37,6 @@ function mondayOf(day: string): string {
 const longDate = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).toUpperCase();
 const examDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-const TRANSMISSION = {
-  text: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
-  author: "Will Durant",
-};
 
 interface Plan { key: string; title: string; from: number; to: number; tone: string; google: boolean }
 
@@ -118,6 +116,8 @@ function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
 export function Cockpit() {
   const now = useNow(1000);
   const today = dayKey(now);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const quote = quoteOfDay(quotes, today);
   const [me, setMe] = useState<string | null>(null);
   const [sessions, setSessions] = useState<SessionView[]>([]);
   const [blocks, setBlocks] = useState<BlockView[]>([]);
@@ -133,6 +133,7 @@ export function Cockpit() {
     setBlocks(await loadBlocks(db));
     setActs(await loadActivities(db));
     setAcademy(await loadAcademy(db));
+    setQuotes(await loadQuotes(db));
     setChoices(await loadProgressionChoices(db));
     setAthlete(await loadAthlete(db));
   }, []);
@@ -285,6 +286,7 @@ export function Cockpit() {
 
         <section className="panel level" aria-labelledby="lvl-title">
           <h2 id="lvl-title">Level {level.level}</h2>
+          <a className="worn-title" href="#/odyssey?tab=titles">{prog.worn.name}</a>
           <div className="lvl-row">
             <LevelBadge level={level.level} fraction={fraction} />
             <div className="grow">
@@ -435,11 +437,12 @@ export function Cockpit() {
         </div>
       </section>
 
+      <QuestSummary prog={prog} now={now} />
       <section className="panel transmission" aria-labelledby="transmission-title">
         <h2 id="transmission-title">Transmission</h2>
         <figure>
-          <blockquote>“{TRANSMISSION.text}”</blockquote>
-          <figcaption>{TRANSMISSION.author}</figcaption>
+          <blockquote>“{quote.text}”</blockquote>
+          <figcaption>{quote.author || "Personal note"}</figcaption>
         </figure>
       </section>
     </div>

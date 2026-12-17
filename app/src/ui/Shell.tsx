@@ -6,13 +6,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
-export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "practice" | "device";
+export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "practice" | "device" | "odyssey";
 
 export const MODULES: { route: Route; label: string; icon: IconName }[] = [
   { route: "cockpit", label: "Cockpit", icon: "cockpit" },
   { route: "chronos", label: "Chronos", icon: "chronos" },
   { route: "sanctuary", label: "Sanctuary", icon: "sanctuary" },
   { route: "academy", label: "Academy", icon: "academy" },
+  { route: "odyssey", label: "Odyssey", icon: "odyssey" },
   { route: "practice", label: "Practice", icon: "practice" },
 ];
 
@@ -20,12 +21,12 @@ export const MODULES: { route: Route; label: string; icon: IconName }[] = [
 const GROUPS: { name: string; routes: Route[] }[] = [
   { name: "Command", routes: ["cockpit", "chronos", "sanctuary"] },
   { name: "Knowledge", routes: ["academy"] },
-  { name: "Development", routes: ["practice"] },
+  { name: "Development", routes: ["odyssey", "practice"] },
 ];
-const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", practice: "Development", device: "System" };
+const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", odyssey: "Development", practice: "Development", device: "System" };
 
 const TITLES: Record<Route, string> = {
-  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", practice: "Practice", device: "Device and data",
+  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", odyssey: "Odyssey", practice: "Practice", device: "Device and data",
 };
 const CRUMBS: Record<Route, string> = { ...TITLES, cockpit: "Cockpit" };
 

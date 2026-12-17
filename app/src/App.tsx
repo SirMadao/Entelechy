@@ -1,3 +1,4 @@
+import { Odyssey } from "./ui/Odyssey";
 import { useEffect } from "react";
 import { db, sync } from "./state";
 import { Academy } from "./ui/Academy";
@@ -17,6 +18,7 @@ export function App() {
   }, []);
   return (
     <Shell route={route} footer={<SyncFooter />}>
+      <Odyssey visible={route === "odyssey"} />
       {route === "sanctuary" && <Sanctuary />}
       {route === "device" && (
         <>
