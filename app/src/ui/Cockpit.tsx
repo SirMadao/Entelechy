@@ -358,7 +358,7 @@ export function Cockpit() {
                 : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
               <button onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
             </>
-          ) : !open && <a className="button primary" href="#/sanctuary"><Icon name="sanctuary" />Choose an activity</a>}
+          ) : !open && <a className="button primary" href="#/sanctuary?pick=1"><Icon name="sanctuary" />Choose an activity</a>}
         </div>
       </section>
 
@@ -412,7 +412,7 @@ export function Cockpit() {
           <h2 id="practice-title">Practice</h2>
           {practice.map(a => (
             <div className="practice-line" key={a.id}>
-              <strong><i style={{ backgroundColor: a.colour }} />{a.name}</strong>
+              <a className="practice-launch" href={"#/sanctuary?activity=" + encodeURIComponent(a.id)}><strong><i style={{ backgroundColor: a.colour }} />{a.name} →</strong></a>
               <span className="mono">{practiceTime.get(a.id) ? `${duration(practiceTime.get(a.id)!)} today` : `${a.defaultMin} min suggested`}</span>
             </div>
           ))}
