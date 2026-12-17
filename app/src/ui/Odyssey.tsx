@@ -1,3 +1,4 @@
+import "./Awards.css";
 import { Insignia } from "./Insignia";
 import { activity } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
@@ -167,7 +168,7 @@ function History({ prog, data, all = false }: { prog: Progression; data: Data; a
   const gains = prog.ledger.slice(-(all ? limit : 5)).reverse();
   return <div className="od-pair">
     <section className="panel"><h2>XP by activity</h2>
-      {!totals.size && <p>Earn your first XP in <a href="#/sanctuary">Sanctuary</a>.</p>}
+      {!totals.size && <><p>Finish a focus session to earn your first XP.</p><a className="od-action" href="#/sanctuary"><Icon name="sanctuary" />Open Sanctuary</a></>}
       {[...totals].sort((a,b) => b[1]-a[1]).map(([name,value]) =>
         <div key={name} className="od-line od-share">{name}<b>{value} XP</b></div>)}
     </section>
@@ -200,7 +201,7 @@ function Milestones({ prog, data, now }: { prog: Progression; data: Data; now: n
     <div className="od-pair">
       <section className="panel"><div className="panel-head od-awards-head">
         <div><h2>Achievements</h2><span className="od-stat">{earned.length} of {prog.achievements.length} earned</span></div>
-        <a href={badgesUrl} aria-label="View all achievements">View all →</a>
+        <a className="od-action" href={badgesUrl} aria-label="View all achievements">View all →</a>
       </div>
         {[...earned, ...prog.achievements.filter(a => a.earnedAt === null)].slice(0,5).map(a =>
           <div className={"od-line od-" + a.group} key={a.id}><div>{a.name} · <span>{a.earnedAt === null ? "Locked" : date(a.earnedAt)}</span><br /><span>{a.description}</span></div></div>)}
@@ -238,7 +239,7 @@ function Board({ prog, now, save, data }: { prog: Progression; now: number; save
     <div className="od-pair">
       <section className="panel"><div className="panel-head"><h2>Today’s progress</h2><b className="od-stat">+{total} XP</b></div>
         <p>Focus, plans and rewards credited today.</p>
-        {!gains.length && <a href="#/sanctuary">Start a focus session →</a>}
+        {!gains.length && <a className="od-action" href="#/sanctuary"><Icon name="sanctuary" />Start a focus session</a>}
         {[...sources].sort((a,b) => b[1]-a[1]).map(([source,xp]) => <div className="od-task" key={source}>
           <Crest /><div><div className="od-line">{names[source]}<b>+{xp} XP</b></div>
           <Meter have={xp} need={total || 1} /><small>{Math.round(xp * 100 / (total || 1))}% of today’s XP</small></div>
@@ -249,6 +250,7 @@ function Board({ prog, now, save, data }: { prog: Progression; now: number; save
         {!selected.length && <p>Choose up to {QUESTS_PER_WEEK} from Monday’s suggestions below.</p>}
         {selected.map(q => <div className="od-task" key={q.id}><Crest /><div>
           {q.text}<Progress q={q} />
+          {q.state === "active" && <QuestLink quest={q} />}
           <div className="od-line"><small>Reward +{q.reward} XP</small>
             {q.state === "active" && <button className="link" onClick={() => save(() => dropQuest(db, q.id))}>Drop quest</button>}
           </div>
@@ -272,7 +274,33 @@ function Board({ prog, now, save, data }: { prog: Progression; now: number; save
   </>;
 }
 
+function AwardFilter({ value, change }: { value: string; change: (value: string) => void }) {
+  return <label className="award-filter">Show
+    <select value={value} onChange={e => change(e.target.value)}>
+      <option value="all">All</option><option value="earned">Earned</option>
+      <option value="progress">In progress</option><option value="locked">Locked</option>
+    </select>
+  </label>;
+}
+
+function matchesAward(item: TitleStatus | AchievementStatus, filter: string) {
+  if (filter === "earned") return item.earnedAt !== null;
+  if (filter === "locked") return item.earnedAt === null;
+  if (filter === "progress") return item.earnedAt === null && !!item.progress && item.progress.have > 0;
+  return true;
+}
+
+function QuestLink({ quest }: { quest: QuestStatus }) {
+  if (["papers", "mistakes", "weakspot", "subjects"].includes(quest.kind)) return <a className="od-action" href="#/academy">Open Academy →</a>;
+  if (quest.kind === "plans") return <a className="od-action" href="#/chronos">Open Chronos →</a>;
+  if (["workout", "morning", "night"].includes(quest.kind)) return null;
+  const practice = quest.kind === "chess" || quest.kind === "piano";
+  return <a className="od-action" href={practice ? "#/sanctuary?activity=" + encodeURIComponent(PRACTICE_ACTIVITY[quest.kind as "chess" | "piano"]) : "#/sanctuary"}>Open Sanctuary →</a>;
+}
+
 function Titles({ prog, save, automatic }: { prog: Progression; save: Save; automatic: boolean }) {
+  const [filter, setFilter] = useState("all");
+  const visible = prog.titles.filter(t => matchesAward(t, filter));
   function group(name: string, list: TitleStatus[]) {
     if (!list.length) return null;
     return <section key={name}><h2>{name}</h2><div className="od-grid">{list.map(t => {
@@ -285,11 +313,14 @@ function Titles({ prog, save, automatic }: { prog: Progression; save: Save; auto
       </article>;
     })}</div></section>;
   }
-  const by = (key: TitleStatus["group"]) => prog.titles.filter(t => t.group === key);
+  const by = (key: TitleStatus["group"]) => visible.filter(t => t.group === key);
   return <>
     <div className="panel od-week"><h2>Under your level</h2><div className="od-reset"><strong>{prog.worn.name}</strong></div>
+      <p>{automatic ? "Your title updates as you level up. Pin a title to keep it." : "Your title stays pinned until you change it."}</p>
       <button disabled={automatic} onClick={() => save(() => wearTitle(db, null))}>{automatic ? "Following level path" : "Use automatic level title"}</button>
     </div>
+    <AwardFilter value={filter} change={setFilter} />
+    {!visible.length && <p>No titles match this filter.</p>}
     {group("Level path", by("level"))}
     {SUBJECTS.map(s => group("Results · " + s.name, by("result").filter(t => t.id.startsWith("result:" + s.id + ":"))))}
     {group("Results · All subjects", by("result").filter(t => t.id === "result:flawless"))}
@@ -333,12 +364,16 @@ function Evidence({ item, data, prog }: { item: AchievementStatus; data: Data; p
 }
 
 function Badges({ prog, data, badge }: { prog: Progression; data: Data; badge: string | null }) {
+  const [filter, setFilter] = useState("all");
   const all = prog.achievements;
+  const visible = all.filter(a => matchesAward(a, filter));
   const selected = all.find(a => a.id === badge && a.earnedAt !== null);
   return <>
     {selected && <Evidence item={selected} data={data} prog={prog} />}
     <h2>Achievements · {all.filter(a => a.earnedAt !== null).length} / {all.length}</h2>
-    <div className="od-grid">{all.map(a => <article key={a.id} className={a.earnedAt === null ? "locked" : "lit"}>
+    <AwardFilter value={filter} change={setFilter} />
+    {!visible.length && <p>No achievements match this filter.</p>}
+    <div className="od-grid">{visible.map(a => <article key={a.id} className={a.earnedAt === null ? "locked" : "lit"}>
       <div className="od-emblem"><Insignia id={a.id} /><span>{a.group}</span></div>
       <h3>{a.name}</h3><p>{a.description}</p>
       {a.earnedAt === null ? <span className="od-lock">Locked {a.progress && "· " + a.progress.have + " / " + a.progress.need}</span>
