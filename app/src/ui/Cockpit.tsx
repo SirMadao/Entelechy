@@ -330,7 +330,7 @@ export function Cockpit() {
         <div className="hours">{Array.from({ length: 7 }, (_, i) => <time key={i}>{showClock(minuteOfDay(winFrom + i * 3_600_000))}</time>)}</div>
         <div className="lane-key">
           <span>Plan</span><span>Google Calendar</span><span>Focus</span>
-          <a href="#/chronos">Open Chronos →</a>
+          <a className="button od-chronos" href="#/chronos">Open Chronos →</a>
         </div>
       </section>
 
@@ -366,7 +366,7 @@ export function Cockpit() {
 
       <div className="cards lower">
         <section className="panel schedule" aria-labelledby="sch-title">
-          <div className="panel-head"><h2 id="sch-title">Today's schedule</h2><a className="cyan" href="#/chronos">Chronos →</a></div>
+          <div className="panel-head"><h2 id="sch-title">Today's schedule</h2><a className="button od-chronos" href="#/chronos">Open Chronos →</a></div>
           {plan.length === 0 ? <p className="muted">Nothing planned today. Plan blocks in Chronos.</p> : (
             <ul>
               {plan.map((p) => {
