@@ -100,6 +100,15 @@ test("map a new paper by typing topic words, then mark it", async ({ page }) => 
   await expect(page.getByTestId("paper-score")).toHaveText("4");
   await expect(page.getByRole("combobox", { name: "Paper" })).toHaveValue(/.+/);
   await expect(page.getByRole("combobox", { name: "Paper" }).locator("option:checked")).toHaveText("AQA Maths P1 · June 2023");
+
+  // Optional mistake type on a part that lost marks (D-025), totalled by type.
+  await expect(page.getByLabel(/^Why marks were lost on /)).toHaveCount(2);
+  await page.getByLabel(/^Why marks were lost on /).first().selectOption({ label: "Ran out of time" });
+  await expect(page.getByTestId("draft-state")).toHaveText("Draft · 1 unsaved");
+  await page.getByRole("button", { name: "Save paper" }).click();
+  await expect(page.getByTestId("draft-state")).toHaveText("Saved");
+  await expect(page.getByTestId("mistake-types")).toContainText("Ran out of time");
+  await expect(page.getByText(/not tagged yet/)).toBeVisible();
 });
 
 test("weakest topics appear once two papers give enough evidence", async ({ page }) => {
