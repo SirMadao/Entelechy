@@ -1,3 +1,4 @@
+import { Insignia } from "./Insignia";
 import { quoteOfDay, type Quote } from "../../../shared/src/practice";
 import { loadQuotes } from "../db/practice";
 import { QuestSummary } from "./Odyssey";
@@ -285,8 +286,12 @@ export function Cockpit() {
         </section>
 
         <section className="panel level" aria-labelledby="lvl-title">
-          <h2 id="lvl-title">Level {level.level}</h2>
-          <a className="worn-title" href="#/odyssey?tab=titles">{prog.worn.name}</a>
+          <div className="level-heading">
+            <h2 id="lvl-title">Level {level.level}</h2>
+            <a className="worn-title" href="#/odyssey?tab=titles">
+              <Insignia id={prog.worn.id} />{prog.worn.name}
+            </a>
+          </div>
           <div className="lvl-row">
             <LevelBadge level={level.level} fraction={fraction} />
             <div className="grow">
@@ -297,6 +302,7 @@ export function Cockpit() {
               <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests} · Athlete ${xpParts.athlete}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>
+          <a className="button od-open" href="#/odyssey">Open Odyssey →</a>
         </section>
 
         <section className="panel focus-summary" aria-labelledby="ft-title">
