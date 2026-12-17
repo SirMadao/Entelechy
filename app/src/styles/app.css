@@ -461,15 +461,58 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .cockpit a.button.wide { margin-top: 14px; }
 .cockpit .between { display: flex; justify-content: space-between; gap: 10px; }
 .cockpit .now-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cockpit .reactor { width: 46%; max-width: 184px; height: auto; margin: -12px -6px -12px 0; filter: drop-shadow(0 0 8px #51deff55); }
-.cockpit .reactor .spin { transform-origin: 60px 60px; transform-box: view-box; }
-.cockpit .lvl-row { display: flex; align-items: center; gap: 18px; }
-.cockpit .badge { width: 74px; height: 74px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--xp); box-shadow: inset 0 0 14px #ffc15a33, 0 0 10px #ffc15a33; background: radial-gradient(circle, #1a2a33, #081723); }
-.cockpit .badge span { font: 700 30px var(--font-mono); color: var(--xp); text-shadow: 0 0 8px #ffc15a66; }
+
+.cockpit .reactor, .cockpit .badge svg { color: var(--accent); }
+.cockpit .reactor { width: 49%; max-width: 202px; height: auto; margin: -10px -8px -10px 0; }
+.cockpit :is(.reactor, .badge) .spin { transform-origin: center; transform-box: view-box; }
+.cockpit .scale-ring { animation-duration: 72s; }
+.cockpit .reactor .rotor { animation-duration: 18s; }
+.cockpit .reactor .coils { animation-duration: 42s; opacity: .92; filter: drop-shadow(0 0 4px #51deff55); }
+.cockpit .sweep { stroke: var(--accent-bright); filter: drop-shadow(0 0 4px var(--accent)); }
+.cockpit .reactor-core { animation: pulse 2.4s ease-in-out infinite alternate; }
+.cockpit .lvl-row { display: flex; align-items: center; gap: 14px; }
+.cockpit .badge {
+  width: clamp(78px, 6vw, 102px);
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--panel-top), var(--bg) 70%);
+}
+.cockpit .badge svg, .cockpit .badge span { grid-area: 1 / 1; }
+.cockpit .badge svg { width: 100%; height: 100%; }
+.cockpit .badge span { color: var(--xp); font: 700 clamp(22px, 2vw, 32px) var(--font-mono); text-shadow: 0 0 12px #ffc15a66; }
+.cockpit .level-arc { filter: drop-shadow(0 0 4px #ffc15a66); }
+.cockpit .segments {
+  margin: 10px 0;
+  height: 12px;
+  background: var(--bg);
+  border-radius: 2px;
+  mask-image: repeating-linear-gradient(to right, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+}
+.cockpit .segments i {
+  display: block;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--violet), var(--accent) 62%, var(--accent-bright));
+  box-shadow: 0 0 8px #51deff66;
+  transition: width .4s ease;
+}
+.cockpit .segments i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 36%, var(--accent-bright) 50%, transparent 64%);
+  animation: xp-glint 4s linear infinite;
+  transform: translateX(-100%);
+}
+@keyframes xp-glint { 40%, 100% { transform: translateX(100%); } }
+
 .cockpit .xp-line { display: flex; align-items: baseline; gap: 10px; }
-.cockpit .segments { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 12px; margin: 10px 0 8px; }
-.cockpit .segments i { background: #1b3a4f; }
-.cockpit .segments i.on { background: linear-gradient(90deg, var(--violet), var(--accent) 75%, var(--accent-bright)); background-size: 2000% 100%; box-shadow: 0 0 4px #51deff99; }
+
 /* Learning day */
 .cockpit .lanes { position: relative; display: grid; gap: 6px; }
 .cockpit .lane { position: relative; height: 40px; border: 1px solid #1d3b52; background: radial-gradient(#1d3b52 1px, transparent 1px) 0 0 / 9px 9px, #07131f; overflow: hidden; }
@@ -526,7 +569,7 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .cockpit .clock { font-size: clamp(46px, 4.3vw, 72px); font-weight: 700; line-height: 1.2; color: var(--accent); text-shadow: 0 0 22px #51deff55; letter-spacing: -.05em; }
 .cockpit .xp-value { font-size: 25px; font-weight: bold; }
 .cockpit .xp-line { flex-wrap: wrap; gap: 2px 10px; }
-.cockpit .badge { outline: 3px dotted var(--line-control); outline-offset: 4px; margin: 5px; }
+
 .cockpit .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
 .cockpit .split strong { display: block; color: var(--accent); font-size: clamp(22px, 1.9vw, 34px); margin-top: 6px; }
 .cockpit .split > :first-child strong { color: #5ee0a8; }
@@ -542,8 +585,7 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .cockpit .schedule li { grid-template-columns: 50px minmax(0, 1fr) auto; padding-inline: 8px; gap: 8px; }
 .cockpit .days { gap: clamp(4px, 1vw, 14px); }
 /* The session is the only primary action. Keep the ambient signals quiet. */
-.cockpit .reactor .rotor { animation-duration: 16s; filter: drop-shadow(0 0 2px var(--accent)); }
-.cockpit .reactor-core { animation: pulse 2.4s ease-in-out infinite alternate; }
+
 .cockpit .date-line, .cockpit .lane-key, .cockpit .lane-key span, .cockpit .practice-line strong {
   display: flex; align-items: center; gap: 8px;
 }
@@ -575,17 +617,14 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .cockpit progress::-webkit-progress-bar { background: var(--line); }
 .cockpit progress::-webkit-progress-value { background: linear-gradient(90deg, var(--violet), var(--accent)); box-shadow: 0 0 7px #51deff66; }
 .cockpit progress::-moz-progress-bar { background: var(--accent); }
-.cockpit .segments { position: relative; }
-.cockpit .segments i.on { position: relative; overflow: hidden; }
-.cockpit .segments i.on::after { content: ""; position: absolute; inset: 0; opacity: 0; background: var(--accent-bright); animation: xp-glint 5s var(--delay) infinite; }
-@keyframes xp-glint { 3% { opacity: .85; } 9% { opacity: 0; } }
+
 @keyframes cockpit-drawer { from { transform: translateX(-100%); } }
 @media (min-width: 931px) and (max-width: 1250px) {
   .cockpit .cards { gap: 10px; }
-  .cockpit .reactor { width: 37%; }
+  .cockpit .reactor { width: 39%; }
   .cockpit .clock { font-size: 38px; }
   .cockpit .lvl-row { gap: 9px; }
-  .cockpit .badge { width: 48px; height: 48px; }
+  .cockpit .badge { width: 60px; }
   .cockpit .cap { font-size: 11px; }
   .cockpit .lower { grid-template-columns: 1fr 1fr; }
   .cockpit .practice-card { grid-column: 1 / -1; }
@@ -608,7 +647,7 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   .cockpit .session-bar .row { flex-basis: 100%; }
   .cockpit .lane-key { font-size: 12px; gap: 8px; }
   .cockpit .lane-key a { display: none; }
-  .cockpit .reactor { width: 41%; max-width: 138px; margin: -6px 0; }
+  .cockpit .reactor { width: 44%; max-width: 150px; margin: -6px 0; }
   .cockpit .lower { grid-template-columns: 1fr; gap: 12px; }
   .cockpit .seg { font-size: 12px; text-indent: 2px; }
   .cockpit .hours { font-size: 11px; }

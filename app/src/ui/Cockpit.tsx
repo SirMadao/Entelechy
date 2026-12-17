@@ -23,7 +23,6 @@ import { clock, duration } from "./format";
 import { Icon } from "./Icon";
 import { Loading } from "./Shell";
 
-const SEGMENTS = 20;
 const DAY_LETTERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Monday of the London week holding `day`. */
@@ -42,37 +41,67 @@ const TRANSMISSION = {
 
 interface Plan { key: string; title: string; from: number; to: number; tone: string; google: boolean }
 
+/** Shared instrument rim. Only the scale and sweep move, never the readout. */
+function InstrumentRim() {
+  return (
+    <g stroke="currentColor">
+      <circle cx="100" cy="100" r="98" opacity=".22" />
+      <circle cx="100" cy="100" r="90" opacity=".35" />
+      <g className="spin scale-ring">
+        <circle cx="100" cy="100" r="94" pathLength="120" strokeWidth="3" strokeDasharray=".18 .82" opacity=".55" />
+        <circle cx="100" cy="100" r="94" pathLength="24" strokeWidth="6" strokeDasharray=".045 .955" />
+        <circle cx="100" cy="100" r="97" pathLength="100" strokeDasharray="6 1 1 1 9 7" opacity=".7" />
+        {[0, 90, 180, 270].map(angle => (
+          <path key={angle} transform={`rotate(${angle} 100 100)`} fill="currentColor" stroke="none" d="M96 2h8l-4 7z" />
+        ))}
+      </g>
+      <g className="spin reverse">
+        <circle cx="100" cy="100" r="86" pathLength="100" strokeWidth="2" strokeDasharray="8 2 1 1 11 2" opacity=".65" />
+        <circle cx="100" cy="100" r="82" pathLength="100" strokeDasharray="1 1 12 2 4 5" opacity=".45" />
+        <circle className="sweep" cx="100" cy="100" r="86" pathLength="100" strokeWidth="3" strokeDasharray="6 94" />
+      </g>
+    </g>
+  );
+}
+
 function Reactor() {
   return (
-    <svg className="reactor" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+    <svg className="reactor" viewBox="0 0 200 200" fill="none" aria-hidden="true">
       <defs>
         <radialGradient id="core">
           <stop stopColor="var(--accent-bright)" />
-          <stop offset=".13" stopColor="var(--accent)" />
-          <stop offset=".28" stopColor="var(--accent)" stopOpacity=".35" />
+          <stop offset=".09" stopColor="var(--accent)" />
+          <stop offset=".22" stopColor="var(--accent)" stopOpacity=".35" />
+          <stop offset=".85" stopColor="var(--accent)" stopOpacity=".04" />
           <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <g stroke="var(--line)">
-        {[58, 53, 48, 42, 29, 22].map(r => <circle key={r} cx="60" cy="60" r={r} />)}
+      <circle cx="100" cy="100" r="98" fill="var(--bg)" />
+      <InstrumentRim />
+      <g stroke="currentColor">
+        <circle cx="100" cy="100" r="76" opacity=".3" />
+        <circle className="spin rotor" cx="100" cy="100" r="72" pathLength="100" strokeDasharray="10 2 2 1 9 1" strokeWidth="2" />
+        <circle cx="100" cy="100" r="63" strokeWidth="8" opacity=".34" />
+        <circle className="spin reverse coils" cx="100" cy="100" r="63" pathLength="20" strokeWidth="8" strokeDasharray=".81 .19" />
+        <circle cx="100" cy="100" r="57" opacity=".4" />
+        <circle cx="100" cy="100" r="37" strokeWidth="3" opacity=".14" />
+        <circle className="reactor-core" cx="100" cy="100" r="39" stroke="none" fill="url(#core)" />
       </g>
-      <g stroke="var(--accent)">
-        <circle className="spin" cx="60" cy="60" r="56" strokeWidth="2" strokeDasharray=".6 2.1" opacity=".6" />
-        <circle className="spin reverse" cx="60" cy="60" r="51" strokeDasharray="28 5 3 7 12 25" />
-        <circle className="spin" cx="60" cy="60" r="45" strokeWidth="2" strokeDasharray="16 3 4 22" opacity=".7" />
-        <circle cx="60" cy="60" r="37" strokeWidth="5" opacity=".3" />
-        <circle className="spin reverse" cx="60" cy="60" r="37" strokeWidth="4" strokeDasharray="16 3.37" />
-      </g>
-      <g className="spin rotor" stroke="var(--accent-bright)">
-        <circle cx="60" cy="60" r="48" strokeDasharray="6 144.8" strokeWidth="2" />
-        <circle cx="60" cy="60" r="32" strokeDasharray="1 4.03" opacity=".5" />
-        <circle cx="60" cy="12" r="1.4" fill="var(--accent)" />
-      </g>
-      <circle className="reactor-core" cx="60" cy="60" r="22" fill="url(#core)" />
-      {[0, 90, 180, 270].map(angle => (
-        <path key={angle} transform={`rotate(${angle} 60 60)`} fill="var(--accent)" d="M58 1h4l-2 4z" />
-      ))}
     </svg>
+  );
+}
+
+function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
+  return (
+    <div className="badge" aria-hidden="true">
+      <svg viewBox="0 0 200 200" fill="none">
+        <InstrumentRim />
+        <circle cx="100" cy="100" r="68" stroke="var(--line)" strokeWidth="11" />
+        <circle className="level-arc" cx="100" cy="100" r="68" transform="rotate(-90 100 100)"
+          pathLength="1" stroke="var(--xp)" strokeWidth="11" strokeDasharray={`${fraction} 1`} />
+      </svg>
+      <span>{level}</span>
+    </div>
   );
 }
 
@@ -146,7 +175,7 @@ export function Cockpit() {
   const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs, questXp), londonInstant(today, 0)), [xpInputs, questXp, today]);
   const xp = xpParts.total;
   const level = levelFor(xp);
-  const filled = Math.floor((level.into / level.cost) * SEGMENTS);
+  const fraction = level.into / level.cost;
   const monday = mondayOf(today);
   const week = DAY_LETTERS.map((name, i) => ({ name, day: addDays(monday, i), ms: dayMs(addDays(monday, i)) }));
   const weekMs = week.reduce((a, d) => a + d.ms, 0);
@@ -244,11 +273,11 @@ export function Cockpit() {
         <section className="panel level" aria-labelledby="lvl-title">
           <h2 id="lvl-title">Level {level.level}</h2>
           <div className="lvl-row">
-            <div className="badge" aria-hidden="true"><span>{level.level}</span></div>
+            <LevelBadge level={level.level} fraction={fraction} />
             <div className="grow">
               <div className="xp-line"><span className="xp-value gold" data-testid="xp">{level.into.toLocaleString("en-GB")}</span><span className="mono">/ {level.cost.toLocaleString("en-GB")} XP</span></div>
               <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
-                {Array.from({ length: SEGMENTS }, (_, i) => <i key={i} className={i < filled ? "on" : ""} style={{ backgroundPositionX: `${100 * i / (SEGMENTS - 1)}%`, "--delay": `${i * 55}ms` } as React.CSSProperties} />)}
+                <i style={{ width: `${fraction * 100}%` }} />
               </div>
               <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
