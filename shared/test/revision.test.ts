@@ -63,4 +63,13 @@ describe("Revise next (D-051)", () => {
     const next = reviseNext(aqa, ranking, { H5: "2027-01-05" }, TODAY, ["P1"], 1);
     expect(next[0]).toMatchObject({ code: "H5", status: "stale" });
   });
+
+  it("keeps to one strand when the strand filter is on", () => {
+    const mech = reviseNext(aqa, ranking, {}, TODAY, Object.keys(aqa.components), 50, "mech");
+    expect(mech.length).toBeGreaterThan(0);
+    expect(mech.every((n) => "PQRS".includes(n.code[0]!))).toBe(true);
+    // H5 lost marks but is Pure, so the Mechanics list leaves it out.
+    expect(mech.some((n) => n.code === "H5")).toBe(false);
+    expect(reviseNext(aqa, ranking, {}, TODAY, ["P1"], 50, "pure")[0]).toMatchObject({ code: "H5" });
+  });
 });
