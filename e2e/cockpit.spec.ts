@@ -20,12 +20,16 @@ test("Cockpit opens first and shows the day, focus, XP and the next exam", async
   await page.goto("/#/cockpit");
   await expect(page.getByRole("heading", { name: "Active session" })).toBeVisible();
   await page.clock.runFor(30 * 60_000);
+  // XP counts while the session runs, not only once it ends.
+  await expect(page.getByTestId("xp")).toHaveText("30");
+  await expect(page.getByTestId("xp-today")).toHaveText("+30 today");
   await page.getByRole("button", { name: "Pause" }).click();
   await expect(page.getByRole("heading", { name: "Session paused" })).toBeVisible();
   await page.getByRole("button", { name: "End" }).click();
   await expect(page.getByRole("heading", { name: "No active session" })).toBeVisible();
   await expect(page.getByTestId("focus-today")).toHaveText("30m");
   await expect(page.getByTestId("xp")).toHaveText("30");
+  await expect(page.getByTestId("xp-today")).toHaveText("+30 today");
   await expect(page.getByTestId("week")).toHaveText("30m");
 });
 

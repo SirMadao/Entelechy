@@ -22,6 +22,8 @@ export interface AttemptView {
   condition: SatCondition;
   satOn: string | null;
   createdAt: number;
+  /** When marks were last entered, or null before any (dates the paper award, D-053). */
+  marksAt: number | null;
   marks: Record<string, number | "skip">;
   mistakes: Record<string, MistakeType>;
   deleted: boolean;
@@ -54,8 +56,10 @@ export function foldAttempts(records: readonly EntRecord[]): AttemptView[] {
     if (!created) continue;
     const marks: Record<string, number | "skip"> = {};
     const mistakes: Record<string, MistakeType> = {};
+    let marksAt: number | null = null;
     for (const m of recs.filter((r): r is EntRecord<"attempt.marks"> => r.kind === "attempt.marks").sort(latestFirst)) {
       Object.assign(marks, m.body.marks);
+      marksAt = m.createdAt;
       Object.assign(mistakes, m.body.mistakes ?? {});
     }
     out.push({
@@ -64,6 +68,7 @@ export function foldAttempts(records: readonly EntRecord[]): AttemptView[] {
       condition: created.body.condition,
       satOn: created.body.satOn,
       createdAt: created.createdAt,
+      marksAt,
       marks,
       mistakes,
       deleted: recs.some((r) => r.kind === "attempt.delete"),
