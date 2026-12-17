@@ -13,6 +13,7 @@ test("weekly slots, pinned title and Cockpit survive reloads", async ({ page }) 
   await expect(page.getByText("2 / 3 accepted")).toBeVisible();
   await page.getByRole("link", { name: "Titles", exact: true }).click();
   await page.getByRole("button", { name: "Pin current title" }).click();
+  await expect(page.getByRole("button", { name: "Equipped" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Equipped" })).toBeVisible();
   await page.goto("/#/cockpit");
