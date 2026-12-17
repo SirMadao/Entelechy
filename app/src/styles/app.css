@@ -538,3 +538,20 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   .cockpit .day .mono { font-size: 10px; text-align: center; }
 }
 .panel.loading { min-height: 120px; display: grid; place-items: center; }
+
+/* Transmission */
+.cockpit .transmission { order: 8; }
+.cockpit .transmission h2, .cockpit .transmission figcaption {
+  color: var(--xp);
+  font: 600 13px/1.5 var(--font-mono);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.cockpit .transmission figure { margin: 0; }
+.cockpit .transmission blockquote {
+  margin: 0 0 12px;
+  max-width: 72ch;
+  font: italic 600 clamp(16px, 1.4vw, 20px)/1.5 var(--font-mono);
+  text-wrap: balance;
+}
+.cockpit .transmission figcaption { font-size: 12px; }
