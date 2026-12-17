@@ -13,6 +13,12 @@ export interface SubjectSpec {
   /** Exam components, e.g. P1, and which sections each can examine (letters, or a list of section IDs). */
   components: Record<string, { name: string; /** Marks on the whole paper, if fixed. */ marks?: number; sections: string | readonly string[] }>;
   sections: Record<string, string>;
+  /**
+   * Strands: groups of sections that cut across papers, e.g. AQA's Pure,
+   * Statistics and Mechanics. Used by the Academy strand filter. A subject
+   * whose papers already split its content (OCR's) has none.
+   */
+  strands?: Record<string, { name: string; sections: string | readonly string[] }>;
   /** The section a code belongs to. Default: its first letter (AQA's "H5" is in H). */
   sectionOf?: (code: string) => string;
   /** [code, short title, extra search words] */
@@ -36,4 +42,11 @@ export function topicOnComponent(spec: SubjectSpec, component: string, code: str
   const c = spec.components[component];
   const known = spec.topics.some((t) => t[0] === code);
   return !!c && known && (c.sections as readonly string[] | string).includes(sectionOf(spec, code));
+}
+
+/** Whether a topic is in a strand. No strand (null) means every topic. */
+export function topicInStrand(spec: SubjectSpec, strand: string | null, code: string): boolean {
+  if (strand === null) return true;
+  const st = spec.strands?.[strand];
+  return !!st && (st.sections as readonly string[] | string).includes(sectionOf(spec, code));
 }

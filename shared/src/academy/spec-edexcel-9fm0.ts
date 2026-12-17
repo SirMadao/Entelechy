@@ -19,6 +19,10 @@ export const EDEXCEL_FM_9FM0: SubjectSpec = {
     FM1: { name: "Further Mechanics 1", marks: 75, sections: ["FM1-1", "FM1-2", "FM1-3", "FM1-4", "FM1-5"] },
     FM2: { name: "Further Mechanics 2", marks: 75, sections: ["FM2-1", "FM2-2", "FM2-3", "FM2-4", "FM2-5"] },
   },
+  strands: {
+    pure: { name: "Core Pure", sections: CP },
+    mech: { name: "Further Mechanics", sections: ["FM1-1", "FM1-2", "FM1-3", "FM1-4", "FM1-5", "FM2-1", "FM2-2", "FM2-3", "FM2-4", "FM2-5"] },
+  },
   sections: {
     CP1: "Proof",
     CP2: "Complex numbers",
