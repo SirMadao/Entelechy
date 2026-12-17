@@ -48,15 +48,20 @@ export async function write<K extends RecordKind>(
   return record;
 }
 
-/** Saves records received from the server. Returns how many were new. Invalid ones are skipped and counted. */
-export async function applyRemote(db: EntelechyDb, incoming: unknown[]): Promise<{ added: number; invalid: number }> {
+/**
+ * Saves records received from the server. Returns how many were new, and the
+ * ones this copy of the app cannot read (usually a kind added in a newer
+ * version), so the caller can keep them and try again after an update.
+ */
+export async function applyRemote(db: EntelechyDb, incoming: unknown[]): Promise<{ added: number; invalid: number; unreadable: unknown[] }> {
   const valid: EntRecord[] = [];
-  let invalid = 0;
+  const unreadable: unknown[] = [];
   for (const r of incoming) {
     const v = validateRecord(r);
     if (v.ok) valid.push(v.record);
-    else invalid++;
+    else unreadable.push(r);
   }
+  const invalid = unreadable.length;
   let added = 0;
   await db.transaction("rw", db.records, async () => {
     const known = new Set((await db.records.bulkGet(valid.map((r) => r.id))).filter(Boolean).map((r) => r!.id));
@@ -64,7 +69,7 @@ export async function applyRemote(db: EntelechyDb, incoming: unknown[]): Promise
     await db.records.bulkAdd(fresh);
     added = fresh.length;
   });
-  return { added, invalid };
+  return { added, invalid, unreadable };
 }
 
 /** Records waiting to be sent, oldest first. */

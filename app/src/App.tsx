@@ -4,7 +4,9 @@ import { db, sync } from "./state";
 import { Academy } from "./ui/Academy";
 import { Chronos } from "./ui/Chronos";
 import { Cockpit } from "./ui/Cockpit";
+import { AttentionPanel } from "./ui/AttentionPanel";
 import { DataPanel } from "./ui/DataPanel";
+import { DevicesPanel } from "./ui/DevicesPanel";
 import { Sanctuary } from "./ui/Sanctuary";
 import { NotYet, Shell, useRoute } from "./ui/Shell";
 import { PairPanel, SyncFooter } from "./ui/SyncPanel";
@@ -23,6 +25,8 @@ export function App() {
       {route === "device" && (
         <>
           <PairPanel />
+          <AttentionPanel />
+          <DevicesPanel />
           <DataPanel />
         </>
       )}

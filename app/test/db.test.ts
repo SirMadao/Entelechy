@@ -59,8 +59,8 @@ describe("records from another device", () => {
     await finishSession(phone, s, T0 + 30 * MIN);
     const sent = await pending(phone);
 
-    expect(await applyRemote(pc, sent)).toEqual({ added: 2, invalid: 0 });
-    expect(await applyRemote(pc, sent)).toEqual({ added: 0, invalid: 0 });
+    expect(await applyRemote(pc, sent)).toMatchObject({ added: 2, invalid: 0 });
+    expect(await applyRemote(pc, sent)).toMatchObject({ added: 0, invalid: 0 });
     expect(await pending(pc)).toEqual([]);
     const { sessions } = await loadSessions(pc);
     expect(sessions).toHaveLength(1);
@@ -69,7 +69,7 @@ describe("records from another device", () => {
 
   it("skips invalid records and counts them", async () => {
     const db = fresh();
-    expect(await applyRemote(db, [{ id: "x" }, null])).toEqual({ added: 0, invalid: 2 });
+    expect(await applyRemote(db, [{ id: "x" }, null])).toMatchObject({ added: 0, invalid: 2 });
   });
 });
 

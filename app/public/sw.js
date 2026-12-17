@@ -1,9 +1,10 @@
 // Entelechy service worker: makes the app open offline (R4/R7).
-// - /api/ is never cached: sync must reach the server or fail.
+// - /api/ and /version.json are never cached: sync must reach the server or
+//   fail, and the version check must see the newest build.
 // - Page loads try the network first, then fall back to the last saved copy.
 // - Other files (scripts, styles, icons; their names change with each build)
 //   are served from the cache and refreshed in the background.
-const CACHE = "entelechy-app-v2";
+const CACHE = "entelechy-app-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png", "/icon-512.png", "/logo.svg", "/favicon.svg"])));
@@ -19,14 +20,15 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname === "/version.json") return;
 
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/", copy));
+          // Keep only a good page as the offline copy, never an error page.
+          if (res.ok) caches.open(CACHE).then((c) => c.put("/", copy));
           return res;
         })
         .catch(() => caches.match("/")),

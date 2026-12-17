@@ -48,7 +48,7 @@ Complete the assignments in [RESEARCH_PLAN.md](RESEARCH_PLAN.md):
 
 - ✅ Tech stack decision recorded in DECISIONS.md ([D-048](DECISIONS.md), [R4b](research/R4b-tech-stack.md))
 - ⬜ Feasibility spikes for the riskiest parts
-- 🔄 Repository scaffolding, CI and security checks (skeleton, CI, device storage, sync, pairing, a bare timer screen, export and a tested restore built; deployed to Dan's Cloudflare account from GitHub on 16 December 2026)
+- 🔄 Repository scaffolding, CI and security checks (skeleton, CI, device storage, sync, pairing, a bare timer screen, export and a tested restore built; deployed to Dan's Cloudflare account from GitHub on 16 December 2026). Review 006 fixes (17 December): records a device can't read yet are kept rather than skipped, every device re-fetches once, the app reloads itself onto a new version, paired devices can be revoked from the Device page, and refused records, broken sessions and cross-device overlaps are shown under Needs attention
 
 ## Phase 5: MVP build 🔄
 
