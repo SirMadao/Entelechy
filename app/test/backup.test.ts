@@ -76,12 +76,16 @@ describe("export and restore", () => {
     expect(await target.records.count()).toBe(0);
   });
 
-  it("queues only this device's own restored records for sync", async () => {
+  it("queues every restored record for sync, so the server can be refilled from any device's export", async () => {
     const original = fresh();
     await someHistory(original);
     const file = await exportAll(original);
     const other = fresh();
     await restore(other, file);
-    expect(await other.outbox.count()).toBe(0);
+    expect(await other.outbox.count()).toBe(file.records.length);
+    // Restoring onto the device that already has everything queues it all again too.
+    await original.outbox.clear();
+    await restore(original, file);
+    expect(await original.outbox.count()).toBe(file.records.length);
   });
 });

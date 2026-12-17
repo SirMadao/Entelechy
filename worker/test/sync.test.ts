@@ -116,18 +116,28 @@ describe("push and pull", () => {
     expect(page2.more).toBe(false);
   });
 
-  it("rejects invalid records and records claiming to be from another device", async () => {
+  it("accepts another paired device's records, so a restore can bring them back", async () => {
     const { call, pairDevice } = setup();
     const pc = await pairDevice("PC");
     const phone = await pairDevice("iPhone");
+    await call(`/api/devices/${phone.deviceId}/revoke`, { method: "POST", cookie: pc.cookie });
+    // Even a revoked (lost) phone's records can be re-sent from the PC's export.
+    const fromPhone = record(phone.deviceId);
+    const res = await (await call("/api/sync/push", { method: "POST", cookie: pc.cookie, body: { records: [fromPhone] } })).json();
+    expect(res).toEqual({ accepted: [fromPhone.id], rejected: [] });
+  });
+
+  it("rejects invalid records and records from a device never paired here", async () => {
+    const { call, pairDevice } = setup();
+    const pc = await pairDevice("PC");
     const good = record(pc.deviceId);
-    const forged = record(phone.deviceId);
+    const forged = record(newId());
     const res = await (await call("/api/sync/push", {
       method: "POST", cookie: pc.cookie, body: { records: [good, forged, { id: "x" }, record(pc.deviceId, { body: { type: "jump", at: NOW } })] },
     })).json();
     expect(res.accepted).toEqual([good.id]);
     expect(res.rejected.map((r: { problem: string }) => r.problem)).toEqual([
-      "record belongs to another device", "bad id", "bad timer event type",
+      "record belongs to a device never paired here", "bad id", "bad timer event type",
     ]);
   });
 });

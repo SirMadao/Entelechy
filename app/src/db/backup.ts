@@ -75,14 +75,15 @@ export async function restore(db: EntelechyDb, file: unknown): Promise<RestoreRe
     return { ok: false, problem: "The file's counts do not match its records; nothing was restored" };
   }
 
-  const me = await deviceId(db);
   let added = 0;
   await db.transaction("rw", db.records, db.outbox, async () => {
     const known = new Set((await db.records.bulkGet(ids)).filter(Boolean).map((r) => r!.id));
     const fresh = records.filter((r) => !known.has(r.id));
     await db.records.bulkAdd(fresh);
-    // This device's own restored records are queued again; the server ignores ones it already has.
-    await db.outbox.bulkPut(fresh.filter((r) => r.deviceId === me).map((r) => ({ id: r.id })));
+    // Every record in the file is queued, from any device and even if this
+    // device already had it, so a restore can refill the server if its copy
+    // was lost (review 007, item 6). The server ignores records it already has.
+    await db.outbox.bulkPut(records.map((r) => ({ id: r.id })));
     added = fresh.length;
   });
 

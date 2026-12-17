@@ -30,7 +30,7 @@ Written by Claude on 17 December 2026. This merges ChatGPT's design review (005,
 
 ## Should fix
 
-6. **Re-sending another device's records from an export** (006 S1). This is a security trade-off for Dan to decide: the server only accepts records from the device that made them. Claude's recommendation is to allow it only on the Device page's Restore, for devices that were once paired. **Dan decides; Claude builds.**
+6. **Re-sending another device's records from an export** (006 S1). Dan said yes on 17 December: the server now accepts records from any device ever paired here (revoked ones too), and Restore queues every record in the file. **Done, Claude.**
 7. **Revise next first, touch-friendly mapping, Skip and Save always in reach** (005 Should 1). **ChatGPT.**
 8. **Filter titles and achievements, make automatic titles clear, put the quest action above Drop** (005 Should 2). **ChatGPT.** Earned and in-progress state already comes from `progression()`.
 9. **Hide the Practice placeholder; show the current module in the phone menu** (005 Should 3). **ChatGPT.**
