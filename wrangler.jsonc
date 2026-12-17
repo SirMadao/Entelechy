@@ -19,7 +19,7 @@
       "migrations_dir": "worker/migrations"
     }
   ],
-  // PAIRING_PASSPHRASE, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are secrets, set in the Cloudflare dashboard
+  // PAIRING_PASSPHRASE, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and ANTHROPIC_API_KEY are secrets, set in the Cloudflare dashboard
   // or with `npx wrangler secret put NAME`. Never put them in this file.
   "observability": { "enabled": false }
 }

@@ -1,0 +1,206 @@
+/**
+ * Nexus Core's own understanding of short commands (R5's first layer): free,
+ * private and offline. It knows the handful of phrasings Dan is most likely
+ * to say. Anything else goes to the language layer if it is on and under the
+ * cap; if it is not, Core says what it can understand instead.
+ *
+ * Core never guesses: a phrase it is unsure of returns null rather than a
+ * wrong record. Everything it proposes still waits for Dan's confirmation.
+ */
+import { BLOCK_SUBJECTS, londonInstant } from "../chronos";
+import { dayKey } from "../day";
+import { searchTopics } from "../academy/search";
+import { SUBJECTS, type SubjectSpec } from "../academy/subjects";
+import type { Exercise, StretchKind } from "../athlete";
+import { checkAction, exerciseName, findActivity, loggedAt, resolveClock, resolveDay, type NexusAction, type NexusWorld } from "./actions";
+
+/** What Nexus proposes in answer to one thing Dan said. */
+export interface NexusPlan {
+  /** Actions to confirm (all at once, or one by one). */
+  actions: NexusAction[];
+  /** When Nexus could not tell which of several Dan meant: pick one. */
+  choose?: NexusAction[];
+  /** What Nexus says back (and speaks, if voice is on). */
+  reply: string;
+}
+
+const DAY_WORDS = /\b(today|tonight|tomorrow|yesterday|this (?:morning|evening)|(?:on |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/;
+
+function dayIn(text: string, now: number): string {
+  const m = DAY_WORDS.exec(text);
+  return (m && resolveDay(m[1], now)) ?? dayKey(now);
+}
+
+/** Tidies what speech recognition hands over: case, filler words and number words. */
+export function tidy(said: string): string {
+  const NUMBERS: Record<string, string> = {
+    one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
+    eleven: "11", twelve: "12", fifteen: "15", twenty: "20", thirty: "30", forty: "40", fifty: "50", sixty: "60", hundred: "100",
+  };
+  return said
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[.!?]+$/g, "")
+    .replace(/^(hey |ok |okay )?nexus[,:]?\s*/, "")
+    .replace(/\b(please|can you|could you|i want to|i'd like to|id like to)\b/g, " ")
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|hundred)\b/g, (w) => NUMBERS[w]!)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Understands a short command, or returns null so the language layer (or a hint) can take it. */
+export function parseCommand(said: string, world: NexusWorld): NexusPlan | null {
+  const text = tidy(said);
+  if (!text) return null;
+  return stretch(text, world) ?? block(text, world) ?? revision(text, world) ?? workout(text, world);
+}
+
+/** Says what Core understands, for when the language layer is off, offline or over the cap. */
+export const CORE_HINT =
+  'I can take short commands without the language layer: "log 3 sets of 15 push-ups", "morning stretch done", "put revision at 4pm tomorrow" or "revised integration by parts".';
+
+/* ---------- stretches ---------- */
+
+function stretch(text: string, world: NexusWorld): NexusPlan | null {
+  const m = /\b(morning|night|evening|bedtime)\s+stretch(?:es|ing)?\b/.exec(text);
+  if (!m || /\b(plan|put|schedule|book|add .* at)\b/.test(text)) return null;
+  const kind: StretchKind = m[1] === "morning" ? "morning" : "night";
+  const at = loggedAt(dayIn(text, world.now), null, world.now);
+  return one({ type: "stretch", body: { kind, at } }, world, `${kind === "morning" ? "Morning" : "Night"} stretch, logged once you confirm.`);
+}
+
+/* ---------- Chronos blocks ---------- */
+
+const SUBJECT_WORDS: [RegExp, (typeof BLOCK_SUBJECTS)[number], string][] = [
+  [/\b(further maths|further|fm|core pure|further mechanics)\b/, "Edexcel Further Maths", "edexcel-9fm0"],
+  [/\b(computer science|comp sci|cs|computing)\b/, "OCR Computer Science", "ocr-h446"],
+  [/\b(maths|math|aqa)\b/, "AQA Maths", "aqa-7357"],
+];
+
+function blockSubject(text: string): (typeof BLOCK_SUBJECTS)[number] | null {
+  return SUBJECT_WORDS.find(([re]) => re.test(text))?.[1] ?? null;
+}
+
+function block(text: string, world: NexusWorld): NexusPlan | null {
+  const m = /^(?:put|plan|schedule|book|add|block out|block)\s+(?:in\s+)?(?:a |an |some |my )?(.+?)\s+(?:at|from|for)\s+(.+)$/.exec(text);
+  if (!m) return null;
+  const what = m[1]!.replace(DAY_WORDS, "").replace(/\b(session|block)\b/g, "").trim();
+  const rest = `${m[2]}`;
+  const subjectLabel = blockSubject(what);
+  const words = what.replace(/\b(further maths|computer science|comp sci|maths|math|aqa|fm|cs|computing|edexcel|ocr)\b/g, "").trim() || (subjectLabel ? "revision" : "");
+  const act = findActivity(words, world.activities);
+  if (!act) return null;
+
+  // "4pm", "4 to 5pm", "16:00-17:30", optional "for 90 minutes".
+  const range = /(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?)\s*(?:-|to|until|till)\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?)/.exec(rest);
+  const single = /(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?)/.exec(rest);
+  const lengthM = /for (\d{1,3})\s*(min|mins|minutes|hour|hours|hr|hrs|h)\b/.exec(rest);
+  let start: number | null;
+  let end: number | null;
+  if (range) {
+    end = resolveClock(range[2]);
+    // "4 to 5pm": the first time takes the second's am/pm.
+    const ap = /(am|pm)\s*$/.exec(range[2]!)?.[1];
+    start = resolveClock(/(am|pm)/.test(range[1]!) || !ap ? range[1] : `${range[1]}${ap}`);
+  } else {
+    start = single ? resolveClock(single[1]) : null;
+    const len = lengthM ? Number(lengthM[1]) * (/^h/.test(lengthM[2]!) ? 60 : 1) : act.defaultMin;
+    end = start !== null ? start + len : null;
+  }
+  // A bare "at 4" for something in the afternoon or evening most likely means 16:00.
+  if (start !== null && single && !/(am|pm|:|\.)/.test(range ? range[1]! : single[1]!) && start < 7 * 60) {
+    start += 12 * 60;
+    if (end !== null && !range) end += 12 * 60;
+    else if (end !== null && end <= start) end += 12 * 60;
+  }
+  if (start === null || end === null || end <= start || end > 24 * 60) return null;
+  const day = dayIn(text, world.now);
+  const subjectFor = act.kind === "revision" || act.kind === "paper" ? subjectLabel : null;
+  return one(
+    { type: "block", body: { activityId: act.id, subject: subjectFor, start: londonInstant(day, start), end: londonInstant(day, end) } },
+    world,
+    "Here's the block. Confirm and it goes on Chronos and your calendar.",
+  );
+}
+
+/* ---------- revision ticks ---------- */
+
+/** Topics matching Dan's words, best per subject; `hint` narrows to subjects he named. */
+export function topicCandidates(query: string, hint = ""): { subject: SubjectSpec; code: string; title: string }[] {
+  const only = SUBJECT_WORDS.find(([re]) => re.test(hint))?.[2];
+  const out: { subject: SubjectSpec; code: string; title: string }[] = [];
+  for (const spec of SUBJECTS) {
+    if (only && spec.id !== only) continue;
+    const seen = new Map<string, { code: string; title: string; rank: number }>();
+    for (const component of Object.keys(spec.components)) {
+      searchTopics(spec, component, query, 3).forEach((t, rank) => {
+        const prev = seen.get(t.code);
+        if (!prev || rank < prev.rank) seen.set(t.code, { ...t, rank });
+      });
+    }
+    const best = [...seen.values()].sort((a, b) => a.rank - b.rank)[0];
+    if (best) out.push({ subject: spec, code: best.code, title: best.title });
+  }
+  return out;
+}
+
+function revision(text: string, world: NexusWorld): NexusPlan | null {
+  const m = /^(?:i\s+)?(?:revised|reviewed|went over|tick(?: off)?|mark)\s+(.+?)(?:\s+as revised)?$/.exec(text);
+  if (!m) return null;
+  let q = m[1]!.replace(DAY_WORDS, "").trim();
+  const hintM = /\s+(?:for|in)\s+(further maths|maths|math|computer science|comp sci|cs|fm)$/.exec(q);
+  const hint = hintM?.[1] ?? "";
+  if (hintM) q = q.slice(0, hintM.index).trim();
+  if (q.length < 2) return null;
+  const on = dayIn(text, world.now);
+  const found = topicCandidates(q, hint);
+  if (found.length === 0) return { actions: [], reply: `I couldn't find a topic called "${q}". Try a few words from its title, or its code.` };
+  const acts: NexusAction[] = found.map((f) => ({ type: "revision", body: { subject: f.subject.id, topic: f.code, on } }));
+  if (acts.length === 1) return one(acts[0]!, world, "Revision ticked once you confirm.");
+  return { actions: [], choose: acts, reply: "That matches a topic in more than one subject. Which one?" };
+}
+
+/* ---------- workouts ---------- */
+
+function workout(text: string, world: NexusWorld): NexusPlan | null {
+  const body = text.replace(/^(?:log|logged|did|done|i did|ive done|just did|record|add)\s+/, "");
+  if (body === text && !/^\d/.test(text)) return null;
+  const clean = body.replace(DAY_WORDS, "").replace(/\b(workout|for my workout)\b/g, "").trim();
+  const exercises: Exercise[] = [];
+  for (const piece of clean.split(/\s*(?:,|\band then\b|\band\b|\bplus\b)\s*/).filter(Boolean)) {
+    const ex = exercise(piece, world.exercises);
+    if (!ex) return null;
+    exercises.push(ex);
+  }
+  if (exercises.length === 0) return null;
+  const at = loggedAt(dayIn(text, world.now), null, world.now);
+  return one({ type: "workout", body: { at, title: "", exercises } }, world, "Workout ready to log.");
+}
+
+const KG = /\s*(?:@|at|with)\s*(\d{1,3}(?:\.\d+)?)\s*(?:kg|kilos?)\b/;
+
+/** "3 sets of 15 push-ups", "3x15 squats @ 20kg", "20 sit-ups", "plank for 60 seconds", "3 sets of 45 second planks". */
+function exercise(piece: string, known: readonly string[]): Exercise | null {
+  const kgM = KG.exec(piece);
+  const kg = kgM ? Number(kgM[1]) : undefined;
+  const p = piece.replace(KG, "").trim();
+  const withKg = (reps: number, seconds?: number) => ({ reps, ...(kg !== undefined ? { kg } : {}), ...(seconds ? { seconds } : {}) });
+
+  let m = /^(\d{1,2})\s*(?:sets? of|x|×|lots of)\s*(\d{1,3})\s*(?:second|sec|s)\s+(.+)$/.exec(p);
+  if (m) return { name: exerciseName(singular(m[3]!), known), sets: Array.from({ length: Number(m[1]) }, () => withKg(0, Number(m![2]))) };
+  m = /^(\d{1,2})\s*(?:sets? of|x|×|lots of)\s*(\d{1,4})\s*(?:reps? (?:of )?)?(.+)$/.exec(p);
+  if (m) return { name: exerciseName(m[3]!, known), sets: Array.from({ length: Number(m[1]) }, () => withKg(Number(m![2]))) };
+  m = /^(.+?)\s+(?:for\s+)?(\d{1,4})\s*(?:seconds|second|secs|sec|s)$/.exec(p);
+  if (m) return { name: exerciseName(m[1]!, known), sets: [withKg(0, Number(m[2]))] };
+  m = /^(\d{1,4})\s*(?:reps? (?:of )?)?(.+)$/.exec(p);
+  if (m && !/\b(min|mins|minutes|hours?)\b/.test(m[2]!)) return { name: exerciseName(m[2]!, known), sets: [withKg(Number(m[1]))] };
+  return null;
+}
+
+const singular = (s: string) => s.trim().replace(/s$/, "");
+
+/* ---------- shared ---------- */
+
+function one(action: NexusAction, world: NexusWorld, reply: string): NexusPlan | null {
+  return checkAction(action, world.now).ok ? { actions: [action], reply } : null;
+}

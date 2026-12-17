@@ -1,6 +1,6 @@
 # R5: Nexus proposal
 
-Status: **approved in outline** ([D-017](../DECISIONS.md), [D-021](../DECISIONS.md), [D-022](../DECISIONS.md), [D-027](../DECISIONS.md)). Calendar privacy set by [D-030](../DECISIONS.md). Open: proving the cap and costs · Written by Claude, 15 December 2026, updated the same day after Dan's answers and ChatGPT's reviews · Part of [R5 in the research plan](../RESEARCH_PLAN.md#r5-nexus-feasibility-and-cost)
+Status: **approved in outline** ([D-017](../DECISIONS.md), [D-021](../DECISIONS.md), [D-022](../DECISIONS.md), [D-027](../DECISIONS.md)). Calendar privacy set by [D-030](../DECISIONS.md). First build, with voice: [D-057](../DECISIONS.md). Open: measuring real costs · Written by Claude, 15 December 2026, updated the same day after Dan's answers and ChatGPT's reviews · Part of [R5 in the research plan](../RESEARCH_PLAN.md#r5-nexus-feasibility-and-cost)
 
 Nexus is Entelechy's built-in assistant ([D-009](../DECISIONS.md)). This document proposes what Nexus should do in the first release, what it must never do or see, how it could run on a £0 to £5 a month budget ([D-010](../DECISIONS.md)), and what that would cost. Nothing here is decided until Dan approves it in [DECISIONS.md](../DECISIONS.md).
 

@@ -5,6 +5,7 @@
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
+import { command, mapping, NexusError, nexusStatus, summary } from "./nexus";
 import { pull, push } from "./sync";
 
 export interface Env {
@@ -15,6 +16,8 @@ export interface Env {
   /** Worker secrets set by Dan for the Google connection (D-052). */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Worker secret set by Dan for Nexus's language layer (D-022, D-057). */
+  ANTHROPIC_API_KEY?: string;
 }
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -83,6 +86,18 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
       return await google(path, method, request, url, env, device.id, now, f);
     } catch (err) {
       if (err instanceof GoogleError) return json({ error: err.message }, err.status);
+      throw err;
+    }
+  }
+
+  if (path.startsWith("/api/nexus/")) {
+    try {
+      if (path === "/api/nexus/status" && method === "GET") return json(await nexusStatus(env, now));
+      if (path === "/api/nexus/command" && method === "POST") return json(await command(env, await body(request), now, f));
+      if (path === "/api/nexus/summary" && method === "POST") return json(await summary(env, await body(request), now, f));
+      if (path === "/api/nexus/mapping" && method === "POST") return json(await mapping(env, await body(request), now, f));
+    } catch (err) {
+      if (err instanceof NexusError) return json({ error: err.message, ...err.extra }, err.status);
       throw err;
     }
   }

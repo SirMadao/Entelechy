@@ -21,6 +21,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-050: score titles are stored once earned | [D-054](#d-054-titles-weekly-quests-and-achievements): every title is worked out from records as the best result ever, which gives the same guarantee |
 | D-018: weekly quests are suggested by Nexus | D-054: Entelechy suggests them from Dan's own figures until Nexus can |
 | D-047: test hosted on Cloudflare Pages | Dan hosted it as a Cloudflare Worker with static assets (16 December); same test |
+| R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
 
@@ -34,6 +35,19 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-057: Nexus's first build: voice commands that log and plan, with Dan confirming every record
+Date: 2026-12-17 · Status: approved (Dan: "go on nexus first"; "I just wanna say like Hey nexus and then it pops up"); details are Claude's recommendation within D-017, D-021, D-022, D-027 and D-030 · Source: Dan in the project chat
+Decision:
+1. **What Nexus does now.** Turns what Dan says or types into proposed records, drafts new papers' topic mappings (D-027), writes a weekly review, and gives at most two gentle nudges a day. It can only propose six kinds of new record: a workout, a stretch, a Chronos block, a revision tick, a football match and a test result. It cannot edit or delete anything, award XP or accept quests. Dan confirms every record before it is saved, and XP comes only from the records, as if he had typed them.
+2. **Two layers (R5).** Nexus Core understands short commands on the device ("log 3 sets of 15 push-ups", "morning stretch done", "put revision at 4pm tomorrow", "revised integration by parts") and writes the weekly review and nudges with no AI. Anything else goes to the language layer if it is on and under the cap.
+3. **Model and account.** The language layer uses Claude Haiku 5.5 through Anthropic's API, on Dan's own account (D-022). The key is a Worker secret (`ANTHROPIC_API_KEY`) and never reaches a device. A command costs about 0.1p.
+4. **The £2 cap is enforced on the server.** Each request holds its worst-case cost against the month before it is sent, in one atomic database statement, so two devices cannot overshoot; it is settled with the real cost afterwards. Pounds use a pessimistic exchange rate. Papers over 100,000 tokens are refused (Haiku's price step). Prepaid credit with auto-reload off is the final stop.
+5. **Privacy (R5 level 3, D-030).** The context sent with a command is built field by field from an allowlist: Chronos activity names, Dan's own blocks today and tomorrow, exam dates, "Revise next" topic titles, exercise and test names, and the time. Recovery notes, match notes, quotes, boards and Google events are never read. The Worker checks the same shape and refuses anything extra. Every reply shows whether it was answered on the device or sent to Anthropic, and what it cost.
+6. **Voice.** Speech is turned into text by the browser (on the device where it offers that, in recent Chrome and Edge) and replies are spoken by the device. Two ways to start: tap the mic, or say "Hey Nexus" while Entelechy is open. "Hey Nexus" listening only switches on where speech recognition runs on the device, because otherwise the browser's maker would hear everything said near it. Browsers stop the microphone when the app is in the background or the phone is locked, so on iPhone the hands-free way in is an iPhone Shortcut ("Hey Siri, Nexus"): Siri listens, then opens Entelechy with what Dan said, ready to confirm.
+Options considered: a bigger model for everything (about £10 a month at heavy use, over the cap); a free API tier (terms change, R5 option C); recognising speech with a paid AI service (costs money, sends audio out); always-on "Hey Nexus" through the browser's online speech service (sends all nearby speech to Google or Apple).
+Reasoning: Dan wants a JARVIS-like assistant that logs and organises by voice. Confirm-before-save keeps R5's rule that Nexus suggests and Dan decides, and keeps XP honest. Haiku 5.5 keeps heavy use well under £2 (R5's estimate: about 50p at heavy use).
+Consequences: Overrides R5's "later, not in the first release" for voice and quick capture. Dan creates an Anthropic API account, buys a small amount of prepaid credit with auto-reload off, and adds the key as a Worker secret. The screens (mic button, confirm sheet, "Hey Nexus" switch, weekly review, mapping draft button) are ChatGPT's. Real costs are measured once Dan uses it (R5's open item).
 
 ## D-056: Athlete's Workouts, Football and Athletics sections, with a radar each
 Date: 2026-12-17 · Status: approved to build; the tests, stats and scales are provisional ([Q75](OPEN_QUESTIONS.md)) · Source: Dan ("I want a football and then an athletics section and then like a radar of my stats in each section. with the tactics board I want red square opponents blue square teammates"; agreed the four-tab structure: Stretches, Workouts, Football, Athletics)
