@@ -82,6 +82,13 @@ test("tap the day to draft, delete the draft, and move between days", async ({ p
   await expect(draft).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(draft).toBeVisible();
+  // The notice goes by itself (it used to stay for good after deleting a draft).
+  await draft.click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Draft deleted")).toBeVisible();
+  await page.clock.runFor(8000);
+  await expect(page.getByText("Draft deleted")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Next day" }).click();
   await expect(page.getByTestId("day")).toHaveText(/Thu(rsday)?,? 15 Apr(il)? 2027/);

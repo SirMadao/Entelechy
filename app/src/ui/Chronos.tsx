@@ -144,8 +144,10 @@ export function Chronos() {
     });
   };
   useEffect(() => () => { void flush(); }, [flush]);
+  // Every notice goes after a few seconds, including "Draft deleted · Undo" (Dan saw it stay forever).
+  // A pending delete has its own timer in `later`, which still runs if the notice goes first.
   useEffect(() => {
-    if (!toast || toast.undo) return;
+    if (!toast) return;
     const t = window.setTimeout(() => setToast(null), UNDO_MS);
     return () => clearTimeout(t);
   }, [toast]);
@@ -535,7 +537,7 @@ export function Chronos() {
       </div>
 
       <div className="toast" role="status">
-        {toast && <>{toast.message}{toast.undo && <button onClick={toast.undo}>Undo</button>}</>}
+        {toast && <>{toast.message}{toast.undo && <button onClick={toast.undo}>Undo</button>}<button className="toast-close" aria-label="Close notice" onClick={() => setToast(null)}>×</button></>}
       </div>
 
       {editor && (
