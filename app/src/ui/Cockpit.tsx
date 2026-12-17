@@ -1,3 +1,4 @@
+import "./DayRecap.css";
 import { LearningDay } from "./LearningDay";
 import { Insignia } from "./Insignia";
 import { quoteOfDay, type Quote } from "../../../shared/src/practice";
@@ -270,6 +271,11 @@ export function Cockpit() {
     practiceTime.set(s.activityId, (practiceTime.get(s.activityId) ?? 0) + ms);
   }
   const nextPlan = plan.find(p => p.to > now);
+  const upcoming = plan.find(p => p.from > now);
+  const elapsed = plan.filter(p => p.to <= now);
+  const lastPlan = elapsed[elapsed.length - 1];
+  const recapMs = lastPlan ? focusLane.reduce((ms, span) =>
+    ms + Math.max(0, Math.min(span.to, lastPlan.to) - Math.max(span.from, lastPlan.from, winFrom)), 0) : 0;
   const windowMs = (span: { from: number; to: number }) => Math.min(winTo, span.to) - Math.max(winFrom, span.from);
   const windowFocus = focusLane.reduce((sum, span) => sum + windowMs(span), 0);
   const plannedMs = (open?.plannedMin ?? 0) * 60_000;
@@ -331,6 +337,14 @@ export function Cockpit() {
           {now >= winFrom && now <= winTo && <div className="now-mark" style={{ left: pct(now) }} aria-hidden="true" />}
         </div>
       </LearningDay>
+      {(lastPlan || upcoming) && <section className="panel day-recap" aria-label="Learning recap">
+        {lastPlan && <div><h2>Last window</h2><strong>{lastPlan.title}</strong>
+          <div className="mono">{showClock(minuteOfDay(lastPlan.from))} – {showClock(minuteOfDay(lastPlan.to))} · {duration(recapMs)} focused</div>
+        </div>}
+        {upcoming && <div><h2>Next planned</h2><strong>{upcoming.title}</strong>
+          <div className="mono">{showClock(minuteOfDay(upcoming.from))} · {duration(upcoming.to - upcoming.from)}</div>
+        </div>}
+      </section>}
 
       <section className="panel session-bar" aria-labelledby="ss-title">
         <span className="ss-icon"><Icon name="sanctuary" /></span>
