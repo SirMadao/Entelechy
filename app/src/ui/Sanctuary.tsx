@@ -5,6 +5,7 @@
  * the planned length chosen at the start, and carries on as overtime after it.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
 import { dayKey } from "../../../shared/src/day";
 import { finishAtLastSeen, focusByDay, focusMs, needsLongCheck, needsSettling } from "../../../shared/src/timer";
 import {
@@ -30,19 +31,28 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
   const pct = Math.max(0, Math.min(1, fraction)) * 100;
   return (
     <div className="dial">
-      <svg viewBox="0 0 460 460" fill="none" stroke="#214962" aria-hidden="true">
-        <circle cx="230" cy="230" r="224" strokeWidth="2" />
-        <circle className="spin" cx="230" cy="230" r="216" stroke="#427e99" strokeWidth="6" strokeDasharray="1.5 6" />
-        <circle className="spin reverse" cx="230" cy="230" r="207" stroke="#51deff" strokeWidth="2" strokeDasharray="84 12 8 14 25 182" />
-        <circle cx="230" cy="230" r="195" strokeWidth="7" />
-        <circle className="arc" cx="230" cy="230" r="195" pathLength="100" stroke="#51deff" strokeLinecap="round" strokeWidth="6"
-          strokeDasharray={`${pct} 100`} transform="rotate(-90 230 230)" style={{ filter: "drop-shadow(0 0 5px #51deff99)" }} />
-        <circle cx="230" cy="230" r="181" />
-        <circle cx="230" cy="230" r="173" strokeDasharray="1 8" />
+      <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
+        <circle cx="230" cy="230" r="225" />
+        <circle cx="230" cy="230" r="217" strokeWidth="8" stroke="var(--accent)" strokeDasharray="1 9" />
+        <circle cx="230" cy="230" r="215" strokeWidth="13" pathLength="60" stroke="var(--accent-bright)" strokeDasharray=".08 4.92" />
+        <g stroke="var(--accent)">
+          <circle className="dial-light" cx="230" cy="230" r="206" strokeWidth="5" pathLength="100" strokeDasharray="12 1 11 1" />
+          <circle className="spin reverse" cx="230" cy="230" r="198" pathLength="100" strokeDasharray="4 2 1 1 9 8" />
+          <circle className="spin" cx="230" cy="230" r="190" strokeWidth="3" pathLength="100" strokeDasharray="4 21" />
+          <circle cx="230" cy="230" r="180" opacity=".55" />
+        </g>
+        <circle cx="230" cy="230" r="164" strokeWidth="4" fill="var(--bg)" />
+        <circle className="arc" cx="230" cy="230" r="164" pathLength="100" stroke="var(--accent)" strokeWidth="4"
+          strokeDasharray={`${pct} 100`} transform="rotate(-90 230 230)" />
+        <circle cx="230" cy="230" r="145" strokeWidth="8" stroke="var(--accent)" pathLength="60" strokeDasharray=".05 .95" opacity=".7" />
+        {[0, 90, 180, 270].map(angle => (
+          <path className="dial-light" key={angle} transform={`rotate(${angle} 230 230)`}
+            d="M230 0v31 M223 6h14l-7 10z" fill="var(--accent)" stroke="var(--accent)" strokeWidth="2" />
+        ))}
       </svg>
       <div>
         <div className="cap cyan">{label}</div>
-        <div className="holo" role="timer" aria-live="off">{clock}</div>
+        <div className="dial-time" style={{ fontSize: `min(${clock.length > 8 ? 9 : clock.length > 6 ? 11 : 14}cqi, 64px)` }} role="timer" aria-live="off">{clock}</div>
         <div className="mono">{sub}</div>
       </div>
     </div>
@@ -119,6 +129,11 @@ export function Sanctuary() {
   const longCheck = finished.find((s) => !s.confirmed && needsLongCheck(s.events, undefined, s.trimEnd));
   const todays = finished.filter((s) => dayKey(s.events[0]!.at) === today).reverse();
 
+  function choosePlan(value: number | null) {
+    setPlan(value);
+    void setMeta(db, PLAN, value);
+  }
+
   // The dial.
   const planned = open ? open.plannedMin : plan;
   const plannedMs = planned ? planned * 60_000 : null;
@@ -133,7 +148,13 @@ export function Sanctuary() {
   return (
     <section className="panel focus" aria-labelledby="focus-title">
       <div className="panel-head">
-        <h2 id="focus-title">Focus session</h2>
+        <div className="timer-heading">
+          <span className="timer-icon"><Icon name="sanctuary" /></span>
+          <div>
+            <h2 id="focus-title">Focus timer</h2>
+            <div className="muted">{planned ? `${planned} minute session` : "Open-ended session"}</div>
+          </div>
+        </div>
         <span className={`cap cyan${status === "Live" ? " live" : ""}`}>● {status}</span>
       </div>
 
@@ -179,34 +200,45 @@ export function Sanctuary() {
         </div>
       )}
 
-      {!open && (
-        <div className="row plan">
-          <label className="cap" htmlFor="plan">Planned length</label>
-          <select id="plan" value={plan ?? ""} onChange={(e) => {
-            const v = e.target.value ? Number(e.target.value) : null;
-            setPlan(v);
-            void setMeta(db, PLAN, v);
-          }}>
-            {PLAN_OPTIONS.map((m) => <option key={m} value={m}>{m} min</option>)}
-            <option value="">No plan (count up)</option>
-          </select>
-        </div>
-      )}
+      <div className="timer-mode">
+        {open ? (
+          <span className="cap cyan">{planned ? "Timer" : "Stopwatch"}</span>
+        ) : (
+          <div className="mode-switch" role="group" aria-label="Focus mode">
+            <button aria-pressed={!plan} onClick={() => choosePlan(null)}>
+              <Icon name="sanctuary" />Stopwatch
+            </button>
+            <button aria-pressed={!!plan} onClick={() => choosePlan(plan ?? 50)}>
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" aria-hidden="true">
+                <path d="M4 3h16M4 21h16M6 3v4l12 10v4M18 3v4L6 17v4" />
+              </svg>
+              Timer
+            </button>
+            {plan && (
+              <select aria-label="Planned length" value={plan} onChange={e => choosePlan(Number(e.target.value))}>
+                {PLAN_OPTIONS.map(m => <option key={m} value={m}>{m} min</option>)}
+              </select>
+            )}
+          </div>
+        )}
+      </div>
 
-      <Dial fraction={fraction} label={open ? (planned ? `${planned} min session` : "Focus") : "Ready"} clock={clock} sub={sub} />
+      <Dial fraction={fraction} label={open ? (open.state === "paused" ? "Paused" : "In focus") : "Ready"} clock={clock} sub={sub} />
 
       <div className="row controls">
-        <button
-          className={open?.state === "running" ? "" : "primary"}
-          disabled={open?.state === "running"}
+        {open?.state !== "running" && <button
+          className="primary"
           onClick={() => act((at) => (open ? resumeSession(db, open.id, at) : startSession(db, plan ? { now: at, plannedMin: plan } : { now: at })))}
         >
+          <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
+            <path d="M6 4v16l14-8z" strokeLinejoin="round" />
+          </svg>
           {open?.state === "paused" ? "Resume" : "Start"}
-        </button>
-        <button className={open?.state === "running" ? "primary" : ""} disabled={open?.state !== "running"} onClick={() => open && act((at) => pauseSession(db, open.id, at))}>
+        </button>}
+        {open?.state === "running" && <button className="primary" onClick={() => act((at) => pauseSession(db, open.id, at))}>
           Pause
-        </button>
-        <button disabled={!open} onClick={() => open && act((at) => finishSession(db, open.id, at))}>Finish</button>
+        </button>}
+        {open && <button onClick={() => act((at) => finishSession(db, open.id, at))}>Finish</button>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
 
