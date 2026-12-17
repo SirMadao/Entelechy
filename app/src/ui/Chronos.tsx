@@ -192,7 +192,7 @@ export function Chronos() {
     }
   }, [loadGoogle]);
   // On opening Chronos, catch up on blocks made offline or on another device.
-  useEffect(() => { if (connected) void toGoogle().then((problem) => { if (problem) setGError(problem); }); }, [connected, toGoogle]);
+  useEffect(() => { if (connected) void toGoogle().then((problem) => { if (problem) setGError(current => current ?? problem); }); }, [connected, toGoogle]);
 
   /* ---------- what is on the day ---------- */
 
