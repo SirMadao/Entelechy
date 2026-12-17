@@ -297,6 +297,7 @@ export function Cockpit() {
               <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests} · Athlete ${xpParts.athlete}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>
+          <a className="button od-open" href="#/odyssey">Open Odyssey →</a>
         </section>
 
         <section className="panel focus-summary" aria-labelledby="ft-title">

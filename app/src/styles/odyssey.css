@@ -146,3 +146,66 @@
   .od-offers article button { width:100%; }
   .od-line { flex-wrap:wrap; }
 }
+
+.od-title-art { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+.odyssey article svg.insignia {
+  width:68px; height:68px; padding:0; background:none; clip-path:none; flex:none;
+  color:var(--accent); filter:drop-shadow(0 0 6px #51deff44);
+}
+.odyssey .lit svg.insignia { color:var(--xp); filter:drop-shadow(0 0 6px #ffc15a55); }
+.odyssey .locked svg.insignia { color:var(--text-muted); filter:none; }
+.cockpit .od-open { margin-top:12px; }
+.cockpit a.button:not(.primary) { position:relative; }
+.cockpit a.button:not(.primary):is(:hover,:focus-visible,:active) {
+  border-color:var(--accent); color:var(--accent-bright);
+  box-shadow:inset 0 -2px var(--accent), inset 0 0 16px #57e8ff20, 0 0 14px #16d6ff36;
+}
+.chronos2 button.danger:enabled:is(:hover,:focus-visible,:active) {
+  color:var(--danger); border-color:var(--danger); box-shadow:inset 0 0 14px #ff8a7a22,0 0 8px #ff8a7a33;
+  translate:0;
+}
+.chronos2 button.danger:enabled::after { display:none; }
+.odyssey nav { position:relative; display:grid; grid-template-columns:repeat(4,1fr); width:min(100%,620px); gap:8px; }
+.odyssey nav a { padding:0 4px; }
+.odyssey nav a:hover:not([aria-current]) { box-shadow:none; background:var(--field); border-color:var(--line-control); }
+.odyssey nav a[aria-current] { box-shadow:inset 0 0 18px #51deff18; }
+.odyssey nav::after {
+  content:""; position:absolute; bottom:0; left:0; width:calc((100% - 24px)/4); height:2px;
+  background:var(--accent); box-shadow:0 0 8px var(--accent); pointer-events:none;
+}
+.odyssey nav[data-tab=titles]::after { transform:translateX(calc(100% + 8px)); }
+.odyssey nav[data-tab=achievements]::after { transform:translateX(calc(200% + 16px)); }
+.odyssey nav[data-tab=history]::after { transform:translateX(calc(300% + 24px)); }
+@media(max-width:600px) {
+  .odyssey nav { grid-template-columns:repeat(2,1fr); grid-auto-rows:44px; }
+  .odyssey nav::after { width:calc(50% - 4px); top:42px; }
+  .odyssey nav[data-tab=achievements]::after { transform:translateY(52px); }
+  .odyssey nav[data-tab=history]::after { transform:translate(calc(100% + 8px),52px); }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .odyssey nav::after { transition:transform .24s ease-out; }
+  .cockpit a.button:not(.primary) { transition:box-shadow .18s,border-color .18s,transform .15s; }
+  .cockpit a.button:not(.primary):active { transform:scale(.98); }
+  .cockpit a.button:not(.primary):is(:hover,:focus-visible,:active)::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(110deg,transparent 25%,#bcfaff45 50%,transparent 75%) 0 0/55% 100% no-repeat;
+    animation:hud-glint .48s ease-out both;
+  }
+}
+
+/* Disclosure headings stay quiet next to the illuminated active module. */
+.group button.group-head:is(:hover,:active,:focus,:enabled) {
+  box-shadow:none; translate:none; background:none;
+}
+.group button.group-head:is(:hover,:active,:focus-visible) { color:var(--text); }
+.group button.group-head:focus:not(:focus-visible) { outline:none; }
+.group button.group-head:focus-visible { outline:1px dashed var(--text-muted); outline-offset:-2px; }
+.group button.group-head:is(:hover,:active,:focus-visible)::after { display:none; }
+.group-head span {
+  width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+  font-size:0; transform:rotate(-45deg); margin-right:4px;
+}
+.group-head[aria-expanded=true] span { transform:rotate(45deg); }
+@media(prefers-reduced-motion:no-preference) {
+  .group-head span { transition:transform .16s ease-out; }
+}

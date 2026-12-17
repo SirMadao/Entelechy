@@ -1,3 +1,4 @@
+import { Insignia } from "./Insignia";
 import { activity } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { daysBetween } from "../../../shared/src/academy/revision";
@@ -241,7 +242,7 @@ function Titles({ prog, save, automatic }: { prog: Progression; save: Save; auto
     return <section key={name}><h2>{name}</h2><div className="od-grid">{list.map(t => {
       const worn = prog.worn.id === t.id;
       return <article key={t.id} className={t.earnedAt !== null ? "lit" : "locked"}>
-        <h3>{t.name}</h3><p>{t.description}</p>
+        <div className="od-title-art"><Insignia id={t.id} /><h3>{t.name}</h3></div><p>{t.description}</p>
         {t.earnedAt !== null ? <button disabled={worn && !automatic} onClick={() => save(() => wearTitle(db, t.id))}>
           {worn ? automatic ? "Pin current title" : "Equipped" : "Wear title"}
         </button> : <span className="od-lock">Locked</span>}
@@ -261,7 +262,6 @@ function Titles({ prog, save, automatic }: { prog: Progression; save: Save; auto
   </>;
 }
 
-const badgeIcons = { focus: "sanctuary", academy: "academy", planning: "chronos", progression: "odyssey", practice: "practice", athlete: "practice" } as const;
 const date = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
 const time = (at: number) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const badgesUrl = "#/odyssey?tab=achievements";
@@ -303,7 +303,7 @@ function Badges({ prog, data, badge }: { prog: Progression; data: Data; badge: s
     {selected && <Evidence item={selected} data={data} prog={prog} />}
     <h2>Achievements · {all.filter(a => a.earnedAt !== null).length} / {all.length}</h2>
     <div className="od-grid">{all.map(a => <article key={a.id} className={a.earnedAt === null ? "locked" : "lit"}>
-      <div className="od-emblem"><Icon name={badgeIcons[a.group]} /><span>{a.group}</span></div>
+      <div className="od-emblem"><Insignia id={a.id} /><span>{a.group}</span></div>
       <h3>{a.name}</h3><p>{a.description}</p>
       {a.earnedAt === null ? <span className="od-lock">Locked {a.progress && "· " + a.progress.have + " / " + a.progress.need}</span>
         : <a href={badgesUrl + "&badge=" + encodeURIComponent(a.id)}>Earned {date(a.earnedAt)} →</a>}
@@ -370,7 +370,7 @@ export function Odyssey({ visible }: { visible: boolean }) {
   return <>
     <Unlocks prog={prog} />
     {visible && <div className="odyssey">
-      <nav aria-label="Odyssey">{["Quest board", "Titles", "Achievements", "XP history"].map((label, i) => {
+      <nav aria-label="Odyssey" data-tab={tab}>{["Quest board", "Titles", "Achievements", "XP history"].map((label, i) => {
         const key = i === 3 ? "history" : i ? label.toLowerCase() : "quests";
         return <a key={key} href={"#/odyssey?tab=" + key} aria-current={key === tab ? "page" : undefined}>{label}</a>;
       })}</nav>
