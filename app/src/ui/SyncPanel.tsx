@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { pairDevice } from "../sync/client";
 import { db, sync, useSyncStatus } from "../state";
+import { useAttention } from "./AttentionPanel";
 import { timeOfDay } from "./format";
 
 function guessName(): string {
@@ -53,6 +54,7 @@ export function PairPanel() {
 /** One line under every page: sync state and a way to sync now or pair. */
 export function SyncFooter() {
   const status = useSyncStatus();
+  const [attention] = useAttention();
   const text =
     status.state === "unpaired" ? "This device is not paired yet"
     : status.state === "syncing" ? "Syncing…"
@@ -61,6 +63,7 @@ export function SyncFooter() {
   return (
     <footer className="foot">
       <span className={status.state === "error" ? "error" : undefined} role="status">{text}</span>
+      {!!attention?.count && <a className="cyan" href="#/device" data-testid="attention-link">{attention.count === 1 ? "1 thing needs attention" : `${attention.count} things need attention`}</a>}
       {status.state === "unpaired"
         ? <a className="cyan" href="#/device">Pair this device</a>
         : <button className="link" onClick={() => void sync.now()}>Sync now</button>}

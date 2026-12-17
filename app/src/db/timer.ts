@@ -32,7 +32,10 @@ function eventsOf(records: EntRecord[]): TimerEvent[] {
     .map((r) => ({ type: r.body.type, at: r.body.at }));
 }
 
-/** All sessions this device knows about. Sessions whose events are invalid are left out and reported. */
+/**
+ * All sessions this device knows about. Sessions whose events are invalid are
+ * left out and reported in `broken`, unless Dan has already discarded them.
+ */
 export async function loadSessions(db: EntelechyDb): Promise<{ sessions: SessionView[]; broken: string[] }> {
   const records = await db.records.where("kind").startsWith("timer.").toArray();
   const byRef = new Map<string, EntRecord[]>();
@@ -44,7 +47,8 @@ export async function loadSessions(db: EntelechyDb): Promise<{ sessions: Session
     const eventRecs = recs.filter((r): r is EntRecord<"timer.event"> => r.kind === "timer.event").sort(byTimeThenId);
     const events = eventsOf(eventRecs);
     if (!checkEvents(events).ok) {
-      broken.push(id);
+      // A discard is how Dan acknowledges a broken session (review 006, M3).
+      if (!recs.some((r) => r.kind === "timer.discard")) broken.push(id);
       continue;
     }
     const trims = recs.filter((r): r is EntRecord<"timer.trim"> => r.kind === "timer.trim").sort(byCreatedThenId);
@@ -120,3 +124,9 @@ export async function trimSession(db: EntelechyDb, id: string, end: number): Pro
 
 export const confirmSession = (db: EntelechyDb, id: string) => write(db, "timer.confirm", id, {});
 export const discardSession = (db: EntelechyDb, id: string) => write(db, "timer.discard", id, {});
+
+/** When a broken session began, for telling Dan which one it is: its earliest event. */
+export async function brokenSessionStart(db: EntelechyDb, id: string): Promise<number | null> {
+  const ats = (await db.records.where({ kind: "timer.event", ref: id }).toArray()).map((r) => (r.body as { at: number }).at);
+  return ats.length ? Math.min(...ats) : null;
+}

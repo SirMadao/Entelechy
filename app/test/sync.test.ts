@@ -63,9 +63,9 @@ describe("two devices syncing through the server", () => {
 
     // Back online: sync twice (as if the first reply was lost), then the PC syncs.
     phone.setOnline(true);
-    expect(await syncOnce(phone.db, phone.fetcher)).toEqual({ sent: 2, received: 0, rejected: 0 });
-    expect(await syncOnce(phone.db, phone.fetcher)).toEqual({ sent: 0, received: 0, rejected: 0 });
-    expect(await syncOnce(pc.db, pc.fetcher)).toEqual({ sent: 0, received: 2, rejected: 0 });
+    expect(await syncOnce(phone.db, phone.fetcher)).toMatchObject({ sent: 2, received: 0, rejected: 0 });
+    expect(await syncOnce(phone.db, phone.fetcher)).toMatchObject({ sent: 0, received: 0, rejected: 0 });
+    expect(await syncOnce(pc.db, pc.fetcher)).toMatchObject({ sent: 0, received: 2, rejected: 0 });
 
     const { sessions } = await loadSessions(pc.db);
     expect([...focusByDay(sessions)]).toEqual([["2027-01-10", 90 * MIN]]);
@@ -120,5 +120,58 @@ describe("sync scheduler", () => {
     await second;
     expect(await pending(pc.db)).toHaveLength(0);
     await first;
+  });
+
+  it("keeps a record this version cannot read and applies it once it can (review 006, M1)", async () => {
+    const env = server();
+    const pc = device(env);
+    const phone = device(env);
+    await pairDevice(pc.db, pc.fetcher, "PC", PASS);
+    await pairDevice(phone.db, phone.fetcher, "iPhone", PASS);
+    const s = await startSession(phone.db, { now: T0 });
+    await finishSession(phone.db, s, T0 + 30 * MIN);
+    await syncOnce(phone.db, phone.fetcher);
+
+    // The PC's copy of the app is "older": it cannot read the finish event yet.
+    let older = true;
+    const reader: Fetch = async (path, init) => {
+      const res = await pc.fetcher(path, init);
+      if (!older || !path.startsWith("/api/sync/pull")) return res;
+      const page = (await res.json()) as { records: { body: { type?: string } }[] };
+      page.records = page.records.map((r) => (r.body.type === "finish" ? { ...r, kind: "timer.future" } : r)) as typeof page.records;
+      return Response.json(page);
+    };
+    const r1 = await syncOnce(pc.db, reader);
+    expect(r1).toMatchObject({ received: 1, held: 1 });
+
+    expect((await loadSessions(pc.db)).sessions[0]!.state).toBe("running");
+
+    // After the update the kept record is readable: the next sync applies it without fetching it again.
+    older = false;
+    const finish = (await phone.db.records.toArray()).find((r) => (r.body as { type?: string }).type === "finish")!;
+    await pc.db.meta.put({ key: "sync.held", value: [finish] });
+    const r2 = await syncOnce(pc.db, pc.fetcher);
+    expect(r2).toMatchObject({ received: 1, held: 0 });
+    expect((await loadSessions(pc.db)).sessions[0]!.state).toBe("finished");
+  });
+
+  it("fetches everything again once, to recover records older copies skipped", async () => {
+    const env = server();
+    const pc = device(env);
+    const phone = device(env);
+    await pairDevice(pc.db, pc.fetcher, "PC", PASS);
+    await pairDevice(phone.db, phone.fetcher, "iPhone", PASS);
+    const s = await startSession(phone.db, { now: T0 });
+    await finishSession(phone.db, s, T0 + 30 * MIN);
+    await syncOnce(phone.db, phone.fetcher);
+    await syncOnce(pc.db, pc.fetcher);
+    // Simulate an older copy that skipped the finish event and moved past it.
+    const finish = (await pc.db.records.toArray()).find((r) => (r.body as { type?: string }).type === "finish")!;
+    await pc.db.records.delete(finish.id);
+    await pc.db.meta.delete("sync.rescan");
+    expect((await loadSessions(pc.db)).sessions[0]!.state).toBe("running");
+    const r = await syncOnce(pc.db, pc.fetcher);
+    expect(r.received).toBe(1);
+    expect((await loadSessions(pc.db)).sessions[0]!.state).toBe("finished");
   });
 });

@@ -734,3 +734,10 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   text-wrap: balance;
 }
 .cockpit .transmission figcaption { font-size: 12px; }
+
+/* Needs attention and paired devices (review 006, M2 and M3). ChatGPT owns the final look. */
+.attention-list, .device-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.attention-list li, .device-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.attention-list li > span:first-child { flex: 1 1 280px; }
+.device-list li > span:first-child { flex: 1 1 160px; }
+.devices .danger { border-color: #965765; color: #ffafb2; }

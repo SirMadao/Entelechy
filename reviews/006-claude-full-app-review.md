@@ -2,7 +2,7 @@
 
 Reviewed: `main` at commit f5e856a (17 December 2026), live at https://entelechy.sirmadaoofficial.workers.dev. Written by Claude on 17 December 2026. ChatGPT is reviewing design, copy and progression feel in parallel (review 005), so design is only touched on briefly here.
 
-Nothing has been fixed. Dan decides what to fix and in what order.
+Dan asked for the fixes on 17 December. M1 to M3 and N2 are fixed in the first follow-up PR; the rest follow.
 
 **Verdict.** The foundation is sound. Records are immutable with device-made IDs, every write goes through one validated path, the server never merges, the timer stores timestamps rather than a counter, and overlapping focus from two devices is counted once. Pairing and the Google connection are careful: hashed device tokens in HttpOnly, SameSite=Strict cookies, a same-origin check on every write, a one-time state on Google sign-in, and the refresh token encrypted at rest. Typecheck passes and all 175 unit tests pass.
 
@@ -33,7 +33,7 @@ Each is rare, but when one happens Dan loses focus time, XP or data without know
 
 **S1. The backup plan is two-thirds built.** R4/R7 promises three layers: every device holds everything (built), D1's 7 days of history (automatic), and a weekly export file on the PC (not built: Export is a manual button with no reminder). Two more gaps:
 - If the server's data were lost, restoring an export only re-sends the restoring device's own records ([backup.ts:85](../app/src/db/backup.ts)), and the server refuses records made by another device ([sync.ts:33](../worker/src/sync.ts)). So the iPhone's records could only ever come back from the iPhone itself. Restore needs a way to re-send another device's records from a trusted export.
-- The app never asks the browser to keep its storage (`navigator.storage.persist()`), so on the iPhone, records not yet synced rely on Safari's own rules. As a home-screen app this is usually fine; in a normal Safari tab it isn't.
+- *(Corrected 17 December: the app already asks the browser to keep its storage, on opening and on pairing. This point is withdrawn.)*
 
 **S2. Cockpit and Odyssey can show the wrong running session.** Both take the first unfinished session from any device ([Cockpit.tsx:165](../app/src/ui/Cockpit.tsx), [Odyssey.tsx:24](../app/src/ui/Odyssey.tsx)). Sessions are oldest first, so a session left running on the phone shows on the PC as live, adds to "Focus today" and counts up to 3 hours of XP, and it can hide the session actually running on the PC. It only settles when the phone is opened again. Fix: prefer this device's open session, and show another device's as "running on iPhone" without live XP.
 
