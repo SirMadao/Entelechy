@@ -92,8 +92,17 @@ function Reactor() {
 }
 
 function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
+  const [pulse, setPulse] = useState(0);
+  const lit = pulse > 0;
+  useEffect(() => {
+    if (!pulse) return;
+    const id = window.setTimeout(() => setPulse(0), 520);
+    return () => window.clearTimeout(id);
+  }, [pulse]);
+
   return (
-    <div className="badge" aria-hidden="true">
+    <button type="button" className="badge link" aria-label={`Illuminate level ${level} badge`}
+      data-lit={lit} onClick={() => setPulse(n => n + 1)}>
       <svg viewBox="0 0 200 200" fill="none">
         <InstrumentRim />
         <circle cx="100" cy="100" r="68" stroke="var(--line)" strokeWidth="11" />
@@ -101,7 +110,7 @@ function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
           pathLength="1" stroke="var(--xp)" strokeWidth="11" strokeDasharray={`${fraction} 1`} />
       </svg>
       <span>{level}</span>
-    </div>
+    </button>
   );
 }
 
