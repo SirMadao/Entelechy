@@ -4,6 +4,12 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 15 (17 December 2026): Football, Athletics and Workouts radars
+
+From [D-056](DECISIONS.md).
+
+- **Q75 (P2).** Are the starter tests, their floors and targets, and the radar stats right, and should tests or matches earn XP? *Recommend logging real results for a few weeks first, then editing any floor or target that leaves a stat stuck near 0 or 100. For XP, recommend 30 XP for a logged match and 10 XP for a day with test results, once a day each, in line with D-055.*
+
 ## Round 14 (17 December 2026): titles, quests and achievements
 
 From [D-054](DECISIONS.md). Claude's recommendation follows the question.
