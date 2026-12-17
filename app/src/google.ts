@@ -32,3 +32,6 @@ export const CONNECT_RESULT: Record<string, string> = {
 };
 export const updateEvent = (e: ({ calendarId: string; eventId: string } | { blockId: string }) & { start: number; end: number; title?: string }) =>
   api<{ ok: true }>("/api/google/events/update", { method: "POST", body: JSON.stringify(e) });
+export interface MirrorResult { connected: boolean; added: number; updated: number; deleted: number; pending: number }
+/** Asks the Worker to bring Google Calendar in line with the synced blocks (D-052). Push first. */
+export const mirrorGoogle = () => api<MirrorResult>("/api/google/mirror", { method: "POST" });

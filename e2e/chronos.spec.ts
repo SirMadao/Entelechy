@@ -44,13 +44,10 @@ test("plan a block without Google: draft, save, then delete with undo", async ({
   await page.getByLabel("Start").fill("17:15");
   await page.getByLabel("Minutes").fill("45");
   await expect(page.getByRole("button", { name: /Past paper.*DRAFT.*17:15 – 18:00/ })).toBeVisible();
-  await page.getByRole("button", { name: "Save and open Google ↗" }).click();
-  await expect(page.locator(".toast")).toContainText("Past paper · AQA Maths saved");
-
-  const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
-  const url = new URL(opened[0]!);
-  expect(url.searchParams.get("text")).toBe("Past paper · AQA Maths");
-  expect(url.searchParams.get("dates")).toBe("20270414T161500Z/20270414T170000Z");
+  await page.getByRole("button", { name: "Save block" }).click();
+  await expect(page.locator(".toast")).toContainText("Past paper · AQA Maths saved. Connect Google");
+  // No Google draft tab any more: blocks reach Google through the Worker once connected (D-052).
+  expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
 
   // It stays after a reload; deleting it offers Undo, and the delete only lands after that.
   await page.reload();
@@ -130,13 +127,13 @@ test("make, edit and delete your own activity", async ({ page }) => {
 });
 
 test("with Google connected: see, move, add and delete events", async ({ page }) => {
-  const posted: unknown[] = [];
+  let mirrored = 0;
   const updated: unknown[] = [];
   const deleted: unknown[] = [];
   let events = [{ calendarId: "primary", id: "abc", title: "Dentist", start: Date.parse("2027-04-14T17:00:00Z"), end: Date.parse("2027-04-14T18:00:00Z"), allDay: false, blockId: null as string | null }];
   await page.route("**/api/google/status", (r) => r.fulfill({ json: { configured: true, connected: true, account: "dan@example.com" } }));
   await page.route("**/api/google/events?**", (r) => r.fulfill({ json: { events } }));
-  await page.route("**/api/google/events", (r) => { posted.push(r.request().postDataJSON()); return r.fulfill({ json: { calendarId: "ent", id: "x" } }); });
+  await page.route("**/api/google/mirror", (r) => { mirrored++; return r.fulfill({ json: { connected: true, added: 0, updated: 0, deleted: 0, pending: 0 } }); });
   await page.route("**/api/google/events/update", (r) => {
     const body = r.request().postDataJSON() as { start: number; end: number };
     updated.push(body);
@@ -149,6 +146,8 @@ test("with Google connected: see, move, add and delete events", async ({ page })
   await page.goto("/#/chronos?google=connected");
   await expect(page.locator(".toast")).toContainText("Google Calendar connected.");
   await expect(page.getByRole("button", { name: "Google connection" })).toContainText("Connected as dan@example.com");
+  // Opening Chronos catches Google up on blocks made elsewhere.
+  await expect.poll(() => mirrored).toBe(1);
 
   // Google's own event shows, marked as Google (18:00 London). Moving it updates Google.
   const dentist = page.getByRole("button", { name: /Dentist.*18:00 – 19:00/ });
@@ -163,12 +162,11 @@ test("with Google connected: see, move, add and delete events", async ({ page })
   const moved = page.getByRole("button", { name: /Dentist.*19:00 – 20:00/ });
   await expect(moved).toBeVisible();
 
-  // Saving a draft goes straight to Google, no draft tab.
+  // Saving a draft syncs it and has the Worker add the event (D-052), no draft tab.
   await clickAt(page, 20.5);
   await page.getByRole("button", { name: "Save block" }).click();
-  await expect(page.locator(".toast")).toContainText("saved to Google Calendar");
-  expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({ title: "Revision · AQA Maths", start: Date.parse("2027-04-14T19:30:00Z") });
+  await expect(page.locator(".toast")).toContainText("Revision · AQA Maths saved to Google Calendar");
+  expect(mirrored).toBe(2);
 
   // Deleting a Google event can be undone; it reaches Google once Undo goes.
   await deleteBlock(page, moved, "Dentist");

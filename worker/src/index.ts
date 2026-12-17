@@ -4,6 +4,7 @@
  */
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
+import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
 import { pull, push } from "./sync";
 
 export interface Env {
@@ -33,7 +34,10 @@ async function body(request: Request): Promise<unknown> {
   }
 }
 
-export async function handleApi(request: Request, env: Env, now = Date.now(), f: typeof fetch = fetch): Promise<Response> {
+/** Runs work after the response is sent (the Worker's waitUntil). */
+export type Later = (work: Promise<unknown>) => void;
+
+export async function handleApi(request: Request, env: Env, now = Date.now(), f: typeof fetch = fetch, later: Later = () => undefined): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
@@ -58,7 +62,15 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
   if (!device) return json({ error: "this device is not paired" }, 401);
 
   if (path === "/api/me" && method === "GET") return json({ device });
-  if (path === "/api/sync/push" && method === "POST") return json(await push(env.DB, device, await body(request), now));
+  if (path === "/api/sync/push" && method === "POST") {
+    const input = await body(request);
+    const result = await push(env.DB, device, input, now);
+    // New or changed blocks go to Google Calendar without anyone waiting for it (D-052).
+    const list = (input as { records?: unknown })?.records;
+    const kinds = Array.isArray(list) ? list.map((r) => String((r as { kind?: unknown })?.kind ?? "")) : [];
+    if (result.accepted.length && touchesCalendar(kinds)) later(mirrorQuietly(env, now, f));
+    return json(result);
+  }
   if (path === "/api/sync/pull" && method === "GET") {
     return json(await pull(env.DB, Number(url.searchParams.get("after") ?? 0), Number(url.searchParams.get("limit") ?? 500)));
   }
@@ -90,6 +102,7 @@ async function google(path: string, method: string, request: Request, url: URL, 
     return json({ events: await listEvents(env, from, to, now, f) });
   }
   if (path === "/api/google/events" && method === "POST") return json(await addEvent(env, await body(request), now, f));
+  if (path === "/api/google/mirror" && method === "POST") return json(await mirrorBlocks(env, now, f));
   if (path === "/api/google/events/update" && method === "POST") { await updateEvent(env, await body(request), now, f); return json({ ok: true }); }
   if (path === "/api/google/events/delete" && method === "POST") {
     const b = ((await body(request)) ?? {}) as { calendarId?: unknown; eventId?: unknown; blockId?: unknown };
@@ -101,11 +114,11 @@ async function google(path: string, method: string, request: Request, url: URL, 
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
       try {
-        return await handleApi(request, env);
+        return await handleApi(request, env, Date.now(), fetch, (work) => ctx.waitUntil(work));
       } catch (err) {
         console.error(err);
         return json({ error: "server error" }, 500);

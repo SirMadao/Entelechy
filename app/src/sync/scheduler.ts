@@ -18,6 +18,8 @@ export const FIRST_SYNC_DELAY_MS = 1500;
 export class SyncScheduler {
   private running = false;
   private again = false;
+  /** Callers waiting on the queued re-run. */
+  private waiting: (() => void)[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private listeners = new Set<(s: SyncStatus) => void>();
   status: SyncStatus = { state: "idle", lastOk: null, report: null };
@@ -41,10 +43,14 @@ export class SyncScheduler {
     this.timer = setTimeout(() => void this.now(), delayMs);
   }
 
+  /**
+   * Syncs now. If a sync is already running, this waits for one more run
+   * after it, so changes made just before the call are included either way.
+   */
   async now(): Promise<void> {
     if (this.running) {
       this.again = true;
-      return;
+      return new Promise<void>((resolve) => this.waiting.push(resolve));
     }
     this.running = true;
     const lastOk = this.status.lastOk;
@@ -60,7 +66,8 @@ export class SyncScheduler {
       this.running = false;
       if (this.again) {
         this.again = false;
-        void this.now();
+        const waiting = this.waiting.splice(0);
+        void this.now().then(() => waiting.forEach((w) => w()));
       }
     }
   }

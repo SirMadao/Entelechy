@@ -39,7 +39,7 @@ test("today's schedule and the learning day show planned blocks", async ({ page 
   await page.goto("/#/chronos");
   await page.getByRole("option", { name: /Chess/ }).click();
   await page.getByLabel("Start").fill("10:00");
-  await page.getByRole("button", { name: "Save and open Google ↗" }).click();
+  await page.getByRole("button", { name: "Save block" }).click();
   await expect(page.locator(".toast")).toContainText("saved");
   await page.goto("/#/cockpit");
   // The fixed London learning day stays visible after 15:00.

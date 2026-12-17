@@ -12,7 +12,7 @@ export async function loadActivities(db: EntelechyDb): Promise<ActivityList> {
   return foldActivities(await db.records.where("kind").anyOf("activity.create", "activity.edit", "activity.delete").toArray());
 }
 
-/** `id` is made by the caller, so the Google draft link can carry it before the write finishes. */
+/** `id` is made by the caller, so the new block can be selected straight away. */
 export async function createBlock(db: EntelechyDb, id: string, body: BlockBody, now = Date.now()): Promise<void> {
   await write(db, "block.create", id, body, { now });
 }

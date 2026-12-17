@@ -3,60 +3,11 @@ import { newId } from "../../shared/src/ids";
 import { forgetAccessToken, SCOPE, seal, unseal } from "../src/google";
 import { handleApi, type Env } from "../src/index";
 import { makeD1 } from "./d1-shim";
+import { fakeGoogle } from "./fake-google";
 
 const ORIGIN = "https://entelechy.example";
 const NOW = Date.UTC(2027, 0, 10, 9, 0);
 const PASS = "correct horse battery staple";
-
-/** A pretend Google: records calls and answers like the real APIs. */
-function fakeGoogle() {
-  const calls: { url: string; method: string; body: string }[] = [];
-  const events = new Map<string, { id: string; summary: string; start: { dateTime: string }; end: { dateTime: string } }>();
-  let refreshOk = true;
-  let calendarApiOff = false;
-  const f = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
-    const url = String(input);
-    const method = init.method ?? "GET";
-    const body = init.body ? String(init.body) : "";
-    calls.push({ url, method, body });
-    const ok = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
-    if (url === "https://oauth2.googleapis.com/token") {
-      const p = new URLSearchParams(body);
-      if (p.get("grant_type") === "authorization_code") return ok({ access_token: "a1", refresh_token: "r1", expires_in: 3600, scope: SCOPE });
-      return refreshOk ? ok({ access_token: "a2", expires_in: 3600 }) : ok({ error: "invalid_grant" }, 400);
-    }
-    if (url.startsWith("https://oauth2.googleapis.com/revoke")) return ok({});
-    if (url.endsWith("/calendars/primary")) return ok({ id: "dan@example.com" });
-    if (url.includes("/users/me/calendarList")) return calendarApiOff ? ok({ error: { code: 403, message: "Google Calendar API has not been used in project 1 before or it is disabled.", errors: [{ reason: "accessNotConfigured" }] } }, 403)
-      : ok({ items: [{ id: "dan@example.com", primary: true, selected: true }, { id: "college", selected: true }, { id: "holidays", selected: false }, { id: "ent-cal", selected: true }] });
-    if (url.endsWith("/calendars") && method === "POST") return ok({ id: "ent-cal" });
-    if (url.endsWith("/calendars/ent-cal")) return ok({ id: "ent-cal" });
-    const m = url.match(/\/calendars\/([^/]+)\/events(?:\/([^?]+))?/);
-    if (m && method === "POST") {
-      const e = JSON.parse(body);
-      if (events.has(e.id)) return ok({ error: "duplicate" }, 409);
-      events.set(e.id, { ...e, cal: m[1] });
-      return ok(e);
-    }
-    if (m && method === "PATCH") {
-      const e = events.get(decodeURIComponent(m[2]!));
-      if (!e) return ok({}, 404);
-      Object.assign(e, JSON.parse(body));
-      return ok(e);
-    }
-    if (m && method === "DELETE") return events.delete(decodeURIComponent(m[2]!)) ? new Response(null, { status: 204 }) : ok({}, 404);
-    if (m && method === "GET") {
-      const cal = decodeURIComponent(m[1]!);
-      const items = [...events.values()].filter((e) => (e as unknown as { cal: string }).cal === cal);
-      if (cal === "primary") items.push({ id: "abc", summary: "Dentist", start: { dateTime: "2027-01-10T15:00:00Z" }, end: { dateTime: "2027-01-10T16:00:00Z" } });
-      if (cal === "college") items.push({ id: "p1", summary: "Proof by induction", start: { dateTime: "2027-01-10T09:00:00Z" }, end: { dateTime: "2027-01-10T10:35:00Z" } });
-      if (cal === "holidays") items.push({ id: "h1", summary: "Hidden", start: { dateTime: "2027-01-10T09:00:00Z" }, end: { dateTime: "2027-01-10T10:00:00Z" } });
-      return ok({ items });
-    }
-    return ok({ error: "unexpected " + url }, 500);
-  }) as typeof fetch;
-  return { f, calls, events, failRefresh: () => { refreshOk = false; }, turnApiOff: () => { calendarApiOff = true; } };
-}
 
 function setup(withSecrets = true) {
   const g = fakeGoogle();
