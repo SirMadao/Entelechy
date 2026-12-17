@@ -9,6 +9,7 @@
 import { isId } from "./ids";
 import type { TimerEventType } from "./timer";
 import { subject, topicOnComponent } from "./academy/subjects";
+import { MAX_PRACTICE_TITLE, MAX_QUOTE_AUTHOR, MAX_QUOTE_TEXT, PRACTICE_DOMAINS, type PracticeBody, type QuoteBody } from "./practice";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
@@ -72,6 +73,16 @@ export interface RecordBodies {
   "activity.edit": ActivityBody;
   /** Hide an activity from the pickers, built-in ones too. `ref` is its ID. */
   "activity.delete": Record<string, never>;
+  /** A chess or piano practice item (D-022). `ref` is the item ID. */
+  "practice.create": PracticeBody;
+  /** A changed practice item: the whole item again, latest wins. */
+  "practice.edit": PracticeBody;
+  /** Take an item off the practice list. `ref` is the item ID. */
+  "practice.delete": Record<string, never>;
+  /** One of Dan's quotes for Transmission (D-020). `ref` is the quote ID. */
+  "quote.create": QuoteBody;
+  /** Remove a quote. `ref` is the quote ID. */
+  "quote.delete": Record<string, never>;
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -107,6 +118,11 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "activity.create",
   "activity.edit",
   "activity.delete",
+  "practice.create",
+  "practice.edit",
+  "practice.delete",
+  "quote.create",
+  "quote.delete",
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -141,6 +157,8 @@ const TIMER_TYPES = new Set(["start", "pause", "resume", "finish"]);
 /** Reject times outside 2020–2100: catches seconds-vs-milliseconds mistakes. */
 const isTime = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v > 1_577_836_800_000 && v < 4_102_444_800_000;
+/** A string with no leading or trailing spaces, at most `max` long (may be empty). */
+const isTrimmed = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max && v === v.trim();
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 export type Validation = { ok: true; record: EntRecord } | { ok: false; problem: string };
@@ -212,6 +230,20 @@ export function validateRecord(input: unknown): Validation {
       if (!Number.isInteger(body.defaultMin) || (body.defaultMin as number) < 5 || (body.defaultMin as number) > 720) return { ok: false, problem: "bad length" };
       break;
     }
+    case "practice.create":
+    case "practice.edit": {
+      if (!onlyKeys(body, ["domain", "title", "minutes"])) return { ok: false, problem: "unexpected field" };
+      if (!(PRACTICE_DOMAINS as readonly unknown[]).includes(body.domain)) return { ok: false, problem: "bad domain" };
+      if (!isTrimmed(body.title, MAX_PRACTICE_TITLE) || !body.title) return { ok: false, problem: "bad title" };
+      if (!Number.isInteger(body.minutes) || (body.minutes as number) < 5 || (body.minutes as number) > 240) return { ok: false, problem: "bad length" };
+      break;
+    }
+    case "quote.create": {
+      if (!onlyKeys(body, ["text", "author"])) return { ok: false, problem: "unexpected field" };
+      if (!isTrimmed(body.text, MAX_QUOTE_TEXT) || !body.text) return { ok: false, problem: "bad text" };
+      if (!isTrimmed(body.author, MAX_QUOTE_AUTHOR)) return { ok: false, problem: "bad author" };
+      break;
+    }
     case "block.create":
     case "block.edit": {
       if (!onlyKeys(body, ["activityId", "subject", "start", "end"])) return { ok: false, problem: "unexpected field" };
@@ -243,6 +275,8 @@ export function validateRecord(input: unknown): Validation {
     case "timer.discard":
     case "block.delete":
     case "activity.delete":
+    case "practice.delete":
+    case "quote.delete":
     case "paper.delete":
     case "attempt.delete": {
       if (Object.keys(body).length !== 0) return { ok: false, problem: "unexpected field" };

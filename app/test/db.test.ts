@@ -128,3 +128,20 @@ describe("timer presses in the same millisecond", () => {
     expect(focusMs(sessions[0]!.events)).toBe(30 * MIN);
   });
 });
+
+describe("practice list and quotes", async () => {
+  const { addQuote, createPracticeItem, deletePracticeItem, deleteQuote, editPracticeItem, loadPractice, loadQuotes } = await import("../src/db/practice");
+  it("adds, edits and removes practice items and quotes, each queued for sync", async () => {
+    const db = fresh();
+    const id = await createPracticeItem(db, { domain: "chess", title: " Rook endgames ", minutes: 30 }, T0);
+    await editPracticeItem(db, id, { domain: "chess", title: "Rook endgames", minutes: 45 }, T0 + MIN);
+    expect((await loadPractice(db)).map((i) => [i.title, i.minutes])).toEqual([["Rook endgames", 45]]);
+    await deletePracticeItem(db, id, T0 + 2 * MIN);
+    expect(await loadPractice(db)).toEqual([]);
+    const q = await addQuote(db, { text: "The art of becoming.", author: "" }, T0);
+    expect((await loadQuotes(db)).map((x) => x.text)).toEqual(["The art of becoming."]);
+    await deleteQuote(db, q, T0 + MIN);
+    expect(await loadQuotes(db)).toEqual([]);
+    expect(await pending(db)).toHaveLength(5);
+  });
+});
