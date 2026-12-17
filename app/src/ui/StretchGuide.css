@@ -1,0 +1,20 @@
+.ath .ath-player {padding:24px 14px}
+.ath-player > strong {font-size:clamp(20px,3vw,30px); display:block; margin:12px auto}
+.stretch-stage {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:24px; margin:16px auto}
+.stretch-dial {position:relative; width:min(100%,360px); aspect-ratio:1; display:grid; align-content:center; background:radial-gradient(circle,#040b14 48%,#16466066 63%,transparent 70%)}
+.stretch-dial svg {position:absolute; inset:0; width:100%; color:var(--accent); filter:drop-shadow(0 0 4px #42dbff80)}
+.stretch-dial span {color:var(--accent); font:600 12px var(--font-mono); text-transform:uppercase; letter-spacing:.2em}
+.ath-player progress {accent-color:var(--accent); width:min(90%,450px); height:9px}
+.pose {width:min(100%,300px); margin:0 auto; text-align:center; color:var(--text-muted); line-height:1.45}
+.stretch-stage .pose {margin:0}
+.pose svg {display:block; width:100%; height:180px; filter:drop-shadow(0 0 5px #4ddcff55)}
+.pose b {color:var(--accent)}
+.pose-picker {grid-column:1/-1}
+.ath .ath-move {border-bottom:1px solid var(--line); padding-bottom:10px}
+@media(max-width:740px){
+ .stretch-dial {width:205px}
+ .stretch-stage {gap:6px; margin:6px auto}
+ .pose svg {height:112px}
+ .ath .ath-player {padding:12px}
+ .ath-player p {margin:3px}
+}
