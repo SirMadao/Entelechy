@@ -1,0 +1,79 @@
+.odyssey { min-width: 0; overflow-wrap: anywhere; }
+.odyssey fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.odyssey nav { display: flex; gap: 6px; margin-bottom: 18px; }
+.odyssey nav a {
+  display: grid; place-items: center; padding: 0 18px; min-height: 44px; text-decoration: none;
+  color: var(--text-muted); border: 1px solid var(--line-control); border-radius: 3px;
+}
+.odyssey nav a[aria-current], .odyssey nav a:hover {
+  color: var(--accent-bright); background: var(--strip); border-color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent), inset 0 0 20px #51deff16;
+}
+.odyssey h2, .od-kicker, .od-lock, .od-emblem, .quest-summary h2 {
+  font: 700 13px/1.5 var(--font-mono); color: var(--xp); text-transform: uppercase; letter-spacing: .14em;
+}
+.odyssey h3 { font: 600 19px/1.3 var(--font-mono); margin: 6px 0; }
+.odyssey p { color: var(--text-muted); line-height: 1.5; margin: 4px 0 14px; }
+.od-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px; }
+.odyssey section { margin-bottom: 24px; }
+.odyssey article, .od-toast {
+  position: relative; padding: 18px; border: 1px solid var(--line-panel);
+  background: linear-gradient(120deg, var(--panel-top), var(--panel) 80%);
+}
+.odyssey article { display: flex; flex-direction: column; align-items: start; }
+.odyssey article::before, .odyssey article::after {
+  content: ""; position: absolute; width: 10px; height: 10px; border: solid var(--accent);
+}
+.odyssey article::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+.odyssey article::after { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+.odyssey .locked { background: var(--panel); color: var(--text-muted); }
+.odyssey .locked::before, .odyssey .locked::after { border-color: var(--line-control); }
+.odyssey .lit { border-color: var(--line-control); box-shadow: inset 0 0 28px #51deff0d; }
+.odyssey .lit h3, .od-stat, .od-reset strong, .od-emblem { color: var(--accent); }
+.od-emblem { display: flex; align-items: center; gap: 12px; }
+.od-lock, .locked .od-emblem { color: var(--text-muted); font-size: 12px; }
+.od-emblem svg, .od-toast svg {
+  width: 48px; height: 52px; padding: 11px; background: var(--strip);
+  clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+}
+.odyssey article p { flex: 1; }
+.odyssey article button { width: 100%; }
+.odyssey article button:not(:disabled):hover { color: var(--accent); border-color: currentColor; }
+.od-week.panel {
+  background: radial-gradient(ellipse at 80% 0%, #51deff10, transparent 60%),
+    radial-gradient(var(--line) .8px, transparent 1px) 0 0 / 14px 14px, var(--panel);
+}
+.od-reset strong { font: 600 clamp(24px,3vw,36px)/1.6 var(--font-mono); text-shadow: 0 0 16px #51deff44; }
+.od-stat { font: 500 15px/1.6 var(--font-mono); }
+.od-stat + button { margin-top: 12px; }
+.od-meter { width: 100%; height: 8px; margin: 10px 0 6px; background: var(--line); mask-image: repeating-linear-gradient(90deg, black 0 10px, transparent 10px 12px); }
+.od-meter i { display: block; height: 100%; background: linear-gradient(90deg,var(--violet),var(--accent)); }
+.cockpit .quest-summary { order: 7; }
+.cockpit .worn-title { display: inline-block; margin-bottom: 8px; font: 600 15px/1.3 var(--font-mono); }
+.od-unlocks { position: fixed; z-index: 50; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(390px, 100% - 32px); }
+.od-toast { display: flex; gap: 12px; align-items: center; border-color: var(--xp); box-shadow: 0 6px 30px #0009; overflow: hidden; }
+.od-toast svg { flex: none; color: var(--xp); }
+.od-toast a { flex: 1; font: 600 17px/1.5 var(--font-mono); text-decoration: none; }
+.od-toast span { display: block; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) .od-toast { animation: od-rise .48s ease-out; }
+  :root:not([data-motion="paused"]) .od-toast svg { animation: od-ignite .6s ease-out; }
+  :root:not([data-motion="paused"]) .od-toast::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg,transparent 35%,#ffc15a55,transparent 65%);
+    animation: od-sweep .6s ease-out both;
+  }
+}
+@keyframes od-rise { from { opacity: 0; transform: translateY(24px); } 70% { box-shadow: 0 0 24px #ffc15a55; } }
+@keyframes od-ignite { from { transform: scale(.4) rotate(-60deg); } 65% { transform: scale(1.14); background: var(--xp); color: var(--bg); } }
+@keyframes od-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (max-width: 600px) {
+  .odyssey nav a { flex: 1 0 auto; font-size: 14px; padding: 0 5px; }
+  .odyssey .panel-head, .quest-summary .panel-head { flex-wrap: wrap; }
+  .od-reset strong { display: block; }
+  .odyssey article { padding: 14px; }
+  .odyssey nav { flex-wrap: wrap; }
+}
+.odyssey h2:has(+ .od-grid) { margin-bottom: 12px; }
+.odyssey .od-week { background-size: auto, 18px 18px; }
+.odyssey .od-week p { max-width: 68ch; }
