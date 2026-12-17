@@ -18,6 +18,8 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-003: no code of any kind before a stack is approved | [D-024](#d-024-throwaway-prototypes-are-allowed-during-research): throwaway prototypes allowed; [D-048](#d-048-the-tech-stack): stack approved, building starts |
 | D-038: Entelechy never changes or deletes Dan's other events; scopes `calendar.events.readonly` + `calendar.app.created` | [D-052](#d-052-google-calendar-connects-now-with-full-calendar-access): full calendar access; new blocks still go to the Entelechy calendar |
 | D-039: Chronos uses Google drafts until the test ends (6 January) | D-052: direct connection built now; the test still runs and shows whether re-sign-in is ever needed |
+| D-050: score titles are stored once earned | [D-054](#d-054-titles-weekly-quests-and-achievements): every title is worked out from records as the best result ever, which gives the same guarantee |
+| D-018: weekly quests are suggested by Nexus | D-054: Entelechy suggests them from Dan's own figures until Nexus can |
 | D-047: test hosted on Cloudflare Pages | Dan hosted it as a Cloudflare Worker with static assets (16 December); same test |
 
 Template:
@@ -32,6 +34,16 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-054: Titles, weekly quests and achievements
+Date: 2026-12-17 · Status: approved to build; the lists and amounts are provisional ([Q74](OPEN_QUESTIONS.md)) · Source: Dan ("Yh lets go"; "add achievemnts. lets have alot of those 3"; "we dont go to the gym yet - maybe like add athelte ones like workout N times")
+Decision: Progression beyond levels has three parts, all worked out from records like XP ([D-050](#d-050-the-10-data-model)), so deleting a mistaken record takes back whatever it earned ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).
+1. **Titles** Dan can wear under his level (he picks one; otherwise his highest level title shows). A level path (Initiate at level 1 up to Luminary at 30); focus hours (25 to 1,000); results per subject (Iron, Silver, Gold and Platinum for a best whole paper at 50, 70, 85 and 95%, timed or untimed, never "with help"); Flawless (full marks); Conqueror of a topic that went from weak to strong under the D-041 ranking, and Breaker and Ironclad for 3 and 10 of those. A lower score later never removes a title.
+2. **Weekly quests.** Each week Entelechy suggests quests sized from Dan's last four weeks; Dan accepts up to three. Each pays a fixed reward once: deep work (5 XP an hour), show up on N days (10 a day), N papers (25 each), the top Revise next topic (30), papers in two subjects (40), N plans kept (5 each), a 90-minute unbroken session (20), mistake types on a paper (20), chess or piano minutes (about 20 an hour), and, once Athlete exists, workouts (10 each) and morning or night stretches (5 a day). Finishing all three adds a 25 XP "Full sweep". Progress counts only from acceptance to the end of the week (Monday 00:00 London); the target is fixed when accepted; missing or dropping a quest costs nothing. Revision ticks never count.
+3. **Achievements**: about 40 dated, one-off milestones (focus, Academy, planning, progression, chess and piano, Athlete) that link to the record that earned them. They give no XP.
+Options considered: titles and quests only (D-011); adding achievements (Dan asked); daily quests as well as weekly; achievements that give XP.
+Reasoning: XP keeps measuring effort and results earn titles ([D-026](#d-026-xp-keeps-rewarding-effort-the-core-must-be-useful-without-xp-or-nexus)). Euly's progression review asked for quests that count distinct conditions and pay once per cycle; counting from acceptance stops a quest that is already done being accepted for free. Weekly only, with no penalty, avoids compulsory daily targets (PROJECT_BRIEF §10). A heavy week (10 hours of focus, three papers, a two-subject quest and a sweep) earns about 190 quest XP against about 750 from focus and papers, so the timer stays the main source.
+Consequences: Logic in shared/src/progression (one `progression()` call); quest rewards count towards the Cockpit level. New records `quest.accept`, `quest.drop` and `title.wear`. The screens (quest board, titles, achievements, level-up and unlock motion) are ChatGPT's to design. Athlete quests and achievements start counting once Athlete records workouts and stretches. Nexus may suggest quests later but never grants XP.
 
 ## D-053: Basic XP rules (R6a)
 Date: 2026-12-16 · Status: approved
