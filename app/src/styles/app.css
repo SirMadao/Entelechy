@@ -741,3 +741,29 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .attention-list li > span:first-child { flex: 1 1 280px; }
 .device-list li > span:first-child { flex: 1 1 160px; }
 .devices .danger { border-color: #965765; color: #ffafb2; }
+
+/* Shared Aether typography and actions in planning and study views. */
+.shell:has(:is(.overview,.mapping,.academy,.chronos2)) h1,
+.shell :is(.overview,.mapping,.academy,.chronos2) :is(h2,.holo,.big-num,.num-col) {
+  font-family:var(--font-mono); font-variant-numeric:tabular-nums;
+}
+.shell :is(.overview,.mapping,.academy,.chronos2) h2 {
+  font-size:13px; font-weight:700; line-height:1.45;
+  text-transform:uppercase; letter-spacing:1.6px; color:var(--xp);
+}
+.shell :is(.overview,.mapping,.academy) :is(.holo,.big-num) {
+  color:var(--accent); -webkit-text-stroke:0; text-shadow:0 0 12px #51deff33;
+}
+.shell :is(.overview,.mapping,.academy,.chronos2) button.primary,
+.shell .chronos2 .operations button {
+  min-height:var(--target); height:auto; font-size:15px; font-weight:600;
+}
+.shell .chronos2 .toolbar :is(button.arrow,.pick) { min-height:var(--target); min-width:var(--target); }
+.shell .chronos2 .toolbar button:not(.g-link) { min-height:var(--target); }
+.shell :is(.overview,.mapping,.academy,.chronos2) button:focus-visible {
+  outline:2px solid var(--accent-bright); outline-offset:2px;
+}
+@media(max-width:600px) {
+  .shell .chronos2 .toolbar { flex-wrap:wrap; gap:6px; }
+  .shell .chronos2 .toolbar button { padding-inline:7px; }
+}
