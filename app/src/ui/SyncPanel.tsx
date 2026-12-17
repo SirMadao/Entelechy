@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { liveQuery } from "dexie";
+import "./SyncFeedback.css";
+import { useEffect, useState } from "react";
 import { pairDevice } from "../sync/client";
 import { db, sync, useSyncStatus } from "../state";
 import { useAttention } from "./AttentionPanel";
@@ -55,18 +57,26 @@ export function PairPanel() {
 export function SyncFooter() {
   const status = useSyncStatus();
   const [attention] = useAttention();
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    const sub = liveQuery(() => db.outbox.count()).subscribe(n => setPending(n > 0));
+    return () => sub.unsubscribe();
+  }, []);
+  const retry = status.state === "error" || status.state === "offline";
+  const local = pending ? "Saved on this device · " : "";
   const text =
     status.state === "unpaired" ? "This device is not paired yet"
     : status.state === "syncing" ? "Syncing…"
-    : status.state === "offline" || status.state === "error" ? status.message
+    : status.state === "offline" ? local + "Offline · Will sync when online"
+    : status.state === "error" ? local + "Sync failed"
     : status.lastOk ? `Synced ${timeOfDay(status.lastOk)}` : "Not synced yet";
   return (
     <footer className="foot">
-      <span className={status.state === "error" ? "error" : undefined} role="status">{text}</span>
+      <span className={status.state === "error" ? "error" : undefined} role="status">{text}{retry && " · "}{retry && <button className="link" onClick={() => void sync.now()}>Retry</button>}</span>
       {!!attention?.count && <a className="cyan" href="#/device" data-testid="attention-link">{attention.count === 1 ? "1 thing needs attention" : `${attention.count} things need attention`}</a>}
       {status.state === "unpaired"
         ? <a className="cyan" href="#/device">Pair this device</a>
-        : <button className="link" onClick={() => void sync.now()}>Sync now</button>}
+        : !retry && <button className="link" onClick={() => void sync.now()}>Sync now</button>}
     </footer>
   );
 }
