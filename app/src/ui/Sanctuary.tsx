@@ -1,5 +1,3 @@
-import { loadActivities } from "../db/chronos";
-import "./ActivityPicker.css";
 /**
  * Sanctuary: the focus timer, built to the V1 design (D-049, design/v1/).
  *
@@ -16,6 +14,9 @@ import {
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { db, sync, useNow } from "../state";
 import { atTimeOnDayOf, duration, timeOfDay } from "./format";
+
+import { parsePlannedLength } from "../../../shared/src/timer";
+import "./TimerLength.css";
 
 const PLAN = "sanctuary.plannedMin";
 const PLAN_OPTIONS = [25, 50, 90] as const;
@@ -62,15 +63,13 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
 }
 
 export function Sanctuary() {
-  const [activities, setActivities] = useState<Awaited<ReturnType<typeof loadActivities>>>();
-  const [activityId, setActivityId] = useState("");
-  const [picking, setPicking] = useState(() => location.hash.includes("pick=1"));
   const ticked = useNow(1000);
   const now = Math.max(ticked, Date.now()); // no stale second straight after a click
   const [me, setMe] = useState<string | null>(null);
   const [sessions, setSessions] = useState<SessionView[]>([]);
   const [settle, setSettle] = useState<{ session: SessionView; lastSeen: number } | null>(null);
   const [plan, setPlan] = useState<number | null>(50);
+  const [lengthText, setLengthText] = useState<string | null>(null);
   const [trimTo, setTrimTo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const checkedOnOpen = useRef(false);
@@ -91,10 +90,6 @@ export function Sanctuary() {
         if (open && lastSeen !== undefined && needsSettling(open.events, lastSeen, Date.now())) setSettle({ session: open, lastSeen });
       }
       if (savedPlan !== undefined) setPlan(savedPlan);
-      const list = await loadActivities(db);
-      const requested = new URLSearchParams(location.hash.split("?")[1]).get("activity");
-      setActivities(list);
-      if (list.active.some(a => a.id === requested)) setActivityId(requested ?? "");
       setMe(mine);
       setSessions(all);
     })();
@@ -139,12 +134,15 @@ export function Sanctuary() {
   const todays = finished.filter((s) => dayKey(s.events[0]!.at) === today).reverse();
 
   function choosePlan(value: number | null) {
+    setLengthText(null);
     setPlan(value);
     void setMeta(db, PLAN, value);
   }
 
   // The dial.
-  const planned = open ? open.plannedMin : plan;
+  const typed = lengthText === null ? plan : parsePlannedLength(lengthText);
+  const invalidLength = !open && plan !== null && typed === null;
+  const planned = open ? open.plannedMin : typed ?? plan;
   const plannedMs = planned ? planned * 60_000 : null;
   const over = plannedMs !== null && openFocus > plannedMs;
   const clock = plannedMs === null ? dialClock(openFocus) : over ? `+${dialClock(openFocus - plannedMs)}` : dialClock(plannedMs - openFocus);
@@ -209,25 +207,6 @@ export function Sanctuary() {
         </div>
       )}
 
-      {open ? (
-        <strong className="active-activity" data-testid="active-activity">
-          {activities?.all.find(a => a.id === open.activityId)?.name ?? "General focus"}
-        </strong>
-      ) : (
-        <div className="activity-picker">
-          <button aria-expanded={picking} aria-controls="activity-options" onClick={() => setPicking(!picking)}>
-            Activity · {activities?.active.find(a => a.id === activityId)?.name ?? "General focus"} ⌄
-          </button>
-          <div id="activity-options" hidden={!picking}>
-            {[{ id: "", name: "General focus" }, ...(activities?.active ?? [])].map(a =>
-              <button key={a.id} aria-pressed={activityId === a.id} onClick={() => {
-                setActivityId(a.id);
-                setPicking(false);
-              }}>{a.name}</button>
-            )}
-          </div>
-        </div>
-      )}
       <div className="timer-mode">
         {open ? (
           <span className="cap cyan">{planned ? "Timer" : "Stopwatch"}</span>
@@ -244,6 +223,7 @@ export function Sanctuary() {
             </button>
             {plan && (
               <select aria-label="Planned length" value={plan} onChange={e => choosePlan(Number(e.target.value))}>
+                {!PLAN_OPTIONS.some(m => m === plan) && <option value={plan}>{plan} min</option>}
                 {PLAN_OPTIONS.map(m => <option key={m} value={m}>{m} min</option>)}
               </select>
             )}
@@ -251,12 +231,31 @@ export function Sanctuary() {
         )}
       </div>
 
+      {!open && plan !== null && <div className="length-entry">
+        <label>Custom length
+          <input aria-label="Custom length" aria-describedby="length-help" aria-invalid={invalidLength}
+            placeholder="45, 1h30 or 1:30" value={lengthText ?? String(plan)}
+            onFocus={e => e.currentTarget.select()}
+            onChange={e => {
+              const value = e.currentTarget.value;
+              setLengthText(value);
+              const minutes = parsePlannedLength(value);
+              if (minutes !== null) {
+                setPlan(minutes);
+                void setMeta(db, PLAN, minutes);
+              }
+            }} />
+        </label>
+        <small id="length-help" className={invalidLength ? "error" : "muted"}>
+          {invalidLength ? "Enter 1 to 600 minutes" : "Minutes or hours"} · 45, 1h30 or 1:30
+        </small>
+      </div>}
       <Dial fraction={fraction} label={open ? (open.state === "paused" ? "Paused" : "In focus") : "Ready"} clock={clock} sub={sub} />
 
       <div className="row controls">
         {open?.state !== "running" && <button
-          className="primary"
-          onClick={() => act((at) => (open ? resumeSession(db, open.id, at) : startSession(db, { now: at, ...(plan ? { plannedMin: plan } : {}), ...(activityId ? { activityId } : {}) })))}
+          className="primary" disabled={invalidLength}
+          onClick={() => act((at) => (open ? resumeSession(db, open.id, at) : startSession(db, plan ? { now: at, plannedMin: plan } : { now: at })))}
         >
           <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
             <path d="M6 4v16l14-8z" strokeLinejoin="round" />
