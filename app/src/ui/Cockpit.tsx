@@ -1,3 +1,4 @@
+import { Insignia } from "./Insignia";
 import { quoteOfDay, type Quote } from "../../../shared/src/practice";
 import { loadQuotes } from "../db/practice";
 import { QuestSummary } from "./Odyssey";
@@ -285,8 +286,12 @@ export function Cockpit() {
         </section>
 
         <section className="panel level" aria-labelledby="lvl-title">
-          <h2 id="lvl-title">Level {level.level}</h2>
-          <a className="worn-title" href="#/odyssey?tab=titles">{prog.worn.name}</a>
+          <div className="level-heading">
+            <h2 id="lvl-title">Level {level.level}</h2>
+            <a className="worn-title" href="#/odyssey?tab=titles">
+              <Insignia id={prog.worn.id} />{prog.worn.name}
+            </a>
+          </div>
           <div className="lvl-row">
             <LevelBadge level={level.level} fraction={fraction} />
             <div className="grow">

@@ -86,12 +86,43 @@ function Crest() {
   </svg>;
 }
 
+function ProfileCrest() {
+  return <svg viewBox="-104 -104 208 208" aria-hidden="true" className="profile-crest" fill="none" stroke="currentColor">
+    <defs>
+      <radialGradient id="crest-core">
+        <stop stopColor="#143651" /><stop offset=".75" stopColor="#081521" /><stop offset="1" stopColor="#030b12" />
+      </radialGradient>
+      <linearGradient id="crest-metal" x2="0" y2="1">
+        <stop stopColor="#fff0ab" /><stop offset=".46" stopColor="#ffbe43" /><stop offset="1" stopColor="#e28a27" />
+      </linearGradient>
+    </defs>
+    <circle r="99" fill="url(#crest-core)" stroke="#385060" />
+    <circle r="96" stroke="#263b47" strokeWidth="5" />
+    <g className="od-orbit">
+      <circle r="96" pathLength="360" strokeWidth="4" strokeDasharray="21 3 2 3 2 14" />
+      <circle r="91" pathLength="360" strokeWidth="1" strokeDasharray="54 4 24 8" />
+    </g>
+    <circle r="87" pathLength="360" strokeWidth="3" strokeDasharray=".7 2.3" opacity=".8" />
+    <g className="od-counter">
+      <circle r="82" pathLength="360" strokeDasharray="12 4 52 4" strokeWidth="1.5" />
+      <circle r="78" pathLength="360" strokeDasharray="14 76" strokeWidth="3" stroke="#ffe9ab" />
+    </g>
+    {[0,90,180,270].map(a => <path key={a} transform={"rotate(" + a + ")"} d="M-4 -91H4L0 -84Z M0 -81V-71" fill="currentColor" />)}
+    <circle r="74" strokeOpacity=".38" />
+    <path d="M0 -64L55 -32V32L0 64L-55 32V-32Z" stroke="url(#crest-metal)" strokeWidth="2.2" />
+    <path d="M0 -56L48 -28V28L0 56L-48 28V-28Z" fill="#0b2032" strokeWidth="2.4" />
+    <path d="M0 -44L11 -11L35 0L11 11L0 44L-11 11L-35 0L-11 -11Z M0 -30V30L7 7L24 0L7 -7Z"
+      fillRule="evenodd" fill="url(#crest-metal)" stroke="none" />
+    <path d="M0 -42L-10 -10L-33 0H0Z" fill="#ffe09a" stroke="none" />
+  </svg>;
+}
+
 function Profile({ prog }: { prog: Progression }) {
   const { level, into, cost } = prog.level;
   return <section className="panel od-profile">
     <h2>Your profile</h2>
     <div className="od-identity">
-      <Crest />
+      <ProfileCrest />
       <div><strong>Level {level}</strong>
         <div role="meter" aria-label="Level progress" aria-valuenow={into} aria-valuemin={0} aria-valuemax={cost}>
           <Meter have={into} need={cost} />
@@ -101,7 +132,6 @@ function Profile({ prog }: { prog: Progression }) {
       </div>
       <div className="od-life">
         <div className="od-line">Lifetime XP <b>{prog.total.toLocaleString("en-GB")}</b></div>
-        <details><summary>How levels work</summary>Each level needs more XP. Extra XP carries over. Rest days cost nothing.</details>
         <a href="#/odyssey?tab=titles">Title · {prog.worn.name}</a>
       </div>
     </div>
