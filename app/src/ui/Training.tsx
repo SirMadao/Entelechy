@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  STRETCH_KINDS, routineAt, routineSeconds, streak, lastNumbers, exerciseNames,
+  type Move, type StretchKind, type Workout, type WorkoutSet,
+} from "../../../shared/src/athlete";
+import { db, sync, useNow } from "../state";
+import {
+  setRoutine, logStretch, deleteAthleteLog, editWorkout, logWorkout, type AthleteData,
+} from "../db/athlete";
+import { Form, Remove, field, Num, Day, optional, stamp, today, dated } from "./SportForm";
+
+const clock = (s: number) => Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+
+function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; close: () => void }) {
+  const [elapsed, setElapsed] = useState(0);
+  const [start, setStart] = useState<number | null>(Date.now);
+  const now = useNow(250);
+  const passed = elapsed + (start === null ? 0 : Math.max(0,now-start));
+  const pos = routineAt(moves,passed);
+  const [status,setStatus] = useState("");
+  const sent = useRef(false);
+  async function finish() {
+    if (sent.current) return;
+    sent.current = true;
+    setStatus("Saving…");
+    try { await logStretch(db,kind); sync.soon(); setStatus("Routine logged"); }
+    catch { sent.current = false; setStatus("Retry"); }
+  }
+  useEffect(() => { if (pos.done) void finish(); }, [pos.done]);
+  return <section className="panel ath-player">
+    <h2>{kind} · {pos.done ? "Complete" : `Move ${pos.index+1} of ${moves.length}`}</h2>
+    <strong>{moves[pos.index]?.name ?? "Routine complete"}</strong>
+    <div className="ath-number" role="timer">{clock(pos.secondsLeft)}</div>
+    <progress max="1" value={pos.progress} />
+    {!pos.done ? <>
+      <p>Next · {moves[pos.index+1]?.name ?? "Finish"}</p>
+      <button className="primary" onClick={() => {
+        setElapsed(passed); setStart(start === null ? Date.now() : null);
+      }}>{start === null ? "Resume" : "Pause"}</button>
+      <button onClick={close}>Stop</button>
+    </> : status === "Retry" ? <button onClick={finish}>Retry</button> :
+      <button disabled={status !== "Routine logged"} onClick={close}>{status} · Close</button>}
+  </section>;
+}
+
+export function Stretches({ log }: { log: AthleteData }) {
+  const [playing, play] = useState<{ kind:StretchKind; moves:Move[] } | null>(null);
+  const [kind, edit] = useState<StretchKind | null>(null);
+  const [moves, setMoves] = useState<Move[]>([]);
+  const [error, setError] = useState("");
+  if (playing) return <Player {...playing} close={() => play(null)} />;
+  return <>
+    {error && <p role="alert">{error}</p>}
+    <div className="ath-grid">{STRETCH_KINDS.map(k => {
+      const routine = log.routines[k];
+      const days = streak(log.events,k,today());
+      return <section className="panel" key={k}>
+        <div className="panel-head"><h2>{k} stretches</h2><em>{days.doneNow ? "✓ Done today" : "+10 XP"}</em></div>
+        <strong className="ath-number">{clock(routineSeconds(routine.moves))}</strong>
+        <p>{routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
+        <div className="ath-row"><button className="primary" onClick={() => play({ kind:k,moves:routine.moves })}>Start {k}</button>
+          <button onClick={() => { edit(k); setMoves(routine.moves); }}>Edit routine</button>
+          {!days.doneNow && <button onClick={async () => {
+            try { await logStretch(db,k); sync.soon(); setError(""); } catch { setError("Could not log routine. Please retry."); }
+          }}>Mark done</button>}
+        </div>
+        {routine.moves.map((m,i) => <div className="ath-row ath-item" key={i}>{m.name}<b>{clock(m.seconds)}</b></div>)}
+      </section>;
+    })}</div>
+    {kind && <Form title={"Edit " + kind + " routine"} close={() => edit(null)} save={() => setRoutine(db,kind,moves)}>
+      {moves.map((m,i) => <div className="ath-move" key={i}>
+        <label>Move {i+1}<input required maxLength={40} value={m.name} onChange={e => setMoves(moves.map((x,j) => j===i ? {...x,name:e.target.value} : x))} /></label>
+        <label>Seconds<input type="number" min={5} max={600} required value={m.seconds || ""} onChange={e => setMoves(moves.map((x,j) => j===i ? {...x,seconds:Number(e.target.value)} : x))} /></label>
+        <button type="button" disabled={moves.length===1} aria-label={"Remove move " + (i+1)} onClick={() => setMoves(moves.filter((_,j) => j!==i))}>×</button>
+      </div>)}
+      <button type="button" disabled={moves.length>=30} onClick={() => setMoves([...moves,{name:"",seconds:30}])}>Add move</button>
+    </Form>}
+    <details className="panel"><summary>Stretch history · {log.stretches.length}</summary>
+      {[...log.stretches].reverse().map(s => <div className="ath-row" key={s.id}>{dated(s.at)} · {s.kind}
+        <Remove label="Delete entry" action={() => deleteAthleteLog(db,s.id)} /></div>)}
+    </details>
+  </>;
+}
+
+const showSet = (s: WorkoutSet) => [s.reps ? s.reps+" reps" : "", s.kg ? s.kg+" kg" : "", s.seconds ? clock(s.seconds) : ""].filter(Boolean).join(" · ");
+
+function WorkoutEditor({ workout, log, close }: { workout:Workout | null; log:AthleteData; close:()=>void }) {
+  const row = (set?: WorkoutSet) => ({ key:crypto.randomUUID(),set });
+  const [exercises, change] = useState(() => (workout?.exercises ?? [{name:"",sets:[]}]).map(ex => ({
+    key:crypto.randomUUID(), name:ex.name, sets:ex.sets.length ? ex.sets.map(row) : [row()],
+  })));
+  return <Form title={workout ? "Edit workout" : "Log workout"} close={close} save={d => {
+    const body = { title:field(d,"title"), at:stamp(d,workout?.at), ...optional(d,"minutes",true),
+      exercises:exercises.map(ex => ({ name:ex.name.trim(), sets:ex.sets.map(s => {
+        const kg = field(d,s.key+"kg"), seconds = field(d,s.key+"seconds");
+        return { reps:Number(field(d,s.key)), ...(kg ? {kg:Number(kg)} : {}), ...(seconds ? {seconds:Number(seconds)} : {}) };
+      }) })) };
+    return workout ? editWorkout(db,workout.id,body) : logWorkout(db,body);
+  }}>
+    <label>Workout name<input name="title" defaultValue={workout?.title ?? "Home workout"} maxLength={60} /></label>
+    <Day at={workout?.at} /><Num name="minutes" label="Minutes (optional)" min={1} max={300} value={workout?.minutes} />
+    <datalist id="exercise-names">{exerciseNames(log.workouts).map(name => <option key={name}>{name}</option>)}</datalist>
+    {exercises.map((ex,i) => {
+      const update = (patch: Partial<typeof ex>) => change(exercises.map(x => x === ex ? {...x,...patch} : x));
+      const previous = lastNumbers(log.workouts,ex.name,workout?.at,workout?.id);
+      return <fieldset key={ex.key}><legend>Exercise {i+1}</legend>
+        <label>Exercise name<input required list="exercise-names" maxLength={60} value={ex.name} onChange={e => update({name:e.target.value})} /></label>
+        {previous && <p>Last time · {previous.sets.map(showSet).join(" / ")}</p>}
+        {ex.sets.map(({key,set}) => <div className="ath-set" key={key}>
+          <Num name={key} label="Reps" max={1000} value={set?.reps} />
+          <Num name={key+"kg"} label="kg" max={500} step="any" value={set?.kg} />
+          <Num name={key+"seconds"} label="Hold (s)" min={1} max={3600} value={set?.seconds} />
+          <button type="button" aria-label="Remove set" disabled={ex.sets.length===1} onClick={() => update({sets:ex.sets.filter(x => x.key!==key)})}>×</button>
+        </div>)}
+        <button type="button" disabled={ex.sets.length>=20} onClick={() => update({sets:[...ex.sets,row()]})}>Add set</button>
+        {exercises.length>1 && <button type="button" onClick={() => change(exercises.filter(x => x!==ex))}>Remove exercise</button>}
+      </fieldset>;
+    })}
+    <button type="button" disabled={exercises.length>=30} onClick={() => change([...exercises,{key:crypto.randomUUID(),name:"",sets:[row()]}])}>Add exercise</button>
+  </Form>;
+}
+
+export function Training({ log }: { log:AthleteData }) {
+  const [editing, edit] = useState<Workout | null>();
+  const weeks = streak(log.events,"workout",today());
+  return <section className="panel">
+    <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => edit(null)}>Log workout</button></div>
+    <p>{weeks.current} week streak · Best {weeks.best} · +30 XP for each of your first two workouts a day</p>
+    {[...log.workouts].reverse().map(w => <article className="ath-item" id={"workout-"+w.id} key={w.id} tabIndex={-1}>
+      <strong>{w.title || "Workout"} · {dated(w.at)} {w.minutes && " · "+w.minutes+" min"}</strong>
+      {w.exercises.map((ex,i) => <div key={i}>{ex.name} · {ex.sets.map(showSet).join(" / ")}</div>)}
+      <div className="ath-row"><button onClick={() => edit(w)}>Edit workout</button><Remove label="Delete workout" action={() => deleteAthleteLog(db,w.id)} /></div>
+    </article>)}
+    {editing !== undefined && <WorkoutEditor workout={editing} log={log} close={() => edit(undefined)} />}
+  </section>;
+}
