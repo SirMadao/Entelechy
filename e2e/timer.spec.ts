@@ -45,6 +45,19 @@ test("an unfinished session left for over 10 minutes asks how to finish", async 
   await first.goto("/#/sanctuary");
   await first.getByRole("button", { name: "Start" }).click();
   await first.clock.runFor(40 * 60_000);
+  // Fast-forwarding fires 160 "last seen" writes at once; on a slow CI machine the
+  // page can close before the later ones reach IndexedDB. Wait until one from the
+  // final minute has landed, so the test checks the app's rule, not machine speed.
+  const lastSeen = () => first.evaluate(() => new Promise<number>((resolve, reject) => {
+    const open = indexedDB.open("entelechy");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const get = open.result.transaction("meta").objectStore("meta").get("timer.lastSeen");
+      get.onsuccess = () => { resolve((get.result?.value as number | undefined) ?? 0); open.result.close(); };
+      get.onerror = () => reject(get.error);
+    };
+  }));
+  await expect.poll(lastSeen).toBeGreaterThanOrEqual(T.getTime() + 39 * 60_000);
   await first.close(); // swiped away mid-session
 
   const later = await context.newPage();
@@ -52,8 +65,7 @@ test("an unfinished session left for over 10 minutes asks how to finish", async 
   await later.goto("/"); // opens on Cockpit, which hands over to Sanctuary to ask
   await expect(later.getByRole("heading", { name: "Unfinished session" })).toBeVisible();
   await later.getByRole("button", { name: /^Finish at / }).click();
-  // Last seen was about 40 minutes in, not 90. "Last seen" is written every 15 s,
-  // and the last write can still be in flight when the page closes, so allow 38–40.
+  // Last seen was about 40 minutes in, not 90 ("last seen" is written every 15 s).
   await expect(focusToday(later)).toHaveText(/^(38|39|40)m$/);
   await context.close();
 });
