@@ -24,7 +24,7 @@ export interface ProgressionInput {
   blocks: readonly XpBlock[];
   quests: readonly QuestView[];
   exams: readonly ExamDate[];
-  /** Athlete's workouts and stretches; leave out (null) until Athlete exists, so its quests are not offered. */
+  /** Athlete's workouts and stretches (`athleteEvents`); null leaves Athlete out, so its quests are not offered. */
   athlete?: readonly AthleteEvent[] | null;
   /** The title Dan chose (`foldWorn`), or null. */
   worn: string | null;

@@ -112,8 +112,8 @@ export function plansKept(sessions: readonly XpSession[], blocks: readonly XpBlo
   }).map((b) => b.id);
 }
 
-/** "quest": a finished weekly quest or a week's full sweep (D-054). */
-export type XpSource = "focus" | "paper" | "plan" | "quest";
+/** "quest": a finished weekly quest or a week's full sweep (D-054). "athlete": a stretch or workout (D-055). */
+export type XpSource = "focus" | "paper" | "plan" | "quest" | "athlete";
 
 /** One XP gain, dated so the app can say what was earned today and when a level was reached. */
 export interface XpGain { at: number; source: XpSource; ref: string; xp: number }
@@ -125,8 +125,8 @@ export interface XpGain { at: number; source: XpSource; ref: string; xp: number 
  * marks were last entered, so an old paper logged today earns today (D-019);
  * a kept plan when the last focus inside the block ended.
  */
-export function xpLedger(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], quests: readonly XpGain[] = []): XpGain[] {
-  const gains: XpGain[] = [...quests];
+export function xpLedger(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], extra: readonly XpGain[] = []): XpGain[] {
+  const gains: XpGain[] = [...extra];
   const focus = focusXp(sessions);
   for (const s of sessions) {
     const xp = focus.get(s.id) ?? 0;
@@ -161,15 +161,16 @@ export function xpBetween(ledger: readonly XpGain[], from: number, to = Infinity
   return { gained, levelBefore: levelFor(before).level, levelAfter: levelFor(before + gained).level };
 }
 
-export interface XpTotals { focus: number; papers: number; plans: number; quests: number; total: number; held: number }
+export interface XpTotals { focus: number; papers: number; plans: number; quests: number; athlete: number; total: number; held: number }
 
-/** `quests`: the gains from `questGains` (shared/src/progression), worked out from the same records. */
-export function xpTotals(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], quests: readonly XpGain[] = []): XpTotals {
-  const ledger = xpLedger(sessions, papers, attempts, blocks, quests);
+/** `extra`: quest gains (`questGains`) and Athlete gains (`athleteGains`), worked out from the same records. */
+export function xpTotals(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], extra: readonly XpGain[] = []): XpTotals {
+  const ledger = xpLedger(sessions, papers, attempts, blocks, extra);
   const sum = (src: XpSource) => ledger.filter((g) => g.source === src).reduce((a, g) => a + g.xp, 0);
   const focus = sum("focus");
   const paperXp = sum("paper");
   const plans = sum("plan");
   const questXp = sum("quest");
-  return { focus, papers: paperXp, plans, quests: questXp, total: focus + paperXp + plans + questXp, held: heldXp(sessions) };
+  const athlete = sum("athlete");
+  return { focus, papers: paperXp, plans, quests: questXp, athlete, total: focus + paperXp + plans + questXp + athlete, held: heldXp(sessions) };
 }

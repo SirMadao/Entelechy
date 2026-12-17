@@ -35,6 +35,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-055: Athlete: stretch routines, home workouts and their XP
+Date: 2026-12-17 · Status: approved · Source: Dan ("go on start"; card: "Stretch 10, workout 30")
+Decision: Athlete holds Dan's morning and night stretch routines and a workout log. A routine is a list of moves, each with a time; Entelechy ships a starter routine for each and Dan can replace it (latest wins). Finishing or ticking off a routine is logged; a workout logs exercises with sets of reps, optionally a weight or a hold time (planks), and shows the last numbers for each exercise so Dan can beat them. Streaks run by day for stretches and by week for workouts, since home workouts are not daily. XP: each stretch routine earns 10 XP once a day; each workout earns 30 XP, up to two a day. A workout with no sets earns nothing. Deleting a log takes back what it earned ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).
+Options considered: stretch 10 and workout 30 (chosen); stretch 5 and workout 20; workouts by the minute like focus.
+Reasoning: a 30-minute home workout earns about what 30 minutes of focus does, so the timer stays the main source without making exercise feel worthless; the daily limits stop logging being farmed. Week streaks for workouts avoid a compulsory daily target (PROJECT_BRIEF §10).
+Consequences: New records `routine.set`, `stretch.done`, `workout.create`, `workout.edit` and `athlete.delete`; logic in shared/src/athlete.ts; Athlete events feed the D-054 quests and achievements. Morning stretch, Night stretch and Workout join Chronos's built-in activities. The screens are ChatGPT's to design.
+
 ## D-054: Titles, weekly quests and achievements
 Date: 2026-12-17 · Status: approved to build; the lists and amounts are provisional ([Q74](OPEN_QUESTIONS.md)) · Source: Dan ("Yh lets go"; "add achievemnts. lets have alot of those 3"; "we dont go to the gym yet - maybe like add athelte ones like workout N times")
 Decision: Progression beyond levels has three parts, all worked out from records like XP ([D-050](#d-050-the-10-data-model)), so deleting a mistaken record takes back whatever it earned ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).

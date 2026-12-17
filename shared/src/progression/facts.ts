@@ -4,6 +4,7 @@
  * to a session, paper or block, and deleting one takes back what it earned
  * (D-029, D-050).
  */
+import { athleteGains } from "../athlete";
 import { attemptTotal, type AttemptView, type PaperView } from "../academy/papers";
 import { addDays, londonInstant } from "../chronos";
 import { dayKey } from "../day";
@@ -47,8 +48,8 @@ export interface LoggedPaper {
 }
 
 /**
- * A workout or stretch logged in Athlete (planned). Athlete's records are not
- * built yet; until they are, nothing feeds these and Athlete quests are not offered.
+ * A workout or stretch logged in Athlete (`athleteEvents` in shared/src/athlete.ts).
+ * Null instead of a list means Athlete is left out, so its quests are not offered.
  */
 export interface AthleteEvent { id: string; kind: "workout" | "morning" | "night"; at: number }
 
@@ -62,7 +63,7 @@ export interface Facts {
   /** Fully logged attempts, oldest first. */
   logged: LoggedPaper[];
   blocks: XpBlock[];
-  /** XP before quests: focus, papers and plans kept. */
+  /** XP before quests: focus, papers, plans kept and Athlete (D-055). */
   baseLedger: XpGain[];
   /** Athlete's workouts and stretches, oldest first; null while Athlete does not exist. */
   athlete: AthleteEvent[] | null;
@@ -135,8 +136,8 @@ export function buildFacts(input: {
   }
   logged.sort((a, b) => a.at - b.at || byIdOrder(a.attemptId, b.attemptId));
 
-  const baseLedger = xpLedger(input.sessions, new Map(input.papers.map((p) => [p.id, p])), input.attempts, input.blocks);
   const athlete = input.athlete ? [...input.athlete].sort((a, b) => a.at - b.at || byIdOrder(a.id, b.id)) : null;
+  const baseLedger = xpLedger(input.sessions, new Map(input.papers.map((p) => [p.id, p])), input.attempts, input.blocks, athleteGains(athlete));
   return { now: input.now, sessions, pieces, papers, attempts, logged, blocks: [...input.blocks], baseLedger, athlete };
 }
 
