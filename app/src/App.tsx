@@ -8,7 +8,7 @@ import { AttentionPanel } from "./ui/AttentionPanel";
 import { DataPanel } from "./ui/DataPanel";
 import { DevicesPanel } from "./ui/DevicesPanel";
 import { Sanctuary } from "./ui/Sanctuary";
-import { NotYet, Shell, useRoute } from "./ui/Shell";
+import { Shell, useRoute } from "./ui/Shell";
 import { PairPanel, SyncFooter } from "./ui/SyncPanel";
 
 export function App() {
@@ -33,7 +33,6 @@ export function App() {
       {route === "cockpit" && <Cockpit />}
       {route === "academy" && <Academy />}
       {route === "chronos" && <Chronos />}
-      {route === "practice" && <NotYet name="Practice" />}
     </Shell>
   );
 }
