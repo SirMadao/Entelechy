@@ -4,6 +4,12 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 14 (17 December 2026): titles, quests and achievements
+
+From [D-054](DECISIONS.md). Claude's recommendation follows the question.
+
+- **Q74 (P2).** Are the lists in D-054 right: the title names and thresholds, the twelve quest kinds and their rewards, and the achievements? *Recommend using them for a few weeks, then trimming whatever never comes up and tuning rewards so quests stay well under focus XP. Weekly quests only; achievements give no XP.*
+
 ## Round 13 (16 December 2026): from R10, the 1.0 data model
 
 From [research/R10-data-model-1.0.md](research/R10-data-model-1.0.md). Claude's recommendation follows the question.

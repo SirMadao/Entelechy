@@ -26,6 +26,8 @@ export interface AttemptView {
   marksAt: number | null;
   marks: Record<string, number | "skip">;
   mistakes: Record<string, MistakeType>;
+  /** Each marks record in order, so progression can tell when a paper became fully logged (D-054). */
+  marksLog?: { at: number; marks: Record<string, number | "skip">; mistakes: Record<string, MistakeType> }[];
   deleted: boolean;
 }
 
@@ -57,10 +59,12 @@ export function foldAttempts(records: readonly EntRecord[]): AttemptView[] {
     const marks: Record<string, number | "skip"> = {};
     const mistakes: Record<string, MistakeType> = {};
     let marksAt: number | null = null;
+    const marksLog: NonNullable<AttemptView["marksLog"]> = [];
     for (const m of recs.filter((r): r is EntRecord<"attempt.marks"> => r.kind === "attempt.marks").sort(latestFirst)) {
       Object.assign(marks, m.body.marks);
       marksAt = m.createdAt;
       Object.assign(mistakes, m.body.mistakes ?? {});
+      marksLog.push({ at: m.createdAt, marks: m.body.marks, mistakes: m.body.mistakes ?? {} });
     }
     out.push({
       id,
@@ -71,6 +75,7 @@ export function foldAttempts(records: readonly EntRecord[]): AttemptView[] {
       marksAt,
       marks,
       mistakes,
+      marksLog,
       deleted: recs.some((r) => r.kind === "attempt.delete"),
     });
   }

@@ -10,9 +10,11 @@ import { SUBJECTS, subject as subjectById } from "../../../shared/src/academy/su
 import { activity, addDays, blocksOnDay, blockTitle, londonInstant, minuteOfDay, showClock, type ActivityList, type BlockView } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
+import { progression } from "../../../shared/src/progression";
 import { liveSession, levelFor, xpBetween, xpLedger, xpTotals } from "../../../shared/src/xp";
 import { loadAcademy, type AcademyData } from "../db/academy";
 import { loadActivities, loadBlocks } from "../db/chronos";
+import { loadProgressionChoices, type ProgressionChoices } from "../db/progression";
 import { finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { googleStatus, listEvents, type CalEvent } from "../google";
@@ -111,6 +113,7 @@ export function Cockpit() {
   const [blocks, setBlocks] = useState<BlockView[]>([]);
   const [acts, setActs] = useState<ActivityList | null>(null);
   const [academy, setAcademy] = useState<AcademyData | null>(null);
+  const [choices, setChoices] = useState<ProgressionChoices>({ quests: [], worn: null });
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -119,6 +122,7 @@ export function Cockpit() {
     setBlocks(await loadBlocks(db));
     setActs(await loadActivities(db));
     setAcademy(await loadAcademy(db));
+    setChoices(await loadProgressionChoices(db));
   }, []);
   useEffect(() => {
     void (async () => {
@@ -161,8 +165,14 @@ export function Cockpit() {
     () => [counted, new Map((academy?.papers ?? []).map((p) => [p.id, p])), academy?.attempts ?? [], blocks] as const,
     [counted, academy, blocks],
   );
-  const xpParts = useMemo(() => xpTotals(...xpInputs), [xpInputs]);
-  const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs), londonInstant(today, 0)), [xpInputs, today]);
+  // Titles, quests and achievements (D-054); quest rewards count towards the level. Their screens are ChatGPT's to design.
+  const prog = useMemo(() => progression({
+    sessions: counted, papers: academy?.papers ?? [], attempts: academy?.attempts ?? [], blocks, quests: choices.quests,
+    exams: academy?.exams ?? [], worn: choices.worn, now,
+  }), [counted, academy, blocks, choices, now]);
+  const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest"), [prog]);
+  const xpParts = useMemo(() => xpTotals(...xpInputs, questXp), [xpInputs, questXp]);
+  const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs, questXp), londonInstant(today, 0)), [xpInputs, questXp, today]);
   const xp = xpParts.total;
   const level = levelFor(xp);
   const fraction = level.into / level.cost;
@@ -269,7 +279,7 @@ export function Cockpit() {
               <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
                 <i style={{ width: `${fraction * 100}%` }} />
               </div>
-              <div className="mono small" title={`Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
+              <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>
         </section>

@@ -1,0 +1,63 @@
+/**
+ * Progression beyond levels (D-054): titles, weekly quests and achievements.
+ * One call works everything out from records; the UI only displays it.
+ */
+import type { AttemptView, PaperView } from "../academy/papers";
+import type { ExamDate } from "../academy/revision";
+import { levelFor, type Level, type XpBlock, type XpGain } from "../xp";
+import { achievementStatuses, type AchievementStatus } from "./achievements";
+import { buildFacts, type AthleteEvent, type ProgSession } from "./facts";
+import { questGains, questStatuses, suggestQuests, type QuestOffer, type QuestStatus, type QuestView } from "./quests";
+import { titleStatuses, wornTitle, type TitleStatus } from "./titles";
+
+export * from "./achievements";
+export * from "./facts";
+export * from "./quest-kinds";
+export * from "./quests";
+export * from "./titles";
+
+export interface ProgressionInput {
+  /** Finished sessions, plus a running one as `liveSession` makes it. Discarded sessions left out. */
+  sessions: readonly ProgSession[];
+  papers: readonly PaperView[];
+  attempts: readonly AttemptView[];
+  blocks: readonly XpBlock[];
+  quests: readonly QuestView[];
+  exams: readonly ExamDate[];
+  /** Athlete's workouts and stretches; leave out (null) until Athlete exists, so its quests are not offered. */
+  athlete?: readonly AthleteEvent[] | null;
+  /** The title Dan chose (`foldWorn`), or null. */
+  worn: string | null;
+  now: number;
+}
+
+export interface Progression {
+  /** Every XP gain, quests included, oldest first. */
+  ledger: XpGain[];
+  total: number;
+  level: Level;
+  quests: QuestStatus[];
+  /** Quests Dan could accept this week. */
+  offers: QuestOffer[];
+  titles: TitleStatus[];
+  worn: TitleStatus;
+  achievements: AchievementStatus[];
+}
+
+export function progression(input: ProgressionInput): Progression {
+  const facts = buildFacts(input);
+  const quests = questStatuses(facts, input.quests);
+  const ledger = [...facts.baseLedger, ...questGains(quests)].sort((a, b) => a.at - b.at || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
+  const total = ledger.reduce((s, g) => s + g.xp, 0);
+  const titles = titleStatuses(facts, ledger);
+  return {
+    ledger,
+    total,
+    level: levelFor(total),
+    quests,
+    offers: suggestQuests(facts, input.quests),
+    titles,
+    worn: wornTitle(titles, input.worn),
+    achievements: achievementStatuses(facts, ledger, quests, titles, input.exams),
+  };
+}

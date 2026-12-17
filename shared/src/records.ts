@@ -10,6 +10,7 @@ import { isId } from "./ids";
 import type { TimerEventType } from "./timer";
 import { subject, topicOnComponent } from "./academy/subjects";
 import { MAX_PRACTICE_TITLE, MAX_QUOTE_AUTHOR, MAX_QUOTE_TEXT, PRACTICE_DOMAINS, type PracticeBody, type QuoteBody } from "./practice";
+import { QUEST_KINDS, MAX_QUEST_TARGET, type QuestBody } from "./progression/quest-kinds";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
@@ -83,6 +84,12 @@ export interface RecordBodies {
   "quote.create": QuoteBody;
   /** Remove a quote. `ref` is the quote ID. */
   "quote.delete": Record<string, never>;
+  /** Dan accepted a weekly quest (D-054). `ref` is the quest ID. The target is fixed when accepted. */
+  "quest.accept": QuestBody;
+  /** Dan gave up a quest he accepted; no penalty. `ref` is the quest ID. */
+  "quest.drop": Record<string, never>;
+  /** The title Dan wears under his level, or null for the default. Latest wins. `ref` is the record's own ID. */
+  "title.wear": { titleId: string | null };
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -123,6 +130,9 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "practice.delete",
   "quote.create",
   "quote.delete",
+  "quest.accept",
+  "quest.drop",
+  "title.wear",
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -270,6 +280,25 @@ export function validateRecord(input: unknown): Validation {
       if (body.session !== "AM" && body.session !== "PM") return { ok: false, problem: "bad session" };
       break;
     }
+    case "quest.accept": {
+      if (!onlyKeys(body, ["week", "kind", "target", "topic"])) return { ok: false, problem: "unexpected field" };
+      if (!isDay(body.week) || new Date(`${body.week}T12:00:00Z`).getUTCDay() !== 1) return { ok: false, problem: "bad week" };
+      if (!(QUEST_KINDS as readonly unknown[]).includes(body.kind)) return { ok: false, problem: "unknown quest" };
+      if (!Number.isInteger(body.target) || (body.target as number) < 1 || (body.target as number) > MAX_QUEST_TARGET) return { ok: false, problem: "bad target" };
+      if (body.kind === "weakspot") {
+        const t = body.topic;
+        if (!isObject(t) || !onlyKeys(t, ["subject", "code"])) return { ok: false, problem: "bad topic" };
+        const spec = typeof t.subject === "string" ? subject(t.subject) : undefined;
+        if (!spec || !spec.topics.some((x) => x[0] === t.code)) return { ok: false, problem: "unknown topic" };
+      } else if (body.topic !== undefined) return { ok: false, problem: "unexpected field" };
+      break;
+    }
+    case "title.wear": {
+      if (!onlyKeys(body, ["titleId"])) return { ok: false, problem: "unexpected field" };
+      if (body.titleId !== null && !(typeof body.titleId === "string" && /^[A-Za-z0-9:._-]{1,80}$/.test(body.titleId))) return { ok: false, problem: "bad title" };
+      break;
+    }
+    case "quest.drop":
     case "revision.delete":
     case "timer.confirm":
     case "timer.discard":
