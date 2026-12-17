@@ -4,7 +4,7 @@ import { liveQuery } from "dexie";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SUBJECTS } from "../../../shared/src/academy/subjects";
 import {
-  progression, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
+  freshUnlocks, loggedAt, progression, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
   type Progression, type QuestStatus, type AchievementStatus, type TitleStatus,
 } from "../../../shared/src/progression";
 import { liveSession } from "../../../shared/src/xp";
@@ -134,7 +134,12 @@ function Evidence({ item, data, prog }: { item: AchievementStatus; data: Data; p
     s.events[0]!.at <= at && s.events[s.events.length - 1]!.at >= at);
   const event = data.athlete.events.find(e => item.ref ? e.id === item.ref : item.group === "athlete" && e.at === at);
   const quests = prog.quests.filter(q => q.completedAt === at);
-  const attempt = data.academy.attempts.find(a => item.ref ? a.id === item.ref : item.group === "academy" && a.marksAt === at);
+  // Paper achievements are dated by when the paper was first fully logged, not its latest edit.
+  const attempt = data.academy.attempts.find(a => {
+    if (item.ref) return a.id === item.ref;
+    const p = item.group === "academy" && data.academy.papers.find(p => p.id === a.paperId);
+    return !!p && loggedAt(p, a) === at;
+  });
   const paper = data.academy.papers.find(p => p.id === attempt?.paperId);
   const gains = prog.ledger.filter(g => item.ref ? g.ref === item.ref : g.at === at);
   const ref = useRef<HTMLElement>(null);
@@ -176,13 +181,12 @@ function Unlocks({ prog }: { prog: Progression }) {
     const previous = last.current;
     last.current = prog;
     if (previous === prog) return;
-    const earned = new Set(previous.achievements.filter(a => a.earnedAt !== null).map(a => a.id));
-    const next = prog.achievements.filter(a => a.earnedAt !== null && !earned.has(a.id)).map(a => ({
+    const fresh = freshUnlocks(previous, prog, Date.now());
+    const next = fresh.achievements.map(a => ({
       label: "Achievement unlocked", title: a.name, href: badgesUrl + "&badge=" + encodeURIComponent(a.id),
     }));
-    if (prog.level.level > previous.level.level) {
-      const at = prog.ledger[prog.ledger.length - 1]!.at;
-      next.unshift({ label: "Level up · " + time(at), title: "Level " + prog.level.level + " · +" + (prog.total - previous.total) + " XP", href: "#/odyssey?tab=titles" });
+    if (fresh.levelUpAt !== null) {
+      next.unshift({ label: "Level up · " + time(fresh.levelUpAt), title: "Level " + prog.level.level + " · +" + (prog.total - previous.total) + " XP", href: "#/odyssey?tab=titles" });
     }
     if (next.length) setQueue(q => [...q, ...next]);
   }, [prog]);

@@ -61,3 +61,21 @@ export function progression(input: ProgressionInput): Progression {
     achievements: achievementStatuses(facts, ledger, quests, titles, input.exams),
   };
 }
+
+/** How old an unlock may be and still be celebrated. */
+export const FRESH_UNLOCK_MS = 2 * 60_000;
+
+/**
+ * What to celebrate when progression changes from `previous` to `next`: newly
+ * earned achievements and a level up, but only if earned in the last two
+ * minutes. Records that arrive by sync (earned on another device, maybe hours
+ * ago) or by import also change progression, and must not replay as new.
+ */
+export function freshUnlocks(previous: Progression, next: Progression, now: number): { achievements: AchievementStatus[]; levelUpAt: number | null } {
+  const since = now - FRESH_UNLOCK_MS;
+  const had = new Set(previous.achievements.filter((a) => a.earnedAt !== null).map((a) => a.id));
+  const achievements = next.achievements.filter((a) => a.earnedAt !== null && a.earnedAt >= since && !had.has(a.id));
+  const lastAt = next.ledger[next.ledger.length - 1]?.at ?? null;
+  const levelUpAt = next.level.level > previous.level.level && lastAt !== null && lastAt >= since ? lastAt : null;
+  return { achievements, levelUpAt };
+}
