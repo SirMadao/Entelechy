@@ -43,6 +43,8 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
   const [active, setActive] = useState<string | null>(null);
   const [pick, setPick] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
+  const [savedDraft, setSavedDraft] = useState<Draft | null>(null);
+  const [draftError, setDraftError] = useState(false);
   const [ready, setReady] = useState(!!initial);
   const fields = useRef(new Map<string, HTMLInputElement | null>());
   /** Focuses a field now if it exists (so fast typing lands in it), else once it renders. */
@@ -72,7 +74,13 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
   }, []);
   useEffect(() => {
     if (initial || !ready) return;
-    void setMeta(db, DRAFT, { subject: spec.id, component, series, rows } satisfies Draft);
+    let current = true;
+    const draft = { subject: spec.id, component, series, rows };
+    setDraftError(false);
+    void setMeta(db, DRAFT, draft).then(() => {
+      if (current) setSavedDraft(draft);
+    }, () => { if (current) setDraftError(true); });
+    return () => { current = false; };
   }, [spec, component, series, rows, ready]);
   // Start where the typing starts.
   useEffect(() => {
@@ -81,6 +89,8 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
 
   const live = rows.filter((r) => !isBlank(r));
   const mapped = live.filter((r) => r.topics.length && !rowProblem(spec, component, r, rows));
+  const saving = !initial && (savedDraft?.rows !== rows || savedDraft.series !== series ||
+    savedDraft.component !== component || savedDraft.subject !== spec.id);
   const unmapped = live.filter((r) => !mapped.includes(r));
   const marks = live.reduce((s, r) => s + (Number(r.marks) || 0), 0);
   const paperMarks = spec.components[component]?.marks;
@@ -258,7 +268,7 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
             <div className="panel-head"><h2 id="progress-title">Mapping progress</h2></div>
             <div className="row spread">
               {live.length
-                ? <span><span className="holo small-holo" data-testid="mapped-count">{mapped.length}</span><span className="mono"> / {live.length} parts mapped</span></span>
+                ? <span><span className="holo small-holo" data-testid="mapped-count">{saving ? "…" : mapped.length}</span><span className="mono"> / {live.length} parts mapped</span></span>
                 : <span className="muted">No parts yet</span>}
               <span className="mono wide-only">{marks}{paperMarks ? ` / ${paperMarks}` : ""} marks</span>
             </div>
@@ -281,7 +291,7 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
               ))}
             </ul>
             <button className="primary full" onClick={() => void save()}>Save mapping</button>
-            <p className="muted small" role="status">{message ?? (live.length ? `Draft · ${marks} marks allocated` : "Saves once every part has a topic.")}</p>
+            <p className="muted small" role="status">{draftError ? "Draft not saved. Keep this page open and try saving again." : saving ? "Saving draft…" : message ?? (live.length ? `Draft · ${marks} marks allocated` : "Saves once every part has a topic.")}</p>
             {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
           </section>
 
