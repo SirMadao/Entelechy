@@ -8,7 +8,7 @@
  */
 import type { EntRecord } from "../records";
 import type { Ranking, TopicRow } from "./ranking";
-import { topicOnComponent, type SubjectSpec } from "./subjects";
+import { topicInStrand, topicOnComponent, type SubjectSpec } from "./subjects";
 
 /** Provisional thresholds (D-051), like D-041's constants. */
 export const REVISION_DEFAULTS = { recentDays: 7, staleDays: 14, overdueDays: 28 };
@@ -55,9 +55,10 @@ export function topicStatus(last: string | undefined, today: string, lostSince =
 export interface ExamDate { subject: string; component: string; code: string; day: string | null; session: "AM" | "PM" }
 
 /**
- * Summer 2027 dates. Edexcel's match the dates Dan kept in Euly; AQA's are from
- * the published 2027 timetable as reported by leadingtuition.co.uk (read
- * 16 December 2026). OCR's are the dates Dan kept in Euly. Dan can edit every one;
+ * Summer 2027 dates. Edexcel's match the dates Dan kept in Euly; AQA's are
+ * checked against AQA's own key dates page for 7357 (aqa.org.uk, read
+ * 17 December 2026: 7357/1 26 May, /2 9 June, /3 16 June, all PM). OCR's are
+ * the dates Dan kept in Euly. Dan can edit every one;
  * his statement of entry is the authority.
  */
 export const EXAM_DEFAULTS: readonly ExamDate[] = [
@@ -96,7 +97,8 @@ export interface NextItem {
 
 /**
  * "Revise next" for one subject (D-051). `components` limits it to topics
- * those papers can examine (the paper scope filter).
+ * those papers can examine (the paper scope filter); `strand` limits it to one
+ * strand, such as Mechanics (the strand filter).
  */
 export function reviseNext(
   spec: SubjectSpec,
@@ -105,8 +107,9 @@ export function reviseNext(
   today: string,
   components: readonly string[] = Object.keys(spec.components),
   limit = 5,
+  strand: string | null = null,
 ): NextItem[] {
-  const inScope = (code: string) => components.some((c) => topicOnComponent(spec, c, code));
+  const inScope = (code: string) => topicInStrand(spec, strand, code) && components.some((c) => topicOnComponent(spec, c, code));
   const statusOf = (row: Pick<TopicRow, "code" | "lastEvidence" | "rawLost">) =>
     topicStatus(last[row.code], today, !!(row.lastEvidence && last[row.code] && row.lastEvidence > last[row.code]! && row.rawLost > 0));
 

@@ -14,6 +14,11 @@ export const AQA_MATHS_7357: SubjectSpec = {
     P2: { name: "Paper 2", marks: 100, sections: "ABCDEFGHIJPQRS" },
     P3: { name: "Paper 3", marks: 100, sections: "ABCDEFGHIKLMNO" },
   },
+  strands: {
+    pure: { name: "Pure", sections: "ABCDEFGHIJ" },
+    stats: { name: "Statistics", sections: "KLMNO" },
+    mech: { name: "Mechanics", sections: "PQRS" },
+  },
   sections: {
     A: "Proof",
     B: "Algebra and functions",

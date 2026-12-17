@@ -175,3 +175,30 @@ test("the mapping screen has a clear way back to Academy", async ({ page }) => {
   await page.getByRole("button", { name: "← Back to Academy" }).click();
   await expect(page.getByTestId("coverage")).toBeVisible();
 });
+
+test("overview: the strand filter keeps to Pure, Statistics or Mechanics", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-01-10T09:00:00Z") });
+  await page.goto("/#/academy");
+  await page.getByRole("button", { name: /AQA Maths/ }).click();
+  const strand = page.getByRole("group", { name: "Strand" });
+  await expect(strand.getByRole("button", { name: "All strands" })).toHaveAttribute("aria-pressed", "true");
+  const all = await page.locator(".topic-list li").count();
+
+  await strand.getByRole("button", { name: "Mechanics" }).click();
+  await expect(page.getByRole("heading", { name: "Revise next / All papers / Mechanics" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Moments" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Integration" })).toHaveCount(0);
+  const mech = await page.locator(".topic-list li").count();
+  expect(mech).toBeGreaterThan(0);
+  expect(mech).toBeLessThan(all);
+
+  // Strand and paper scope combine: Paper 3 has no Mechanics, Paper 2 does.
+  await page.getByRole("button", { name: /^Paper 2/ }).click();
+  await expect(page.locator(".topic-list li")).toHaveCount(mech);
+  await page.getByRole("button", { name: /^Paper 3/ }).click();
+  await expect(page.locator(".topic-list li")).toHaveCount(0);
+
+  // OCR's papers already split its content, so it has no strand filter.
+  await page.getByRole("button", { name: /OCR Computer Science/ }).click();
+  await expect(page.getByRole("group", { name: "Strand" })).toHaveCount(0);
+});

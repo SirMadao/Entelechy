@@ -1,13 +1,13 @@
 /**
  * Academy overview, after Euly's Academy (Dan asked for it, 16 December 2026):
  * subject tabs, exam papers with days left, coverage, "Revise next" (D-051)
- * and a topic list filtered by status. A topic is ticked "revised" here.
+ * and a topic list filtered by paper, strand (e.g. Mechanics) and status. A topic is ticked "revised" here.
  */
 import { useMemo, useState } from "react";
 import { rankingInputs } from "../../../shared/src/academy/papers";
 import { rank } from "../../../shared/src/academy/ranking";
 import { daysBetween, lastRevised, reviseNext, topicStatus, type ExamDate, type TopicStatus } from "../../../shared/src/academy/revision";
-import { SUBJECTS, sectionOf, subject as subjectById, topicOnComponent, type SubjectSpec } from "../../../shared/src/academy/subjects";
+import { SUBJECTS, sectionOf, subject as subjectById, topicInStrand, topicOnComponent, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
 import { setExamDate, tickTopic, untick, type AcademyData } from "../db/academy";
 import { db, sync } from "../state";
@@ -32,9 +32,10 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
   const spec = subjectById(subjectId) ?? SUBJECTS[0]!;
   const today = dayKey(Date.now());
   const [scope, setScope] = useState<string | null>(null); // a component, or all
+  const [strand, setStrand] = useState<string | null>(null); // e.g. Mechanics, or all
   const [filter, setFilter] = useState<Filter>("all");
   const components = scope ? [scope] : Object.keys(spec.components);
-  const inScope = (code: string) => components.some((c) => topicOnComponent(spec, c, code));
+  const inScope = (code: string) => topicInStrand(spec, strand, code) && components.some((c) => topicOnComponent(spec, c, code));
 
   const ranking = useMemo(() => {
     const inputs = rankingInputs(spec.id, data.papers, data.attempts);
@@ -52,7 +53,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
   const count = (f: Filter) => (f === "all" ? topics.length : [...statuses.values()].filter((s) => s === f).length);
   const shown = topics.filter(([code]) => filter === "all" || statuses.get(code) === filter);
   const reviewed = topics.filter(([code]) => last[code]).length;
-  const next = reviseNext(spec, ranking, last, today, components);
+  const next = reviseNext(spec, ranking, last, today, components, 5, strand);
   const exams = data.exams.filter((e) => e.subject === spec.id);
   const papersLogged = data.papers.filter((p) => !p.deleted && p.subject === spec.id).length;
 
@@ -78,7 +79,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
       <section className="panel subjects" aria-label="Subjects">
         <div className="row">
           {SUBJECTS.map((s) => (
-            <button key={s.id} className={s.id === spec.id ? "chosen" : ""} aria-pressed={s.id === spec.id} onClick={() => { onSubject(s.id); setScope(null); }}>
+            <button key={s.id} className={s.id === spec.id ? "chosen" : ""} aria-pressed={s.id === spec.id} onClick={() => { onSubject(s.id); setScope(null); setStrand(null); }}>
               <i className="dot" style={{ background: COLOURS[s.id] }} />{s.name}
             </button>
           ))}
@@ -99,6 +100,15 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
         })}
       </div>
 
+      {spec.strands && (
+        <div className="row scope" role="group" aria-label="Strand">
+          <span className="cap">Strand</span>
+          <button className={strand === null ? "chosen" : ""} aria-pressed={strand === null} onClick={() => setStrand(null)}>All strands</button>
+          {Object.entries(spec.strands).map(([id, st]) => (
+            <button key={id} className={strand === id ? "chosen" : ""} aria-pressed={strand === id} onClick={() => setStrand(id)}>{st.name}</button>
+          ))}
+        </div>
+      )}
 
       <div className="overview-grid">
         <section className="panel" aria-labelledby="sum-title">
@@ -120,7 +130,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
         <ExamPapers spec={spec} exams={exams} today={today} refresh={refresh} />
 
         <section className="panel" aria-labelledby="next-title">
-          <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}</h2></div>
+          <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}{strand ? ` / ${spec.strands?.[strand]?.name}` : ""}</h2></div>
           <p className="muted small">Topics losing you marks in past papers come first, then topics by time since you revised them.</p>
           <ol className="next" data-testid="revise-next">
             {next.map((n) => (
