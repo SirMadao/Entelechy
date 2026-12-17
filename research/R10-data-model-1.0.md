@@ -36,8 +36,8 @@ Two devices editing the same field while offline: the later edit wins and the ea
 | `revision.tick` / `revision.delete` *(built)* | a topic | Subject, topic and date revised: ticked on the Academy overview, or from the one-off Sheet import (a subject tab as CSV; one tick per topic on its latest date) ([D-018](../DECISIONS.md)). A delete undoes one tick. | Academy's coverage, topic filters and Revise next ([D-051](../DECISIONS.md)) |
 | `exam.set` *(built)* | an exam paper | Subject, component, day (or none) and AM/PM. The latest per paper wins over the built-in dates. | Academy's exam papers and countdowns |
 | `block.create` / `.edit` / `.delete` *(built)* | a Chronos block | Activity, subject, start, end, and the calendar event ID chosen in advance (R3a) | Chronos, Cockpit's schedule, the "plan kept" bonus |
-| `practice.create` / `.edit` / `.delete` | a practice item | Chess or piano, what to practise, minutes ([D-022](../DECISIONS.md)) | Cockpit's Practice panel |
-| `quote.create` / `.delete` | a quote | Text and author: Dan's own quotes for Transmission ([D-020](../DECISIONS.md)) | Cockpit |
+| `practice.create` / `.edit` / `.delete` *(built)* | a practice item | Chess or piano, what to practise, minutes ([D-022](../DECISIONS.md)) | Cockpit's Practice panel |
+| `quote.create` / `.delete` *(built)* | a quote | Text and author: Dan's own quotes for Transmission ([D-020](../DECISIONS.md)) | Cockpit |
 | `setting.set` | a setting name | A value: daily and weekly focus goals (off by default, [D-049](../DECISIONS.md)) | Cockpit, Sanctuary |
 
 **Titles** (1.1) are the one exception to "worked out": a score title, once earned, is never taken away ([D-029](../DECISIONS.md)), so earning one is recorded as a `title.award` event. That comes with R6b.

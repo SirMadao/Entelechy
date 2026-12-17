@@ -7,11 +7,13 @@
  * D-053 (Dan, 16 Dec 2026): Euly's level curve; +50 XP per fully logged
  * paper; +10 XP when focus fills a planned Chronos block ("plan kept").
  */
-import { creditedSpans, LONG_SESSION_MS, type CountedSession } from "./timer";
+import { creditedSpans, focusSpans, LONG_SESSION_MS, sessionState, type CountedSession } from "./timer";
 
 export interface XpSession extends CountedSession {
   /** Dan confirmed or trimmed a session over 3 hours. */
   confirmed: boolean;
+  /** Still running: counted as if finished now (`liveSession`). */
+  live?: boolean;
 }
 
 /** XP to go from `level` to the next one: round(120 × level^1.35). */
@@ -34,18 +36,47 @@ export function levelFor(total: number): Level {
   return { level, into: left, cost: levelCost(level), total: Math.floor(total) };
 }
 
-/** Focus XP per session: whole credited minutes, or 0 for an unconfirmed session over 3 hours. */
+/**
+ * Focus XP per session: whole credited minutes, or 0 for an unconfirmed session
+ * over 3 hours. A `live` session (still running, see `liveSession`) counts up to
+ * 3 hours, so the level moves while Dan works and never drops mid-session; the
+ * check happens once it is finished.
+ */
 export function focusXp(sessions: readonly XpSession[]): Map<string, number> {
   const credited = creditedSpans(sessions);
   const out = new Map<string, number>();
   for (const s of sessions) {
     const ms = (credited.get(s.id) ?? []).reduce((sum, sp) => sum + (sp.to - sp.from), 0);
-    out.set(s.id, ms > LONG_SESSION_MS && !s.confirmed ? 0 : Math.floor(ms / 60_000));
+    const held = ms > LONG_SESSION_MS && !s.confirmed;
+    out.set(s.id, Math.floor((held ? (s.live ? LONG_SESSION_MS : 0) : ms) / 60_000));
   }
   return out;
 }
 
 export const totalXp = (sessions: readonly XpSession[]) => [...focusXp(sessions).values()].reduce((a, b) => a + b, 0);
+
+/**
+ * A running or paused session as if it finished at `now`, so its minutes count
+ * while it is still going. Returns null for a session that is already finished.
+ */
+export function liveSession<T extends XpSession>(s: T, now: number): T | null {
+  const state = sessionState(s.events);
+  if (state === "finished") return null;
+  const last = s.events[s.events.length - 1]!;
+  return { ...s, live: true, events: [...s.events, { type: "finish", at: Math.max(now, last.at) }] };
+}
+
+/** XP a finished session over 3 hours is waiting on: earned once Dan confirms or trims it (D-023). */
+export function heldXp(sessions: readonly XpSession[]): number {
+  const credited = creditedSpans(sessions);
+  let held = 0;
+  for (const s of sessions) {
+    if (s.confirmed || s.live) continue;
+    const ms = (credited.get(s.id) ?? []).reduce((sum, sp) => sum + (sp.to - sp.from), 0);
+    if (ms > LONG_SESSION_MS) held += Math.floor(ms / 60_000);
+  }
+  return held;
+}
 
 export const PAPER_XP = 50;
 export const PLAN_KEPT_XP = 10;
@@ -53,7 +84,14 @@ export const PLAN_KEPT_XP = 10;
 export const PLAN_KEPT_SHARE = 0.8;
 
 /** A paper attempt as the award sees it: marks entered per part. */
-export interface XpAttempt { id: string; deleted: boolean; marks: Readonly<Record<string, number | "skip">> }
+export interface XpAttempt {
+  id: string;
+  deleted: boolean;
+  marks: Readonly<Record<string, number | "skip">>;
+  /** When the attempt was logged, and when its marks last changed (the paper award is dated by the later). */
+  createdAt?: number;
+  marksAt?: number | null;
+}
 export interface XpPaper { deleted: boolean; parts: readonly { label: string }[] }
 
 /** A whole paper logged: every part has a mark (skipped parts make it not whole, D-033). Deleting reverses it (D-029). */
@@ -74,11 +112,61 @@ export function plansKept(sessions: readonly XpSession[], blocks: readonly XpBlo
   }).map((b) => b.id);
 }
 
-export interface XpTotals { focus: number; papers: number; plans: number; total: number }
+export type XpSource = "focus" | "paper" | "plan";
+
+/** One XP gain, dated so the app can say what was earned today and when a level was reached. */
+export interface XpGain { at: number; source: XpSource; ref: string; xp: number }
+
+/**
+ * Every XP gain, oldest first. Worked out afresh from records each time, so a
+ * deleted paper, session or block simply drops out (D-029, D-050).
+ * Focus is dated when the session ended (or was trimmed); a paper when its
+ * marks were last entered, so an old paper logged today earns today (D-019);
+ * a kept plan when the last focus inside the block ended.
+ */
+export function xpLedger(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[]): XpGain[] {
+  const gains: XpGain[] = [];
+  const focus = focusXp(sessions);
+  for (const s of sessions) {
+    const xp = focus.get(s.id) ?? 0;
+    if (xp <= 0) continue;
+    const spans = focusSpans(s.events, undefined, s.trimEnd);
+    const end = spans.length ? spans[spans.length - 1]!.to : s.events[s.events.length - 1]!.at;
+    gains.push({ at: end, source: "focus", ref: s.id, xp });
+  }
+  for (const a of attempts) {
+    if (paperLogged(papers.get(a.paperId), a)) gains.push({ at: a.marksAt ?? a.createdAt ?? 0, source: "paper", ref: a.id, xp: PAPER_XP });
+  }
+  const spans = [...creditedSpans(sessions).values()].flat();
+  for (const id of plansKept(sessions, blocks)) {
+    const b = blocks.find((x) => x.id === id)!;
+    // Dated when the last focus inside the block ended: the block's end, or earlier if Dan stopped early.
+    const at = Math.max(...spans.filter((sp) => sp.from < b.end && sp.to > b.start).map((sp) => Math.min(sp.to, b.end)));
+    gains.push({ at, source: "plan", ref: b.id, xp: PLAN_KEPT_XP });
+  }
+  return gains.sort((x, y) => x.at - y.at || (x.ref < y.ref ? -1 : x.ref > y.ref ? 1 : 0));
+}
+
+/** XP gained in [from, to) and the levels either side, for "+85 XP today" and a level-up moment. */
+export interface XpWindow { gained: number; levelBefore: number; levelAfter: number }
+
+export function xpBetween(ledger: readonly XpGain[], from: number, to = Infinity): XpWindow {
+  let before = 0;
+  let gained = 0;
+  for (const g of ledger) {
+    if (g.at < from) before += g.xp;
+    else if (g.at < to) gained += g.xp;
+  }
+  return { gained, levelBefore: levelFor(before).level, levelAfter: levelFor(before + gained).level };
+}
+
+export interface XpTotals { focus: number; papers: number; plans: number; total: number; held: number }
 
 export function xpTotals(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[]): XpTotals {
-  const focus = totalXp(sessions);
-  const paperXp = attempts.filter((a) => paperLogged(papers.get(a.paperId), a)).length * PAPER_XP;
-  const plans = plansKept(sessions, blocks).length * PLAN_KEPT_XP;
-  return { focus, papers: paperXp, plans, total: focus + paperXp + plans };
+  const ledger = xpLedger(sessions, papers, attempts, blocks);
+  const sum = (src: XpSource) => ledger.filter((g) => g.source === src).reduce((a, g) => a + g.xp, 0);
+  const focus = sum("focus");
+  const paperXp = sum("paper");
+  const plans = sum("plan");
+  return { focus, papers: paperXp, plans, total: focus + paperXp + plans, held: heldXp(sessions) };
 }

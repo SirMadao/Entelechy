@@ -10,7 +10,7 @@ import { SUBJECTS, subject as subjectById } from "../../../shared/src/academy/su
 import { activity, addDays, blocksOnDay, blockTitle, londonInstant, minuteOfDay, showClock, type ActivityList, type BlockView } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
-import { levelFor, xpTotals } from "../../../shared/src/xp";
+import { liveSession, levelFor, xpBetween, xpLedger, xpTotals } from "../../../shared/src/xp";
 import { loadAcademy, type AcademyData } from "../db/academy";
 import { loadActivities, loadBlocks } from "../db/chronos";
 import { finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
@@ -97,10 +97,17 @@ export function Cockpit() {
   const byDay = useMemo(() => focusByDay(finished), [finished]);
   const dayMs = (d: string) => (byDay.get(d) ?? 0) + (open && dayKey(open.events[0]!.at) === d ? openMs : 0);
   const todayMs = dayMs(today);
-  const xpParts = useMemo(
-    () => xpTotals(finished, new Map((academy?.papers ?? []).map((p) => [p.id, p])), academy?.attempts ?? [], blocks),
-    [finished, academy, blocks],
+  // A running session counts as it goes (up to 3 hours until it is checked), so the level moves while Dan works.
+  const counted = useMemo(() => {
+    const live = open ? liveSession(open, now) : null;
+    return live ? [...finished, live] : finished;
+  }, [finished, open, now]);
+  const xpInputs = useMemo(
+    () => [counted, new Map((academy?.papers ?? []).map((p) => [p.id, p])), academy?.attempts ?? [], blocks] as const,
+    [counted, academy, blocks],
   );
+  const xpParts = useMemo(() => xpTotals(...xpInputs), [xpInputs]);
+  const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs), londonInstant(today, 0)), [xpInputs, today]);
   const xp = xpParts.total;
   const level = levelFor(xp);
   const filled = Math.floor((level.into / level.cost) * SEGMENTS);
@@ -191,7 +198,7 @@ export function Cockpit() {
               <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
                 {Array.from({ length: SEGMENTS }, (_, i) => <i key={i} className={i < filled ? "on" : ""} />)}
               </div>
-              <div className="mono small" title={`Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans}`}>{xp.toLocaleString("en-GB")} XP in all</div>
+              <div className="mono small" title={`Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>
         </section>

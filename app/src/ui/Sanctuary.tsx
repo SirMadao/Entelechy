@@ -116,7 +116,7 @@ export function Sanctuary() {
   const today = dayKey(now);
   const openFocus = open ? focusMs(open.events, now) : 0;
   const todayTotal = (focusByDay(finished).get(today) ?? 0) + (open && dayKey(open.events[0]!.at) === today ? openFocus : 0);
-  const longCheck = finished.find((s) => s.deviceId === me && !s.confirmed && needsLongCheck(s.events, undefined, s.trimEnd));
+  const longCheck = finished.find((s) => !s.confirmed && needsLongCheck(s.events, undefined, s.trimEnd));
   const todays = finished.filter((s) => dayKey(s.events[0]!.at) === today).reverse();
 
   // The dial.
