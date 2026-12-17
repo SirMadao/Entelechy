@@ -82,6 +82,12 @@ test("Football season, recovery and saving a formation", async ({page:p}) => {
   await button(p,"Full pitch").click();
   await button(p,"4-3-3").click();
   await expect(p.locator(".token")).toHaveCount(13);
+  await expect(t).toHaveCSS("border-radius","50%");
+  await button(p,"Clear board").click();
+  await expect(p.locator(".token")).toHaveCount(0);
+  await expect(button(p,"Full pitch")).toHaveAttribute("aria-pressed","true");
+  await button(p,"Undo clear").click();
+  await expect(p.locator(".token")).toHaveCount(13);
   await p.getByLabel("Board name").fill("High press");
   await button(p,"Save board").click();
   await expect(button(p,"High press")).toBeVisible();

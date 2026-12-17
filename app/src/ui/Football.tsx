@@ -83,27 +83,30 @@ export function Tactics({ sport }: Props) {
   const [index,select] = useState(-1);
   const [side,choose] = useState<"team"|"opponent">("team");
   const [status,report] = useState("");
+  const [cleared, remember] = useState<BoardBody["tokens"]>();
   const selected = board.tokens[index];
   const full = board.pitch === "full";
-  function change(next: BoardBody) { set(next); report("Unsaved changes"); }
+  function change(next: BoardBody) { remember(undefined); set(next); report("Unsaved changes"); }
   function open(b?: Board) {
     if (status === "Unsaved changes" && !confirm("Discard unsaved changes?")) return;
-    set(b ?? blank); identify(b?.id); select(-1); report("");
+    remember(undefined); set(b ?? blank); identify(b?.id); select(-1); report("");
   }
   return <section className="panel">
     <div className="panel-head"><h2>Tactics board</h2><button onClick={() => open()}>New board</button></div>
     <div className="ath-grid">
       <div>
+        <p>{full ? "Full pitch." : "Half pitch, goal at the top."} Drag players or use arrow keys. Hold Shift for larger steps.</p>
         <div className={"pitch " + (full ? "full-pitch" : "")}>
-          <svg viewBox={full ? "0 0 100 150" : "0 0 100 75"} preserveAspectRatio="none" aria-hidden="true" stroke="#b1dbde" fill="none" strokeWidth=".48">
-            <path d="M0 75H100M20 0V19H80V0M36 0V7H64V0M41 19Q50 30 59 19M50 13h.6" />
-            <circle cx="50" cy="75" r="12" />
-            {full && <path d="M20 150V131H80V150M36 150V143H64V150M41 131Q50 120 59 131M50 137h.6" />}
+          <svg viewBox={full ? "0 0 100 150" : "0 0 100 100"} preserveAspectRatio="none" aria-hidden="true" stroke="#a8bed0" fill="none" strokeWidth=".48">
+            <path d="M21 0V19H79V0M36 0V6H64V0M40 19Q50 30 60 19" />
+            <circle cx="50" cy="12.5" r=".86" fill="#a8bed0" stroke="none" />
+            <circle cx="50" cy={full ? 75 : 100} r="15.5" />
+            {full && <><path d="M0 75H100M21 150V131H79V150M36 150V144H64V150M40 131Q50 120 60 131" /><circle cx="50" cy="137.5" r=".86" fill="#a8bed0" stroke="none" /></>}
           </svg>
           {board.tokens.map((t,i) => {
             const style = TOKEN_STYLE[t.side];
             return <button className="token" aria-label={style.name+" "+(t.label || i+1)} aria-pressed={index===i} key={i}
-              style={{ left:t.x*100+"%", top:t.y*100+"%", background:style.colour, borderRadius:style.shape==="circle" ? "50%" : 2 }}
+              style={{ left:t.x*100+"%", top:t.y*100+"%", background:style.colour, borderRadius:"50%" }}
               onFocus={() => select(i)}
               onPointerDown={e => { select(i); e.currentTarget.focus({preventScroll:true}); e.currentTarget.setPointerCapture(e.pointerId); }}
               onPointerMove={e => {
@@ -119,13 +122,21 @@ export function Tactics({ sport }: Props) {
               }}>{t.label}</button>;
           })}
         </div>
-        <p>Drag a token or use arrow keys. Hold Shift for larger steps.</p>
+
       </div>
       <div>
         <div className="ath-row">{(["half","full"] as const).map(p => <button key={p} aria-pressed={board.pitch===p} onClick={() => change({...board,pitch:p})}>{p==="full" ? "Full pitch" : "Half pitch"}</button>)}</div>
         <div className="ath-row">{SIDES.map(s => <button key={s} disabled={board.tokens.length>=MAX_TOKENS} onClick={() => {
           select(board.tokens.length); change(addToken(board,s));
         }}>Add {TOKEN_STYLE[s].name.toLowerCase()}</button>)}</div>
+        <div className="ath-row">
+          <button disabled={!board.tokens.length} onClick={() => {
+            change({...board,tokens:[]});
+            remember(board.tokens);
+            select(-1);
+          }}>Clear board</button>
+          {cleared && <button onClick={() => change({...board,tokens:cleared})}>Undo clear</button>}
+        </div>
         {selected && <div className="ath-row">
           {selected.side !== "ball" && <label>Shirt number<input maxLength={3} value={selected.label ?? ""} onChange={e =>
             change({...board,tokens:board.tokens.map((x,i) => i===index ? {...x,label:e.target.value} : x)})} /></label>}
@@ -148,7 +159,7 @@ export function Tactics({ sport }: Props) {
           <button onClick={() => open(b)}>{b.name}</button>
           <Remove label="Delete board" action={async () => {
             await deleteSport(db,b.id);
-            if (id===b.id) { set(blank); identify(undefined); select(-1); report(""); }
+            if (id===b.id) { remember(undefined); set(blank); identify(undefined); select(-1); report(""); }
           }} />
         </div>)}
       </div>

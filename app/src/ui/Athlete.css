@@ -39,8 +39,8 @@
 .ath-key {justify-content:center; gap:20px; color:var(--accent); font:14px var(--font-mono)}
 .ath-key span+span {color:var(--violet)}
 .ath .pitch {
-  position:relative; width:90%; max-width:480px; aspect-ratio:100/75; margin:24px auto;
-  background:repeating-linear-gradient(#163638 0 12.5%,#193d3e 12.5% 25%); outline:2px solid #a7c9ca;
+  position:relative; width:90%; max-width:480px; aspect-ratio:1; margin:24px auto;
+  background:#19383a; outline:2px solid #a8bed0; box-shadow:0 0 0 9px #19383a;
 }
 .ath .full-pitch {aspect-ratio:100/150; max-width:360px}
 .ath .pitch .token {touch-action:none; cursor:grab; width:28px; height:28px; border:1px solid #fff9; user-select:none}
