@@ -6,7 +6,7 @@ import { EXAM_DEFAULTS } from "../src/academy/revision";
 import { londonInstant } from "../src/chronos";
 import { PRACTICE_ACTIVITY } from "../src/practice";
 import {
-  foldQuests, foldWorn, progression, xpForLevel, type AthleteEvent, type ProgressionInput, type ProgSession, type QuestView,
+  foldQuests, foldWorn, freshUnlocks, progression, xpForLevel, type AthleteEvent, type ProgressionInput, type ProgSession, type QuestView,
 } from "../src/progression";
 
 /* Monday 4 January 2027 is the quest week; London is on GMT then. */
@@ -278,5 +278,31 @@ describe("achievements", () => {
     const r = run({ sessions, quests: [quest("focus", 1)] });
     expect(got(r, "first-quest").earnedAt).toBe(MON(11));
     expect(r.total).toBe(60 + 5);
+  });
+});
+
+describe("fresh unlocks", () => {
+  const s = session(MON(9), 150); // 150 XP: past level 2 at 120
+  const end = MON(11, 30);
+  const before = run({ now: MON(8) });
+
+  it("celebrates an achievement and level up earned just now", () => {
+    const after = run({ sessions: [s], now: end + MIN });
+    const fresh = freshUnlocks(before, after, end + MIN);
+    expect(fresh.achievements.map((a) => a.id)).toEqual(expect.arrayContaining(["first-light", "hour-of-power"]));
+    expect(after.level.level).toBeGreaterThan(before.level.level);
+    expect(fresh.levelUpAt).toBe(end);
+  });
+
+  it("does not replay what arrives later, such as a session synced from another device", () => {
+    const later = end + 3 * 60 * MIN;
+    const fresh = freshUnlocks(before, run({ sessions: [s], now: later }), later);
+    expect(fresh.achievements).toEqual([]);
+    expect(fresh.levelUpAt).toBeNull();
+  });
+
+  it("does not repeat what was already earned", () => {
+    const after = run({ sessions: [s], now: end + MIN });
+    expect(freshUnlocks(after, after, end + MIN)).toEqual({ achievements: [], levelUpAt: null });
   });
 });
