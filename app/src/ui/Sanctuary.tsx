@@ -1,3 +1,7 @@
+import { parsePlannedLength } from "../../../shared/src/timer";
+import "./TimerLength.css";
+import { loadActivities } from "../db/chronos";
+import "./ActivityPicker.css";
 /**
  * Sanctuary: the focus timer, built to the V1 design (D-049, design/v1/).
  *
@@ -14,9 +18,6 @@ import {
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { db, sync, useNow } from "../state";
 import { atTimeOnDayOf, duration, timeOfDay } from "./format";
-
-import { parsePlannedLength } from "../../../shared/src/timer";
-import "./TimerLength.css";
 
 const PLAN = "sanctuary.plannedMin";
 const PLAN_OPTIONS = [25, 50, 90] as const;
@@ -63,6 +64,9 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
 }
 
 export function Sanctuary() {
+  const [activities, setActivities] = useState<Awaited<ReturnType<typeof loadActivities>>>();
+  const [activityId, setActivityId] = useState("");
+  const [picking, setPicking] = useState(() => location.hash.includes("pick=1"));
   const ticked = useNow(1000);
   const now = Math.max(ticked, Date.now()); // no stale second straight after a click
   const [me, setMe] = useState<string | null>(null);
@@ -90,6 +94,10 @@ export function Sanctuary() {
         if (open && lastSeen !== undefined && needsSettling(open.events, lastSeen, Date.now())) setSettle({ session: open, lastSeen });
       }
       if (savedPlan !== undefined) setPlan(savedPlan);
+      const list = await loadActivities(db);
+      const requested = new URLSearchParams(location.hash.split("?")[1]).get("activity");
+      setActivities(list);
+      if (list.active.some(a => a.id === requested)) setActivityId(requested ?? "");
       setMe(mine);
       setSessions(all);
     })();
@@ -207,6 +215,25 @@ export function Sanctuary() {
         </div>
       )}
 
+      {open ? (
+        <strong className="active-activity" data-testid="active-activity">
+          {activities?.all.find(a => a.id === open.activityId)?.name ?? "General focus"}
+        </strong>
+      ) : (
+        <div className="activity-picker">
+          <button aria-expanded={picking} aria-controls="activity-options" onClick={() => setPicking(!picking)}>
+            Activity · {activities?.active.find(a => a.id === activityId)?.name ?? "General focus"} ⌄
+          </button>
+          <div id="activity-options" hidden={!picking}>
+            {[{ id: "", name: "General focus" }, ...(activities?.active ?? [])].map(a =>
+              <button key={a.id} aria-pressed={activityId === a.id} onClick={() => {
+                setActivityId(a.id);
+                setPicking(false);
+              }}>{a.name}</button>
+            )}
+          </div>
+        </div>
+      )}
       <div className="timer-mode">
         {open ? (
           <span className="cap cyan">{planned ? "Timer" : "Stopwatch"}</span>
@@ -255,7 +282,7 @@ export function Sanctuary() {
       <div className="row controls">
         {open?.state !== "running" && <button
           className="primary" disabled={invalidLength}
-          onClick={() => act((at) => (open ? resumeSession(db, open.id, at) : startSession(db, plan ? { now: at, plannedMin: plan } : { now: at })))}
+          onClick={() => act((at) => (open ? resumeSession(db, open.id, at) : startSession(db, { now: at, ...(plan ? { plannedMin: plan } : {}), ...(activityId ? { activityId } : {}) })))}
         >
           <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
             <path d="M6 4v16l14-8z" strokeLinejoin="round" />
