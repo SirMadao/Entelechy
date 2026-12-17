@@ -28,7 +28,8 @@ export interface PaperBody {
   parts: PaperPart[];
 }
 export type SatCondition = "timed" | "untimed" | "help";
-export type MistakeType = "slip" | "method" | "knowledge";
+/** Why marks were lost on a part (D-025): a careless slip, the wrong method, a topic not known, or the clock. */
+export type MistakeType = "slip" | "method" | "knowledge" | "time";
 
 /** What each kind of record carries. */
 export interface RecordBodies {
@@ -52,8 +53,12 @@ export interface RecordBodies {
   "paper.delete": Record<string, never>;
   /** Dan sat a paper (D-025). `ref` is the attempt ID; `satOn` is a London day, or null for an old paper with no date. */
   "attempt.create": { paperId: string; condition: SatCondition; satOn: string | null };
-  /** Marks for some parts: a score or "skip" (D-033), optional mistake types. Latest per part wins. `ref` is the attempt ID. */
-  "attempt.marks": { marks: Record<string, number | "skip">; mistakes?: Record<string, MistakeType> };
+  /**
+   * Marks for some parts: a score or "skip" (D-033), and optional mistake
+   * types (D-025), where null clears a part's type. Latest per part wins.
+   * `ref` is the attempt ID.
+   */
+  "attempt.marks": { marks: Record<string, number | "skip">; mistakes?: Record<string, MistakeType | null> };
   /** Hide an attempt. `ref` is the attempt ID. */
   "attempt.delete": Record<string, never>;
   /** Dan revised a topic on a London day (D-018). `ref` is the tick's own ID. */
@@ -138,7 +143,7 @@ export const RECORD_KINDS: readonly RecordKind[] = [
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
 export const PART_LABEL = /^[0-9]{1,2}[a-z]{0,6}$/;
 const CONDITIONS = new Set(["timed", "untimed", "help"]);
-const MISTAKES = new Set(["slip", "method", "knowledge"]);
+const MISTAKES = new Set(["slip", "method", "knowledge", "time"]);
 const isDay = (v: unknown): v is string => typeof v === "string" && /^20[2-9][0-9]-[01][0-9]-[0-3][0-9]$/.test(v);
 const onlyKeys = (o: Record<string, unknown>, keys: string[]) => Object.keys(o).every((k) => keys.includes(k));
 
@@ -224,9 +229,9 @@ export function validateRecord(input: unknown): Validation {
         if (v !== "skip" && !(Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 40)) return { ok: false, problem: "bad mark" };
       }
       if (body.mistakes !== undefined) {
-        if (!isObject(body.mistakes)) return { ok: false, problem: "bad mistakes" };
+        if (!isObject(body.mistakes) || Object.keys(body.mistakes).length > 80) return { ok: false, problem: "bad mistakes" };
         for (const [label, v] of Object.entries(body.mistakes)) {
-          if (!PART_LABEL.test(label) || !MISTAKES.has(v as string)) return { ok: false, problem: "bad mistake" };
+          if (!PART_LABEL.test(label) || (v !== null && !MISTAKES.has(v as string))) return { ok: false, problem: "bad mistake" };
         }
       }
       break;

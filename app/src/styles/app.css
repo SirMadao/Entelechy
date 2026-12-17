@@ -179,6 +179,7 @@ table.parts { width: 100%; border-collapse: collapse; margin-top: 14px; }
 .parts tr.invalid td { color: var(--danger); }
 .parts .num-col { text-align: center; width: 80px; }
 .parts input.score { width: 76px; min-height: 36px; text-align: center; font: 17px var(--font-body); padding: 0 6px; }
+.parts select.mistake { min-height: 36px; font-size: 13px; padding: 0 6px; max-width: 150px; }
 .parts input.invalid { border-color: var(--danger); outline-color: var(--danger); }
 .total { display: flex; align-items: baseline; gap: 6px; margin-bottom: 14px; }
 .total .holo { font-size: 64px; }
@@ -187,9 +188,10 @@ table.parts { width: 100%; border-collapse: collapse; margin-top: 14px; }
 .bar.violet i { background: var(--violet); box-shadow: none; }
 .topics { list-style: none; margin: 0; padding: 0; }
 .topics li { margin-bottom: 6px; }
-button.topic { width: 100%; min-height: 36px; padding: 0; border: none; background: none; justify-content: flex-start; gap: 10px; font-weight: 400; text-align: left; }
+button.topic, div.topic { width: 100%; min-height: 36px; padding: 0; border: none; background: none; justify-content: flex-start; gap: 10px; font-weight: 400; text-align: left; }
 button.topic:hover { outline: none; color: var(--accent-bright); }
-button.topic .name { flex: 1; }
+div.topic { display: flex; align-items: center; }
+button.topic .name, div.topic .name { flex: 1; }
 @media (max-width: 930px) {
   .academy-grid { grid-template-columns: 1fr; }
   .strip { padding: 10px 12px; }
@@ -198,6 +200,7 @@ button.topic .name { flex: 1; }
   .parts th, .parts td { padding: 8px 6px; }
   .parts .num-col { width: 56px; }
   .parts input.score { width: 52px; }
+  .parts select.mistake { max-width: 92px; }
 }
 
 /* Map a new paper (design: Entelechy-v1-Mapping) */

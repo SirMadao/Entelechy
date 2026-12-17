@@ -9,13 +9,14 @@
 import { Loading } from "./Shell";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attemptTotal, marksFor, paperName, rankingInputs, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
+import { MISTAKE_LABEL, MISTAKE_TYPES, mistakeSummary } from "../../../shared/src/academy/mistakes";
 import { explain, rank, type TopicRow } from "../../../shared/src/academy/ranking";
 import { showLabel } from "../../../shared/src/academy/search";
 import { AcademyOverview } from "./AcademyOverview";
 import { MapPaper } from "./MapPaper";
 import { SUBJECTS, subject, topicTitle, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
-import type { SatCondition } from "../../../shared/src/records";
+import type { MistakeType, SatCondition } from "../../../shared/src/records";
 import { createAttempt, createPaper, deleteAttempt, deletePaper, editPaper, loadAcademy, saveMarks, type AcademyData } from "../db/academy";
 import { getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
@@ -200,7 +201,7 @@ export function Academy() {
               paper={paper}
               attempt={attempt}
               spec={spec}
-              onSave={(marks) => act(() => saveMarks(db, attempt.id, marks))}
+              onSave={(marks, mistakes) => act(() => saveMarks(db, attempt.id, marks, mistakes))}
               onEditMapping={() => setMode("edit")}
               onSitAgain={() => setMode("sit")}
               onDeleteSitting={() => act(async () => { await deleteAttempt(db, attempt.id); setAttemptId(null); })}
@@ -228,6 +229,7 @@ export function Academy() {
           )}
           {showMarks && attempt && <LostOnPaper paper={paper} attempt={attempt} spec={spec} />}
           {ranking && <Weakest ranking={ranking} hasPapers={papers.length > 0} />}
+          {spec && <MistakeTypes data={data} subjectId={spec.id} />}
         </aside>
       </div>
     </div>
@@ -289,7 +291,7 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
   paper: PaperView;
   attempt: AttemptView;
   spec: SubjectSpec | undefined;
-  onSave: (marks: Record<string, number | "skip">) => Promise<boolean>;
+  onSave: (marks: Record<string, number | "skip">, mistakes: Record<string, MistakeType | null>) => Promise<boolean>;
   onEditMapping: () => void;
   onSitAgain: () => void;
   onDeleteSitting: () => Promise<boolean>;
@@ -298,6 +300,7 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
   const stored = marksFor(paper, attempt);
   const shown = (label: string) => (stored[label] === undefined ? "" : stored[label] === "skip" ? "skip" : String(stored[label]));
   const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(paper.parts.map((p) => [p.label, shown(p.label)])));
+  const [why, setWhy] = useState<Record<string, MistakeType | null>>(() => ({ ...attempt.mistakes }));
   const [active, setActive] = useState(0);
   const [confirm, setConfirm] = useState<"sitting" | "paper" | null>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -309,11 +312,21 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
     if (v === null) invalid.add(p.label);
     else if (v !== undefined && v !== stored[p.label]) changed[p.label] = v;
   }
-  const unsaved = Object.keys(changed).length;
+  const changedWhy: Record<string, MistakeType | null> = {};
+  for (const p of paper.parts) {
+    const now = why[p.label] ?? null;
+    if (now !== (attempt.mistakes[p.label] ?? null)) changedWhy[p.label] = now;
+  }
+  const unsaved = Object.keys(changed).length + Object.keys(changedWhy).length;
+  /** A part shows the mistake-type choice once its score in the box is below its marks. */
+  const lostHere = (label: string, max: number) => {
+    const v = readMark(draft[label] ?? "", max);
+    return typeof v === "number" && v < max;
+  };
 
   const save = async () => {
     if (invalid.size) return;
-    await onSave(changed);
+    await onSave(changed, changedWhy);
   };
   const focus = (i: number) => inputs.current[Math.max(0, Math.min(paper.parts.length - 1, i))]?.focus();
 
@@ -335,7 +348,7 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
         <span className="muted small keys">Enter ↓ next part · Shift + Enter ↑ previous · s = skipped</span>
       </div>
       <table className="parts marks">
-        <thead><tr><th>Part</th><th className="wide-only">Spec</th><th>Topic</th><th className="num-col">Max</th><th className="num-col">Score</th></tr></thead>
+        <thead><tr><th>Part</th><th className="wide-only">Spec</th><th>Topic</th><th className="num-col">Max</th><th className="num-col">Score</th><th>Why lost</th></tr></thead>
         <tbody>
           {paper.parts.map((p, i) => (
             <tr key={p.label} className={i === active ? "active" : undefined}>
@@ -363,6 +376,19 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
                     else focus(i + 1);
                   }}
                 />
+              </td>
+              <td>
+                {lostHere(p.label, p.marks) && (
+                  <select
+                    className="mistake"
+                    aria-label={`Why marks were lost on ${showLabel(p.label)}`}
+                    value={why[p.label] ?? ""}
+                    onChange={(e) => setWhy({ ...why, [p.label]: (e.target.value || null) as MistakeType | null })}
+                  >
+                    <option value="">Not sure</option>
+                    {MISTAKE_TYPES.map((t) => <option key={t} value={t}>{MISTAKE_LABEL[t]}</option>)}
+                  </select>
+                )}
               </td>
             </tr>
           ))}
@@ -423,6 +449,32 @@ function LostOnPaper({ paper, attempt, spec }: { paper: PaperView; attempt: Atte
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Which kind of mistake costs the most marks in this subject (D-025). */
+function MistakeTypes({ data, subjectId }: { data: AcademyData; subjectId: string }) {
+  const sum = mistakeSummary(data.papers, data.attempts, { subject: subjectId });
+  if (!sum.lost) return null;
+  const top = sum.rows[0]?.marks ?? 0;
+  return (
+    <section className="panel" aria-labelledby="mistakes-title">
+      <div className="panel-head"><h2 id="mistakes-title">Mistake types</h2><span className="cap">Marks lost</span></div>
+      {!sum.rows.length && <p className="muted small">Pick why you lost marks on a part (in Mark entry) to see which kind of mistake costs you most.</p>}
+      <ul className="topics" data-testid="mistake-types">
+        {sum.rows.map((r) => (
+          <li key={r.type}>
+            <div className="topic">
+              <span className="name">{r.label}</span>
+              <span className="muted">{pct(r.share)}</span>
+              <span className="gold">−{r.marks}</span>
+            </div>
+            <div className="bar violet"><i style={{ width: pct(top ? r.marks / top : 0) }} /></div>
+          </li>
+        ))}
+      </ul>
+      {sum.rows.length > 0 && sum.untagged.marks > 0 && <p className="muted small">{sum.untagged.marks} lost mark{sum.untagged.marks === 1 ? "" : "s"} not tagged yet.</p>}
     </section>
   );
 }

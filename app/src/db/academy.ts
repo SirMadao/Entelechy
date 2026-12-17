@@ -53,10 +53,10 @@ export async function saveMarks(
   db: EntelechyDb,
   attemptId: string,
   marks: Record<string, number | "skip">,
-  mistakes?: Record<string, MistakeType>,
+  mistakes?: Record<string, MistakeType | null>,
   now = Date.now(),
 ): Promise<void> {
-  if (Object.keys(marks).length === 0 && !mistakes) return;
+  if (Object.keys(marks).length === 0 && !(mistakes && Object.keys(mistakes).length)) return;
   await write(db, "attempt.marks", attemptId, mistakes && Object.keys(mistakes).length ? { marks, mistakes } : { marks }, { now });
 }
 

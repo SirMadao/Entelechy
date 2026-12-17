@@ -129,7 +129,7 @@ function progressOf(q: QuestBody, facts: Facts, from: number, to: number): Progr
         const lost = paper.parts.filter((p) => typeof a.marks[p.label] === "number" && (a.marks[p.label] as number) < p.marks);
         if (lost.length === 0) continue;
         // The first moment every part with lost marks had a mistake type.
-        const types: Record<string, string> = {};
+        const types: Record<string, string | null> = {};
         let at: number | null = null;
         for (const entry of a.marksLog ?? [{ at: a.marksAt ?? a.createdAt, marks: a.marks, mistakes: a.mistakes }]) {
           Object.assign(types, entry.mistakes);
