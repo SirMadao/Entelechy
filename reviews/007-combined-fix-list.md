@@ -12,13 +12,13 @@ Written by Claude on 17 December 2026. This merges ChatGPT's design review (005,
 | Paired devices with Revoke on the Device page (006 M2) | PR 47 |
 | Needs attention: refused and held records, broken sessions, cross-device overlaps (006 M3) | PR 47 |
 | Offline copy never replaced by an error page (006 N2) | PR 47 |
-| Cockpit and Odyssey show this device's running session first (006 S2) | PR 48 |
-| Google mirror carries on past a refused block; clearer Google sign-in errors (006 S3, S4) | PR 48 |
-| Deleting a Google event you organised says it cancels it for guests (006 S5) | PR 48 |
-| Chronos correct on clock-change days (006 S6) | PR 48 |
-| "Plan kept" only for real plans; stacked blocks pay once (006 S7, D-053 refined) | PR 48 |
-| Weekly export reminder on the PC (006 S1, part) | PR 48 |
-| Typed timer lengths: `parsePlannedLength` in shared/src/timer.ts reads "45", "1h30", "1:30" (1 to 600 minutes) | PR 48 (logic only) |
+| Cockpit and Odyssey show this device's running session first (006 S2) | PR 49 |
+| Google mirror carries on past a refused block; clearer Google sign-in errors (006 S3, S4) | PR 49 |
+| Deleting a Google event you organised says it cancels it for guests (006 S5) | PR 49 |
+| Chronos correct on clock-change days (006 S6) | PR 49 |
+| "Plan kept" only for real plans; stacked blocks pay once (006 S7, D-053 refined) | PR 49 |
+| Weekly export reminder on the PC (006 S1, part) | PR 49 |
+| Typed timer lengths: `parsePlannedLength` in shared/src/timer.ts reads "45", "1h30", "1:30" (1 to 600 minutes) | PR 49 (logic only) |
 
 ## Must fix next
 
@@ -49,7 +49,7 @@ Written by Claude on 17 December 2026. This merges ChatGPT's design review (005,
 Paste this into ChatGPT:
 
 ```
-Read reviews/007-combined-fix-list.md in github.com/SirMadao/Entelechy (main). It merges your review 005 with Claude's review 006. Claude has merged the logic fixes (PRs 47 and 48). Build the UI items marked ChatGPT or Claude → ChatGPT, in this order, as small PRs:
+Read reviews/007-combined-fix-list.md in github.com/SirMadao/Entelechy (main). It merges your review 005 with Claude's review 006. Claude has merged the logic fixes (PRs 47 and 49). Build the UI items marked ChatGPT or Claude → ChatGPT, in this order, as small PRs:
 
 1. Mark entry on phones: no overflow at 390px, with the mistake-type reason on its own full-width row for parts that lost marks, plus a visible Skip and a sticky marked-count and Save row.
 2. Sanctuary: an activity picker above the dial. Pass the chosen activity's id as activityId to startSession (app/src/db/timer.ts), keep its name visible while the session runs, and preselect it when coming from Practice. Make Cockpit's "Choose an activity" open this picker.
