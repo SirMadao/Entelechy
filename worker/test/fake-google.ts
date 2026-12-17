@@ -1,0 +1,67 @@
+import { SCOPE } from "../src/google";
+
+/** A pretend Google: records calls and answers like the real APIs. */
+export function fakeGoogle() {
+  const calls: { url: string; method: string; body: string }[] = [];
+  type Ev = { id: string; summary: string; status?: string; start: { dateTime: string }; end: { dateTime: string } };
+  const events = new Map<string, Ev>();
+  /** Deleted events: Google keeps their IDs as cancelled, so adding one again answers 409. */
+  const gone = new Map<string, Ev>();
+  let refreshOk = true;
+  let calendarApiOff = false;
+  let down = false;
+  let made = false;
+  const f = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = String(input);
+    const method = init.method ?? "GET";
+    const body = init.body ? String(init.body) : "";
+    calls.push({ url, method, body });
+    const ok = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+    if (url === "https://oauth2.googleapis.com/token") {
+      const p = new URLSearchParams(body);
+      if (p.get("grant_type") === "authorization_code") return ok({ access_token: "a1", refresh_token: "r1", expires_in: 3600, scope: SCOPE });
+      return refreshOk ? ok({ access_token: "a2", expires_in: 3600 }) : ok({ error: "invalid_grant" }, 400);
+    }
+    if (url.startsWith("https://oauth2.googleapis.com/revoke")) return ok({});
+    if (down && url.startsWith("https://www.googleapis.com/")) return ok({ error: { code: 503, message: "Backend Error" } }, 503);
+    if (url.endsWith("/calendars/primary")) return ok({ id: "dan@example.com" });
+    if (url.includes("/users/me/calendarList")) return calendarApiOff ? ok({ error: { code: 403, message: "Google Calendar API has not been used in project 1 before or it is disabled.", errors: [{ reason: "accessNotConfigured" }] } }, 403)
+      : ok({ items: [{ id: "dan@example.com", primary: true, selected: true }, { id: "college", selected: true }, { id: "holidays", selected: false }, ...(made ? [{ id: "ent-cal", summary: "Entelechy", selected: true }] : [])] });
+    if (url.endsWith("/calendars") && method === "POST") { made = true; return ok({ id: "ent-cal" }); }
+    if (url.endsWith("/calendars/ent-cal")) return ok({ id: "ent-cal" });
+    const m = url.match(/\/calendars\/([^/]+)\/events(?:\/([^?]+))?/);
+    if (m && method === "POST") {
+      const e = JSON.parse(body);
+      if (events.has(e.id) || gone.has(e.id)) return ok({ error: "duplicate" }, 409);
+      events.set(e.id, { ...e, cal: m[1] });
+      return ok(e);
+    }
+    if (m && method === "PATCH") {
+      const id = decodeURIComponent(m[2]!);
+      const patch = JSON.parse(body);
+      const e = events.get(id) ?? gone.get(id);
+      if (!e) return ok({}, 404);
+      Object.assign(e, patch);
+      if (gone.has(id) && patch.status === "confirmed") { gone.delete(id); events.set(id, e); }
+      return ok(e);
+    }
+    if (m && method === "DELETE") {
+      const id = decodeURIComponent(m[2]!);
+      const e = events.get(id);
+      if (!e) return ok({}, gone.has(id) ? 410 : 404);
+      events.delete(id);
+      gone.set(id, e);
+      return new Response(null, { status: 204 });
+    }
+    if (m && method === "GET") {
+      const cal = decodeURIComponent(m[1]!);
+      const items = [...events.values()].filter((e) => (e as unknown as { cal: string }).cal === cal);
+      if (cal === "primary") items.push({ id: "abc", summary: "Dentist", start: { dateTime: "2027-01-10T15:00:00Z" }, end: { dateTime: "2027-01-10T16:00:00Z" } });
+      if (cal === "college") items.push({ id: "p1", summary: "Proof by induction", start: { dateTime: "2027-01-10T09:00:00Z" }, end: { dateTime: "2027-01-10T10:35:00Z" } });
+      if (cal === "holidays") items.push({ id: "h1", summary: "Hidden", start: { dateTime: "2027-01-10T09:00:00Z" }, end: { dateTime: "2027-01-10T10:00:00Z" } });
+      return ok({ items });
+    }
+    return ok({ error: "unexpected " + url }, 500);
+  }) as typeof fetch;
+  return { f, calls, events, gone, failRefresh: () => { refreshOk = false; }, turnApiOff: () => { calendarApiOff = true; }, setDown: (v: boolean) => { down = v; } };
+}

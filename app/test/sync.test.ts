@@ -7,6 +7,7 @@ import { openDb, type EntelechyDb } from "../src/db/db";
 import { finishSession, loadSessions, startSession } from "../src/db/timer";
 import { pending } from "../src/db/write";
 import { NotPairedError, pairDevice, syncOnce, type Fetch } from "../src/sync/client";
+import { SyncScheduler } from "../src/sync/scheduler";
 
 const ORIGIN = "https://entelechy.example";
 const PASS = "pass phrase for tests";
@@ -90,5 +91,34 @@ describe("two devices syncing through the server", () => {
       expect(sessions).toHaveLength(2);
       expect([...focusByDay(sessions)]).toEqual([["2027-01-10", 90 * MIN]]);
     }
+  });
+});
+
+describe("sync scheduler", () => {
+  it("a sync asked for mid-sync waits for a run that includes the new change", async () => {
+    const env = server();
+    const pc = device(env);
+    await pairDevice(pc.db, pc.fetcher, "PC", PASS);
+    // Hold the first run's push open, so the change below lands while it is under way.
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let held = false;
+    let reached!: () => void;
+    const inPush = new Promise<void>((r) => (reached = r));
+    const sync = new SyncScheduler(pc.db, async (path, init) => {
+      if (!held && path.startsWith("/api/sync/push")) { held = true; reached(); await gate; }
+      return pc.fetcher(path, init);
+    });
+    const s0 = await startSession(pc.db, { now: T0 - 60 * MIN });
+    await finishSession(pc.db, s0, T0 - 30 * MIN);
+    const first = sync.now();
+    await inPush;
+    const s = await startSession(pc.db, { now: T0 });
+    await finishSession(pc.db, s, T0 + 30 * MIN);
+    const second = sync.now();
+    release();
+    await second;
+    expect(await pending(pc.db)).toHaveLength(0);
+    await first;
   });
 });

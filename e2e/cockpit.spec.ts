@@ -39,7 +39,7 @@ test("today's schedule and the learning day show planned blocks", async ({ page 
   await page.goto("/#/chronos");
   await page.getByRole("option", { name: /Chess/ }).click();
   await page.getByLabel("Start").fill("19:00");
-  await page.getByRole("button", { name: "Save and open Google ↗" }).click();
+  await page.getByRole("button", { name: "Save block" }).click();
   await expect(page.locator(".toast")).toContainText("saved");
   await page.goto("/#/cockpit");
   // 16:32 now: the learning day runs 15:00–21:00, so 19:00 Chess sits in its plan lane.

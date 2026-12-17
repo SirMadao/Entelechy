@@ -150,7 +150,7 @@ async function accessToken(env: GoogleEnv, now: number, f: Fetch): Promise<strin
   return t.access_token;
 }
 
-async function call(env: GoogleEnv, now: number, f: Fetch, path: string, init: RequestInit = {}): Promise<Response> {
+export async function call(env: GoogleEnv, now: number, f: Fetch, path: string, init: RequestInit = {}): Promise<Response> {
   const go = async () => f(`${API}${path}`, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${await accessToken(env, now, f)}` } });
   let res = await go();
   if (res.status === 401) { cache = null; res = await go(); }
@@ -237,11 +237,21 @@ export async function listEvents(env: GoogleEnv, from: number, to: number, now: 
   return out.sort((a, b) => a.start - b.start || a.title.localeCompare(b.title));
 }
 
-async function ownCalendar(env: GoogleEnv, now: number, f: Fetch): Promise<string> {
+export async function ownCalendar(env: GoogleEnv, now: number, f: Fetch): Promise<string> {
   const row = await env.DB.prepare("SELECT calendar_id FROM google_auth WHERE id = 1").first<{ calendar_id: string | null }>();
   if (row?.calendar_id) {
     const check = await call(env, now, f, `/calendars/${encodeURIComponent(row.calendar_id)}`);
     if (check.ok) return row.calendar_id;
+  }
+  // After signing in again, reuse the "Entelechy" calendar made last time rather than making a second one.
+  const listed = await call(env, now, f, `/users/me/calendarList?${new URLSearchParams({ minAccessRole: "owner", maxResults: "250" })}`);
+  if (listed.ok) {
+    const items = ((await listed.json()) as { items?: { id: string; summary?: string; deleted?: boolean }[] }).items ?? [];
+    const found = items.find((c) => c.summary === "Entelechy" && !c.deleted);
+    if (found) {
+      await env.DB.prepare("UPDATE google_auth SET calendar_id = ? WHERE id = 1").bind(found.id).run();
+      return found.id;
+    }
   }
   const res = await call(env, now, f, "/calendars", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ summary: "Entelechy", timeZone: HOME_ZONE }),

@@ -4,13 +4,14 @@
  * new / edit / delete, a full-day view that scrolls, Google events told apart
  * from Entelechy blocks and the draft, and deletes that can be undone.
  *
- * With Google connected (D-052) blocks go straight into the "Entelechy"
- * calendar and any event can be moved or deleted. Without it, saving a block
- * opens a filled-in Google draft, as before.
+ * With Google connected (D-052) any event can be moved or deleted, and blocks
+ * reach the "Entelechy" calendar through the Worker (D-052): saving, moving or
+ * deleting a block syncs it, and the Worker adds, moves or deletes the real
+ * event. Blocks made offline or on another device follow on their next sync.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ACTIVITIES, activity, ACTIVITY_KINDS, addDays, BLOCK_SUBJECTS, blocksOnDay, blockTitle, calendarDraftUrl, londonInstant,
+  ACTIVITIES, activity, ACTIVITY_KINDS, addDays, BLOCK_SUBJECTS, blocksOnDay, blockTitle, londonInstant,
   MAX_ACTIVITY_NAME, minuteOfDay, showClock, type Activity, type ActivityBody, type ActivityKind, type ActivityList, type BlockBody, type BlockView,
 } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
@@ -18,7 +19,7 @@ import { newId } from "../../../shared/src/ids";
 import { createActivity, createBlock, deleteActivity, deleteBlock, editActivity, editBlock, loadActivities, loadBlocks } from "../db/chronos";
 import { getMeta, setMeta } from "../db/write";
 import {
-  addEvent, CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, updateEvent, type CalEvent, type GoogleStatus,
+  CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, mirrorGoogle, updateEvent, type CalEvent, type GoogleStatus,
 } from "../google";
 import { db, sync, useNow } from "../state";
 import { Icon } from "./Icon";
@@ -174,6 +175,20 @@ export function Chronos() {
   }, [connected, day]);
   useEffect(() => { void loadGoogle(); }, [loadGoogle]);
 
+  /** Syncs block changes, then has the Worker bring Google Calendar in line. */
+  const toGoogle = useCallback(async (): Promise<string | null> => {
+    await sync.now();
+    try {
+      await mirrorGoogle();
+      await loadGoogle();
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : String(err);
+    }
+  }, [loadGoogle]);
+  // On opening Chronos, catch up on blocks made offline or on another device.
+  useEffect(() => { if (connected) void toGoogle().then((problem) => { if (problem) setGError(problem); }); }, [connected, toGoogle]);
+
   /* ---------- what is on the day ---------- */
 
   const dayStart = londonInstant(day, 0);
@@ -274,17 +289,17 @@ export function Chronos() {
       const body = blockBody(a, start, min, null);
       const id = newId();
       const title = blockTitle(body, acts.all);
-      // Without Google, the draft must open from the click itself so the browser allows the tab.
-      if (!connected) window.open(calendarDraftUrl({ id, ...body }, acts.all), "_blank", "noopener");
       await createBlock(db, id, body);
       setDraft(null);
       setSelection({ type: "block", id });
       await refresh();
-      sync.soon();
       if (connected) {
-        try { await addEvent({ blockId: id, title, start: body.start, end: body.end }); notify(`${title} saved to Google Calendar.`); await loadGoogle(); }
-        catch (err) { notify(`${title} is on your plan, but Google did not add it: ${err instanceof Error ? err.message : String(err)}`); }
-      } else notify(`${title} saved. Press Save in the Google tab to keep it there too.`);
+        const problem = await toGoogle();
+        notify(problem ? `${title} is on your plan. Google will get it on the next sync (${problem}).` : `${title} saved to Google Calendar.`);
+      } else {
+        sync.soon();
+        notify(`${title} saved. Connect Google to add it to your calendar.`);
+      }
       return;
     }
     if (selected.type === "block" && selected.block) {
@@ -293,12 +308,13 @@ export function Chronos() {
       const body = blockBody(a, start, min, b.subject);
       await editBlock(db, b.id, body);
       await refresh();
-      sync.soon();
       if (connected) {
-        try { await updateEvent({ blockId: b.id, start: body.start, end: body.end, title: blockTitle(body, acts.all) }); await loadGoogle(); }
-        catch (err) { fail(err); return; }
+        const problem = await toGoogle();
+        notify(problem ? `Block saved. Google will catch up on the next sync (${problem}).` : "Block saved to Google Calendar.");
+      } else {
+        sync.soon();
+        notify("Block saved.");
       }
-      notify("Block saved.");
       return;
     }
     if (selected.type === "google" && selected.event) {
@@ -330,8 +346,8 @@ export function Chronos() {
           await deleteBlock(db, b.id);
           await refresh();
           unhide(it.key);
-          sync.soon();
-          if (connected) await deleteEvent({ blockId: b.id });
+          if (connected) { const problem = await toGoogle(); if (problem) notify(`Block deleted. Google will catch up on the next sync (${problem}).`); }
+          else sync.soon();
         },
       });
     } else if (it.type === "google" && it.event) {
@@ -374,7 +390,7 @@ export function Chronos() {
 
   const nowMin = day === today ? minuteOfDay(now) : null;
   const heading = !selected ? "Choose a time" : selected.type === "draft" ? "Draft block" : selected.type === "google" ? "Google event" : "Planned block";
-  const commitText = !selected ? "Create draft" : selected.type === "draft" ? (connected ? "Save block" : "Save and open Google ↗") : "Save changes";
+  const commitText = !selected ? "Create draft" : selected.type === "draft" ? "Save block" : "Save changes";
   const subjectAct = selected?.type === "draft" ? selectedAct ?? tool : undefined;
 
   return (
