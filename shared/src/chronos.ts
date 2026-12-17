@@ -28,6 +28,10 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "00000000-0000-7000-8000-000000000003", name: "Chess", colour: "#ffc15a", kind: "practice", defaultMin: 30 },
   { id: "00000000-0000-7000-8000-000000000004", name: "Piano", colour: "#5ee0a8", kind: "practice", defaultMin: 30 },
   { id: "00000000-0000-7000-8000-000000000005", name: "Gym", colour: "#ff8a7a", kind: "other", defaultMin: 60 },
+  // Athlete (D-055): so stretches and home workouts can be planned as blocks.
+  { id: "00000000-0000-7000-8000-000000000006", name: "Morning stretch", colour: "#9be37a", kind: "other", defaultMin: 10 },
+  { id: "00000000-0000-7000-8000-000000000007", name: "Night stretch", colour: "#7aa8ff", kind: "other", defaultMin: 10 },
+  { id: "00000000-0000-7000-8000-000000000008", name: "Workout", colour: "#ff9aa8", kind: "other", defaultMin: 45 },
 ];
 export const activity = (id: string, list: readonly Activity[] = ACTIVITIES) => list.find((a) => a.id === id);
 

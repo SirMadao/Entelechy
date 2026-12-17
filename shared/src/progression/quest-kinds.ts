@@ -47,7 +47,7 @@ export const QUEST_INFO: Record<QuestKind, KindInfo> = {
   mistakes: { name: "Know your mistakes", text: () => "Log a paper with a mistake type on every part where you lost marks", reward: () => 20, unit: () => "papers" },
   chess: { name: "Chess practice", text: (t) => `Practise chess for ${t} minutes on the timer`, reward: (t) => Math.round(t / 3), unit: () => "minutes" },
   piano: { name: "Piano practice", text: (t) => `Practise piano for ${t} minutes on the timer`, reward: (t) => Math.round(t / 3), unit: () => "minutes" },
-  // Athlete quests: they count Athlete's logged workouts and stretches, and are offered once Athlete exists.
+  // Athlete quests: they count Athlete's logged workouts and stretches (D-055).
   workout: { name: "Training", text: (t) => `Work out ${t} ${plural(t, "time")} this week`, reward: (t) => 10 * t, unit: () => "workouts" },
   morning: { name: "Rise and stretch", text: (t) => `Do your morning stretch on ${t} ${plural(t, "day")}`, reward: (t) => 5 * t, unit: () => "days" },
   night: { name: "Wind down", text: (t) => `Do your night stretch on ${t} ${plural(t, "day")}`, reward: (t) => 5 * t, unit: () => "days" },

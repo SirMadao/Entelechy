@@ -11,6 +11,10 @@ import type { TimerEventType } from "./timer";
 import { subject, topicOnComponent } from "./academy/subjects";
 import { MAX_PRACTICE_TITLE, MAX_QUOTE_AUTHOR, MAX_QUOTE_TEXT, PRACTICE_DOMAINS, type PracticeBody, type QuoteBody } from "./practice";
 import { QUEST_KINDS, MAX_QUEST_TARGET, type QuestBody } from "./progression/quest-kinds";
+import {
+  MAX_EXERCISE_NAME, MAX_EXERCISES, MAX_KG, MAX_MOVE_NAME, MAX_MOVES, MAX_REPS, MAX_SET_SECONDS, MAX_SETS, MAX_WORKOUT_MIN, MAX_WORKOUT_TITLE,
+  MOVE_SECONDS, STRETCH_KINDS, type RoutineBody, type StretchBody, type WorkoutBody,
+} from "./athlete";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
@@ -90,6 +94,16 @@ export interface RecordBodies {
   "quest.drop": Record<string, never>;
   /** The title Dan wears under his level, or null for the default. Latest wins. `ref` is the record's own ID. */
   "title.wear": { titleId: string | null };
+  /** Dan's morning or night stretch routine: every move again, latest wins per kind (D-055). `ref` is the record's own ID. */
+  "routine.set": RoutineBody;
+  /** Dan did (or ticked off) a stretch routine. `ref` is the log's ID. */
+  "stretch.done": StretchBody;
+  /** A logged workout (D-055). `ref` is the workout ID. */
+  "workout.create": WorkoutBody;
+  /** A corrected workout: the whole workout again, latest wins. */
+  "workout.edit": WorkoutBody;
+  /** Remove a stretch or workout log, and what it earned. `ref` is its ID. */
+  "athlete.delete": Record<string, never>;
 }
 
 export type RecordKind = keyof RecordBodies;
@@ -133,6 +147,11 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "quest.accept",
   "quest.drop",
   "title.wear",
+  "routine.set",
+  "stretch.done",
+  "workout.create",
+  "workout.edit",
+  "athlete.delete",
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -170,6 +189,29 @@ const isTime = (v: unknown): v is number =>
 /** A string with no leading or trailing spaces, at most `max` long (may be empty). */
 const isTrimmed = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max && v === v.trim();
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+
+function checkWorkout(body: Record<string, unknown>): string | null {
+  if (!onlyKeys(body, ["at", "title", "exercises", "minutes"])) return "unexpected field";
+  if (!isTime(body.at)) return "bad time";
+  if (!isTrimmed(body.title, MAX_WORKOUT_TITLE)) return "bad title";
+  if (body.minutes !== undefined && !isInt(body.minutes, 1, MAX_WORKOUT_MIN)) return "bad length";
+  if (!Array.isArray(body.exercises) || body.exercises.length < 1 || body.exercises.length > MAX_EXERCISES) return "bad exercises";
+  for (const ex of body.exercises as unknown[]) {
+    if (!isObject(ex) || !onlyKeys(ex, ["name", "sets"])) return "bad exercise";
+    if (!isTrimmed(ex.name, MAX_EXERCISE_NAME) || !ex.name) return "bad exercise name";
+    if (!Array.isArray(ex.sets) || ex.sets.length > MAX_SETS) return "bad sets";
+    for (const set of ex.sets as unknown[]) {
+      if (!isObject(set) || !onlyKeys(set, ["reps", "kg", "seconds"])) return "bad set";
+      if (!isInt(set.reps, 0, MAX_REPS)) return "bad reps";
+      if (set.kg !== undefined && !(typeof set.kg === "number" && Number.isFinite(set.kg) && set.kg >= 0 && set.kg <= MAX_KG)) return "bad weight";
+      if (set.seconds !== undefined && !isInt(set.seconds, 1, MAX_SET_SECONDS)) return "bad hold";
+      if (set.reps === 0 && set.seconds === undefined) return "empty set";
+    }
+  }
+  return null;
+}
 
 export type Validation = { ok: true; record: EntRecord } | { ok: false; problem: string };
 
@@ -298,6 +340,30 @@ export function validateRecord(input: unknown): Validation {
       if (body.titleId !== null && !(typeof body.titleId === "string" && /^[A-Za-z0-9:._-]{1,80}$/.test(body.titleId))) return { ok: false, problem: "bad title" };
       break;
     }
+    case "routine.set": {
+      if (!onlyKeys(body, ["kind", "moves"])) return { ok: false, problem: "unexpected field" };
+      if (!(STRETCH_KINDS as readonly unknown[]).includes(body.kind)) return { ok: false, problem: "bad routine" };
+      if (!Array.isArray(body.moves) || body.moves.length < 1 || body.moves.length > MAX_MOVES) return { ok: false, problem: "bad moves" };
+      for (const m of body.moves as unknown[]) {
+        if (!isObject(m) || !onlyKeys(m, ["name", "seconds"])) return { ok: false, problem: "bad move" };
+        if (!isTrimmed(m.name, MAX_MOVE_NAME) || !m.name) return { ok: false, problem: "bad move name" };
+        if (!isInt(m.seconds, MOVE_SECONDS.min, MOVE_SECONDS.max)) return { ok: false, problem: "bad move length" };
+      }
+      break;
+    }
+    case "stretch.done": {
+      if (!onlyKeys(body, ["kind", "at"])) return { ok: false, problem: "unexpected field" };
+      if (!(STRETCH_KINDS as readonly unknown[]).includes(body.kind)) return { ok: false, problem: "bad routine" };
+      if (!isTime(body.at)) return { ok: false, problem: "bad time" };
+      break;
+    }
+    case "workout.create":
+    case "workout.edit": {
+      const problem = checkWorkout(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "athlete.delete":
     case "quest.drop":
     case "revision.delete":
     case "timer.confirm":

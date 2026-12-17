@@ -1,0 +1,59 @@
+/**
+ * Athlete storage (D-055): stretch routines, stretches done and workouts.
+ * Everything shown (last numbers, streaks, XP) is worked out in
+ * shared/src/athlete.ts from these records.
+ */
+import {
+  athleteEvents, foldAthlete, foldRoutines, type AthleteLog, type Move, type Routine, type StretchKind, type WorkoutBody,
+} from "../../../shared/src/athlete";
+import { newId } from "../../../shared/src/ids";
+import type { AthleteEvent } from "../../../shared/src/progression";
+import type { EntelechyDb } from "./db";
+import { write } from "./write";
+
+export interface AthleteData extends AthleteLog {
+  routines: Record<StretchKind, Routine>;
+  /** What progression() takes as `athlete`. */
+  events: AthleteEvent[];
+}
+
+export async function loadAthlete(db: EntelechyDb): Promise<AthleteData> {
+  const records = await db.records.where("kind").anyOf("routine.set", "stretch.done", "workout.create", "workout.edit", "athlete.delete").toArray();
+  const log = foldAthlete(records);
+  return { ...log, routines: foldRoutines(records), events: athleteEvents(log) };
+}
+
+/** Save Dan's own morning or night routine (the whole list of moves, in order). */
+export async function setRoutine(db: EntelechyDb, kind: StretchKind, moves: readonly Move[], now = Date.now()): Promise<void> {
+  await write(db, "routine.set", newId(now), { kind, moves: moves.map((m) => ({ name: m.name.trim(), seconds: m.seconds })) }, { now });
+}
+
+/** Dan finished or ticked off a stretch routine (at `at`, now by default). */
+export async function logStretch(db: EntelechyDb, kind: StretchKind, at?: number, now = Date.now()): Promise<string> {
+  const id = newId(now);
+  await write(db, "stretch.done", id, { kind, at: at ?? now }, { now });
+  return id;
+}
+
+const clean = (w: WorkoutBody): WorkoutBody => ({
+  at: w.at,
+  title: w.title.trim(),
+  exercises: w.exercises.map((e) => ({ name: e.name.trim(), sets: e.sets.map((s) => ({ reps: s.reps, ...(s.kg !== undefined ? { kg: s.kg } : {}), ...(s.seconds !== undefined ? { seconds: s.seconds } : {}) })) })),
+  ...(w.minutes !== undefined ? { minutes: w.minutes } : {}),
+});
+
+export async function logWorkout(db: EntelechyDb, workout: WorkoutBody, now = Date.now()): Promise<string> {
+  const id = newId(now);
+  await write(db, "workout.create", id, clean(workout), { now });
+  return id;
+}
+
+/** Correct a workout: pass the whole workout again. */
+export async function editWorkout(db: EntelechyDb, id: string, workout: WorkoutBody, now = Date.now()): Promise<void> {
+  await write(db, "workout.edit", id, clean(workout), { now });
+}
+
+/** Remove a stretch or workout log; whatever it earned goes with it. */
+export async function deleteAthleteLog(db: EntelechyDb, id: string, now = Date.now()): Promise<void> {
+  await write(db, "athlete.delete", id, {}, { now });
+}

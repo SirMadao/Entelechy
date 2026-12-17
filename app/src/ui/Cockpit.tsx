@@ -12,6 +12,7 @@ import { dayKey } from "../../../shared/src/day";
 import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
 import { progression } from "../../../shared/src/progression";
 import { liveSession, levelFor, xpBetween, xpLedger, xpTotals } from "../../../shared/src/xp";
+import { loadAthlete, type AthleteData } from "../db/athlete";
 import { loadAcademy, type AcademyData } from "../db/academy";
 import { loadActivities, loadBlocks } from "../db/chronos";
 import { loadProgressionChoices, type ProgressionChoices } from "../db/progression";
@@ -123,6 +124,7 @@ export function Cockpit() {
   const [acts, setActs] = useState<ActivityList | null>(null);
   const [academy, setAcademy] = useState<AcademyData | null>(null);
   const [choices, setChoices] = useState<ProgressionChoices>({ quests: [], worn: null });
+  const [athlete, setAthlete] = useState<AthleteData | null>(null);
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -132,6 +134,7 @@ export function Cockpit() {
     setActs(await loadActivities(db));
     setAcademy(await loadAcademy(db));
     setChoices(await loadProgressionChoices(db));
+    setAthlete(await loadAthlete(db));
   }, []);
   useEffect(() => {
     void (async () => {
@@ -177,9 +180,10 @@ export function Cockpit() {
   // Titles, quests and achievements (D-054); quest rewards count towards the level. Their screens are ChatGPT's to design.
   const prog = useMemo(() => progression({
     sessions: counted, papers: academy?.papers ?? [], attempts: academy?.attempts ?? [], blocks, quests: choices.quests,
-    exams: academy?.exams ?? [], worn: choices.worn, now,
-  }), [counted, academy, blocks, choices, now]);
-  const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest"), [prog]);
+    exams: academy?.exams ?? [], athlete: athlete?.events ?? [], worn: choices.worn, now,
+  }), [counted, academy, blocks, choices, athlete, now]);
+  // Quest and Athlete gains (D-054, D-055) on top of focus, papers and plans.
+  const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest" || g.source === "athlete"), [prog]);
   const xpParts = useMemo(() => xpTotals(...xpInputs, questXp), [xpInputs, questXp]);
   const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs, questXp), londonInstant(today, 0)), [xpInputs, questXp, today]);
   const xp = xpParts.total;
@@ -288,7 +292,7 @@ export function Cockpit() {
               <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
                 <i style={{ width: `${fraction * 100}%` }} />
               </div>
-              <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
+              <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests} · Athlete ${xpParts.athlete}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>
         </section>
