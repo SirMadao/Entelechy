@@ -70,3 +70,5 @@
 .ath-tests section:last-child .ath-item {display:grid; grid-template-columns:1fr auto; gap:6px}
 .ath .panel {margin:0}
 .ath .ath-item:focus {outline:2px solid var(--accent)}
+.ath-totals b {display:block; margin:0 0 4px; font-size:22px}
+.ath-radar .ath-item b {display:block; margin:6px 0 0}
