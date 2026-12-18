@@ -7,11 +7,13 @@ test("Instruments rotate independently of module switches and honour reduced mot
     await expect(page.locator(selector).first()).toHaveCSS("animation-name","spin");
   }
   const mic=page.getByRole("button",{name:"Open Nexus"});
+  if(await page.evaluate(()=>/iPhone|iPod/i.test(navigator.userAgent))){
   const centre=await mic.evaluate(el=>{
     const target=el.getBoundingClientRect(),icon=el.querySelector("svg")!.getBoundingClientRect();
     return Math.hypot(icon.x+icon.width/2-target.x-target.width/2,icon.y+icon.height/2-target.y-target.height/2);
   });
   expect(centre).toBeLessThan(1);
+  } else await expect(mic).toHaveCount(0);
   expect(await page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toBe("scan");
   await page.goto("/#/sanctuary");
   await expect(page.locator(".dial .spin").first()).toHaveCSS("animation-name","spin");

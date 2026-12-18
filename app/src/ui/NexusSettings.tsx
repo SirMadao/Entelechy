@@ -85,13 +85,14 @@ export function NexusSettings(){
     {status?.configured===false && <p>Language service not configured. Core is available.</p>}
     <label className="row"><input role="switch" type="checkbox" checked={enabled} disabled={busy||(!enabled&&!!privacy&&privacy!=="on-device")}
       onChange={()=>run(toggle)}/>Hey Nexus</label>
-    {(!privacy||privacy==="on-device") && <p>Listen for “Hey Nexus” on this device while Entelechy is open.</p>}
+    {(!privacy||privacy==="on-device") && <p>Listen for “Hey Nexus” or “Yo Nexus” on this device while Entelechy is open.</p>}
     {privacy==="can-download" && <button disabled={busy} onClick={()=>run(async()=>{
       if(await prepareOnDevice()) setPrivacy(await listenPrivacy());
       else report("Speech download did not complete. Try again.");
     })}>Download on-device speech</button>}
-    {privacy==="browser-service" && <p>Hey Nexus stays off because this browser uses an online speech service. You can still tap the mic.</p>}
-    {privacy==="none" && <p>Speech recognition is unavailable. Type to Nexus instead.</p>}
+    {privacy==="browser-service" && <p>Hey Nexus stays off because this browser uses an online speech service.</p>}
+    <p className="muted">Opening #/nexus or tapping the iPhone mic may send audio to your browser’s speech service when local recognition is unavailable.</p>
+    {privacy==="none" && <p>Speech recognition is unavailable.</p>}
     {(message||error)&&<p role="alert">{error||message}</p>}
   </section>;
 }

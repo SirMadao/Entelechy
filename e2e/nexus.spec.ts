@@ -13,15 +13,34 @@ test("Shortcut proposes once and can be undone",async ({page})=>{
 });
 
 test("Nexus layers over a module and drops a proposal",async ({page})=>{
+  await page.addInitScript(()=>{
+    class Speech {
+      onresult?: (e:unknown)=>void;
+      onend?:()=>void;
+      start(){
+        const respond=(isFinal:boolean)=>this.onresult?.({resultIndex:0,results:[{0:{transcript:"log 3 sets of 15 push-ups"},isFinal}]});
+        respond(false);
+        window.addEventListener("finish-command",()=>{respond(true);this.onend?.();},{once:true});
+      }
+      abort(){}
+    }
+    Object.assign(window,{SpeechRecognition:Speech,webkitSpeechRecognition:Speech});
+  });
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/#/sanctuary");
-  await page.getByRole("button",{name:"Open Nexus"}).click();
+  const phone=await page.evaluate(()=>/iPhone|iPod/i.test(navigator.userAgent));
+  if(phone) await page.getByRole("button",{name:"Open Nexus"}).click();
+  else await page.goto("/#/nexus");
   const panel=page.getByRole("dialog",{name:"Nexus"});
-  await panel.getByLabel("Ask Nexus").fill("log 3 sets of 15 push-ups");
-  await panel.getByText("Send",{exact:true}).click();
+  await expect(panel.locator(".nx-heard")).toContainText("15 push-ups");
+  await expect(panel.locator("input, .nx-talk")).toHaveCount(0);
+  await expect(panel.locator(".nx-card")).toHaveCount(4);
+  await expect(panel.locator(".nx-orb")).toHaveCSS("animation-name","none");
+  await page.evaluate(()=>window.dispatchEvent(new Event("finish-command")));
   await panel.getByRole("button",{name:/^Drop /}).click();
   await expect(panel.getByText("Confirm",{exact:true})).toHaveCount(0);
   expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
   await page.mouse.click(2,2);
   await expect(panel).toBeHidden();
-  await expect(page).toHaveURL(/sanctuary$/);
+  await expect(page).toHaveURL(phone?/sanctuary$/:/cockpit$/);
 });

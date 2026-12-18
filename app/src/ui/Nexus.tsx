@@ -1,3 +1,4 @@
+import { NexusHud } from "./NexusHud";
 import { useWake } from "./NexusSettings";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -5,7 +6,7 @@ import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../..
 import { db, sync } from "../state";
 import { write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
-import { canListen, listen, listenPrivacy, speak, stopSpeaking, type Listening, type ListenPrivacy } from "../nexus/speech";
+import { listen, listenPrivacy, speak, stopSpeaking, type Listening } from "../nexus/speech";
 import { Mic, Orb } from "./NexusOrb";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
@@ -18,7 +19,17 @@ const deletes = {
   revision:"revision.delete", match:"sport.delete", result:"sport.delete"
 } as const;
 
-function Proposal({ turn }: {turn:Turn}) {
+function Reply({text, speaking}:{text:string; speaking:boolean}){
+  const [length,setLength]=useState(0);
+  useEffect(()=>{
+    if(!speaking || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const timer=setInterval(()=>setLength(n=>Math.min(n+1,text.length)),48);
+    return ()=>clearInterval(timer);
+  },[speaking,text]);
+  return <p>{speaking && !matchMedia("(prefers-reduced-motion: reduce)").matches ? text.slice(0,length) : text}</p>;
+}
+
+function Proposal({ turn, speaking }: {turn:Turn; speaking:boolean}) {
   const {answer,world}=turn;
   const [kept,setKept]=useState(answer.actions);
   const [choices,setChoices]=useState(answer.choose);
@@ -46,7 +57,7 @@ function Proposal({ turn }: {turn:Turn}) {
   }
   return <article className="nx-turn">
     <p className="nx-you">{turn.said}</p>
-    <p>{answer.reply}</p>
+    <Reply text={answer.reply} speaking={speaking}/>
     <Source source={answer.source}/>
     {choices?.map((a,i)=><button key={i} onClick={()=>{setKept([...kept,a]);setChoices(undefined);}}>{label(a)}</button>)}
     {kept.map((a,i)=><div className="nx-line" key={i}>{label(a)}
@@ -61,7 +72,7 @@ function Proposal({ turn }: {turn:Turn}) {
 }
 
 export function openNexus(said="") {
-  window.dispatchEvent(new CustomEvent("nexus:open",{detail:said}));
+  location.hash="/nexus"+(said?"?said="+encodeURIComponent(said):"");
 }
 
 export function Nexus() {
@@ -73,11 +84,11 @@ export function Nexus() {
   const [input,setInput]=useState("");
   const [error,setError]=useState("");
   const [turns,setTurns]=useState<Turn[]>([]);
-  const [privacy,setPrivacy]=useState<ListenPrivacy>();
+  const phone=/iPhone|iPod/i.test(navigator.userAgent);
   const log=useRef<HTMLDivElement>(null);
   const [waiting,setWaiting]=useState(false);
-  useWake(!open||waiting,{
-    onWake:()=>{ show(); setInput(""); setWaiting(true); setPhase("Listening"); },
+  useWake(!open||waiting||phase==="Ready",{
+    onWake:()=>{ setError(""); show(); setInput(""); setWaiting(true); setPhase("Listening"); },
     onHeard:setInput,
     onCommand:said=>{ show(said,true); }
   });
@@ -119,18 +130,15 @@ export function Nexus() {
   }
   function show(said="",voice=false){
     setOpen(true);
-    setPrivacy(canListen()?"browser-service":"none");
     if(said) void ask(said,voice);
   }
   async function talk(){
-    if(waiting){setWaiting(false);setPhase("Ready");return;}
-    if(mic.current){mic.current.stop();return;}
-    const id=++session.current;
+    reset();
+    const id=session.current;
     setInput(""); setError(""); setPhase("Listening");
     try {
       const mode=await listenPrivacy();
       if(session.current!==id) return;
-      setPrivacy(mode);
       const active=listen({onDevice:mode==="on-device",privacy:mode,onHeard:s=>{if(session.current===id)setInput(s);}});
       mic.current=active;
       const said=await active.result;
@@ -140,7 +148,7 @@ export function Nexus() {
       setError("I didn’t catch that, sir.");
     } catch(e) {
       if(session.current!==id) return;
-      setError(e instanceof Error?e.message:"Microphone unavailable. Please type instead.");
+      setError(e instanceof Error?e.message.replace(/, or type here| Type to Nexus instead\./gi,"").replace("tap the mic again","reopen Nexus"):"Microphone unavailable.");
     }
     mic.current=undefined;
     setPhase("Ready");
@@ -154,43 +162,40 @@ export function Nexus() {
         url.hash="/nexus";
         history.replaceState(null,"",url);
         show(said??"",!!said);
+        if(!said)void talk();
       } else if(dialog.current?.open) close();
     }
-    const trigger=(e:Event)=>show((e as CustomEvent<string>).detail);
     const timer=setTimeout(route,0);
     window.addEventListener("hashchange",route);
-    window.addEventListener("nexus:open",trigger);
     return ()=>{
       clearTimeout(timer);
       window.removeEventListener("hashchange",route);
-      window.removeEventListener("nexus:open",trigger);
       reset();
     };
   },[]);
   useEffect(()=>{if(open)dialog.current?.showModal();},[open]);
   useEffect(()=>{if(log.current) log.current.scrollTop=log.current.scrollHeight;},[turns]);
-  const busy=phase==="Thinking"||phase==="Speaking";
+
   return <>
-    <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>show()}><Mic/></button>
+    {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
     {open && createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase}
-      onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>
+      onPointerMove={e=>{
+        if(e.pointerType!=="mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+        e.currentTarget.style.setProperty("--nx-x", (e.clientX/innerWidth-.5)*20+"px");
+        e.currentTarget.style.setProperty("--nx-y", (e.clientY/innerHeight-.5)*14+"px");
+      }} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>
+      <NexusHud/>
       <div className="nx-inner">
         <button className="nx-close" aria-label="Close Nexus" onClick={close}>×</button>
-        <Orb listening={phase==="Listening"}/>
+        <Orb phase={phase}/>
         <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i} style={{animationDelay:i*65+"ms"}}>{c}</span>)}</div>
-        <div className="nx-phase" role="status">{phase==="Ready"&&!turns.length?"At your service, sir.":phase}</div>
+        <div className="nx-phase" role="status">{!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase}</span>}</div>
+        {input && <p className="nx-heard">{input}</p>}
         <div ref={log} className="nx-log" aria-live="polite">
-          {turns.map((turn,i)=><Proposal key={i} turn={turn}/>)}
+          {turns.map((turn,i)=><Proposal key={i} turn={turn} speaking={phase==="Speaking" && i===turns.length-1}/>)}
         </div>
         {error && <p role="alert">{error}</p>}
-        <form onSubmit={e=>{e.preventDefault();if(phase==="Ready")void ask(input);}}>
-          <button type="button" className="nx-talk" disabled={busy||(!waiting&&(!privacy||privacy==="none"))}
-            aria-label={phase==="Listening"?"Stop listening":"Tap to talk"} onClick={talk}><Mic/></button>
-          <input aria-label="Ask Nexus" placeholder="Ask Nexus…" value={input} maxLength={1000}
-            readOnly={phase!=="Ready"} onChange={e=>setInput(e.target.value)}/>
-          <button className="primary" disabled={!input.trim()||phase!=="Ready"}>Send</button>
-        </form>
-        <small className="muted">{privacy==="none"?"Voice unavailable. Type a command.":privacy==="on-device"?"Speech recognised on this device.":privacy?"Tapping the mic may send audio to your browser’s speech service.":""}</small>
+
       </div>
     </dialog>,document.body)}
   </>;
