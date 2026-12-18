@@ -82,3 +82,12 @@
   .ath-scan {animation-duration:9s}
 }
 @media (prefers-reduced-motion:reduce) {.ath-scan {display:none}}
+
+.ath-scope {isolation:isolate}
+.ath-rim,.ath-current {filter:drop-shadow(0 0 3px #4ee7ff88)}
+.ath .pitch .token {font:700 14px var(--font-mono); text-shadow:0 1px 3px #010913; box-shadow:inset 0 -5px 9px #04152355,0 2px 4px #0005}
+@keyframes scope-acquire {from {transform:scale(.75);opacity:0}}
+@media(prefers-reduced-motion:no-preference) {
+  .ath-rim {animation:athlete-turn 22s linear infinite;transform-origin:0 0}
+  .ath-current {animation:scope-acquire 550ms ease-out;transform-origin:0 0}
+}

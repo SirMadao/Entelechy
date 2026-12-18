@@ -13,7 +13,7 @@ function point(i: number, radius: number) {
 }
 function Trace({ chart, past }: { chart: Radar; past: boolean }) {
   const points = chart.axes.map((a,i) => a.score === null ? null : point(i, a.score * 1.25));
-  return <g stroke={past ? "var(--violet)" : "var(--accent)"} opacity={past ? .55 : 1}
+  return <g className={past?"":"ath-current"} stroke={past ? "var(--violet)" : "var(--accent)"} opacity={past ? .55 : 1}
     strokeWidth="2.5" strokeDasharray={past ? "5 4" : undefined}>
     {points.map((p,i) => {
       if (!p) return null;
@@ -40,7 +40,21 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
     <div><h2>{section} · Last 90 days</h2>
       <div className="ath-scope">
         <svg viewBox="-200 -176 400 352" aria-hidden="true" fill="none" stroke="#32748e">
-          <circle className="ath-ticks" r="156" strokeDasharray="1 6" strokeWidth="6" />
+          <defs>
+            <radialGradient id="scope-depth">
+              <stop stopColor="#225487" stopOpacity=".65"/>
+              <stop offset=".83" stopColor="#0a223b" stopOpacity=".4"/>
+              <stop offset="1" stopColor="#27dcff" stopOpacity=".13"/>
+            </radialGradient>
+          </defs>
+          <circle r="138" fill="url(#scope-depth)" stroke="#30607c"/>
+          <circle className="ath-rim" r="165" pathLength="360" strokeDasharray="18 2 3 2 3 62" strokeWidth="3" stroke="#49daff"/>
+          <circle r="160" strokeOpacity=".5"/>
+          {[0,90,180,270].map(angle=><g key={angle} transform={"rotate("+angle+")"}>
+            <path d="M-4 -163H4L0 -155Z" fill="#87f2ff" stroke="none"/>
+            <path d="M-25 -131H-8M8 -131H25" stroke="#4db9dd"/>
+          </g>)}
+          <circle className="ath-ticks" r="156" strokeDasharray="1 6" strokeWidth="6" stroke="#4696ae" />
           <circle className="ath-orbit" r="149" pathLength="100" strokeDasharray="6 1 1 2" strokeWidth="2" />
           <circle r="144" strokeOpacity=".5" />
           {[25,50,75,100,125].map(r => <polygon key={r} strokeDasharray="2 3" points={current.axes.map((_,i) => {
@@ -50,11 +64,12 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
             return <line key={a.stat} x2={p.x} y2={p.y} strokeDasharray="2 3" stroke="#486588" />;
           })}
           <g className="ath-scan" stroke="var(--accent)">
-            <path d="M0 0L-62 -107A124 124 0 0 1 0 -124Z" fill="currentColor" fillOpacity=".055" stroke="none"/>
-            <path d="M0 0V-124" opacity=".45"/>
+            {Array.from({length:20},(_,i)=><path key={i} transform={"rotate("+(-2*i)+")"} d="M0 0L-4.4 -124H0Z" fill="currentColor" fillOpacity={.21*(1-i/20)} stroke="none"/>)}
+            <path d="M0 0V-138" opacity=".8"/>
             <path d="M-32 -140A144 144 0 0 1 0 -144" strokeWidth="2"/>
             <circle cy="-144" r="2.5" fill="currentColor"/>
           </g>
+          <circle r="3" fill="#acfbff" stroke="none"/>
           <Trace chart={old} past /><Trace chart={current} past={false} />
         </svg>
         {current.axes.map((a,i) => {

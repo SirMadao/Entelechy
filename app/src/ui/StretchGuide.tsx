@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import type { Move, StretchKind } from "../../../shared/src/athlete";
 import "./StretchGuide.css";
 
@@ -30,7 +30,7 @@ export const athlete = {
 // segments and the moving limb or spine at each end of its motion.
 type Pose = [string,number,number,string,string,string?,string?];
 const upright="M80 27V60M80 32L63 56M80 32L97 56";
-const stand="M80 60L68 100M80 60L92 100";
+
 const walk:Pose=["Keep an easy rhythm and let your arms swing.",80,16,"M80 27V60",
   "M80 33L62 51M80 33L98 46M80 60L68 78L56 98M80 60L92 78L102 98",
   "M80 33L98 46M80 33L62 51M80 60L92 78L102 98M80 60L68 78L56 98","2s"];
@@ -58,8 +58,8 @@ const poses:Record<string,Pose> = {
   "Child's pose":child,
   "Side reach in child’s pose":["Top view. Walk the hands to the side and keep the hips back.",59,39,"M80 88L65 99L60 75M80 88L95 99L100 75M80 88L65 51","M55 54L29 17M75 49L48 11"],
   "Cat-cow":["On hands and knees, gently round and release your back.",119,53,"M54 58V96H24M105 58V96","M54 58Q80 22 105 58","M54 58Q80 77 105 58"],
-  "Neck rolls":["Gently tilt from side to side within a comfortable range.",80,16,upright+stand,"M61 19Q80 36 99 19","M61 15Q80 29 99 15"],
-  "Shoulder rolls":["Roll the shoulders slowly and keep the arms relaxed.",80,16,"M80 27V60"+stand,"M61 60L67 35H93L99 60","M61 56L67 28H93L99 56"],
+  "Neck rolls":["Gently tilt from side to side within a comfortable range.",80,16,"",""],
+  "Shoulder rolls":["Roll the shoulders slowly and keep the arms relaxed.",80,16,"",""],
   "Standing forward fold":["Soften your knees and hinge at the hips.",101,68,"M70 49L64 98M70 49L80 98","M70 49Q89 28 99 54L100 95"],
   "World's greatest stretch":["From a lunge, turn the chest and reach one arm upwards.",106,43,lunge+"M77 58L96 51L96 97","M96 51L85 12"],
   "Seated forward fold":["Hinge from the hips towards the legs.",105,58,"M52 96H136V85","M52 96L94 63L129 89"],
@@ -103,6 +103,36 @@ function resolve(name:string, picked:string, fraction=0) {
   return match(name);
 }
 
+// The neck pivots at the collar. Each shoulder carries its own arm through the roll.
+function UpperBody({neck,still}:{neck:boolean;still:boolean}) {
+  return <g strokeWidth="1.1" stroke="#70cce8" fill="#12344b">
+    {[-1,1].map(sign=><g key={sign} transform={"translate(80 0) scale("+sign+" 1)"}>
+      <path d="M2 56L11 56L12 76L8 80L5 76Z M6 81L12 80L13 98L18 101H7Z"/>
+      <circle cx="9" cy="78" r="2" fill="#8eeeff"/>
+    </g>)}
+    <path d="M64 31L74 27H86L96 31L90 48L91 57L80 60L69 57L70 48Z"/>
+    <path d="M67 33L80 39L93 33M80 39V55M70 46L80 50L90 46" opacity=".7"/>
+    <g className="pose-head">
+      {neck&&!still&&<animateTransform attributeName="transform" type="rotate" dur="7s" repeatCount="indefinite"
+        values="0 80 28;-21 80 28;0 80 28;21 80 28;0 80 28" calcMode="spline" keyTimes="0;.25;.5;.75;1"
+        keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1"/>}
+      <path d="M77 28V19H83V28" />
+      <path d="M73 14Q73 5 80 5Q87 5 87 14L85 20L82 23H78L75 20Z" stroke={neck?"#65faff":"#9ad7eb"}/>
+      <path d="M75 14Q80 16 85 14" stroke="#73faff" strokeWidth="2"/>
+    </g>
+    {[-1,1].map(sign=><g key={sign} transform={"translate(80 0) scale("+sign+" 1)"}>
+      <g className="pose-arm">
+        {!neck&&!still&&<animateTransform attributeName="transform" type="translate" dur="3.6s" repeatCount="indefinite"
+          values="0 0;-2 -2;0 -5;2 -3;2 0;0 0" />}
+        <path d="M14 31L19 30L22 47L17 48Z M17 50L22 49L23 65L20 67Z"/>
+        <circle cx="16" cy="31" r="4" fill={neck?"#183b53":"#4ddfff"}/>
+        <circle cx="19.5" cy="48.5" r="1.6" fill="#8eeeff"/>
+      </g>
+      {!neck&&<path d="M13 21A9 9 0 1 1 23 37L23 33M23 37L27 37" fill="none" stroke="#67f4ff"/>}
+    </g>)}
+  </g>;
+}
+
 function Figure({ name, mirror=false, paused=false }: { name:string; mirror?:boolean; paused?:boolean }) {
   const [cue,x,y,fixed,a,b,duration]=poses[name]!;
   const [reduce,setReduce]=useState(true);
@@ -113,17 +143,25 @@ function Figure({ name, mirror=false, paused=false }: { name:string; mirror?:boo
     media.addEventListener("change",update);
     return ()=>media.removeEventListener("change",update);
   },[]);
-  return <figure className="pose">
+  const pivot=name==="Leg swings" ? "80 60" : name==="Sit on heels with raise" ? "70 57" : null;
+  const upper=name==="Neck rolls"||name==="Shoulder rolls";
+  return <figure className="pose" data-paused={paused}>
     <svg viewBox="0 0 160 112" role="img" aria-label={name+" demonstration"}
       ref={svg=>{if(svg) { if(paused) svg.pauseAnimations(); else svg.unpauseAnimations(); }}}>
-      <path d="M10 103H150" stroke="#285b74" />
-      <g transform={mirror?"translate(160 0) scale(-1 1)":undefined} fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx={x} cy={y} r="8" stroke="#e2faff"/>
-        <path d={fixed} stroke="#beeaff"/>
-        <path d={a} stroke="#4cdeff">
-          {b && !reduce && <animate attributeName="d" values={[a,b,a].join(";")} dur={duration??"4s"} repeatCount="indefinite" />}
+      <ellipse cx="80" cy="103" rx="58" ry="6" stroke="#33718a" fill="#0a2638"/>
+      <path d="M8 19V9H18M142 9H152V19M8 90V100H18M142 100H152V90" stroke="#48c6ec" fill="none"/>
+      {upper ? <UpperBody neck={name==="Neck rolls"} still={reduce}/> : <>
+      <g transform={mirror?"translate(160 0) scale(-1 1)":undefined} fill="none" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx={x} cy={y} r="7" fill="#18415b" strokeWidth="2" stroke="#bcf3ff"/>
+        <path d={"M"+(x-3)+" "+y+"h6"} strokeWidth="2" stroke="#6aeafa"/>
+        <path d={fixed} stroke="#6cabc6"/><path d={fixed} stroke="#cef4ff" strokeWidth="1.2"/>
+        <path d={a} className={b?"":"pose-hold"} stroke="#4cdeff">
+          {pivot && !reduce && <animateTransform attributeName="transform" type="rotate"
+            values={["0",name==="Leg swings"?"-122":"-85","0"].map(angle=>angle+" "+pivot).join(";")}
+            calcMode="spline" keyTimes="0;.5;1" keySplines=".42 0 .58 1;.42 0 .58 1" dur={duration??"4s"} repeatCount="indefinite"/>}
+          {b && !pivot && !reduce && <animate attributeName="d" calcMode="spline" keyTimes="0;.5;1" keySplines=".42 0 .58 1;.42 0 .58 1" values={[a,b,a].join(";")} dur={duration??"4s"} repeatCount="indefinite" />}
         </path>
-      </g>
+      </g></>}
     </svg>
     <figcaption><b>{name}</b> · {cue}</figcaption>
   </figure>;
@@ -143,22 +181,42 @@ export function Picker({index,name,picked,change}:{index:number;name:string;pick
   </div>;
 }
 
-export function Dial({kind,move,left,paused,time}:{kind:StretchKind;move:Move;left:number;paused:boolean;time:string}) {
+export function Dial({kind,move,left,deadline,paused,time}:{deadline:number|null;kind:StretchKind;move:Move;left:number;paused:boolean;time:string}) {
   const fraction=Math.min(1,Math.max(0,left/move.seconds));
   const guide=resolve(move.name,choice(preference(kind,move.name)),1-fraction);
-  return <div className="stretch-stage">
+  const arc = useRef<SVGCircleElement>(null);
+  const tip = useRef<SVGGElement>(null);
+  useLayoutEffect(()=>{
+    if (deadline===null) return;
+    let frame=0;
+    const paint=()=>{
+      const elapsed=Math.min(1,Math.max(0,1-(deadline-Date.now())/(1000*move.seconds)));
+      arc.current?.setAttribute("stroke-dashoffset",String(elapsed));
+      tip.current?.setAttribute("transform","rotate("+(-360*elapsed)+")");
+      if(elapsed<1) frame=requestAnimationFrame(paint);
+    };
+    paint();
+    return ()=>cancelAnimationFrame(frame);
+  },[deadline,move.seconds]);
+  return <div className="stretch-stage" data-paused={paused}>
     <div className="stretch-dial">
       <svg viewBox="-110 -110 220 220" aria-hidden="true" fill="none" stroke="currentColor">
         <circle r="103" strokeDasharray="1 3" pathLength="400" strokeWidth="4"/>
-        <circle r="98" strokeWidth="2" strokeDasharray="16 2 5 2" pathLength="100"/>
+        <circle className="dial-ring" r="98" strokeWidth="2" strokeDasharray="16 2 5 2" pathLength="100"/>
         <circle r="90" stroke="#15344b" strokeWidth="5"/>
-        <circle r="90" strokeWidth="5" pathLength="1" strokeDasharray="1" strokeDashoffset={1-fraction} transform="rotate(-90)" />
+        <circle ref={arc} className="dial-arc" r="90" strokeWidth="5" pathLength="1" strokeDasharray="1" strokeDashoffset={1-fraction} transform="rotate(-90)" />
+        <g ref={tip} transform={"rotate("+(-360*(1-fraction))+")"}>
+          <circle cy="-90" r="4" fill="white"/>
+          <path d="M0 -85V-77" strokeWidth="2"/>
+        </g>
+        <circle r="74" strokeOpacity=".38" />
+        <circle r="64" strokeDasharray="13 12" pathLength="100" strokeOpacity=".45" />
         <circle r="80" strokeWidth="3" strokeDasharray=".4 3.6" pathLength="240" opacity=".55"/>
         <path d="M-4 -109H4L0 -101Z" fill="currentColor"/>
       </svg>
       <span>{paused?"Paused":"Remaining"}</span>
-      <div className="ath-number" role="timer">{time}</div>
+      <div className="ath-number" role="timer">{time.split("").map((digit,i)=><b key={i+"-"+digit}>{digit}</b>)}</div>
     </div>
-    {guide && <Figure name={guide} mirror={/right$/i.test(normal(move.name))} paused={paused}/>}
+    {guide && <Figure key={guide} name={guide} mirror={/right$/i.test(normal(move.name))} paused={paused}/>}
   </div>;
 }

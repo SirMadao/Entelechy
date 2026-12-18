@@ -3,7 +3,7 @@ import {
   STRETCH_KINDS, routineAt, routineSeconds, streak, lastNumbers, exerciseNames,
   type Move, type StretchKind, type Workout, type WorkoutSet,
 } from "../../../shared/src/athlete";
-import { db, sync, useNow } from "../state";
+import { db, sync } from "../state";
 import {
   setRoutine, logStretch, deleteAthleteLog, editWorkout, logWorkout, type AthleteData,
 } from "../db/athlete";
@@ -16,9 +16,16 @@ const clock = (s: number) => Math.floor(s/60) + ":" + String(s%60).padStart(2,"0
 function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; close: () => void }) {
   const [elapsed, setElapsed] = useState(0);
   const [start, setStart] = useState<number | null>(Date.now);
-  const now = useNow(250);
+  // Schedule the next digit boundary from the actual start, avoiding drift on resume.
+  const [,tick] = useState(0);
+  const now = Date.now();
   const passed = elapsed + (start === null ? 0 : Math.max(0,now-start));
   const pos = routineAt(moves,passed);
+  useEffect(() => {
+    if (start === null || pos.done) return;
+    const timeout = window.setTimeout(()=>tick(n=>n+1),1000-passed%1000);
+    return ()=>window.clearTimeout(timeout);
+  },[start,passed,pos.done]);
   const current=moves[pos.index];
   const remaining=routineSeconds(moves.slice(0,pos.index+1))-passed/1000;
   const [status,setStatus] = useState("");
@@ -34,12 +41,12 @@ function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; clos
   return <section className="panel ath-player">
     <h2>{kind} · {pos.done ? "Complete" : `Move ${pos.index+1} of ${moves.length}`}</h2>
     <strong>{moves[pos.index]?.name ?? "Routine complete"}</strong>
-    {current && <Dial key={pos.index} move={current} kind={kind} left={remaining} time={clock(pos.secondsLeft)} paused={start===null} />}
-    <progress aria-label="Routine progress" max="1" value={pos.progress} />
+    {current && <Dial key={pos.index} move={current} kind={kind} left={remaining} deadline={start===null ? null : now+remaining*1000} time={clock(pos.secondsLeft)} paused={start===null} />}
+    <progress key={start} aria-label="Routine progress" max="1" value={pos.progress} />
     {!pos.done ? <>
       <p>Next · {moves[pos.index+1]?.name ?? "Finish"}</p>
       <button className="primary" onClick={() => {
-        setElapsed(passed); setStart(start === null ? Date.now() : null);
+        setElapsed(elapsed + (start===null ? 0 : Date.now()-start)); setStart(start === null ? Date.now() : null);
       }}>{start === null ? "Resume" : "Pause"}</button>
       <button onClick={close}>Stop</button>
     </> : status === "Retry" ? <button onClick={finish}>Retry</button> :

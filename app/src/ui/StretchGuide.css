@@ -18,3 +18,25 @@
  .ath .ath-player {padding:12px}
  .ath-player p {margin:3px}
 }
+
+.stretch-stage .pose {width:min(100%,360px); padding:12px; border-block:1px solid #22495c; background:radial-gradient(ellipse,#11426555,transparent 75%)}
+.stretch-stage .pose svg {height:235px; filter:drop-shadow(0 0 3px #4ddcff40)}
+.stretch-dial .ath-number b {display:inline-block; font-weight:inherit}
+.stretch-dial .dial-arc {stroke-linecap:round}
+.ath-player progress {appearance:none; border:none; background:#0d2635; height:5px}
+.ath-player progress::-webkit-progress-bar {background:#0d2635}
+.ath-player progress::-webkit-progress-value {background:linear-gradient(90deg,#5189ed,#64f6ff)}
+.ath-player progress::-moz-progress-bar {background:var(--accent)}
+@keyframes digit-in {from {opacity:.45; transform:translateY(-.12em)}}
+@keyframes guide-turn {to {transform:rotate(-360deg)}}
+@keyframes pose-highlight {50% {stroke:#acfaff}}
+@media(prefers-reduced-motion:no-preference){
+  .stretch-dial .ath-number b {animation:digit-in 180ms ease-out}
+  .dial-ring {animation:guide-turn 30s linear infinite; transform-origin:0 0}
+  .pose-hold {animation:pose-highlight 4s ease-in-out infinite}
+  [data-paused=true] :is(.dial-ring,.pose-hold) {animation-play-state:paused}
+}
+@media(max-width:740px){
+  .stretch-stage .pose {padding:5px}
+  .stretch-stage .pose svg {height:124px}
+}
