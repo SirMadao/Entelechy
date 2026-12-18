@@ -1,0 +1,16 @@
+.cockpit .week .day {padding-bottom:56px}
+.cockpit .week .day i {left:24%;width:52%;bottom:4px;transform-origin:bottom;background:linear-gradient(var(--accent),#165976);box-shadow:none}
+.cockpit .week .today i {box-shadow:0 0 12px #51deff99;min-height:2px}
+.quick-editor {width:min(92vw,420px);background:var(--panel);color:var(--text);border:1px solid var(--accent);padding:24px}
+.quick-editor::backdrop {background:#020914cc}
+.quick-editor form,.quick-editor label {display:grid;gap:12px;min-width:0}
+.quick-editor :is(input,select,textarea){width:100%;min-width:0}
+.exercise-link {display:block;padding:8px 0;overflow-wrap:anywhere}
+.habit {width:44px;float:right;margin-left:8px}
+.transmission blockquote {overflow-wrap:anywhere}
+:root:not([data-motion=reduced]) .transmission blockquote span {animation:transmit 80ms backwards}
+:root:not([data-motion=reduced]) .week .day i {animation:week-rise 440ms backwards}
+:root:not([data-motion=reduced]) .habit .lit {transform-origin:24px 34px;animation:ember 1s infinite alternate}
+@keyframes transmit {from{opacity:0}}
+@keyframes week-rise {from{transform:scaleY(0)}}
+@keyframes ember {to{opacity:.78;transform:scale(.94,1.12) rotate(4deg)}}

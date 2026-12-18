@@ -1,3 +1,6 @@
+import { Capture, DailyWords } from "./CockpitExtras";
+import { loadPractice } from "../db/practice";
+import { PRACTICE_ACTIVITY, type PracticeItem } from "../../../shared/src/practice";
 import { ReactorSweep } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import { NexusBrief } from "./NexusBrief";
@@ -124,6 +127,7 @@ function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
 export function Cockpit() {
   const now = useNow(1000);
   const today = dayKey(now);
+  const [items,setItems]=useState<PracticeItem[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const quote = quoteOfDay(quotes, today);
   const [me, setMe] = useState<string | null>(null);
@@ -142,6 +146,7 @@ export function Cockpit() {
     setActs(await loadActivities(db));
     setAcademy(await loadAcademy(db));
     setQuotes(await loadQuotes(db));
+    setItems(await loadPractice(db));
     setChoices(await loadProgressionChoices(db));
     setAthlete(await loadAthlete(db));
   }, []);
@@ -439,7 +444,11 @@ export function Cockpit() {
             </div>
           ))}
           {!practice.length && <p className="muted">Add a practice activity in Chronos.</p>}
-          <a className="button" href="#/sanctuary">Open Sanctuary</a>
+          {items.map(item=><a key={item.id} className="exercise-link" href={"#/sanctuary?activity="+encodeURIComponent(PRACTICE_ACTIVITY[item.domain])}>
+            {item.title} · {item.domain} · {item.minutes} min
+          </a>)}
+          <div className="row"><a className="button" href="#/sanctuary">Open Sanctuary</a>
+          <Capture kind="practice item" refresh={refresh}/></div>
         </section>
       </div>
 
@@ -450,8 +459,8 @@ export function Cockpit() {
             <div key={d.day} className={d.day === today ? "day today" : "day"}>
               <strong>{d.name}</strong>
               <span>{new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</span>
-              <span className="mono">{d.day > today ? "–" : d.ms ? duration(d.ms) : "No focus"}</span>
-              <i style={{ width: `${(100 * d.ms) / weekTop}%` }} aria-hidden="true" />
+              <span className="mono">{d.day > today ? "–" : d.ms ? Math.floor(d.ms/60000)+"m" : "No focus"}</span>
+              <i style={{ height: `${(44 * d.ms) / weekTop}px` }} aria-hidden="true" />
             </div>
           ))}
         </div>
@@ -463,9 +472,10 @@ export function Cockpit() {
       <section className="panel transmission" aria-labelledby="transmission-title">
         <h2 id="transmission-title">Transmission</h2>
         <figure>
-          <blockquote>“{quote.text}”</blockquote>
+          <DailyWords key={quote.id} text={quote.text}/>
           <figcaption>{quote.author || "Personal note"}</figcaption>
         </figure>
+        <Capture kind="quote" refresh={refresh}/>
       </section>
     </div>
   );
