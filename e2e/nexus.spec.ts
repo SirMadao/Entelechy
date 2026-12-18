@@ -1,11 +1,18 @@
 import {test,expect} from "@playwright/test";
 
 test("Shortcut proposes once and can be undone",async ({page})=>{
+  // After speaking, Nexus listens for a follow-up; a silent stand-in microphone
+  // (headless Chromium's own recognition crashes the page).
+  await page.addInitScript(()=>{
+    class Speech { onend?:()=>void; start(){ (window as unknown as {listening:number}).listening=((window as unknown as {listening?:number}).listening??0)+1; } abort(){ this.onend?.(); } stop(){ this.onend?.(); } }
+    Object.assign(window,{SpeechRecognition:Speech,webkitSpeechRecognition:Speech});
+  });
   await page.goto("/#/nexus?said=morning%20stretch%20done");
   const panel=page.getByRole("dialog",{name:"Nexus"});
   // The reply is spoken, so only the proposal to confirm is shown, once.
   await expect(panel.getByText("Confirm",{exact:true})).toHaveCount(1);
   await expect(panel.locator(".nx-you")).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as {listening?:number}).listening??0)).toBeGreaterThan(0);
   await expect(page).toHaveURL(/#\/nexus$/);
   await panel.getByText("Confirm",{exact:true}).click();
   await panel.getByText("Undo",{exact:true}).click();
