@@ -3,6 +3,8 @@ import { ACTIVITIES, londonInstant } from "../src/chronos";
 import { dayKey } from "../src/day";
 import { newId } from "../src/ids";
 import { subject } from "../src/academy/subjects";
+import { BUILT_IN_TESTS } from "../src/sport";
+import { LIMITS } from "../src/nexus/context";
 import { validateRecord, type EntRecord, type RecordBodies, type RecordKind } from "../src/records";
 import {
   actionsFromTools, capMicroUsd, checkAction, checkContext, checkWeekFacts, CONTEXT_KINDS, costMicroUsd, describeAction, fromTool,
@@ -138,6 +140,8 @@ describe("What Nexus may do is a short, fixed list", () => {
 });
 
 describe("What may leave the device (R5 level 3, D-030)", () => {
+  const PAPER = newId(NOW - 9), ATTEMPT = newId(NOW - 8), SESSION = newId(NOW - 7), DROPPED = newId(NOW - 6);
+  const SPRINT = BUILT_IN_TESTS.find((t) => t.name === "30 m sprint")!.id;
   const SECRET = ["knee", "Sam", "Rovers", "Bushido", "dentist"];
   const all: EntRecord[] = [
     ...records,
@@ -146,11 +150,21 @@ describe("What may leave the device (R5 level 3, D-030)", () => {
     rec("quote.create", newId(NOW), { text: "Bushido is the way", author: "" }),
     rec("block.create", newId(NOW), { activityId: ACTIVITIES[0]!.id, subject: "AQA Maths", start: NOW + 3_600_000, end: NOW + 2 * 3_600_000 }),
     rec("activity.create", newId(NOW), { name: "Football", colour: "#51deff", kind: "other", defaultMin: 60 }),
+    rec("paper.create", PAPER, { subject: "aqa-7357", component: "P1", series: "June 2023", parts: [{ label: "1", marks: 5, topics: ["H5"] }, { label: "2a", marks: 3, topics: ["C2"] }] }),
+    rec("attempt.create", ATTEMPT, { paperId: PAPER, condition: "timed", satOn: "2027-01-12" }),
+    rec("attempt.marks", ATTEMPT, { marks: { "1": 4, "2a": 1 }, mistakes: { "2a": "slip" } }),
+    rec("result.create", newId(NOW), { testId: SPRINT, at: NOW - 5 * 86_400_000, value: 4.8, note: "with Sam, knee sore" }),
+    rec("result.create", newId(NOW), { testId: SPRINT, at: NOW - 2 * 86_400_000, value: 4.9 }),
+    rec("timer.event", SESSION, { type: "start", at: NOW - 3_600_000, activityId: ACTIVITIES[0]!.id }),
+    rec("timer.event", SESSION, { type: "finish", at: NOW - 3_600_000 + 45 * 60_000 }),
+    rec("timer.event", DROPPED, { type: "start", at: NOW - 7_200_000 }),
+    rec("timer.event", DROPPED, { type: "finish", at: NOW - 6_000_000 }),
+    rec("timer.discard", DROPPED, {}),
   ];
   for (const r of all) expect(validateRecord(r).ok, r.kind).toBe(true);
 
   it("builds the context only from allowlisted kinds", () => {
-    for (const k of ["recovery.create", "match.create", "quote.create", "board.set", "timer.event", "practice.create", "stretch.done", "result.create"]) {
+    for (const k of ["recovery.create", "recovery.edit", "match.create", "match.edit", "quote.create", "board.set", "practice.create", "routine.set", "quest.accept"]) {
       expect(CONTEXT_KINDS).not.toContain(k);
     }
   });
@@ -165,14 +179,31 @@ describe("What may leave the device (R5 level 3, D-030)", () => {
     expect(ctx.reviseNext.length).toBeGreaterThan(0);
   });
 
+  it("includes past-paper scores, Sanctuary sessions, test bests and last sets as short summaries", () => {
+    const ctx = nexusContext(all, NOW);
+    expect(ctx.marks).toEqual([{ paper: "AQA Maths P1 · June 2023", day: "2027-01-12", condition: "timed", score: "5/8 (63%)", mistakes: "1 slip" }]);
+    expect(ctx.focus).toEqual([{ activity: ACTIVITIES[0]!.name, day: "2027-01-14", start: "09:00", minutes: "45" }]);
+    expect(ctx.bests).toContainEqual({ test: "30 m sprint", best: "4.80", latest: "4.90", day: "2027-01-12" });
+    expect(ctx.lifts).toEqual([{ exercise: "Push-ups", sets: "20", day: "2027-01-11" }]);
+    const text = renderContext(ctx);
+    expect(text).toContain("AQA Maths P1 · June 2023 (timed, 2027-01-12): 5/8 (63%); mistakes 1 slip");
+    expect(text).toContain("09:00 " + ACTIVITIES[0]!.name + " 45m");
+  });
+
   it("is checked again on the server: exactly these fields, short strings only", () => {
     const ctx = nexusContext(all, NOW);
     expect(checkContext(JSON.parse(JSON.stringify(ctx)))).not.toBeNull();
     expect(checkContext({ ...ctx, notes: ["knee sore"] })).toBeNull();
     expect(checkContext({ ...ctx, activities: ["x".repeat(500)] })).toBeNull();
     expect(checkContext({ ...ctx, plan: [{ ...ctx.plan[0], attendees: "Sam" }] })).toBeNull();
+    expect(checkContext({ ...ctx, marks: [{ ...ctx.marks![0], text: "Q1 answer" }] })).toBeNull();
+    expect(checkContext({ ...ctx, bests: [{ ...ctx.bests![0], note: "with Sam" }] })).toBeNull();
+    expect(checkContext({ ...ctx, focus: Array(LIMITS.focus + 1).fill(ctx.focus![0]) })).toBeNull();
     const { exams: _e, ...missing } = ctx;
     expect(checkContext(missing)).toBeNull();
+    // A cached older app sends no marks, focus, bests or lifts: still accepted.
+    const { marks: _m, focus: _f, bests: _b, lifts: _l, ...older } = ctx;
+    expect(checkContext(older)).not.toBeNull();
   });
 });
 

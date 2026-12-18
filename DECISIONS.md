@@ -23,6 +23,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-047: test hosted on Cloudflare Pages | Dan hosted it as a Cloudflare Worker with static assets (16 December); same test |
 | D-022 (3): Nexus talks like an ARPG guide | Dan, 18 December: a JARVIS-like butler who calls him "sir" in replies and "Daniel" in greetings ([D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record)) |
 | D-057 (3) and D-017/R5: the language layer uses Claude Haiku 5.5 | [D-059](#d-059-nexus-uses-claude-sonnet-55): Claude Sonnet 5.5, for quality |
+| D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -37,6 +38,13 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-061: Nexus can see past-paper scores, Sanctuary sessions and Athlete bests
+Date: 2026-12-18 · Status: approved · Source: Dan ("can nexus like read everything in app", then "yes u can widen it"; "can it not see my jorunal" read as wanting the journal kept out)
+Decision: The context sent with a language-layer command (D-057, R5 level 3) gains four short summaries: the 12 newest marked past-paper attempts (paper name, day, timed or not, score and mistake counts), finished Sanctuary sessions from the last 14 days (activity, day, start, minutes, overlaps counted once), the best and latest result of each sport test, and the last sets of the 15 most recent exercises. It is still an allowlist built field by field and re-checked by the Worker.
+Options considered: A, these summaries; B, send every record (simplest, but leaks notes, opponents and body data, and costs far more); C, leave the context as it was.
+Reasoning: Dan wants Nexus to answer questions about how he is doing. Summaries keep each reply cheap: at most about 1,000 extra input tokens, under 0.2p on Sonnet 5.5, so the £2 cap (D-059) still covers roughly the same number of requests.
+Consequences: Still never sent: any journal, health or money record, recovery notes, result and match notes, opponents, quotes, tactics boards, practice items and Google Calendar events (D-016, D-030). The four new fields are optional on the Worker, so a cached older app keeps working. The D-057 privacy line is widened by this entry.
 
 ## D-060: A small Windows helper brings Entelechy to the front on "Hey Nexus"
 Date: 2026-12-18 · Status: approved
