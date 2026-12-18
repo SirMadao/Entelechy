@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { networkMessage, speechBrowser, speechLevel } from "../src/nexus/speech";
+import { clampRate, networkMessage, pickVoice, speechBrowser, speechLevel, voiceChoices } from "../src/nexus/speech";
 
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
 
@@ -43,5 +43,44 @@ describe("speechLevel", () => {
     const later = speechLevel(2000, s);
     expect(later).toBeGreaterThan(0);
     expect(later).toBeLessThanOrEqual(0.8);
+  });
+});
+
+describe("pickVoice", () => {
+  const v = (name: string, lang = "en-GB", localService = false) => ({ name, lang, localService });
+  const edge = [
+    v("Microsoft Hazel - English (United Kingdom)", "en-GB", true),
+    v("Microsoft George - English (United Kingdom)", "en-GB", true),
+    v("Microsoft Sonia Online (Natural) - English (United Kingdom)"),
+    v("Microsoft Thomas Online (Natural) - English (United Kingdom)"),
+    v("Microsoft Ryan Online (Natural) - English (United Kingdom)"),
+    v("Microsoft Guy Online (Natural) - English (United States)", "en-US"),
+  ];
+  it("prefers Edge's natural British male voices, Ryan first", () => {
+    expect(pickVoice(edge)?.name).toMatch(/Ryan/);
+    expect(pickVoice(edge.filter((x) => !/Ryan/.test(x.name)))?.name).toMatch(/Thomas/);
+  });
+  it("falls back to offline George, then Chrome's UK male", () => {
+    expect(pickVoice(edge.slice(0, 2))?.name).toMatch(/George/);
+    expect(pickVoice([v("Google US English", "en-US"), v("Google UK English Female"), v("Google UK English Male")])?.name).toBe("Google UK English Male");
+  });
+  it("keeps the voice Dan chose when it exists", () => {
+    expect(pickVoice(edge, edge[2]!.name)?.name).toMatch(/Sonia/);
+    expect(pickVoice(edge, "Missing voice")?.name).toMatch(/Ryan/);
+  });
+  it("never picks an American Ryan-alike over British", () => {
+    expect(pickVoice([v("Microsoft Andrew Online (Natural)", "en-US"), v("Microsoft Libby Online (Natural)")])?.name).toMatch(/Libby/);
+  });
+});
+
+describe("voice choices and speed", () => {
+  it("lists English voices, British first", () => {
+    const list = voiceChoices([{ name: "B", lang: "en-US", localService: true }, { name: "Z", lang: "en-GB", localService: true }, { name: "F", lang: "fr-FR", localService: true }]);
+    expect(list.map((x) => x.name)).toEqual(["Z", "B"]);
+  });
+  it("clamps the speed and defaults to brisk", () => {
+    expect(clampRate(undefined)).toBe(1.2);
+    expect(clampRate(5)).toBe(1.8);
+    expect(clampRate(0.1)).toBe(0.8);
   });
 });

@@ -10,6 +10,7 @@
 .nx-inner {display:flex;align-items:center;flex-direction:column;gap:10px;max-height:94dvh;padding:12px;overflow:auto;text-align:center;width:50%;margin:auto}
 .nx-close {position:absolute;right:10px;top:6px;z-index:1;min-width:44px;font-size:22px}
 .nx-orb {position:relative;width:min(46vw,69dvh,650px);aspect-ratio:1;flex:none;display:grid;place-items:center;background:radial-gradient(circle,#0599ff59,transparent 70%)}
+.nx-orb-tap {display:contents;cursor:pointer}
 .nx-orb canvas {width:100%;height:100%;}
 .nx-orb:before,.nx-orb:after {content:"";position:absolute;pointer-events:none}
 .nx-orb:before {width:100%;height:2px;background:linear-gradient(90deg,transparent,#399dff,#fff,#399dff,transparent);box-shadow:0 0 12px #168eff88}
