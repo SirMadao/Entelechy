@@ -48,7 +48,22 @@ test("Custom athletics test, records and axis detail", async ({page:p}) => {
     await save(p);
   }
   await expect(card).toContainText("New PB");
-  await p.locator(".ath-scope button").first().click();
+  await expect(p.locator(".ath-radar button")).toHaveCount(0);
+  await expect(p.locator(".ath-axis")).toHaveCount(5);
+  await expect(p.locator(".ath-breakdown dt")).toHaveCount(5);
+  await p.emulateMedia({reducedMotion:"no-preference"});
+  await expect(p.locator(".ath-scan")).toHaveCSS("animation-name","athlete-turn");
+  const centre = await p.locator(".ath-orbit").evaluate(el => {
+    const rotation = el.getAnimations()[0]!;
+    rotation.pause();
+    rotation.currentTime = 8000;
+    const ring = el.getBoundingClientRect();
+    const chart = el.closest("svg")!.getBoundingClientRect();
+    return Math.hypot(ring.x+ring.width/2-chart.x-chart.width/2, ring.y+ring.height/2-chart.y-chart.height/2);
+  });
+  expect(centre).toBeLessThan(1);
+  await p.emulateMedia({reducedMotion:"reduce"});
+  await expect(p.locator(".ath-scan")).toBeHidden();
   await expect(p.locator(".ath-radar")).toContainText("Hops");
   await expect(p.locator(".ath-tests section").last()).toContainText("Hops");
   await card.locator("summary").click();

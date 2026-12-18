@@ -28,14 +28,13 @@
 .ath-player button {margin:8px}
 .ath-scope {width:min(100%,460px); position:relative; margin:12px auto; aspect-ratio:400/352}
 .ath-scope svg,.pitch svg {width:100%; height:100%; display:block}
-.ath .ath-scope button, .ath .pitch .token {
+.ath .ath-axis, .ath .pitch .token {
   position:absolute; transform:translate(-50%,-50%); padding:0; min-width:0; min-height:0;
   border:none; box-shadow:none; background:transparent; color:#eefaff;
   font:600 clamp(12px,1vw,14px)/1.2 var(--font-mono); text-shadow:0 1px 4px #020815;
 }
-.ath .ath-scope button {width:28%; min-height:44px}
+.ath .ath-axis {width:28%; min-height:44px}
 .ath-scope b {display:block; color:var(--accent); font-size:16px}
-.ath .ath-scope button:is(:hover,[aria-pressed=true]) {color:var(--accent); text-shadow:0 0 8px #3ddcff88}
 .ath-key {justify-content:center; gap:20px; color:var(--accent); font:14px var(--font-mono)}
 .ath-key span+span {color:var(--violet)}
 .ath .pitch {
@@ -66,9 +65,20 @@
   .ath-set label {font-size:13px}
 }
 
-.ath .ath-scope button {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:radial-gradient(ellipse,#091829 30%,transparent 73%)}
+.ath .ath-axis {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:radial-gradient(ellipse,#091829 30%,transparent 73%)}
 .ath-tests section:last-child .ath-item {display:grid; grid-template-columns:1fr auto; gap:6px}
 .ath .panel {margin:0}
 .ath .ath-item:focus {outline:2px solid var(--accent)}
 .ath-totals b {display:block; margin:0 0 4px; font-size:22px}
-.ath-radar .ath-item b {display:block; margin:6px 0 0}
+.ath-breakdown {margin:0}
+.ath-breakdown div {display:grid; grid-template-columns:1fr auto; gap:4px; padding:9px 0; border-top:1px solid var(--line)}
+.ath-breakdown dd {margin:0; color:var(--accent); font:600 16px var(--font-mono)}
+.ath-breakdown dd + dd {grid-column:1/-1; color:var(--text-muted); line-height:1.45; font-family:inherit; font-weight:400; font-size:14px}
+.ath-scan {color:var(--accent); filter:drop-shadow(0 0 3px #41dfff88)}
+@keyframes athlete-turn {to {transform:rotate(360deg)}}
+@media (prefers-reduced-motion:no-preference) {
+  .ath-ticks,.ath-orbit,.ath-scan {transform-origin:0 0; transform-box:view-box; animation:athlete-turn 48s linear infinite}
+  .ath-orbit {animation-duration:32s; animation-direction:reverse}
+  .ath-scan {animation-duration:9s}
+}
+@media (prefers-reduced-motion:reduce) {.ath-scan {display:none}}
