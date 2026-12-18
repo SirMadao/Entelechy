@@ -1,3 +1,4 @@
+import { Nexus } from "./Nexus";
 /**
  * The app frame from the V1 design: title, breadcrumb and module navigation,
  * which folds into a Modules menu on narrow screens. Routing is by URL hash
@@ -93,7 +94,8 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
             <h1>{TITLES[route]}</h1>
           </div>
           <div className="top-tools">
-            <button className="cyan menu-button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
+            <Nexus />
+            <button aria-label="Modules" className="cyan menu-button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
               <Icon name="menu" />
               Modules
             </button>
