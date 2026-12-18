@@ -1,3 +1,4 @@
+import { bloom } from "./NexusBloom";
 import { useEffect, useRef } from "react";
 
 export function Mic() {
@@ -37,11 +38,14 @@ function mesh(c:CanvasRenderingContext2D, t:number, r:number) {
 }
 
 export function Orb({phase}:{phase:string}) {
+  const light=useRef<HTMLCanvasElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const state=useRef(phase);
   state.current=phase;
   useEffect(()=>{
     const el=canvas.current!;
+    const fx=bloom(light.current!);
+    const began=performance.now();
     const c=el.getContext("2d")!;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     let frame=0, last=0, angle=0, pulse=0;
@@ -84,6 +88,7 @@ export function Orb({phase}:{phase:string}) {
       const volume=Math.min(1,data.slice(1,35).reduce((a,b)=>a+b,0)/3400);
       pulse=calm?0:pulse*.66+.34*(speaking ? .52+.25*sin(ms*.019)+.2*sin(ms*.031):volume);
       if(!calm)angle+=dt*(thinking?1.65:.24);
+      fx?.paint(angle,pulse,calm?1:(ms-began)/1000);
       c.setTransform(el.width/480,0,0,el.height/480,el.width/2,el.height/2);
       c.clearRect(-240,-240,480,480);
       c.globalCompositeOperation="lighter";
@@ -128,7 +133,7 @@ export function Orb({phase}:{phase:string}) {
     function restart(){cancelAnimationFrame(frame);draw(performance.now());}
     restart();
     reduced.addEventListener("change",restart);
-    return ()=>{cancelAnimationFrame(frame);release?.();reduced.removeEventListener("change",restart);};
+    return ()=>{fx?.dispose();cancelAnimationFrame(frame);release?.();reduced.removeEventListener("change",restart);};
   },[]);
-  return <div className="nx-orb" aria-hidden="true"><canvas ref={canvas} width="800" height="800"/></div>;
+  return <div className="nx-orb" aria-hidden="true"><canvas ref={canvas} width="800" height="800"/><canvas className="nx-bloom" ref={light} width="512" height="512"/></div>;
 }
