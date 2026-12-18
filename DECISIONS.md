@@ -38,6 +38,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-060: A small Windows helper brings Entelechy to the front on "Hey Nexus"
+Date: 2026-12-18 · Status: approved
+Decision: An opt-in helper (`nexus-helper.cmd`, downloaded from Device settings and double-clicked once) runs hidden from Windows sign-in. It listens for "Hey/Yo Nexus" with Windows' own offline speech recogniser, restores and focuses the Entelechy Edge app window (launching it if closed), and presses Ctrl+Alt+N, which opens Nexus and listens.
+Options considered: A, this helper; B, a Windows notification Dan clicks to bring the app forward (nothing to install, but no real pop, and the browser may stop listening once minimised).
+Reasoning: Browsers never let a page raise its own window, and the in-app wake listener stops when the window is hidden, so only something on the PC can give a real pop. Audio stays on the PC, there is no API cost, and idle CPU is near zero.
+Consequences: Windows only. The helper does nothing while Entelechy is already in front (the in-app Hey Nexus handles that). Ctrl+Alt+N opens Nexus everywhere. Removing it: run the installed copy with `uninstall`.
+
 ## D-059: Nexus uses Claude Sonnet 5.5
 Date: 2026-12-18 · Status: approved · Source: Dan ("yh use sonnet."), plus "Yo Nexus" as a wake phrase ("always gonna say hey nexus or yoo nexus")
 Decision: The language layer moves from Claude Haiku 5.5 to Claude Sonnet 5.5 (`claude-sonnet-5-5`, $2 in / $10 out per million tokens, no long-prompt price step). The £2 monthly cap, its server-side hold and the 100,000-token paper limit stay. "Yo", "Yoo" and "Yooo Nexus" wake Nexus as well as "Hey Nexus".
