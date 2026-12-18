@@ -70,7 +70,7 @@ export function foldActivities(records: readonly EntRecord[]): ActivityList {
 /** Dan's subjects as calendar labels (D-022 order). */
 export const BLOCK_SUBJECTS = ["AQA Maths", "Edexcel Further Maths", "OCR Computer Science"] as const;
 
-export const MAX_BLOCK_MS = 12 * 3_600_000;
+export const MAX_BLOCK_MS = 24 * 3_600_000;
 
 /* ---------- London days and times ---------- */
 

@@ -75,6 +75,8 @@ function lanes(items: Item[]): Map<string, { lane: number; of: number }> {
   return out;
 }
 
+const MIN_ACTIVITY_MINUTES = 1;
+
 export function Chronos() {
   const now = useNow(30_000);
   const today = dayKey(now);
@@ -271,7 +273,7 @@ export function Chronos() {
 
   const makeDraft = (start: number, a: Activity = tool) => {
     setToolId(a.id);
-    setDraft({ activityId: a.id, start, min: Math.max(15, Math.min(a.defaultMin, 1440 - start)) });
+    setDraft({ activityId: a.id, start, min: Math.max(MIN_ACTIVITY_MINUTES, Math.min(a.defaultMin, 1440 - start)) });
     setSelection({ type: "draft" });
   };
   const slotAt = (clientY: number) => {
@@ -296,7 +298,7 @@ export function Chronos() {
   const commit = async () => {
     const start = clockToMin(whenText);
     const min = Number(minsText);
-    if (start === null || !Number.isInteger(min) || min < 15 || start + min > 1440) { notify("Choose at least 15 minutes within the day."); return; }
+    if (start === null || !Number.isInteger(min) || min < MIN_ACTIVITY_MINUTES || start + min > 1440) { notify("Choose at least 1 minute within the day."); return; }
     if (!selected) { makeDraft(start); setDraft((d) => (d ? { ...d, min } : d)); return; }
 
     if (selected.type === "draft") {
@@ -474,7 +476,7 @@ export function Chronos() {
               </label>
             )}
             <div className="inputs">
-              <label><small>Start time</small><input type="time" aria-label="Start" step={900} value={whenText} onChange={(e) => {
+              <label><small>Start time</small><input type="time" aria-label="Start" step={60} value={whenText} onChange={(e) => {
                 setWhenText(e.target.value);
                 const m = clockToMin(e.target.value);
                 if (m !== null && (!selected || selected.type === "draft")) {
@@ -483,10 +485,10 @@ export function Chronos() {
                   setTypedStart(m);
                 }
               }} /></label>
-              <label><small>Minutes</small><input type="number" aria-label="Minutes" min={15} max={1440} step={1} value={minsText} onChange={(e) => {
+              <label><small>Minutes</small><input type="number" aria-label="Minutes" min={MIN_ACTIVITY_MINUTES} max={1440} step={1} value={minsText} onChange={(e) => {
                 setMinsText(e.target.value);
                 const n = Number(e.target.value);
-                if (Number.isInteger(n) && n >= 15 && selected?.type === "draft") setDraft((d) => (d ? { ...d, min: Math.min(n, 1440 - d.start) } : d));
+                if (Number.isInteger(n) && n >= MIN_ACTIVITY_MINUTES && selected?.type === "draft") setDraft((d) => (d ? { ...d, min: Math.min(n, 1440 - d.start) } : d));
               }} /></label>
             </div>
             <div className="save-destination" data-testid="save-destination">
@@ -544,7 +546,7 @@ export function Chronos() {
             </div>
           </div>
           <div className="foot">
-            <span className="hint">Europe / London　·　15-minute slots</span>
+            <span className="hint">Europe / London　·　15-minute start slots</span>
             <span className="row">
               {connected && <button className="link" onClick={async () => { await disconnectGoogle(); setGoogle(await googleStatus()); setGEvents([]); notify("Google disconnected."); }}>Disconnect Google</button>}
               <button onClick={jumpToNow}>Jump to now</button>
@@ -582,7 +584,8 @@ export function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDel
   const [kind, setKind] = useState<ActivityKind>(a?.kind ?? "other");
   const [mins, setMins] = useState(String(a?.defaultMin ?? 30));
   const n = Number(mins);
-  const ok = !!name.trim() && Number.isInteger(n) && n >= 15 && n <= 720;
+  const validLength = Number.isInteger(n) && n >= MIN_ACTIVITY_MINUTES && n <= 1440;
+  const ok = !!name.trim() && validLength;
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
     addEventListener("keydown", esc);
@@ -606,7 +609,8 @@ export function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDel
         <label>Kind<select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as ActivityKind)}>
           {ACTIVITY_KINDS.map((k) => <option key={k} value={k}>{KIND_TEXT[k]}</option>)}
         </select></label>
-        <label>Default length in minutes<input aria-label="Default length in minutes" type="number" min={15} max={720} required value={mins} onChange={(e) => setMins(e.target.value)} /></label>
+        <label>Default length in minutes<input aria-label="Default length in minutes" type="number" min={MIN_ACTIVITY_MINUTES} max={1440} aria-invalid={!validLength} aria-describedby={!validLength ? "length-help" : undefined} required value={mins} onChange={(e) => setMins(e.target.value)} /></label>
+        {!validLength && <small id="length-help" role="alert">Enter a whole number from 1 to 1440 minutes.</small>}
         <div className="row">
           <button className="primary" type="submit" disabled={!ok}>Save</button>
           <button type="button" onClick={onCancel}>Cancel</button>
