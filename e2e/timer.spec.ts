@@ -20,7 +20,7 @@ test("pair, run a session with a pause, and see today's total", async ({ page })
   await page.getByRole("button", { name: "Resume" }).click();
   await page.clock.runFor(30 * 60_000);
   // 50-minute plan, 55 minutes focused: the dial shows overtime.
-  await expect(page.getByRole("timer")).toHaveText("+05:00");
+  await expect(page.getByRole("timer")).toHaveText("+00:05:00");
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(focusToday(page)).toHaveText("55m");
   await expect(page.getByText("+55 XP")).toBeVisible();
@@ -34,7 +34,7 @@ test("counts down the planned length", async ({ page }) => {
   await page.getByLabel("Custom length").fill("25");
   await page.getByRole("button", { name: "Start" }).click();
   await page.clock.runFor(10 * 60_000);
-  await expect(page.getByRole("timer")).toHaveText("15:00");
+  await expect(page.getByRole("timer")).toHaveText("00:15:00");
   await expect(page.getByText("10 of 25 min")).toBeVisible();
 });
 

@@ -570,7 +570,7 @@ export function Chronos() {
   );
 }
 
-function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDelete }: {
+export function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDelete }: {
   activity: Activity | null;
   canDelete: boolean;
   onSave: (body: ActivityBody) => void;
