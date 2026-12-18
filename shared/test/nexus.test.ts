@@ -277,3 +277,10 @@ describe('"Hey Nexus"', async () => {
     expect(saidFromUrl("https://e.example/#/cockpit")).toBeNull();
   });
 });
+
+describe("Nexus's voice (D-022)", async () => {
+  const { NEXUS_SYSTEM } = await import("../src/nexus");
+  it("calls Dan Daniel", () => {
+    expect(NEXUS_SYSTEM).toContain("Call him Daniel");
+  });
+});

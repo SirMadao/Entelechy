@@ -136,9 +136,9 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
   });
 
   it("writes up the week only from numbers and short names", async () => {
-    const { call, cookie, api } = await setup({ api: fakeAnthropic({ content: [{ type: "text", text: "A strong week, traveller." }] }) });
+    const { call, cookie, api } = await setup({ api: fakeAnthropic({ content: [{ type: "text", text: "A strong week, Daniel." }] }) });
     const facts = { from: "2027-01-11", to: "2027-01-17", focusMinutes: 240, focusDays: 2, bestDay: null, blocksPlanned: 2, blocksKept: 1, papersLogged: 1, topicsRevised: 2, workouts: 1, morningStretches: 1, nightStretches: 0, xpGained: 330, levelBefore: 4, levelAfter: 5, neglected: ["Vectors"], nextExam: null };
-    expect(await (await call("/api/nexus/summary", { method: "POST", cookie, body: { facts } })).json()).toMatchObject({ text: "A strong week, traveller." });
+    expect(await (await call("/api/nexus/summary", { method: "POST", cookie, body: { facts } })).json()).toMatchObject({ text: "A strong week, Daniel." });
     expect((await call("/api/nexus/summary", { method: "POST", cookie, body: { facts: { ...facts, mood: "low" } } })).status).toBe(400);
     expect(api.sent.length).toBe(1);
   });
