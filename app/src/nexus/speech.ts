@@ -41,6 +41,39 @@ function recognitionClass(): RecognitionClass | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+/**
+ * Which browser this is, as far as speech goes. Brave, Opera and Vivaldi are
+ * built on Chrome and show the same SpeechRecognition, but they have no access
+ * to Google's speech service, so online listening always fails there with a
+ * "network" error. Brave also never finishes the on-device download.
+ */
+export type SpeechBrowser = "chrome" | "edge" | "brave" | "opera" | "vivaldi" | "safari" | "firefox" | "other";
+
+export function speechBrowser(ua: string, isBrave = false): SpeechBrowser {
+  if (isBrave) return "brave";
+  if (/\bOPR\/|Opera/.test(ua)) return "opera";
+  if (/Vivaldi/.test(ua)) return "vivaldi";
+  if (/\bEdg(?:e|A|iOS)?\//.test(ua)) return "edge";
+  if (/Firefox\/|FxiOS/.test(ua)) return "firefox";
+  if (/Chrome\/|CriOS/.test(ua)) return "chrome";
+  if (/Safari\//.test(ua)) return "safari";
+  return "other";
+}
+
+function thisBrowser(): SpeechBrowser {
+  const n = (globalThis as { navigator?: Navigator & { brave?: unknown } }).navigator;
+  return n ? speechBrowser(n.userAgent ?? "", !!n.brave) : "other";
+}
+
+const NAMES: Partial<Record<SpeechBrowser, string>> = { brave: "Brave", opera: "Opera", vivaldi: "Vivaldi" };
+
+/** Words for a "network" error, naming the cause where the browser is known to block speech. */
+export function networkMessage(browser: SpeechBrowser): string {
+  const name = NAMES[browser];
+  if (name) return `${name} blocks the speech service Nexus listens with. Open Entelechy in Chrome or Edge to talk to Nexus, or type here.`;
+  return "Your browser's speech service couldn't be reached. Check your connection and try again, or type here.";
+}
+
 /** True if this browser can listen at all. */
 export const canListen = () => recognitionClass() !== null;
 /** True if this browser can speak. */
@@ -57,6 +90,8 @@ export async function listenPrivacy(): Promise<ListenPrivacy> {
   const R = recognitionClass();
   if (!R) return "none";
   if (!R.available) return "browser-service";
+  // Brave reports the on-device model as downloadable but never installs it.
+  if (thisBrowser() === "brave") return "browser-service";
   try {
     const a = await R.available({ langs: [LANG], processLocally: true });
     if (a === "available") return "on-device";
@@ -65,15 +100,21 @@ export async function listenPrivacy(): Promise<ListenPrivacy> {
   return "browser-service";
 }
 
-/** Downloads the on-device speech model where the browser offers one. Needs a tap (a user gesture). */
-export async function prepareOnDevice(): Promise<boolean> {
+let installing: Promise<boolean> | null = null;
+
+/**
+ * Downloads the on-device speech model where the browser offers one. Needs a
+ * tap (a user gesture). Gives up after three minutes so a stuck download
+ * doesn't hang the screen; calling it again while one is running joins it.
+ */
+export function prepareOnDevice(): Promise<boolean> {
   const R = recognitionClass();
-  if (!R?.install) return false;
-  try {
-    return await R.install({ langs: [LANG], processLocally: true });
-  } catch {
-    return false;
-  }
+  if (!R?.install || thisBrowser() === "brave") return Promise.resolve(false);
+  installing ??= Promise.race([
+    R.install({ langs: [LANG], processLocally: true }).catch(() => false),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 180_000)),
+  ]).finally(() => { installing = null; });
+  return installing;
 }
 
 export interface Listening {
@@ -92,13 +133,15 @@ const LISTEN_ERRORS: Record<string, string> = {
   "not-allowed": "Microphone access is blocked. Allow it for Entelechy in the browser's settings.",
   "service-not-allowed": "Speech recognition is turned off on this device. On iPhone, Siri & Dictation must be on.",
   "audio-capture": "No microphone was found.",
-  network: "Speech recognition needs a connection on this browser.",
   "language-not-supported": "British English speech isn't available on this browser.",
 };
 
 /** Starts listening. Call from a tap: browsers only allow the microphone after a user gesture. */
-export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boolean } = {}): Listening {
+export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boolean; privacy?: ListenPrivacy } = {}): Listening {
   const R = recognitionClass();
+  // While this tap still counts as a gesture, start the one-off on-device
+  // download, so later taps (and "Hey Nexus") work without the online service.
+  if (opts.privacy === "can-download") void prepareOnDevice();
   if (!R) return { stop() {}, cancel() {}, result: Promise.reject(new ListenError("This browser can't listen. Type to Nexus instead.")) };
   const rec = new R();
   rec.lang = LANG;
@@ -122,6 +165,13 @@ export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boo
     };
     rec.onerror = (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return; // onend resolves with what there is
+      if (e.error === "network") {
+        const msg = networkMessage(thisBrowser());
+        reject(new ListenError(opts.privacy === "can-download" && installing
+          ? `${msg} On-device speech is downloading now; tap the mic again in a minute or two.`
+          : msg));
+        return;
+      }
       reject(new ListenError(LISTEN_ERRORS[e.error] ?? `Listening stopped (${e.error}).`));
     };
     rec.onend = () => resolve(cancelled ? "" : (finalText + interim).trim());
@@ -243,7 +293,11 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
       if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
         stopped = true;
         opts.onError?.(LISTEN_ERRORS[e.error] ?? e.error);
-      } else if (e.error !== "no-speech" && e.error !== "aborted") failures++;
+      } else if (e.error === "network" && ++failures >= 3) {
+        // Don't retry silently for ever if the speech service can't be reached.
+        stopped = true;
+        opts.onError?.(networkMessage(thisBrowser()));
+      } else if (e.error !== "no-speech" && e.error !== "aborted" && e.error !== "network") failures++;
     };
     // Browsers end continuous listening now and then; start again, backing off if it keeps failing.
     r.onend = () => { running = false; if (!stopped) setTimeout(begin, Math.min(30_000, 300 * 2 ** failures)); };

@@ -131,7 +131,7 @@ export function Nexus() {
       const mode=await listenPrivacy();
       if(session.current!==id) return;
       setPrivacy(mode);
-      const active=listen({onDevice:mode==="on-device",onHeard:s=>{if(session.current===id)setInput(s);}});
+      const active=listen({onDevice:mode==="on-device",privacy:mode,onHeard:s=>{if(session.current===id)setInput(s);}});
       mic.current=active;
       const said=await active.result;
       if(session.current!==id) return;
