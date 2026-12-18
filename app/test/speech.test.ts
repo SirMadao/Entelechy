@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { networkMessage, speechBrowser } from "../src/nexus/speech";
+import { networkMessage, speechBrowser, speechLevel } from "../src/nexus/speech";
 
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
 
@@ -24,5 +24,24 @@ describe("networkMessage", () => {
   });
   it("falls back to a connection hint elsewhere", () => {
     expect(networkMessage("chrome")).toMatch(/couldn't be reached/);
+  });
+});
+
+describe("speechLevel", () => {
+  it("is silent when Nexus isn't speaking", () => {
+    expect(speechLevel(5000, { since: 0, lastWord: 0, words: 0 })).toBe(0);
+  });
+  it("peaks on a word and eases off", () => {
+    const s = { since: 1000, lastWord: 2000, words: 3 };
+    expect(speechLevel(2000, s)).toBe(1);
+    expect(speechLevel(2200, s)).toBeLessThan(0.6);
+    expect(speechLevel(4000, s)).toBeCloseTo(0.25, 2);
+  });
+  it("falls back to a pulse for voices without word events", () => {
+    const s = { since: 1000, lastWord: 0, words: 0 };
+    expect(speechLevel(1100, s)).toBe(0);
+    const later = speechLevel(2000, s);
+    expect(later).toBeGreaterThan(0);
+    expect(later).toBeLessThanOrEqual(0.8);
   });
 });
