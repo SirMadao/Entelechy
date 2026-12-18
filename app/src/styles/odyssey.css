@@ -138,10 +138,10 @@
 .cockpit a.od-chronos:is(:hover,:focus-visible) { border-color:var(--accent); box-shadow:0 0 12px #51deff30; }
 @media (prefers-reduced-motion:no-preference) {
   .od-identity .od-orbit { animation:od-spin 42s linear infinite; }
-  .od-identity .od-meter i { animation:od-shine 5s ease-in-out infinite; }
+  .od-identity .od-meter i { animation:od-shine 4s linear infinite; }
 }
 @keyframes od-spin { to { transform:rotate(360deg); } }
-@keyframes od-shine { 0%,20% { background-position:-180px 0,0 0; } 80%,100% { background-position:calc(100% + 180px) 0,0 0; } }
+@keyframes od-shine { 0% { background-position:-180px 0,0 0; } 100% { background-position:calc(100% + 180px) 0,0 0; } }
 @media (max-width:1100px) {
   .od-pair { grid-template-columns:1fr; }
   .od-identity { grid-template-columns: 105px 1fr; gap:12px; }

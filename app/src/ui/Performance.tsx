@@ -50,14 +50,11 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
             </radialGradient>
           </defs>
           <circle r="138" fill="url(#scope-depth)" stroke="#30607c"/>
-          <circle className="ath-rim" r="165" pathLength="360" strokeDasharray="18 2 3 2 3 62" strokeWidth="3" stroke="#49daff"/>
           <circle r="160" strokeOpacity=".5"/>
           {[0,90,180,270].map(angle=><g key={angle} transform={"rotate("+angle+")"}>
             <path d="M-4 -163H4L0 -155Z" fill="#87f2ff" stroke="none"/>
             <path d="M-25 -131H-8M8 -131H25" stroke="#4db9dd"/>
           </g>)}
-          <circle className="ath-ticks" r="156" strokeDasharray="1 6" strokeWidth="6" stroke="#4696ae" />
-          <circle className="ath-orbit" r="149" pathLength="100" strokeDasharray="6 1 1 2" strokeWidth="2" />
           <circle r="144" strokeOpacity=".5" />
           {[25,50,75,100,125].map(r => <polygon key={r} strokeDasharray="2 3" points={current.axes.map((_,i) => {
             const p = point(i,r); return p.x + "," + p.y;
@@ -65,15 +62,28 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
           {current.axes.map((a,i) => { const p = point(i,125);
             return <line key={a.stat} x2={p.x} y2={p.y} strokeDasharray="2 3" stroke={a.stat===selected?"var(--accent)":"#486588"} />;
           })}
-          <g className="ath-scan" stroke="var(--accent)">
+          <circle r="3" fill="#acfbff" stroke="none"/>
+          <Trace chart={old} past /><Trace chart={current} past={false} />
+        </svg>
+        <div className="ath-rotations" aria-hidden="true">
+        <svg className="ath-layer ath-scan" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
+          <g stroke="var(--accent)">
             {Array.from({length:20},(_,i)=><path key={i} transform={"rotate("+(-2*i)+")"} d="M0 0L-4.4 -124H0Z" fill="currentColor" fillOpacity={.21*(1-i/20)} stroke="none"/>)}
             <path d="M0 0V-138" opacity=".8"/>
             <path d="M-32 -140A144 144 0 0 1 0 -144" strokeWidth="2"/>
             <circle cy="-144" r="2.5" fill="currentColor"/>
           </g>
-          <circle r="3" fill="#acfbff" stroke="none"/>
-          <Trace chart={old} past /><Trace chart={current} past={false} />
         </svg>
+        <svg className="ath-layer ath-ticks" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
+          <circle r="156" strokeDasharray="1 6" strokeWidth="6" stroke="#4696ae" />
+        </svg>
+        <svg className="ath-layer ath-rim" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
+          <circle r="165" pathLength="360" strokeDasharray="18 2 3 2 3 62" strokeWidth="3" stroke="#49daff"/>
+        </svg>
+        <svg className="ath-layer ath-orbit" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
+          <circle r="149" pathLength="100" strokeDasharray="6 1 1 2" strokeWidth="2" />
+        </svg>
+        </div>
         {current.axes.map((a,i) => {
           const p = point(i,149);
           return <button type="button" className="ath-axis" key={a.stat} aria-pressed={a.stat===selected} onClick={()=>select(a.stat===selected?undefined:a.stat)}

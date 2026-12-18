@@ -1,7 +1,7 @@
 .module-transition {
   position:fixed;inset:0;z-index:200;pointer-events:none;display:grid;place-items:center;
   color:#effcff;background:#000;
-  animation:module-fade .74s both;overflow:hidden;
+  animation:module-fade 1.04s both;overflow:hidden;
 }
 .module-transition::before {
   content:"";position:absolute;inset:0;opacity:.24;
@@ -40,7 +40,7 @@
   background:linear-gradient(90deg,transparent 28%,#1fcaff80 46%,white 50%,#53eeff 51%,transparent 59%);
   filter:drop-shadow(0 0 6px cyan);animation:module-glint .58s .08s both;
 }
-@keyframes module-fade {0%,100%{opacity:0} 16%,70%{opacity:1}}
+@keyframes module-fade {0%,79%{opacity:1}100%{opacity:0}}
 @keyframes module-ring {0%{transform:scale(1.42) rotate(-48deg);opacity:0} 38%,65%{opacity:.86} 100%{transform:scale(.95) rotate(12deg);opacity:0}}
 @keyframes module-counter {from{transform:rotate(80deg)} to{transform:rotate(-40deg)}}
 @keyframes module-title {0%{opacity:0;transform:scaleX(.8);filter:blur(5px)} 42%,100%{opacity:1;transform:none;filter:none}}
@@ -51,3 +51,13 @@
   .module-transition > *, .module-transition::before {display:none}
 }
 
+
+@media(prefers-reduced-motion:no-preference){
+  html[data-switching]::after {content:"";position:fixed;inset:0;background:#000;z-index:205;pointer-events:none}
+  .module-transition::before {animation:module-grid .18s .30s backwards}
+  .module-transition .module-reticle,.module-transition .module-reticle g,.module-transition .module-lock {animation-delay:.30s}
+  .module-transition .module-lock :is(svg,span) {animation-delay:.34s}
+  .module-transition .module-lock::after {animation-delay:.38s}
+}
+@keyframes module-grid {from{opacity:0}}
+html[data-switching] .hud-ripple,body:has(.module-transition) .hud-ripple {display:none}

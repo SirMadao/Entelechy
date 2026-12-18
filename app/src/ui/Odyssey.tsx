@@ -65,7 +65,7 @@ function Progress({ q }: { q: QuestStatus }) {
 export function QuestSummary({ prog, now }: { prog: Progression; now: number }) {
   const quests = current(prog, now);
   return <section className="panel quest-summary">
-    <div className="panel-head"><h2>This week’s quests</h2><a href="#/odyssey">Odyssey →</a></div>
+    <div className="panel-head"><h2>This week’s quests</h2><a className="button od-chronos" href="#/odyssey">Odyssey →</a></div>
     {quests.length ? <div className="od-grid">{quests.map(q =>
       <div key={q.id}><strong>{q.name}</strong> <span className="gold">+{q.reward} XP</span><Progress q={q} /></div>
     )}</div> : <span className="muted">Choose up to {QUESTS_PER_WEEK} quests before Monday.</span>}

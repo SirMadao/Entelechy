@@ -43,9 +43,25 @@ export function routeFromHash(hash: string): Route {
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => routeFromHash(location.hash));
   useEffect(() => {
+    // Cover the old page immediately, before hashchange mounts the new module.
+    let guard: ReturnType<typeof setTimeout>;
+    function cover(e:MouseEvent){
+      if(e.defaultPrevented || e.button!==0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)return;
+      const a=e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[href^="#/"]');
+      if(!a || a.target || a.hash.startsWith("#/nexus") || routeFromHash(a.hash)===routeFromHash(location.hash))return;
+      document.documentElement.dataset.switching="true";
+      clearTimeout(guard);
+      guard=setTimeout(()=>{delete document.documentElement.dataset.switching;},600);
+    }
+    document.addEventListener("click",cover);
     const on = () => setRoute(routeFromHash(location.hash));
     window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+    return () => {
+      document.removeEventListener("click",cover);
+      window.removeEventListener("hashchange", on);
+      clearTimeout(guard);
+      delete document.documentElement.dataset.switching;
+    };
   }, []);
   useEffect(() => {
     document.title = `Entelechy · ${CRUMBS[route]}`;

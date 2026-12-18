@@ -105,3 +105,17 @@
 .ath .ath-scope button.ath-axis:focus-visible {outline:2px solid var(--accent)}
 .ath-credit {position:fixed;top:80px;right:20px;z-index:35;padding:12px 18px;border:1px solid var(--xp);color:var(--xp);background:#07131e;font:700 17px var(--font-mono);pointer-events:none}
 .move-order {grid-column:1/-1;display:flex;gap:6px}
+
+/* Independent square layers rotate around the radar centre without
+   invalidating the grid, data paths or hit targets. */
+.ath-scope svg.ath-layer {
+  position:absolute; inset:0; margin:auto; width:88%; height:100%;
+  transform-origin:center; pointer-events:none; transform-box:border-box;
+}
+@media(prefers-reduced-motion:no-preference){
+ .ath-scope .ath-layer {will-change:transform}
+}
+@media(prefers-reduced-motion:reduce){
+ .ath-scope svg.ath-scan {display:none}
+}
+.ath-rotations {position:absolute;inset:0;pointer-events:none;overflow:clip}
