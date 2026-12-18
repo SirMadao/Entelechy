@@ -9,6 +9,8 @@ import {
 } from "../db/athlete";
 import { Form, Remove, field, Num, Day, optional, stamp, today, dated } from "./SportForm";
 
+import { athlete, original, preference, choice, Dial, Picker } from "./StretchGuide";
+
 const clock = (s: number) => Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
 
 function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; close: () => void }) {
@@ -17,6 +19,8 @@ function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; clos
   const now = useNow(250);
   const passed = elapsed + (start === null ? 0 : Math.max(0,now-start));
   const pos = routineAt(moves,passed);
+  const current=moves[pos.index];
+  const remaining=routineSeconds(moves.slice(0,pos.index+1))-passed/1000;
   const [status,setStatus] = useState("");
   const sent = useRef(false);
   async function finish() {
@@ -30,8 +34,8 @@ function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; clos
   return <section className="panel ath-player">
     <h2>{kind} · {pos.done ? "Complete" : `Move ${pos.index+1} of ${moves.length}`}</h2>
     <strong>{moves[pos.index]?.name ?? "Routine complete"}</strong>
-    <div className="ath-number" role="timer">{clock(pos.secondsLeft)}</div>
-    <progress max="1" value={pos.progress} />
+    {current && <Dial key={pos.index} move={current} kind={kind} left={remaining} time={clock(pos.secondsLeft)} paused={start===null} />}
+    <progress aria-label="Routine progress" max="1" value={pos.progress} />
     {!pos.done ? <>
       <p>Next · {moves[pos.index+1]?.name ?? "Finish"}</p>
       <button className="primary" onClick={() => {
@@ -48,6 +52,7 @@ export function Stretches({ log }: { log: AthleteData }) {
   const [kind, edit] = useState<StretchKind | null>(null);
   const [moves, setMoves] = useState<Move[]>([]);
   const [error, setError] = useState("");
+  const [guides,setGuides]=useState<Record<string,string>>({});
   if (playing) return <Player {...playing} close={() => play(null)} />;
   return <>
     {error && <p role="alert">{error}</p>}
@@ -59,7 +64,7 @@ export function Stretches({ log }: { log: AthleteData }) {
         <strong className="ath-number">{clock(routineSeconds(routine.moves))}</strong>
         <p>{routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
         <div className="ath-row"><button className="primary" onClick={() => play({ kind:k,moves:routine.moves })}>Start {k}</button>
-          <button onClick={() => { edit(k); setMoves(routine.moves); }}>Edit routine</button>
+          <button onClick={() => { setGuides({}); edit(k); setMoves(routine.moves); }}>Edit routine</button>
           {!days.doneNow && <button onClick={async () => {
             try { await logStretch(db,k); sync.soon(); setError(""); } catch { setError("Could not log routine. Please retry."); }
           }}>Mark done</button>}
@@ -67,11 +72,29 @@ export function Stretches({ log }: { log: AthleteData }) {
         {routine.moves.map((m,i) => <div className="ath-row ath-item" key={i}>{m.name}<b>{clock(m.seconds)}</b></div>)}
       </section>;
     })}</div>
-    {kind && <Form title={"Edit " + kind + " routine"} close={() => edit(null)} save={() => setRoutine(db,kind,moves)}>
+    {kind && <Form title={"Edit " + kind + " routine"} close={() => edit(null)} save={async () => {
+      await setRoutine(db,kind,moves);
+      try {
+        for(const m of moves) {
+          const key=preference(kind,m.name);
+          const v=guides[key];
+          if(v!==undefined) localStorage.setItem(key,v);
+        }
+      } catch { setError("Routine saved. This device could not save guide choices."); }
+    }}>
+      <p>Load a preset to replace this draft. Save to keep it.</p>
+      <div className="ath-row">
+        <button type="button" onClick={()=>setMoves(original[kind])}>Original · {clock(routineSeconds(original[kind]))}</button>
+        <button type="button" onClick={()=>setMoves(athlete[kind])}>Athlete · 14:00</button>
+      </div>
+      <p>{moves.length} moves · {clock(routineSeconds(moves))}. Guide choices apply to this name on this device.</p>
+      <p>Keep movements comfortable. Stop if painful. Allow space for moving drills.</p>
       {moves.map((m,i) => <div className="ath-move" key={i}>
         <label>Move {i+1}<input required maxLength={40} value={m.name} onChange={e => setMoves(moves.map((x,j) => j===i ? {...x,name:e.target.value} : x))} /></label>
         <label>Seconds<input type="number" min={5} max={600} required value={m.seconds || ""} onChange={e => setMoves(moves.map((x,j) => j===i ? {...x,seconds:Number(e.target.value)} : x))} /></label>
         <button type="button" disabled={moves.length===1} aria-label={"Remove move " + (i+1)} onClick={() => setMoves(moves.filter((_,j) => j!==i))}>×</button>
+        <Picker index={i} name={m.name} picked={guides[preference(kind,m.name)]??choice(preference(kind,m.name))}
+          change={v=>setGuides({...guides,[preference(kind,m.name)]:v})}/>
       </div>)}
       <button type="button" disabled={moves.length>=30} onClick={() => setMoves([...moves,{name:"",seconds:30}])}>Add move</button>
     </Form>}

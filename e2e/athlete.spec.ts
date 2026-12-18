@@ -97,3 +97,26 @@ test("Football season, recovery and saving a formation", async ({page:p}) => {
   await expect(p.locator(".token")).toHaveCount(13);
   await fits(p);
 });
+
+test("Stretch presets and remembered custom guide",async ({page:p})=>{
+  for(const i of [1,0]){
+    await button(p,"Edit routine").nth(i).click();
+    await button(p,i?"Original · 12:30":"Original · 12:00").click();
+    await expect(p.getByRole("dialog")).toContainText(i?"25 moves · 12:30":"23 moves · 12:00");
+    await button(p,"Athlete · 14:00").click();
+    await expect(p.getByRole("dialog")).toContainText("moves · 14:00");
+    if(i){await button(p,"Cancel").click();continue;}
+    const name=p.getByLabel("Move 1",{exact:true});
+    await name.fill("cat cow");
+    await expect(p.getByText("Preview Cat-cow")).toBeVisible();
+    await name.fill("Dan's opener");
+    await p.locator(".pose-picker select").first().selectOption("Cat-cow");
+    await save(p);
+  }
+  await p.reload();
+  await button(p,"Start morning").click();
+  await expect(p.getByRole("img",{name:"Cat-cow demonstration"})).toBeVisible();
+  await button(p,"Pause").click();
+  await expect(p.locator(".stretch-dial")).toContainText("Paused");
+  await fits(p);
+});
