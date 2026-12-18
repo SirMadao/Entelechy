@@ -8,7 +8,7 @@
   --panel: #0a1523;
   --field: #0b1726;
   --line: #214962;
-  --line-panel: #26516c;
+  --line-panel: #28708b;
   --line-control: #6298b7;
   --strip: #102b40;
   --accent: #51deff;
@@ -16,7 +16,7 @@
   --xp: #ffc15a;
   --violet: #af9bff;
   --text: #edf3fa;
-  --text-muted: #b7cee2;
+  --text-muted: #c2d8ea;
   --danger: #ff8a7a;
 
   --font-display: "Orbitron Variable", "Orbitron", "Segoe UI", system-ui, sans-serif;
@@ -29,7 +29,7 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --radius: 3px;
+  --radius: 1px;
   --target: 44px; /* minimum touch target */
 
   color-scheme: dark;
