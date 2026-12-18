@@ -11,7 +11,7 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
     previous.current=name;
     if(location.hash.startsWith("#/nexus")) { setShown(""); return; }
     setShown(name);
-    const timer=setTimeout(()=>setShown(""),1060);
+    const timer=setTimeout(()=>setShown(""),590);
     return ()=>clearTimeout(timer);
   },[name]);
   return shown ? <div key={shown} aria-hidden="true" className="module-transition">

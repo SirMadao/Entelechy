@@ -1,3 +1,4 @@
+import { monitorMotion } from "./motionBudget";
 import { useEffect, useRef } from "react";
 import "./HudEffects.css";
 import { reducedMotion } from "../motion";
@@ -18,7 +19,7 @@ export function Count({value}:{value:number}) {
     const began=performance.now();
     const draw=(at:number)=>{
       const t=Math.max(0,Math.min(1,(at-began)/460));
-      if(t===1 || reduced()){el.removeAttribute("data-count");return;}
+      if(t===1 || reduced() || document.hidden || el.closest("[data-sleep]")){el.removeAttribute("data-count");return;}
       el.dataset.count=Math.round(value-(value-start)*(1-t)**3).toLocaleString("en-GB");
       frame=requestAnimationFrame(draw);
     };
@@ -29,9 +30,10 @@ export function Count({value}:{value:number}) {
 }
 
 export function Atmosphere(){
+  useEffect(monitorMotion, []);
   useEffect(()=>{
     function hit(e:MouseEvent){
-      const item=e.target instanceof Element && e.target.closest("button, a, [role=button], .od-line, .focus-row");
+      const item=e.target instanceof Element && e.target.closest("button, a, [role=button], .od-line, .focus-row, tbody tr, li");
       if(!item || reduced() || item.closest(".group-head, dialog"))return;
       const box=item.getBoundingClientRect();
       const wave=document.createElement("i");
