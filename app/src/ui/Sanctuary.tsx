@@ -1,3 +1,9 @@
+import "./Sanctuary.css";
+import { liveQuery } from "dexie";
+import { ROUND, type Round } from "./rounds";
+import { ActivityEditor } from "./Chronos";
+import { addDays, londonInstant, type Activity } from "../../../shared/src/chronos";
+import { createActivity, editActivity, deleteActivity } from "../db/chronos";
 import { parsePlannedLength } from "../../../shared/src/timer";
 import "./TimerLength.css";
 import { loadActivities } from "../db/chronos";
@@ -11,7 +17,7 @@ import "./ActivityPicker.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { dayKey } from "../../../shared/src/day";
-import { finishAtLastSeen, focusByDay, focusMs, needsLongCheck, needsSettling } from "../../../shared/src/timer";
+import { finishAtLastSeen, creditedSpans, focusMs, needsLongCheck, needsSettling } from "../../../shared/src/timer";
 import {
   confirmSession, finishSession, LAST_SEEN, loadSessions, pauseSession, resumeSession, startSession, trimSession, type SessionView,
 } from "../db/timer";
@@ -27,7 +33,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function dialClock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(s / 3600);
-  return h > 0 ? `${h}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  return `${pad(h)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
 function Dial({ fraction, label, clock, sub }: { fraction: number; label: string; clock: string; sub: string }) {
@@ -65,7 +71,23 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
 export function Sanctuary() {
   const [activities, setActivities] = useState<Awaited<ReturnType<typeof loadActivities>>>();
   const [activityId, setActivityId] = useState("");
-  const [picking, setPicking] = useState(() => location.hash.includes("pick=1"));
+  const [manage, setManage] = useState(false);
+  const [editor, setEditor] = useState<Activity | null | undefined>();
+  const [intervals, setIntervals] = useState(false);
+  const [pomo, setPomo] = useState(false);
+  const [round, setRound] = useState<Round | null>(null);
+  const [paused, setPaused] = useState(() => localStorage.getItem("sanctuary.motion") === "paused");
+  const [reduce, setReduce] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (paused || reduce) document.documentElement.dataset.motion = "paused";
+    return () => { delete document.documentElement.dataset.motion; };
+  }, [paused, reduce]);
   const ticked = useNow(1000);
   const now = Math.max(ticked, Date.now()); // no stale second straight after a click
   const [me, setMe] = useState<string | null>(null);
@@ -85,18 +107,25 @@ export function Sanctuary() {
     void (async () => {
       const lastSeen = await getMeta<number>(db, LAST_SEEN);
       const savedPlan = await getMeta<number | null>(db, PLAN);
+      const saved = await getMeta<Round | null>(db, ROUND);
+      setRound(saved ?? null);
       const mine = await deviceId(db);
       const { sessions: all } = await loadSessions(db);
       if (!checkedOnOpen.current) {
         checkedOnOpen.current = true;
         const open = all.find((s) => s.deviceId === mine && s.state !== "finished" && !s.discarded);
-        if (open && lastSeen !== undefined && needsSettling(open.events, lastSeen, Date.now())) setSettle({ session: open, lastSeen });
+        if (open && open.id !== saved?.id && lastSeen !== undefined && needsSettling(open.events, lastSeen, Date.now())) setSettle({ session: open, lastSeen });
       }
       if (savedPlan !== undefined) setPlan(savedPlan);
       const list = await loadActivities(db);
       const requested = new URLSearchParams(location.hash.split("?")[1]).get("activity");
       setActivities(list);
       if (list.active.some(a => a.id === requested)) setActivityId(requested ?? "");
+      const active = all.find(s => s.deviceId === mine && !s.discarded && s.state !== "finished");
+      if (saved && (active ? saved.id === active.id : saved.restUntil && saved.restUntil > Date.now()) && !requested) {
+        setPomo(true);
+        setActivityId(saved.activityId);
+      }
       setMe(mine);
       setSessions(all);
     })();
@@ -117,6 +146,19 @@ export function Sanctuary() {
     };
   }, [open?.id, settle]);
 
+  useEffect(() => {
+    const failed = () => setError("Couldn’t save this round. Finish the session or reload to retry.");
+    window.addEventListener("round-error", failed);
+    const sub = liveQuery(() => getMeta<Round | null>(db, ROUND)).subscribe(value => {
+      setRound(value ?? null);
+      if (value?.restUntil) void refresh();
+    });
+    return () => { sub.unsubscribe(); window.removeEventListener("round-error", failed); };
+  }, [refresh]);
+  useEffect(() => {
+    if (me && location.hash.includes("pick=1")) document.getElementById("subjects")?.focus();
+  }, [me]);
+
   // Pick up sessions arriving from the other device.
   useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
 
@@ -136,11 +178,27 @@ export function Sanctuary() {
   const finished = sessions.filter((s) => s.state === "finished" && !s.discarded);
   const today = dayKey(now);
   const openFocus = open ? focusMs(open.events, now) : 0;
-  const todayTotal = (focusByDay(finished).get(today) ?? 0) + (open && dayKey(open.events[0]!.at) === today ? openFocus : 0);
+  const from = londonInstant(today, 240);
+  const until = londonInstant(addDays(today, 1), 240);
+  const counted = open ? [...finished, { ...open, events: [...open.events, { type: "finish" as const, at: now }] }] : finished;
+  const spans = creditedSpans(counted);
+  const rows = counted.map(session => {
+    const parts = (spans.get(session.id) ?? []).map(span => ({
+      start: Math.max(from, span.from), end: Math.min(until, span.to),
+    })).filter(p => p.end > p.start);
+    const activity = activities?.all.find(a => a.id === session.activityId);
+    return { session, parts, activity, ms: parts.reduce((sum, p) => sum + p.end - p.start, 0) };
+  }).filter(row => row.ms > 0).sort((a,b) => b.parts[0]!.start - a.parts[0]!.start);
+  const todayTotal = rows.reduce((sum, row) => sum + row.ms, 0);
+  const position = (ms: number) => 100 * ms / (until - from) + "%";
   const longCheck = finished.find((s) => !s.confirmed && needsLongCheck(s.events, undefined, s.trimEnd));
-  const todays = finished.filter((s) => dayKey(s.events[0]!.at) === today).reverse();
+  const subject = activities?.all.find(a => a.id === (open ? open.activityId : activityId));
+  const name = subject?.name ?? (open ? "General focus" : "Choose a subject");
+  const pomodoro = open ? round?.id === open.id : pomo;
+  const rest = pomodoro && !open ? Math.max(0, (round?.restUntil ?? 0) - now) : 0;
 
   function choosePlan(value: number | null) {
+    setPomo(false);
     setLengthText(null);
     setPlan(value);
     void setMeta(db, PLAN, value);
@@ -148,11 +206,11 @@ export function Sanctuary() {
 
   // The dial.
   const typed = lengthText === null ? plan : parsePlannedLength(lengthText);
-  const invalidLength = !open && plan !== null && typed === null;
-  const planned = open ? open.plannedMin : typed ?? plan;
+  const invalidLength = !open && !pomodoro && plan !== null && typed === null;
+  const planned = pomodoro ? 25 : open ? open.plannedMin : typed ?? plan;
   const plannedMs = planned ? planned * 60_000 : null;
   const over = plannedMs !== null && openFocus > plannedMs;
-  const clock = plannedMs === null ? dialClock(openFocus) : over ? `+${dialClock(openFocus - plannedMs)}` : dialClock(plannedMs - openFocus);
+  const clock = plannedMs === null ? dialClock(openFocus) : over ? `+${dialClock(openFocus - plannedMs)}` : dialClock(Math.ceil((plannedMs - openFocus) / 1000) * 1000);
   const sub = plannedMs === null
     ? open ? "no planned length" : "counts up"
     : `${Math.floor(openFocus / 60_000)} of ${planned} min${over ? " · over" : ""}`;
@@ -160,16 +218,25 @@ export function Sanctuary() {
   const status = !open ? "Ready" : open.state === "paused" ? "Paused" : "Live";
 
   return (
+    <div className="sanctuary-grid">
     <section className="panel focus" aria-labelledby="focus-title">
       <div className="panel-head">
         <div className="timer-heading">
           <span className="timer-icon"><Icon name="sanctuary" /></span>
           <div>
             <h2 id="focus-title">Focus timer</h2>
-            <div className="muted">{planned ? `${planned} minute session` : "Open-ended session"}</div>
+            {open ? <strong data-testid="active-activity">{name}</strong> :
+              <a className="activity-picker" href="#subjects" onClick={e => {
+                e.preventDefault();
+                document.getElementById("subjects")?.focus();
+              }}>{subject ? "Activity · " + name : name}</a>}
           </div>
         </div>
-        <span className={`cap cyan${status === "Live" ? " live" : ""}`}>● {status}</span>
+        <label className="pause-motion"><input type="checkbox" checked={paused || reduce} disabled={reduce}
+          onChange={e => {
+            setPaused(e.target.checked);
+            localStorage.setItem("sanctuary.motion", e.target.checked ? "paused" : "on");
+          }} />Pause motion</label>
       </div>
 
       {settle && (() => {
@@ -214,44 +281,31 @@ export function Sanctuary() {
         </div>
       )}
 
-      {open ? (
-        <strong className="active-activity" data-testid="active-activity">
-          {activities?.all.find(a => a.id === open.activityId)?.name ?? "General focus"}
-        </strong>
-      ) : (
-        <div className="activity-picker">
-          <button aria-expanded={picking} aria-controls="activity-options" onClick={() => setPicking(!picking)}>
-            Activity · {activities?.active.find(a => a.id === activityId)?.name ?? "General focus"} ⌄
-          </button>
-          <div id="activity-options" hidden={!picking}>
-            {[{ id: "", name: "General focus" }, ...(activities?.active ?? [])].map(a =>
-              <button key={a.id} aria-pressed={activityId === a.id} onClick={() => {
-                setActivityId(a.id);
-                setPicking(false);
-              }}>{a.name}</button>
-            )}
-          </div>
-        </div>
-      )}
       <div className="timer-mode">
         {open ? (
-          <span className="cap cyan">{planned ? "Timer" : "Stopwatch"}</span>
+          <span className="cap cyan"><span>● {status}</span> · {pomodoro ? "Pomodoro" : planned ? "Timer" : "Stopwatch"}</span>
         ) : (
           <div className="mode-switch" role="group" aria-label="Focus mode">
-            <button aria-pressed={!plan} onClick={() => choosePlan(null)}>
+            <button aria-pressed={!plan && !pomodoro} onClick={() => choosePlan(null)}>
               <Icon name="sanctuary" />Stopwatch
             </button>
-            <button aria-pressed={!!plan} onClick={() => choosePlan(plan ?? 50)}>
+            <button aria-pressed={!!plan && !pomodoro} onClick={() => choosePlan(plan ?? 50)}>
               <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" aria-hidden="true">
                 <path d="M4 3h16M4 21h16M6 3v4l12 10v4M18 3v4L6 17v4" />
               </svg>
               Timer
             </button>
+            <button aria-pressed={pomodoro} onClick={() => setPomo(true)}>
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" aria-hidden="true">
+                <path d="M3 12V9a3 3 0 0 1 3-3h14l-4-4m4 4-4 4M21 12v3a3 3 0 0 1-3 3H4l4 4m-4-4 4-4" />
+              </svg>Pomodoro
+            </button>
           </div>
         )}
       </div>
 
-      {!open && plan !== null && <div className="length-entry">
+      {!open && !pomodoro && plan !== null && <div className="length-entry">
+        <div className="presets">{[25,50,90].map(n => <button key={n} aria-pressed={typed === n} onClick={() => choosePlan(n)}>{n} min</button>)}</div>
         <label>Custom length
           <input aria-label="Custom length" aria-describedby="length-help" aria-invalid={invalidLength}
             placeholder="45, 1h30 or 1:30" value={lengthText ?? String(plan)}
@@ -270,12 +324,26 @@ export function Sanctuary() {
           {invalidLength ? "Enter 1 to 600 minutes" : "Minutes or hours"} · 45, 1h30 or 1:30
         </small>
       </div>}
-      <Dial fraction={fraction} label={open ? (open.state === "paused" ? "Paused" : "In focus") : "Ready"} clock={clock} sub={sub} />
+      {open && planned && !pomodoro && <span className="muted">{planned} minute session</span>}
+      {pomodoro && <p className="muted">25 min focus · 5 min break</p>}
+      <Dial fraction={rest ? 1 - rest / 300000 : fraction} label={name}
+        clock={rest ? dialClock(Math.ceil(rest / 1000) * 1000) : clock}
+        sub={rest ? "Break" : !open && planned ? planned + " minute session" : sub} />
 
       <div className="row controls">
-        {open?.state !== "running" && <button
-          className="primary" disabled={invalidLength}
-          onClick={() => act((at) => (open ? resumeSession(db, open.id, at) : startSession(db, { now: at, ...(plan ? { plannedMin: plan } : {}), ...(activityId ? { activityId } : {}) })))}
+        {rest > 0 && <button onClick={() => void setMeta(db, ROUND, null)}>Skip break</button>}
+        {!rest && open?.state !== "running" && <button
+          className="primary" disabled={invalidLength || !me}
+          onClick={() => act(async at => {
+            if (open) return resumeSession(db, open.id, at);
+            const next = await db.transaction("rw", db.records, db.meta, db.outbox, async () => {
+              const id = await startSession(db, { now: at, ...(planned ? { plannedMin: planned } : {}), ...(activityId ? { activityId } : {}) });
+              const value = pomodoro ? { id, activityId } : null;
+              await setMeta(db, ROUND, value);
+              return value;
+            });
+            setRound(next);
+          })}
         >
           <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
             <path d="M6 4v16l14-8z" strokeLinejoin="round" />
@@ -289,28 +357,79 @@ export function Sanctuary() {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
 
-      <div className="stats">
-        <div>
-          <div className="cap">Focus today</div>
-          <strong className="cyan" data-testid="focus-today">{duration(todayTotal)}</strong>
-        </div>
-        <div>
-          <div className="cap">XP today</div>
-          <strong className="gold">+{Math.floor(todayTotal / 60_000) * XP_PER_MIN} XP</strong>
-        </div>
-      </div>
-
-      {todays.length > 0 && (
-        <ul className="sessions" aria-label="Today's sessions">
-          {todays.map((s) => (
-            <li key={s.id}>
-              <span>{timeOfDay(s.events[0]!.at)}–{timeOfDay(Math.min(s.events[s.events.length - 1]!.at, s.trimEnd ?? Infinity))}</span>
-              <span>{s.deviceId === me ? "this device" : "other device"}</span>
-              <span className="end">{duration(focusMs(s.events, undefined, s.trimEnd))}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
+    <div className="focus-side">
+      <section className="panel">
+        <h2>Today’s focus</h2>
+        <div className="focus-sum">
+          <strong data-testid="focus-today">{Math.floor(todayTotal / 60000)}m</strong>
+          <span className="gold">+{Math.floor(todayTotal / 60000) * XP_PER_MIN} XP</span>
+        </div>
+        <div className="day-track" aria-hidden="true">
+          {rows.map(({ session, parts, activity }) => parts.map(({ start, end }) =>
+            <i key={session.id + start} style={{ left: position(start - from), width: position(end - start), background: activity?.colour }} />
+          ))}
+        </div>
+        <div className="focus-sum muted"><span>04:00</span><span>04:00 next day</span></div>
+        {!rows.length && <p className="muted">No focus recorded today.</p>}
+        <button className="focus-link" aria-expanded={intervals} onClick={() => setIntervals(!intervals)}>
+          {intervals ? "Hide" : "Show"} intervals
+        </button>
+        {intervals && (rows.length ? rows.map(({ session, parts, activity }) => parts.map(({ start, end }) =>
+          <p key={session.id + start}>{timeOfDay(start)}–{timeOfDay(end)} · {activity?.name ?? "General focus"}</p>
+        )) : <p>Start a session to see your focus intervals here.</p>)}
+      </section>
+      <section className="panel">
+        <h2>Recent sessions</h2>
+        {!rows.length && <span className="muted">No sessions yet today.</span>}
+        {rows.map(({ session, activity, ms, parts }) =>
+          <div className="focus-row" key={session.id}>
+            <span className="muted">{timeOfDay(parts[0]!.start)}</span>
+            <span>{activity?.name ?? "General focus"}{session.id === open?.id ? " · " + status : session.deviceId !== me ? " · other device" : ""}</span>
+            <span className="mono">{duration(ms)}</span>
+          </div>
+        )}
+      </section>
+      <section className="panel" id="subjects" tabIndex={-1}>
+        <h2>Subjects and activities</h2>
+        {activities?.active.map(a => {
+          const selected = a.id === (open ? open.activityId : activityId);
+          const ms = rows.reduce((sum, r) => sum + (r.session.activityId === a.id ? r.ms : 0), 0);
+          return <button key={a.id} className="focus-row" aria-label={manage ? "Edit " + a.name : a.name}
+            aria-pressed={manage ? undefined : selected} disabled={!!open && !manage}
+            onClick={() => {
+              if (manage) return setEditor(a);
+              setActivityId(selected ? "" : a.id);
+              document.getElementById("focus-title")?.scrollIntoView({ block: "center" });
+            }}>
+            <i style={{ background: a.colour }} /><span>{a.name}</span>
+            <span className="mono">{manage ? "Edit" : Math.floor(ms / 60000) + " min"}</span>
+          </button>;
+        })}
+        <button className="focus-link" onClick={() => setEditor(null)}>Add subject or activity</button>
+        <button className="focus-link" aria-pressed={manage} onClick={() => setManage(!manage)}>
+          {manage ? "Done" : "Manage subjects and activities"}
+        </button>
+      </section>
+    </div>
+    {editor !== undefined && <div className="chronos2">
+      <ActivityEditor activity={editor} canDelete={(activities?.active.length ?? 0) > 1 && editor?.id !== open?.activityId}
+        onCancel={() => setEditor(undefined)}
+        onSave={body => act(async () => {
+          if (editor) await editActivity(db, editor.id, body);
+          else setActivityId(await createActivity(db, body));
+          setActivities(await loadActivities(db));
+          setEditor(undefined);
+          setManage(false);
+        })}
+        onDelete={a => act(async () => {
+          if (!window.confirm("Delete " + a.name + "?")) return;
+          await deleteActivity(db, a.id);
+          if (activityId === a.id) setActivityId("");
+          setActivities(await loadActivities(db));
+          setEditor(undefined);
+        })} />
+    </div>}
+    </div>
   );
 }
