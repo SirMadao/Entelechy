@@ -8,8 +8,11 @@
  * Sanctuary focus sessions (activity, day, minutes), test personal bests and
  * the last numbers for each exercise, and the time. Nothing from recovery
  * notes (body data), result or match notes, opponents (other people), quotes,
- * tactics boards, Google Calendar events or any future journal, health or
- * money record can get in, because nothing here reads them.
+ * tactics boards, practice items or any future journal, health or money
+ * record can get in, because nothing here reads them.
+ *
+ * Google Calendar events never come from the device: the Worker reads them
+ * itself and adds only each event's title and time (renderCalendar, D-062).
  *
  * The Worker checks the same shape again (checkContext) and refuses anything
  * extra, so a bug on a device cannot widen what is sent.
@@ -35,7 +38,7 @@ export interface NexusContext {
   tests: { name: string; section: string; unit: string }[];
   reviseNext: { subject: string; code: string; title: string; why: string }[];
   exams: { subject: string; component: string; day: string }[];
-  /** Dan's Chronos blocks today and tomorrow. Never Google events (D-030). */
+  /** Dan's Chronos blocks today and tomorrow. Google events are added on the Worker (renderCalendar). */
   plan: { title: string; day: string; start: string; end: string }[];
   /** Newest past-paper attempts with marks: score only, never the paper's text. */
   marks?: { paper: string; day: string; condition: string; score: string; mistakes: string }[];
@@ -232,4 +235,40 @@ export function renderContext(c: NexusContext): string {
   if (c.bests) lines.push(`Test bests (best / latest): ${c.bests.map((b) => `${b.test} ${b.best} / ${b.latest} on ${b.day}`).join("; ") || "none yet"}.`);
   if (c.lifts) lines.push(`Last sets per exercise: ${c.lifts.map((l) => `${l.exercise} ${l.sets} on ${l.day}`).join("; ") || "none yet"}.`);
   return lines.join("\n");
+}
+
+/* ---------- Google Calendar, added on the Worker (D-062) ---------- */
+
+/** Today and the next three days. */
+export const CALENDAR_DAYS = 4;
+export const CALENDAR_LIMITS = { events: 40, title: 80 } as const;
+
+/** What the Worker reads from Google: title and time only, never guests, places or descriptions. */
+export interface CalendarItem { title: string; start: number; end: number; allDay: boolean; blockId: string | null }
+
+/**
+ * Dan's Google Calendar events for the prompt. Events Chronos itself added
+ * (blocks) are left out, because the plan line already has them. `null`
+ * means Google is not connected; "failed" means it could not be read, so
+ * Nexus says so instead of calling the day clear.
+ */
+export function renderCalendar(events: readonly CalendarItem[] | null | "failed", now: number): string {
+  const today = dayKey(now);
+  const last = addDays(today, CALENDAR_DAYS - 1);
+  if (events === null) return "Google Calendar: not connected, so other events are unknown.";
+  if (events === "failed") return "Google Calendar: could not be read just now, so other events are unknown; say so rather than calling a day clear.";
+  const lines = events
+    .filter((e) => !e.blockId)
+    .slice(0, CALENDAR_LIMITS.events)
+    .map((e) => {
+      const title = clip(e.title.replace(/\s+/g, " ").trim() || "(no title)", CALENDAR_LIMITS.title);
+      if (e.allDay) {
+        const from = new Date(e.start).toISOString().slice(0, 10);
+        const to = addDays(new Date(e.end).toISOString().slice(0, 10), -1);
+        return `${from}${to > from ? ` to ${to}` : ""} all day ${title}`;
+      }
+      const endDay = dayKey(e.end);
+      return `${dayKey(e.start)} ${showClock(minuteOfDay(e.start))}-${endDay !== dayKey(e.start) ? `${endDay} ` : ""}${showClock(minuteOfDay(e.end))} ${title}`;
+    });
+  return `Google Calendar events ${today} to ${last} (Dan's other commitments, e.g. work): ${lines.join("; ") || "none"}.`;
 }

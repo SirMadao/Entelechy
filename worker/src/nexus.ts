@@ -16,7 +16,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { newId } from "../../shared/src/ids";
 import { dayKey } from "../../shared/src/day";
 import { subject } from "../../shared/src/academy/subjects";
-import { checkContext, renderContext } from "../../shared/src/nexus/context";
+import { checkContext, renderCalendar, renderContext, type CalendarItem } from "../../shared/src/nexus/context";
 import { capMicroUsd, costMicroUsd, NEXUS_MODEL, NEXUS_MODEL_NAME, NEXUS_PROVIDER, pence, spendMonth, worstCaseMicroUsd } from "../../shared/src/nexus/cost";
 import { MAPPING_SYSTEM, MAPPING_TOOL, MAX_PAPER_TEXT, MAX_PDF_BYTES, topicListFor } from "../../shared/src/nexus/mapping";
 import { checkWeekFacts } from "../../shared/src/nexus/summary";
@@ -117,14 +117,18 @@ async function result(env: NexusEnv, now: number, extra: Record<string, unknown>
 
 /* ---------- the three requests ---------- */
 
-/** What Dan said, with the allowlisted context: a reply and proposed tool calls. */
-export async function command(env: NexusEnv, input: unknown, now: number, f: typeof fetch) {
+/** Reads Dan's Google events for the next few days; null when Google is not connected. */
+export type CalendarReader = () => Promise<readonly CalendarItem[] | null>;
+
+/** What Dan said, with the allowlisted context and his Google events: a reply and proposed tool calls. */
+export async function command(env: NexusEnv, input: unknown, now: number, f: typeof fetch, calendar: CalendarReader = async () => null) {
   const b = (input ?? {}) as { said?: unknown; context?: unknown };
   const said = typeof b.said === "string" ? b.said.trim() : "";
   if (!said || said.length > MAX_SAID) throw new NexusError("say something shorter", 400);
   const context = checkContext(b.context);
   if (!context) throw new NexusError("context refused", 400);
-  const system = `${NEXUS_SYSTEM}\n\nContext:\n${renderContext(context)}`;
+  const events = await calendar().catch(() => "failed" as const);
+  const system = `${NEXUS_SYSTEM}\n\nContext:\n${renderContext(context)}\n${renderCalendar(events, now)}`;
   const { message, costMicroUsd: cost } = await run(env, now, f, {
     model: NEXUS_MODEL,
     max_tokens: 2000,

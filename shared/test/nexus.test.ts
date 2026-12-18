@@ -4,7 +4,7 @@ import { dayKey } from "../src/day";
 import { newId } from "../src/ids";
 import { subject } from "../src/academy/subjects";
 import { BUILT_IN_TESTS } from "../src/sport";
-import { LIMITS } from "../src/nexus/context";
+import { LIMITS, renderCalendar } from "../src/nexus/context";
 import { validateRecord, type EntRecord, type RecordBodies, type RecordKind } from "../src/records";
 import {
   actionsFromTools, capMicroUsd, checkAction, checkContext, checkWeekFacts, CONTEXT_KINDS, costMicroUsd, describeAction, fromTool,
@@ -204,6 +204,23 @@ describe("What may leave the device (R5 level 3, D-030)", () => {
     // A cached older app sends no marks, focus, bests or lifts: still accepted.
     const { marks: _m, focus: _f, bests: _b, lifts: _l, ...older } = ctx;
     expect(checkContext(older)).not.toBeNull();
+  });
+});
+
+describe("Google Calendar events, added on the Worker (D-062)", () => {
+  const at = (day: string, h: number) => londonInstant(day, h * 60);
+  it("lists titles and times only, leaving out Chronos's own blocks", () => {
+    const text = renderCalendar([
+      { title: "Work", start: at("2027-01-15", 9), end: at("2027-01-15", 17), allDay: false, blockId: null },
+      { title: "Revision · AQA Maths", start: at("2027-01-15", 18), end: at("2027-01-15", 19), allDay: false, blockId: newId(NOW) },
+      { title: "Mum's birthday", start: Date.parse("2027-01-16T00:00:00Z"), end: Date.parse("2027-01-17T00:00:00Z"), allDay: true, blockId: null },
+    ], NOW);
+    expect(text).toBe("Google Calendar events 2027-01-14 to 2027-01-17 (Dan's other commitments, e.g. work): 2027-01-15 09:00-17:00 Work; 2027-01-16 all day Mum's birthday.");
+  });
+  it("never calls a day clear when Google is not connected or could not be read", () => {
+    expect(renderCalendar(null, NOW)).toContain("not connected");
+    expect(renderCalendar("failed", NOW)).toContain("rather than calling a day clear");
+    expect(renderCalendar([], NOW)).toContain(": none.");
   });
 });
 

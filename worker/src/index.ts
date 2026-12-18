@@ -7,6 +7,9 @@ import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disc
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
 import { command, mapping, NexusError, nexusStatus, summary } from "./nexus";
 import { pull, push } from "./sync";
+import { addDays, londonInstant } from "../../shared/src/chronos";
+import { dayKey } from "../../shared/src/day";
+import { CALENDAR_DAYS } from "../../shared/src/nexus/context";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -93,7 +96,7 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
   if (path.startsWith("/api/nexus/")) {
     try {
       if (path === "/api/nexus/status" && method === "GET") return json(await nexusStatus(env, now));
-      if (path === "/api/nexus/command" && method === "POST") return json(await command(env, await body(request), now, f));
+      if (path === "/api/nexus/command" && method === "POST") return json(await command(env, await body(request), now, f, () => calendarAhead(env, now, f)));
       if (path === "/api/nexus/summary" && method === "POST") return json(await summary(env, await body(request), now, f));
       if (path === "/api/nexus/mapping" && method === "POST") return json(await mapping(env, await body(request), now, f));
     } catch (err) {
@@ -103,6 +106,13 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
   }
 
   return json({ error: "not found" }, 404);
+}
+
+/** Dan's Google events from the start of today (London) for CALENDAR_DAYS days, or null when Google is not connected (D-062). */
+async function calendarAhead(env: Env, now: number, f: typeof fetch) {
+  if (!(await status(env)).connected) return null;
+  const today = dayKey(now);
+  return listEvents(env, londonInstant(today, 0), londonInstant(addDays(today, CALENDAR_DAYS), 0), now, f);
 }
 
 async function google(path: string, method: string, request: Request, url: URL, env: Env, deviceId: string, now: number, f: typeof fetch): Promise<Response> {

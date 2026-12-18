@@ -24,6 +24,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-022 (3): Nexus talks like an ARPG guide | Dan, 18 December: a JARVIS-like butler who calls him "sir" in replies and "Daniel" in greetings ([D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record)) |
 | D-057 (3) and D-017/R5: the language layer uses Claude Haiku 5.5 | [D-059](#d-059-nexus-uses-claude-sonnet-55): Claude Sonnet 5.5, for quality |
 | D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
+| D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -38,6 +39,13 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-062: Nexus can see Google Calendar event titles and times
+Date: 2026-12-18 · Status: approved · Source: Dan ("i asked it what i have tmrw and work is on it but he said its clear", "can u make it see google claendar events")
+Decision: When Dan asks Nexus something through the language layer, the Worker reads his Google Calendar for today and the next three days and adds each event's title and time to the prompt. Guests, places, descriptions and links are never read into it. Events Chronos added itself are left out, since Dan's blocks are already there. If Google is not connected or can't be read, the prompt says so, so Nexus never calls a day clear when it doesn't know.
+Options considered: A, the Worker reads the events (the Google sign-in already lives there, and the device check stays as narrow as before); B, the device sends the events it has loaded (Chronos only loads one day, and it would widen what devices may send).
+Reasoning: Work and other commitments live in Google Calendar, so without them "what have I got tomorrow" was answered wrongly. Titles can name other people ("Dinner with Sam"), which D-016 kept out; Dan asked for this, and only the title is sent.
+Consequences: Supersedes D-030's "Google events are never sent" for language-layer commands. At most 40 events, titles clipped to 80 characters: a few hundred tokens, well under 0.1p a reply. Summaries and paper drafts still get no calendar data.
 
 ## D-061: Nexus can see past-paper scores, Sanctuary sessions and Athlete bests
 Date: 2026-12-18 · Status: approved · Source: Dan ("can nexus like read everything in app", then "yes u can widen it"; "can it not see my jorunal" read as wanting the journal kept out)
