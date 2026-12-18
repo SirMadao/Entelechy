@@ -1,0 +1,7 @@
+dialog.menu a[aria-current="page"], dialog.menu .group a[aria-current="page"] {
+  display:flex; align-items:center; background:var(--strip); color:var(--accent-bright);
+  border-left:2px solid var(--accent); min-height:44px; padding-left:12px;
+}
+dialog.menu a[aria-current="page"]::after {
+  content:""; width:7px; height:7px; margin-left:auto; margin-right:6px; rotate:45deg; background:var(--accent);
+}

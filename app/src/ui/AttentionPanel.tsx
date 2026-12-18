@@ -1,3 +1,4 @@
+import "./DevicePanels.css";
 import { useCallback, useEffect, useState } from "react";
 import { acknowledgeBroken, dismissRejected, exportDue, keepBoth, keepSession, loadAttention, type Attention } from "../db/attention";
 import { db, sync, useSyncStatus } from "../state";

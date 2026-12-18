@@ -1,0 +1,8 @@
+footer.foot { flex-wrap:wrap; align-items:center; }
+footer.foot button.link { min-height:44px; }
+.shell .od-unlocks, .shell .chronos2 .toast {
+  top:calc(env(safe-area-inset-top) + 12px); bottom:auto;
+  white-space:normal; max-width:calc(100vw - 32px); overflow-wrap:anywhere;
+}
+.shell .chronos2 .toast { max-height:30vh; overflow:auto; }
+.shell:has(.chronos2 .toast:not(:empty)) .od-unlocks { top:calc(env(safe-area-inset-top) + 32vh); }

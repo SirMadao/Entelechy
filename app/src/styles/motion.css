@@ -1,0 +1,17 @@
+/* At rest the instruments stay still. Actual timer progress is driven by the clock. */
+.shell .top::after, .shell .live, .shell .spin, .shell .cockpit .reactor-core,
+.shell .cockpit .segments i::after, .shell .cockpit .running::before,
+.shell .od-identity :is(.od-orbit,.od-counter,.od-meter i) { animation: none; }
+.shell .top::after { left:0; }
+.shell .cockpit .segments i::after { opacity:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .shell .cockpit .badge[data-lit=true] .spin { animation: badge-turn .5s ease-out both; }
+  .shell .cockpit .badge[data-lit=true] + * .segments i::after {
+    opacity:1; animation:xp-glint .6s linear both;
+  }
+  .shell .focus .dial-light { transition: opacity .16s; }
+}
+@keyframes badge-turn { from { transform:rotate(-24deg); } to { transform:rotate(0); } }
+@media (prefers-reduced-motion:reduce) {
+  .shell *, .shell *::before, .shell *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+}
