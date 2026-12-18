@@ -44,6 +44,8 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
     <div className="dial">
       <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="225" />
+        {Array.from({length:60},(_,i)=><path key={i} d="M230 5v7" transform={`rotate(${6*i} 230 230)`}
+          stroke="var(--accent-bright)" strokeWidth="2" opacity={i < pct*.6 ? 1 : .12}/>)}
         <ReactorSweep centre={230} radius={199} />
         <circle cx="230" cy="230" r="217" strokeWidth="8" stroke="var(--accent)" strokeDasharray="1 9" />
         <circle cx="230" cy="230" r="215" strokeWidth="13" pathLength="60" stroke="var(--accent-bright)" strokeDasharray=".08 4.92" />
@@ -123,6 +125,14 @@ export function Sanctuary() {
   }, []);
 
   const open = sessions.find((s) => s.deviceId === me && s.state !== "finished" && !s.discarded) ?? null;
+
+  const previous = useRef<string | undefined>(undefined);
+  const [burst,setBurst]=useState("");
+  useEffect(()=>{
+    const last=previous.current;
+    if(last && !open && sessions.some(s=>s.id===last && !s.discarded && s.state==="finished")) setBurst(last);
+    previous.current=open?.id;
+  },[open,sessions]);
 
   // Record "last seen" while a session is open and visible, and when the app is hidden.
   useEffect(() => {
@@ -315,6 +325,7 @@ export function Sanctuary() {
       {open && planned && !pomodoro && <span className="muted">{planned} minute session</span>}
       {pomodoro && <p className="muted">25 min focus · 5 min break</p>}
       </div>
+      {burst && <i key={burst} className="finish-wave" aria-hidden="true"/>}
       <Dial fraction={rest ? 1 - rest / 300000 : fraction} label={name}
         clock={rest ? dialClock(Math.ceil(rest / 1000) * 1000) : clock}
         sub={rest ? "Break" : !open && planned ? planned + " minute session" : sub} />
@@ -382,7 +393,7 @@ export function Sanctuary() {
       </section>
       <section className="panel" id="subjects" tabIndex={-1}>
         <h2>Subjects and activities</h2>
-        {activities?.active.map(a => {
+        <div className="subject-chips">{activities?.active.map(a => {
           const selected = a.id === (open ? open.activityId : activityId);
           const ms = rows.reduce((sum, r) => sum + (r.session.activityId === a.id ? r.ms : 0), 0);
           return <button key={a.id} className="focus-row" aria-label={manage ? "Edit " + a.name : a.name}
@@ -395,7 +406,7 @@ export function Sanctuary() {
             <i style={{ background: a.colour }} /><span>{a.name}</span>
             <span className="mono">{manage ? "Edit" : Math.floor(ms / 60000) + " min"}</span>
           </button>;
-        })}
+        })}</div>
         <button className="focus-link" onClick={() => setEditor(null)}>Add subject or activity</button>
         <button className="focus-link" aria-pressed={manage} onClick={() => setManage(!manage)}>
           {manage ? "Done" : "Manage subjects and activities"}
