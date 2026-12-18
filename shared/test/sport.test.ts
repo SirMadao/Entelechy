@@ -224,3 +224,18 @@ describe("formatValue", () => {
     expect(formatValue(35, "count")).toBe("35");
   });
 });
+
+describe("XP (D-057)", () => {
+  it("pays 30 per match up to two a day and 10 once for a day with test results", async () => {
+    const { athleteGains } = await import("../src/athlete");
+    const { sportEvents } = await import("../src/sport");
+    const records = [
+      ...[1, 2, 3].map((i) => rec("match.create", newId(T + i), match({ at: T + i }))),
+      result(sprint30.id, 4.6, T),
+      result(shots.id, 6, T + 5),
+      result(shots.id, 7, at("2027-04-13")),
+    ];
+    const gains = athleteGains(sportEvents(foldSport(records)));
+    expect(gains.map((g) => g.xp).reduce((a, b) => a + b, 0)).toBe(30 * 2 + 10 + 10);
+  });
+});

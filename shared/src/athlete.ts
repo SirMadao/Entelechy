@@ -243,10 +243,22 @@ export function streak(events: readonly AthleteEvent[], kind: AthleteEvent["kind
 export const STRETCH_XP = 10;
 export const WORKOUT_XP = 30;
 export const WORKOUTS_PER_DAY_XP = 2;
+/** D-057: a football match earns 30 XP (up to two a day), and a day with any test result earns 10 XP once. */
+export const MATCH_XP = 30;
+export const MATCHES_PER_DAY_XP = 2;
+export const TEST_DAY_XP = 10;
+const XP_FOR: Record<AthleteEvent["kind"], { xp: number; perDay: number }> = {
+  morning: { xp: STRETCH_XP, perDay: 1 },
+  night: { xp: STRETCH_XP, perDay: 1 },
+  workout: { xp: WORKOUT_XP, perDay: WORKOUTS_PER_DAY_XP },
+  match: { xp: MATCH_XP, perDay: MATCHES_PER_DAY_XP },
+  test: { xp: TEST_DAY_XP, perDay: 1 },
+};
 
 /**
  * Athlete XP, dated when each was done: each stretch routine earns once a day,
- * and up to two workouts a day earn. Deleting a log takes its XP back.
+ * and up to two workouts a day earn; so do up to two football matches, and a
+ * day with test results earns once (D-057). Deleting a log takes its XP back.
  */
 export function athleteGains(events: readonly AthleteEvent[] | null): XpGain[] {
   const counted = new Map<string, number>();
@@ -255,10 +267,10 @@ export function athleteGains(events: readonly AthleteEvent[] | null): XpGain[] {
   for (const e of sorted) {
     const k = `${e.kind}:${dayKey(e.at)}`;
     const n = counted.get(k) ?? 0;
-    const cap = e.kind === "workout" ? WORKOUTS_PER_DAY_XP : 1;
-    if (n >= cap) continue;
+    const rule = XP_FOR[e.kind];
+    if (n >= rule.perDay) continue;
     counted.set(k, n + 1);
-    out.push({ at: e.at, source: "athlete", ref: e.id, xp: e.kind === "workout" ? WORKOUT_XP : STRETCH_XP });
+    out.push({ at: e.at, source: "athlete", ref: e.id, xp: rule.xp });
   }
   return out;
 }
