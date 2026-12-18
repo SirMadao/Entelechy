@@ -1,3 +1,4 @@
+import { Flight } from "./ui/Flight";
 import { NexusSettings } from "./ui/NexusSettings";
 import { lazy, Suspense } from "react";
 import { Odyssey } from "./ui/Odyssey";
@@ -27,6 +28,7 @@ export function App() {
   }, []);
   return (
     <Shell route={route} footer={<SyncFooter />}>
+      <Flight cockpit={route==="cockpit"} />
       {route === "athlete" && <Suspense fallback={<p>Loading Athlete…</p>}><Athlete /></Suspense>}
       <Odyssey visible={route === "odyssey"} />
       {route === "sanctuary" && <Sanctuary />}

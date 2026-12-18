@@ -48,7 +48,7 @@
 .nx-line {display:flex;align-items:center;gap:9px;width:100%;justify-content:space-between}
 .nx-line {padding-top:8px;border-top:1px solid var(--line)}
 
-@keyframes nx-arrive {from{opacity:0;translate:0 8px}}
+@keyframes nx-arrive {from{opacity:0;transform:translateY(8px)}}
 @keyframes nx-flicker {0%,90%,94%,100%{opacity:1}92%,96%{opacity:.84}}
 :where(:root:not([data-motion="reduced"])) .nx::backdrop,:where(:root:not([data-motion="reduced"])) .nx-name span,:where(:root:not([data-motion="reduced"])) .nx-turn,:where(:root:not([data-motion="reduced"])) .nx-inner,:where(:root:not([data-motion="reduced"])) .nx-card {animation:nx-arrive .32s backwards}
 :where(:root:not([data-motion="reduced"])) .nx-card {animation-delay:.2s;transition:transform .22s ease-out}
@@ -87,3 +87,14 @@
 .nx-inner > *, .nx-turn > *, .nx-line > * {min-width:0}
 .nx .nx-line {flex-wrap:wrap}
 .nx .nx-log button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+.nx-surface,.nx-sights {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nx-orb .nx-surface {inset:0}
+.nx-track {position:absolute;inset:4%;border-radius:50%;pointer-events:none;
+ background:repeating-conic-gradient(from 9deg,#5beaff 0deg 11deg,#12679a 11deg 17deg,transparent 17deg 28deg,#ffaa51 28deg 30deg,transparent 30deg 60deg);
+ mask-image:radial-gradient(closest-side,transparent 98%,black 98.3% 99%,transparent 99.5%)}
+:root:not([data-motion="reduced"]) .nx-track {animation:nx-orbit 33s linear infinite reverse}
+.nx-orb {background:radial-gradient(circle,#087ec370,#03214280 48%,transparent 70%)}
+.nx[data-phase=Listening] .nx-track {filter:drop-shadow(0 0 4px #45caff)}
+.nx-name {color:#e3faff;text-shadow:0 0 8px #4ebcff,0 0 28px #1787ff80}
+.nx-card small::before {content:"";display:inline-block;width:3px;height:.8em;background:currentColor;margin-right:9px;box-shadow:4px 0 #ffc15a55}
