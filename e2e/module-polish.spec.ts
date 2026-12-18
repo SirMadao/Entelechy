@@ -11,7 +11,7 @@ test("Module switch animation runs only across modules",async({page})=>{
   await expect(overlay).toHaveCount(0);
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/#/athlete");
-  await expect(overlay).toHaveCSS("animation-name","module-soft");
+  await expect(overlay).toHaveCSS("display","none");
   await expect(overlay.locator("span")).toBeHidden();
 });
 
