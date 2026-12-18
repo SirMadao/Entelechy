@@ -63,7 +63,10 @@ export function foldActivities(records: readonly EntRecord[]): ActivityList {
     }
   }
   const mine = [...own.entries()].sort((a, b) => a[1].at - b[1].at).map(([id, v]) => ({ id, ...v.body }));
-  const all = [...ACTIVITIES, ...mine.filter((a) => !ACTIVITIES.some((b) => b.id === a.id))];
+  // Preserve built-in IDs and their order while applying the latest saved edits.
+  const byId = new Map<string, Activity>(ACTIVITIES.map(a => [a.id, a]));
+  for (const edited of mine) byId.set(edited.id, edited);
+  const all = Array.from(byId.values());
   return { all, active: all.filter((a) => !deleted.has(a.id)) };
 }
 

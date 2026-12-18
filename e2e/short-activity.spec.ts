@@ -24,3 +24,27 @@ test("Short activities retain their length when scheduled",async({page})=>{
   await page.reload();
   await expect(page.locator('.block[title*="Mobility"][title*="09:00"][title*="09:03"]')).toHaveCount(1);
 });
+
+test("Editing a built-in updates its chip, existing block and Sanctuary",async({page})=>{
+  await page.goto("/#/chronos");
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await page.locator(".chip").filter({hasText:"Chess"}).click();
+  await page.getByLabel("Start",{exact:true}).fill("09:00");
+  await button("Save block").click();
+  await expect(button("Save changes")).toBeVisible();
+  await button("Edit or delete Chess").click();
+  await page.getByLabel("Activity name").fill("Tactics");
+  await button("Revision colour").click();
+  await page.getByLabel("Default length in minutes").fill("10");
+  await button("Save").click();
+  const chip=page.locator(".chip").filter({hasText:"Tactics"});
+  await expect(chip).toHaveCount(1);
+  await page.reload();
+  await expect(chip).toHaveCSS("--tone","#51deff");
+  await expect(page.locator('.block[title*="Tactics"][title*="09:30"]')).toHaveCSS("--tone","#51deff");
+  await button("Edit or delete Tactics").click();
+  await expect(page.getByLabel("Default length in minutes")).toHaveValue("10");
+  await button("Cancel").click();
+  await page.goto("/#/sanctuary");
+  await expect(button("Tactics")).toBeVisible();
+});

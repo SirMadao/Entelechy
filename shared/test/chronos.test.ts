@@ -36,7 +36,8 @@ describe("blocks", () => {
     expect(validateRecord(rec("block.create", id, { activityId: newId(clock), subject: null, start, end: start + 60_000 })).ok).toBe(true);
     expect(validateRecord(rec("block.create", id, { activityId: "gym", subject: null, start, end: start + 60_000 })).ok).toBe(false);
     expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: null, start, end: start })).ok).toBe(false);
-    expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: null, start, end: start + 13 * 3_600_000 })).ok).toBe(false);
+    expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: null, start, end: start + 24 * 3_600_000 })).ok).toBe(true);
+    expect(validateRecord(rec("block.create", id, { activityId: REVISION, subject: null, start, end: start + 24 * 3_600_000 + 1 })).ok).toBe(false);
   });
 
   it("takes the latest edit, hides deleted blocks and finds a day's blocks", () => {
@@ -88,7 +89,12 @@ describe("Dan's own activities (R10)", async () => {
     expect(validateRecord(mk("activity.create", reading, { ...ok, name: "  " }, 1)).ok).toBe(false);
     expect(validateRecord(mk("activity.create", reading, { ...ok, colour: "red" }, 1)).ok).toBe(false);
     expect(validateRecord(mk("activity.create", reading, { ...ok, kind: "nap" }, 1)).ok).toBe(false);
-    expect(validateRecord(mk("activity.create", reading, { ...ok, defaultMin: 2 }, 1)).ok).toBe(false);
+    for (const defaultMin of [1, 2, 10, 1440]) {
+      expect(validateRecord(mk("activity.create", reading, { ...ok, defaultMin }, 1)).ok).toBe(true);
+    }
+    for (const defaultMin of [0, 1.5, 1441]) {
+      expect(validateRecord(mk("activity.create", reading, { ...ok, defaultMin }, 1)).ok).toBe(false);
+    }
     // A block may use an activity the server has never seen.
     const block = { activityId: reading, subject: null, start: Date.UTC(2027, 3, 14, 17), end: Date.UTC(2027, 3, 14, 18) };
     expect(validateRecord(mk("block.create", "00000000-0000-7000-8000-000000000201", block, 1)).ok).toBe(true);
