@@ -33,3 +33,5 @@
 :root:not([data-motion=reduced]) body:has(.flight) .cockpit .panel::before {animation-delay:calc(1140ms + var(--entry,0ms))}
 :root:not([data-motion=reduced]) .shell [role=switch] {accent-color:var(--accent)}
 .shell .od-task .od-stat {letter-spacing:.04em}
+
+:root[data-motion=reduced] .module-transition {display:none!important}

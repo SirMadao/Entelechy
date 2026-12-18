@@ -6,7 +6,7 @@ export function ReactorSweep({centre, radius}: {centre:number; radius:number}) {
   const arc = "M-50 -86.603 A100 100 0 0 1 0 -100";
   return <g className="hud-second" fill="none">
     {centre===100 && <g transform="translate(100 100)">
-      {Array.from({length:12},(_,i)=><path key={i} d="M0 0V-80L5.6 -79.8Z" transform={`rotate(${i*4-48})`} fill="#55efff" opacity={(i+1)*.012}/>)}
+      {Array.from({length:12},(_,i)=><polygon key={i} points="0,0 0,-80 5.6,-79.8" transform={`rotate(${i*4-48})`} fill="#55efff" opacity={(i+1)*.012}/>)}
     </g>}
     <defs>
       <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="-50" y1="-87" x2="0" y2="-100">

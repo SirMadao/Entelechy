@@ -1,10 +1,17 @@
-import {useEffect,useState} from "react";
+import {useEffect,useLayoutEffect,useState} from "react";
 import {reducedMotion,useMotion} from "../motion";
 import {stageMotion} from "./stageMotion";
 import "./Flight.css";
 
 export function Flight({cockpit}:{cockpit:boolean}){
   const {reduced}=useMotion();
+  // The media query can change before its event reaches the motion store.
+  // Use the current snapshot before painting a newly navigated screen.
+  useLayoutEffect(()=>{
+    const root=document.documentElement;
+    if(reduced)root.dataset.motion="reduced";
+    else delete root.dataset.motion;
+  });
   const [boot,setBoot]=useState(()=>cockpit && !reducedMotion() && !/nexus|said=/.test(location.href));
   useEffect(()=>{
     if(!boot)return;
