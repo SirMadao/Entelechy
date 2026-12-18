@@ -280,7 +280,8 @@ describe('"Hey Nexus"', async () => {
 
 describe("Nexus's voice (D-022)", async () => {
   const { NEXUS_SYSTEM } = await import("../src/nexus");
-  it("calls Dan Daniel", () => {
-    expect(NEXUS_SYSTEM).toContain("Call him Daniel");
+  it("speaks like a butler: sir in replies, Daniel in greetings", () => {
+    expect(NEXUS_SYSTEM).toContain('"sir" in your replies');
+    expect(NEXUS_SYSTEM).toContain('"Daniel" only when greeting him');
   });
 });
