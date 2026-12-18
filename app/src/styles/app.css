@@ -24,8 +24,8 @@ main.shell { width: 100%; max-width: 1760px; margin: 0; padding: 0 32px 16px; pa
 
 /* Header and navigation */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 77px; border-bottom: 1px solid var(--line); position: relative; margin-bottom: 15px; }
-.top::after { content: ""; position: absolute; bottom: 0; width: 14%; height: 2px; background: linear-gradient(90deg, transparent, #74faff); filter: drop-shadow(0 0 4px cyan); animation: scan 6s linear infinite; }
-@keyframes scan { from { left: 0 } to { left: 86% } }
+.top::after { content: ""; position: absolute; bottom: 0; left: 0; width: 14%; height: 2px; background: linear-gradient(90deg, transparent, #74faff); filter: drop-shadow(0 0 4px cyan); animation: scan 6s linear infinite; }
+@keyframes scan { from { transform: translateX(0) } to { transform: translateX(614.28%) } }
 .crumb { font: 13px var(--font-mono); text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); }
 h1, h2, .display { font-family: var(--font-display); font-weight: 700; letter-spacing: 2px; margin: 0; }
 h1 { font-size: 30px; margin-top: 4px; text-transform: uppercase; }
@@ -568,7 +568,7 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   animation: xp-glint 4s linear infinite;
   transform: translateX(-100%);
 }
-@keyframes xp-glint { 40%, 100% { transform: translateX(100%); } }
+@keyframes xp-glint { to { transform: translateX(100%); } }
 
 .cockpit .xp-line { display: flex; align-items: baseline; gap: 10px; }
 

@@ -31,3 +31,19 @@ test("Athlete awards have eleven distinct drawings",async({page})=>{
   }
   expect(paths.size).toBe(11);
 });
+
+test("Odyssey shortcut covers the destination before the title appears", async({page})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/#/cockpit");
+  const link=page.getByRole("link",{name:"Odyssey →",exact:true});
+  await expect(link).toHaveClass(/button/);
+  const covered=await link.evaluate(a=>{
+    (a as HTMLElement).click();
+    return getComputedStyle(document.documentElement,"::after").backgroundColor;
+  });
+  expect(covered).toBe("rgb(0, 0, 0)");
+  const overlay=page.locator(".module-transition");
+  await expect(overlay).toHaveCSS("animation-duration","1.04s");
+  await expect(overlay.locator(".module-lock")).toHaveCSS("animation-delay","0.3s");
+  await expect(overlay).toHaveCount(0);
+});

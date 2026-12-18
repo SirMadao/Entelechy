@@ -5,12 +5,12 @@
   background:radial-gradient(ellipse at center,#06335ce8,transparent 66%),
     linear-gradient(#2e9ad20c 1px,transparent 1px) center/42px 42px,
     linear-gradient(90deg,#2e9ad20c 1px,transparent 1px) center/42px 42px,#020913fa;
-  backdrop-filter:blur(6px)
+  background-color:#020913
 }
-.nx-inner {display:flex;align-items:center;flex-direction:column;gap:10px;max-height:94dvh;padding:12px;overflow:auto;text-align:center;width:46%;margin:auto}
+.nx-inner {display:flex;align-items:center;flex-direction:column;gap:10px;max-height:94dvh;padding:12px;overflow:auto;text-align:center;width:50%;margin:auto}
 .nx-close {position:absolute;right:10px;top:6px;z-index:1;min-width:44px;font-size:22px}
-.nx-orb {position:relative;width:min(40vw,56dvh,536px);aspect-ratio:1;flex:none;display:grid;place-items:center;background:radial-gradient(circle,#0599ff59,transparent 70%)}
-.nx-orb canvas {width:100%;height:100%;filter:drop-shadow(0 0 4px #009aff99)}
+.nx-orb {position:relative;width:min(46vw,69dvh,650px);aspect-ratio:1;flex:none;display:grid;place-items:center;background:radial-gradient(circle,#0599ff59,transparent 70%)}
+.nx-orb canvas {width:100%;height:100%;}
 .nx-orb:before,.nx-orb:after {content:"";position:absolute;pointer-events:none}
 .nx-orb:before {width:100%;height:2px;background:linear-gradient(90deg,transparent,#399dff,#fff,#399dff,transparent);box-shadow:0 0 12px #168eff88}
 .nx-orb:after {inset:6%;border-radius:50%;background:repeating-linear-gradient(transparent 0 3px,#01122933 3px 4px)}
@@ -18,7 +18,7 @@
 .nx-phase {display:grid;gap:10px;font:15px var(--font-mono);color:var(--xp)}
 .nx-phase span+span {color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:3px}
 .nx-heard {overflow-wrap:anywhere;color:var(--accent)}
-.nx-inner:has(article) .nx-orb {width:min(38vw,29dvh,300px)}
+.nx-inner:has(article) .nx-orb {width:min(44vw,43dvh,446px)}
 .nx-hud {position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,24%);justify-content:space-between;align-content:center;gap:clamp(22px,9vh,96px);padding:24px;pointer-events:none;perspective:1200px}
 .nx-card {position:relative;display:grid;gap:10px;padding:20px;min-width:0;background:linear-gradient(110deg,#0e3754a6,#05132275);border:1px solid #48d8ff59;box-shadow:inset 0 0 24px #1b9eff0d;transform:translate(var(--nx-x,0),var(--nx-y,0)) rotateY(14deg);overflow-wrap:anywhere}
 .nx-card:nth-child(even) {transform:translate(var(--nx-x,0),var(--nx-y,0)) rotateY(-14deg)}
@@ -32,6 +32,20 @@
 .nx-turn {display:grid;gap:10px;border:1px solid var(--line);border-left:2px solid var(--accent);background:#091728;padding:14px;margin:6px 0}
 .nx p {margin:0;line-height:1.45}
 .nx-you {color:var(--accent);text-align:right}
+.nx-inner .nx-turn {position:relative;border:1px solid #245575;border-left:2px solid #61edff;
+  background:linear-gradient(105deg,#0b273cef,#071626eb);box-shadow:inset 0 0 22px #00c8ff08}
+.nx-turn::before {content:"";position:absolute;top:-1px;right:-1px;width:14px;height:14px;border:solid var(--accent);border-width:1px 1px 0 0}
+.nx-turn .nx-you {font:14px/1.45 var(--font-mono);color:#82dfff}
+.nx-turn .muted {padding-top:8px;border-top:1px solid #51dfff36;line-height:1.5}
+.nx-gyro {position:absolute;inset:7%;border-radius:50%;pointer-events:none;
+ background:repeating-conic-gradient(#5cd7ff 0deg .32deg,transparent .32deg 2deg);
+ mask-image:radial-gradient(closest-side,transparent 96%,black 96.4% 99%,transparent 99.5%)}
+@keyframes nx-orbit {to{transform:rotate(360deg)}}
+@keyframes nx-settle {from{transform:translateY(9%) scale(1.24)}}
+@media(prefers-reduced-motion:no-preference){
+ .nx-gyro {animation:nx-orbit 41s linear infinite}
+ .nx-inner:has(article) .nx-orb {animation:nx-settle .48s cubic-bezier(.2,.75,.22,1),nx-flicker 5s infinite}
+}
 .nx-line {display:flex;align-items:center;gap:9px;width:100%;justify-content:space-between}
 .nx-line {padding-top:8px;border-top:1px solid var(--line)}
 
@@ -41,16 +55,17 @@
  .nx::backdrop,.nx-name span,.nx-turn,.nx-inner,.nx-card {animation:nx-arrive .32s backwards}
  .nx-card {animation-delay:.2s;transition:transform .22s ease-out}
  .nx-card:nth-child(n+3){animation-delay:.34s}
- .nx-orb {transition:width .45s ease;animation:nx-flicker 5s infinite}
+ .nx-orb {animation:nx-flicker 5s infinite}
 }
 @media(max-width:930px),(max-height:580px){
  .nx[open] {display:flex;flex-direction:column}
  .nx-inner {width:100%;max-width:540px;flex:none;max-height:none;padding:10px;box-sizing:border-box}
- .nx-orb {width:min(80vw,43dvh)}
+ .nx-orb {width:min(91vw,50dvh)}
  .nx-hud {order:2;position:static;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
  .nx-card,.nx-card:nth-child(even){transform:none;padding:12px;gap:6px}
  .nx-card small {letter-spacing:1px;font-size:11px}
  .nx-card span {font-size:12px}
+ .nx-inner:has(article) .nx-orb {width:min(78vw,36dvh)}
  .nx-log {max-height:43dvh}
 }
 @media(max-width:540px){
