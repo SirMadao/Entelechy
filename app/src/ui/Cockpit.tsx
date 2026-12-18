@@ -431,21 +431,30 @@ export function Cockpit() {
           <a className="button wide" href="#/academy">Open Academy →</a>
         </section>
 
-        <section className="panel practice-card" aria-labelledby="practice-title">
-          <h2 id="practice-title">Practice</h2>
-          {practice.map(a => (
-            <div className="practice-line" key={a.id}>
-              <a className="practice-launch" href={"#/sanctuary?activity=" + encodeURIComponent(a.id)}><strong><i style={{ backgroundColor: a.colour }} />{a.name} →</strong></a>
-              <span className="mono">{practiceTime.get(a.id) ? `${duration(practiceTime.get(a.id)!)} today` : `${a.defaultMin} min suggested`}</span>
-            </div>
-          ))}
-          {!practice.length && <p className="muted">Add a practice activity in Chronos.</p>}
-          {items.map(item=><a key={item.id} className="exercise-link" href={"#/sanctuary?activity="+encodeURIComponent(PRACTICE_ACTIVITY[item.domain])}>
-            {item.title} · {item.domain} · {item.minutes} min
-          </a>)}
-          <div className="practice-actions"><a className="button" href="#/sanctuary">Open Sanctuary</a>
-          <AddPractice refresh={refresh}/></div>
-        </section>
+        <div className="daily-stack">
+          <section className="panel transmission" aria-labelledby="transmission-title">
+            <h2 id="transmission-title">Transmission</h2>
+            <figure>
+              <DailyWords text={PLACEHOLDER_QUOTE.text}/>
+            </figure>
+          </section>
+
+          <section className="panel practice-card" aria-labelledby="practice-title">
+            <h2 id="practice-title">Practice</h2>
+            {practice.map(a => (
+              <div className="practice-line" key={a.id}>
+                <a className="practice-launch" href={"#/sanctuary?activity=" + encodeURIComponent(a.id)}><strong><i style={{ backgroundColor: a.colour }} />{a.name} →</strong></a>
+                <span className="mono">{practiceTime.get(a.id) ? `${duration(practiceTime.get(a.id)!)} today` : `${a.defaultMin} min suggested`}</span>
+              </div>
+            ))}
+            {!practice.length && <p className="muted">Add a practice activity in Chronos.</p>}
+            {items.map(item=><a key={item.id} className="exercise-link" href={"#/sanctuary?activity="+encodeURIComponent(PRACTICE_ACTIVITY[item.domain])}>
+              {item.title} · {item.domain} · {item.minutes} min
+            </a>)}
+            <div className="practice-actions"><a className="button" href="#/sanctuary">Open Sanctuary</a>
+            <AddPractice refresh={refresh}/></div>
+          </section>
+        </div>
       </div>
 
       <section className="panel week" aria-labelledby="wk-title">
@@ -465,12 +474,6 @@ export function Cockpit() {
       {athlete && <AthleteToday log={athlete} today={today}/>}
       <NexusBrief key={today} day={today} />
       <QuestSummary prog={prog} now={now} />
-      <section className="panel transmission" aria-labelledby="transmission-title">
-        <h2 id="transmission-title">Transmission</h2>
-        <figure>
-          <DailyWords text={PLACEHOLDER_QUOTE.text}/>
-        </figure>
-      </section>
     </div>
   );
 }
