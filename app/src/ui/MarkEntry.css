@@ -1,0 +1,24 @@
+.mark-save {
+  position: sticky; z-index: 3; bottom: 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: var(--panel); border-top: 1px solid var(--line); gap: 8px;
+}
+.mark-save strong { font-size: 14px; color: var(--accent); }
+.marks .skip-cell button { padding: 0 8px; }
+.marks input { scroll-margin-bottom: 100px; }
+@media (max-width: 1240px) {
+  .academy-grid:has(.marks) { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 840px) {
+  table.marks, .marks thead, .marks tbody { display: block; }
+  .marks tr { display: grid; grid-template-columns: 42px minmax(0,1fr) 34px 56px 54px; align-items: center; border-top: 1px solid var(--line); }
+  .parts.marks tr.active { background: var(--strip); }
+  .parts.marks :is(th,td) { border: 0; padding: 6px 2px; width: auto; overflow-wrap: anywhere; }
+  .parts.marks th { font-size: 10px; letter-spacing: .4px; }
+  .marks .wide-only, .marks th:nth-child(6), .marks td.loss:empty { display: none; }
+  .marks .skip-cell { grid-column: 5; grid-row: 1; }
+  .parts.marks .loss { grid-column: 1/-1; grid-row: 2; padding-bottom: 10px; }
+  .loss::before { content: "Why marks were lost"; display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+  .parts.marks select.mistake, .parts.marks input.score { width: 100%; max-width: none; min-height: 44px; font-size: 16px; }
+  .mark-save { display: grid; grid-template-columns: 1fr auto; gap: 2px; }
+  .mark-save button { grid-column: 2; grid-row: 1 / 3; }
+}

@@ -1,3 +1,4 @@
+import "./MarkEntry.css";
 /**
  * Academy: past papers, built to the V1 design (D-049, design/v1/).
  *
@@ -348,7 +349,7 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
         <span className="muted small keys">Enter ↓ next part · Shift + Enter ↑ previous · s = skipped</span>
       </div>
       <table className="parts marks">
-        <thead><tr><th>Part</th><th className="wide-only">Spec</th><th>Topic</th><th className="num-col">Max</th><th className="num-col">Score</th><th>Why lost</th></tr></thead>
+        <thead><tr><th>Part</th><th className="wide-only">Spec</th><th>Topic</th><th className="num-col">Max</th><th className="num-col">Score</th><th>Why lost</th><th>Skip</th></tr></thead>
         <tbody>
           {paper.parts.map((p, i) => (
             <tr key={p.label} className={i === active ? "active" : undefined}>
@@ -377,7 +378,7 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
                   }}
                 />
               </td>
-              <td>
+              <td className="loss">
                 {lostHere(p.label, p.marks) && (
                   <select
                     className="mistake"
@@ -390,12 +391,19 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
                   </select>
                 )}
               </td>
+              <td className="skip-cell">
+                <button type="button" aria-label={`Skip ${showLabel(p.label)}`} onClick={() => {
+                  setDraft({ ...draft, [p.label]: "skip" });
+                  if (i + 1 < paper.parts.length) focus(i + 1);
+                }}>Skip</button>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
       {invalid.size > 0 && <p className="error" role="alert">A score must be a whole number up to the part's marks, or s for skipped.</p>}
-      <div className="row spread end-row">
+      <div className="row spread end-row mark-save">
+        <strong className="mono">{paper.parts.filter(p => readMark(draft[p.label] ?? "", p.marks) != null).length} / {paper.parts.length} marked</strong>
         <span className="muted small" data-testid="draft-state">{unsaved ? `Draft · ${unsaved} unsaved` : "Saved"}</span>
         <button className="primary" disabled={!unsaved || invalid.size > 0} onClick={() => void save()}>Save paper</button>
       </div>
