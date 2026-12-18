@@ -1,3 +1,4 @@
+import { MappingAssistant } from "./MappingAssistant";
 /**
  * Map a new paper, built to the ChatGPT design Dan sent (Entelechy-v1-Mapping).
  * A grid of question parts; topic words turn into spec codes from suggestions.
@@ -193,6 +194,8 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
         </div>
       </section>
 
+      {!initial && <MappingAssistant key={spec.id+":"+component} subject={spec.id} component={component}
+        rows={rows} apply={draft=>{setActive(null);setPick(0);setRows(draft.map(r=>({...r,key:newKey()})));}}/>}
       <div className="academy-grid">
         <section className="panel" aria-labelledby="parts-title">
           <div className="panel-head">
