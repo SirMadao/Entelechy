@@ -133,7 +133,7 @@ export async function command(env: NexusEnv, input: unknown, now: number, f: typ
     tools: NEXUS_TOOLS as unknown as Anthropic.Tool[],
     messages: [{ role: "user", content: said }],
   }, estimate(system, said));
-  if (message.stop_reason === "refusal") return result(env, now, { reply: "That one's outside what I can help with.", tools: [] }, cost);
+  if (message.stop_reason === "refusal") return result(env, now, { reply: "I'm afraid that one is outside what I can help with, sir.", tools: [] }, cost);
   return result(env, now, { reply: textOf(message), tools: toolsOf(message, NEXUS_TOOL_NAMES) }, cost);
 }
 
@@ -141,7 +141,7 @@ export async function command(env: NexusEnv, input: unknown, now: number, f: typ
 export async function summary(env: NexusEnv, input: unknown, now: number, f: typeof fetch) {
   const facts = checkWeekFacts((input as { facts?: unknown } | null)?.facts);
   if (!facts) throw new NexusError("figures refused", 400);
-  const prompt = `Write Dan's weekly review from these figures in three to five short sentences, in your guide voice. Mention one thing that went well and, if there is one, one topic or habit worth a look next week. No guilt, no streak talk, no lists.\n\n${JSON.stringify(facts)}`;
+  const prompt = `Write Dan's weekly review from these figures in three to five short sentences, in your usual manner, greeting him as Daniel. Mention one thing that went well and, if there is one, one topic or habit worth a look next week. No guilt, no streak talk, no lists.\n\n${JSON.stringify(facts)}`;
   const { message, costMicroUsd: cost } = await run(env, now, f, {
     model: NEXUS_MODEL,
     max_tokens: 1500,

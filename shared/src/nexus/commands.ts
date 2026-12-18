@@ -57,7 +57,7 @@ export function parseCommand(said: string, world: NexusWorld): NexusPlan | null 
 
 /** Says what Core understands, for when the language layer is off, offline or over the cap. */
 export const CORE_HINT =
-  'I can take short commands without the language layer: "log 3 sets of 15 push-ups", "morning stretch done", "put revision at 4pm tomorrow" or "revised integration by parts".';
+  'Without the language layer I can still take short commands, sir: "log 3 sets of 15 push-ups", "morning stretch done", "put revision at 4pm tomorrow" or "revised integration by parts".';
 
 /* ---------- stretches ---------- */
 
@@ -66,7 +66,7 @@ function stretch(text: string, world: NexusWorld): NexusPlan | null {
   if (!m || /\b(plan|put|schedule|book|add .* at)\b/.test(text)) return null;
   const kind: StretchKind = m[1] === "morning" ? "morning" : "night";
   const at = loggedAt(dayIn(text, world.now), null, world.now);
-  return one({ type: "stretch", body: { kind, at } }, world, `${kind === "morning" ? "Morning" : "Night"} stretch, logged once you confirm.`);
+  return one({ type: "stretch", body: { kind, at } }, world, `${kind === "morning" ? "Morning" : "Night"} stretch, ready to confirm, sir.`);
 }
 
 /* ---------- Chronos blocks ---------- */
@@ -119,7 +119,7 @@ function block(text: string, world: NexusWorld): NexusPlan | null {
   return one(
     { type: "block", body: { activityId: act.id, subject: subjectFor, start: londonInstant(day, start), end: londonInstant(day, end) } },
     world,
-    "Here's the block. Confirm and it goes on Chronos and your calendar.",
+    "Block ready, sir. Confirm and it goes on Chronos and your calendar.",
   );
 }
 
@@ -154,10 +154,10 @@ function revision(text: string, world: NexusWorld): NexusPlan | null {
   if (q.length < 2) return null;
   const on = dayIn(text, world.now);
   const found = topicCandidates(q, hint);
-  if (found.length === 0) return { actions: [], reply: `I couldn't find a topic called "${q}". Try a few words from its title, or its code.` };
+  if (found.length === 0) return { actions: [], reply: `I can't find a topic called "${q}", sir. A few words from its title, or its code, should do it.` };
   const acts: NexusAction[] = found.map((f) => ({ type: "revision", body: { subject: f.subject.id, topic: f.code, on } }));
-  if (acts.length === 1) return one(acts[0]!, world, "Revision ticked once you confirm.");
-  return { actions: [], choose: acts, reply: "That matches a topic in more than one subject. Which one?" };
+  if (acts.length === 1) return one(acts[0]!, world, "Revision tick ready to confirm, sir.");
+  return { actions: [], choose: acts, reply: "That topic appears in more than one subject, sir. Which did you mean?" };
 }
 
 /* ---------- workouts ---------- */
@@ -174,7 +174,7 @@ function workout(text: string, world: NexusWorld): NexusPlan | null {
   }
   if (exercises.length === 0) return null;
   const at = loggedAt(dayIn(text, world.now), null, world.now);
-  return one({ type: "workout", body: { at, title: "", exercises } }, world, "Workout ready to log.");
+  return one({ type: "workout", body: { at, title: "", exercises } }, world, "Workout ready to confirm, sir.");
 }
 
 const KG = /\s*(?:@|at|with)\s*(\d{1,3}(?:\.\d+)?)\s*(?:kg|kilos?)\b/;

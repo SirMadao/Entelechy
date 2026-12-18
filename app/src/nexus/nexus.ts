@@ -66,7 +66,7 @@ export async function askNexus(db: EntelechyDb, said: string, now = Date.now()):
   if (core) return { ...core, source: { where: "device" }, problems: [] };
 
   const device = (reply: string): NexusAnswer => ({ actions: [], reply, source: { where: "device" }, problems: [] });
-  if (!said.trim()) return device("I didn't catch that.");
+  if (!said.trim()) return device("I didn't catch that, sir.");
   if (!(await languageLayerOn(db))) return device(`The language layer is off. ${CORE_HINT}`);
 
   const r = await api<{ reply: string; tools: ToolCall[]; source: { provider: string; model: string }; costPence: number; spentPence: number; capPence: number }>(
@@ -78,7 +78,7 @@ export async function askNexus(db: EntelechyDb, said: string, now = Date.now()):
     return device(`${why} ${CORE_HINT}`);
   }
   const { actions, problems } = actionsFromTools(r.data.tools, world);
-  const reply = r.data.reply || (actions.length ? "Ready for you to confirm." : "I'm not sure what to do with that.");
+  const reply = r.data.reply || (actions.length ? "Ready to confirm, sir." : "I'm not sure what to make of that, sir.");
   return {
     actions, reply, problems,
     source: { where: "sent", provider: r.data.source.provider, model: r.data.source.model, costPence: r.data.costPence, spentPence: r.data.spentPence, capPence: r.data.capPence },
