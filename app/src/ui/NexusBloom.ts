@@ -1,7 +1,7 @@
 // A single transparent GPU pass for the plasma, edge bloom and diffraction.
 // The wireframe remains visible when WebGL is unavailable or loses its context.
-export function bloom(canvas: HTMLCanvasElement) {
-  const gl=canvas.getContext("webgl",{antialias:false,depth:false,premultipliedAlpha:false});
+export function bloom(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  const gl=canvas.getContext("webgl",{antialias:false,depth:false,premultipliedAlpha:false}) as WebGLRenderingContext | null;
   if(!gl)return;
   const program=gl.createProgram();
   if(!program)return;

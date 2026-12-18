@@ -42,6 +42,36 @@ function mesh(c:CanvasRenderingContext2D,t:number,r:number){
   c.restore();
 }
 
+// Avoid synchronously compiling shaders on the UI thread. Keep only the
+// newest frame while the GPU is busy, including the single reduced-motion frame.
+function startBloom(canvas:HTMLCanvasElement){
+  if(!canvas.transferControlToOffscreen || typeof Worker==="undefined")return bloom(canvas);
+  let worker:Worker|undefined;
+  try{
+    worker=new Worker(new URL("./bloomRenderer.ts",import.meta.url),{type:"module"});
+    const target=canvas.transferControlToOffscreen();
+    let busy=true;
+    let pending:[number,number,number]|undefined;
+    worker.onmessage=()=>{
+      if(!pending){busy=false;return;}
+      worker?.postMessage(pending);
+      pending=undefined;
+    };
+    worker.postMessage(target,[target]);
+    return {
+      paint(t:number,pulse:number,age:number){
+        if(busy){pending=[t,pulse,age];return;}
+        busy=true;
+        worker?.postMessage([t,pulse,age]);
+      },
+      dispose(){worker?.terminate();}
+    };
+  }catch{
+    worker?.terminate();
+    return undefined;
+  }
+}
+
 export function Orb({phase}:{phase:string}) {
   const light=useRef<HTMLCanvasElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
@@ -150,7 +180,7 @@ export function Orb({phase}:{phase:string}) {
     // Let the wireframe and compositor rings appear before shader setup.
     let warm=requestAnimationFrame(()=>{
       warm=requestAnimationFrame(()=>{
-        fx=bloom(glow);
+        fx=startBloom(glow);
         if(reduced.matches)restart();
       });
     });
