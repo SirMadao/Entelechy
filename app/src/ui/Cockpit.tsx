@@ -331,6 +331,13 @@ export function Cockpit() {
         </section>
       </div>
 
+      <section className="panel transmission" aria-labelledby="transmission-title">
+        <h2 id="transmission-title">Transmission</h2>
+        <figure>
+          <DailyWords text={PLACEHOLDER_QUOTE.text}/>
+        </figure>
+      </section>
+
       <LearningDay start={winFrom} end={winTo} summary={<>{planLane.length} planned · {duration(windowFocus)} focus</>}>
         <div className="lanes">
           <div className="lane" aria-label="Calendar">
@@ -465,12 +472,6 @@ export function Cockpit() {
       {athlete && <AthleteToday log={athlete} today={today}/>}
       <NexusBrief key={today} day={today} />
       <QuestSummary prog={prog} now={now} />
-      <section className="panel transmission" aria-labelledby="transmission-title">
-        <h2 id="transmission-title">Transmission</h2>
-        <figure>
-          <DailyWords text={PLACEHOLDER_QUOTE.text}/>
-        </figure>
-      </section>
     </div>
   );
 }
