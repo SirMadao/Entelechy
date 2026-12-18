@@ -6,57 +6,129 @@ export function Mic() {
   </svg>;
 }
 
-export function Orb({ listening }: { listening:boolean }) {
-  const root=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    const node=root.current;
-    if (!node || !listening || !navigator.mediaDevices?.getUserMedia ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let ended=false, frame=0;
-    let stream:MediaStream|undefined;
-    let audio:AudioContext|undefined;
-    function release() {
-      ended=true;
-      cancelAnimationFrame(frame);
-      stream?.getTracks().forEach(t=>t.stop());
-      void audio?.close();
-      node?.style.removeProperty("--volume");
-    }
-    // The analyser is local only. Never connect the microphone to a speaker or recorder.
-    navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
-      stream=s;
-      if(ended) { s.getTracks().forEach(t=>t.stop()); return; }
-      audio=new AudioContext();
-      const analyser=audio.createAnalyser();
-      audio.createMediaStreamSource(s).connect(analyser);
-      analyser.fftSize=256;
-      const samples=new Uint8Array(256);
-      function draw() {
-        analyser.getByteTimeDomainData(samples);
-        let sum=0;
-        for(const v of samples) sum+=(v-128)**2;
-        node?.style.setProperty("--volume",String(Math.min(1,Math.sqrt(sum/256)/26)));
-        frame=requestAnimationFrame(draw);
+const tau = 2 * Math.PI;
+const {sin,cos} = Math;
+
+// Orthographic projection of a latitude/longitude mesh with a tilted polar axis.
+function mesh(c:CanvasRenderingContext2D, t:number, r:number) {
+  const tilt = .32 + .22*sin(t);
+  c.save();
+  c.rotate(-.3);
+  c.strokeStyle="#80faff";
+  c.lineWidth=.68;
+  for (let side=0;side<2;side++) {
+    c.globalAlpha=side ? .71 : .18;
+    c.beginPath();
+    for(let line=0;line<35;line++) {
+      let pen=false;
+      for(let j=0;j<=64;j++) {
+        const a=t+(line<20 ? line/20 : j/64)*tau;
+        const b=((line<20 ? j/64 : (line-19)/16)-.5)*Math.PI;
+        const x=cos(a)*cos(b), y=sin(b), z=sin(a)*cos(b);
+        if((z*cos(tilt)+y*sin(tilt)>0)!==Boolean(side)){pen=false;continue;}
+        const dy=r*(y*cos(tilt)-z*sin(tilt));
+        if(pen)c.lineTo(r*x,dy); else c.moveTo(r*x,dy);
+        pen=true;
       }
-      draw();
-    }).catch(release);
-    return release;
-  },[listening]);
-  return <div className="nx-orb" ref={root} aria-hidden="true">
-    <svg viewBox="0 0 240 240" fill="none" stroke="currentColor">
-      <circle cx="120" cy="120" r="112" strokeDasharray="1 4" strokeWidth="5"/>
-      <circle cx="120" cy="120" r="104" strokeOpacity=".4"/>
-      <g className="nx-spin">
-        <circle cx="120" cy="120" r="98" pathLength="360" strokeDasharray="45 4 19 52" strokeWidth="2"/>
-        <circle cx="120" cy="120" r="87" pathLength="360" strokeDasharray="24 6 8 82" strokeWidth="4" stroke="var(--xp)"/>
-        <path d="M116 12h8l-4 8Z" fill="currentColor"/>
-      </g>
-      <g className="nx-spin nx-reverse">
-        <circle cx="120" cy="120" r="78" pathLength="360" strokeDasharray="12 3" strokeOpacity=".5"/>
-        <circle cx="120" cy="120" r="65" pathLength="360" strokeDasharray="74 16" strokeWidth="3"/>
-      </g>
-    </svg>
-    <i/>
-    {listening && <div className="nx-wave">{Array.from({length:31},(_,i)=><b key={i} style={{animationDelay:-i*.135+"s"}}/>)}</div>}
-  </div>;
+    }
+    c.stroke();
+  }
+  c.restore();
+}
+
+export function Orb({phase}:{phase:string}) {
+  const canvas=useRef<HTMLCanvasElement>(null);
+  const state=useRef(phase);
+  state.current=phase;
+  useEffect(()=>{
+    const el=canvas.current!;
+    const c=el.getContext("2d")!;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    let frame=0, last=0, angle=0, pulse=0;
+    let release:(()=>void)|undefined;
+    let analyser:AnalyserNode|undefined;
+    const data=new Uint8Array(128);
+    function monitor(){
+      let ended=false, stream:MediaStream|undefined, audio:AudioContext|undefined;
+      release=()=>{
+        ended=true;
+        stream?.getTracks().forEach(t=>t.stop());
+        void audio?.close();
+        analyser=undefined;
+        release=undefined;
+      };
+      // Local metering only, with no recorder or speaker connection.
+      if(navigator.mediaDevices?.getUserMedia) void navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
+        stream=s;
+        if(ended){s.getTracks().forEach(t=>t.stop());return;}
+        audio=new AudioContext();
+        const meter=audio.createAnalyser();
+        meter.fftSize=256;
+        audio.createMediaStreamSource(s).connect(meter);
+        analyser=meter;
+      }).catch(()=>{stream?.getTracks().forEach(t=>t.stop());});
+    }
+    function draw(ms:number) {
+      const calm=reduced.matches;
+      if(!calm) frame=requestAnimationFrame(draw);
+      if(!calm && ms-last<32)return;
+      const dt=Math.min(60,ms-last)/1000;
+      last=ms;
+      const listening=!calm && state.current==="Listening";
+      const thinking=!calm && state.current==="Thinking";
+      const speaking=!calm && state.current==="Speaking" && window.speechSynthesis?.speaking;
+      if(listening && !release)monitor();
+      if(!listening)release?.();
+      data.fill(0);
+      analyser?.getByteFrequencyData(data);
+      const volume=Math.min(1,data.slice(1,35).reduce((a,b)=>a+b,0)/3400);
+      pulse=calm?0:pulse*.66+.34*(speaking ? .52+.25*sin(ms*.019)+.2*sin(ms*.031):volume);
+      if(!calm)angle+=dt*(thinking?1.65:.24);
+      c.setTransform(el.width/480,0,0,el.height/480,el.width/2,el.height/2);
+      c.clearRect(-240,-240,480,480);
+      c.globalCompositeOperation="lighter";
+      c.lineWidth=1;
+      function halo(r:number,colour:string){
+        const g=c.createRadialGradient(0,0,0,0,0,r);
+        g.addColorStop(0,colour);g.addColorStop(1,"transparent");
+        c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);
+      }
+      halo(222,"#0066dc75");
+      for(let i=0;i<124;i++){
+        const a=i*2.4+angle*.13;
+        const r=98+((i*73-(thinking?angle*88:0))%132+132)%132;
+        c.strokeStyle=i%8?"#6bdcff73":"#ffc357aa";
+        c.beginPath();c.moveTo(cos(a)*r,sin(a)*r);
+        c.lineTo(cos(a)*(r+(thinking?13:1)),sin(a)*(r+(thinking?13:1)));c.stroke();
+      }
+      for(let i=0;i<7;i++){
+        c.save();
+        c.rotate(angle*(i%2?1:-1)*(i+1)*.32+i);
+        if(i<3)c.scale(1,.55+.26*sin(angle+i*2));
+        c.strokeStyle=i===3?"#ffb052":i===6?"#489ec1":"#41cfff";
+        c.lineWidth=[1.5,1,2,3,1,3,7][i]!;
+        c.globalAlpha=i===6 ? .7:.86;
+        c.setLineDash([[80,4,7,5],[120,10],[42,5,60,50],[39,6,10,108],[6,4],[93,10,28,120],[1,6]][i]!);
+        c.beginPath();c.arc(0,0,[171,185,153,137,158,182,204][i]!,0,tau);c.stroke();
+        c.restore();
+      }
+      if(listening)for(let i=0;i<128;i++){
+        const a=tau*i/128,r=188+data[Math.abs(i-64)]!*.16;
+        c.strokeStyle="#8dffff";c.lineWidth=2;
+        c.beginPath();c.moveTo(186*cos(a),186*sin(a));c.lineTo(r*cos(a),r*sin(a));c.stroke();
+      }
+      const r=100+12*pulse;
+      halo(r*1.45,"#007fffa8");
+      mesh(c,angle*1.6,r);
+      c.strokeStyle="#75ffff";c.lineWidth=1.3;
+      c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
+      halo(60+pulse*70,"#00eaff");
+      halo(24+pulse*20,"#ffffff");
+    }
+    function restart(){cancelAnimationFrame(frame);draw(performance.now());}
+    restart();
+    reduced.addEventListener("change",restart);
+    return ()=>{cancelAnimationFrame(frame);release?.();reduced.removeEventListener("change",restart);};
+  },[]);
+  return <div className="nx-orb" aria-hidden="true"><canvas ref={canvas} width="800" height="800"/></div>;
 }
