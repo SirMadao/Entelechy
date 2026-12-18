@@ -1,3 +1,4 @@
+import { NexusBrief } from "./NexusBrief";
 import { LearningDay } from "./LearningDay";
 import { Insignia } from "./Insignia";
 import { quoteOfDay, type Quote } from "../../../shared/src/practice";
@@ -435,6 +436,7 @@ export function Cockpit() {
         </div>
       </section>
 
+      <NexusBrief key={today} day={today} />
       <QuestSummary prog={prog} now={now} />
       <section className="panel transmission" aria-labelledby="transmission-title">
         <h2 id="transmission-title">Transmission</h2>
