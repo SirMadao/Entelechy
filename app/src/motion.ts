@@ -10,20 +10,20 @@
  */
 import { useSyncExternalStore } from "react";
 
-export type MotionChoice = "full" | "system";
+export type MotionChoice = "full" | "system" | "reduced";
 const KEY = "entelechy.motion";
 const media = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 const listeners = new Set<() => void>();
 
 function stored(): MotionChoice {
-  try { return localStorage.getItem(KEY) === "system" ? "system" : "full"; } catch { return "full"; }
+  try { const value=localStorage.getItem(KEY); return value==="reduced" || value==="system" ? value : "full"; } catch { return "full"; }
 }
 
 let choice: MotionChoice = stored();
 
 /** True when animations should be skipped right now. */
 export function reducedMotion(): boolean {
-  return choice === "system" && !!media?.matches;
+  return choice === "reduced" || choice === "system" && !!media?.matches;
 }
 
 /** True when the operating system asks for reduced motion, whatever the app choice. */

@@ -1,3 +1,10 @@
 /* Ambient rings, glints and the header scan use each instrument’s own timing. */
 :where(:root:not([data-motion="reduced"])) .shell .focus .dial-light { transition:opacity .16s; }
 :where(:root[data-motion="reduced"]) .shell *, :where(:root[data-motion="reduced"]) .shell *::before, :where(:root[data-motion="reduced"]) .shell *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+
+:root[data-motion=reduced] *, :root[data-motion=reduced] *::before, :root[data-motion=reduced] *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body .frame :focus-visible, dialog :focus-visible {outline:2px solid var(--accent-bright);outline-offset:2px}
+body .frame :is(button,a,input,select,textarea){scroll-margin-block:72px}
+.frame .shell {min-width:0}
+.frame .shell .panel-head {flex-wrap:wrap}
+.frame .shell svg.icon {flex-shrink:0}
