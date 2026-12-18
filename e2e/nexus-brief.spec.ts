@@ -5,12 +5,12 @@ test("Sunday review shows its source and reuses the answer",async({page})=>{
   let calls=0;
   await page.route("**/api/nexus/summary",r=>{
     calls++;
-    return r.fulfill({json:{text:"A quiet Sunday, sir.",source:{provider:"Anthropic",model:"Claude Haiku 5.5"},costPence:0.1,spentPence:4,capPence:200}});
+    return r.fulfill({json:{text:"A quiet Sunday, sir.",source:{provider:"Anthropic",model:"Claude Sonnet 5.5"},costPence:0.1,spentPence:4,capPence:200}});
   });
   await page.goto("/#/cockpit");
   const card=page.getByRole("region",{name:"Weekly review"});
   await expect(card).toContainText("A quiet Sunday");
-  await expect(card).toContainText("Sent to Anthropic · Claude Haiku 5.5 · 0.1p · £0.04 of £2 this month");
+  await expect(card).toContainText("Sent to Anthropic · Claude Sonnet 5.5 · 0.1p · £0.04 of £2 this month");
   await page.goto("/#/academy");
   await expect(card).toHaveCount(0);
   await page.goto("/#/cockpit");

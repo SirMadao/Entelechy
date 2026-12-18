@@ -36,7 +36,7 @@ export class NexusError extends Error {
 
 const HOLD_TTL_MS = 10 * 60_000;
 export const MAX_SAID = 1000;
-/** Haiku 5.5's prices rise fivefold above this many input tokens; a paper over it is refused (R5). */
+/** A paper over this many input tokens is refused: about 17p at Sonnet 5.5's price, and larger ones are usually cover pages. */
 const MAX_INPUT_TOKENS = 100_000;
 
 export const source = { provider: NEXUS_PROVIDER, model: NEXUS_MODEL_NAME };

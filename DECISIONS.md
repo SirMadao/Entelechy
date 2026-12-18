@@ -22,6 +22,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-018: weekly quests are suggested by Nexus | D-054: Entelechy suggests them from Dan's own figures until Nexus can |
 | D-047: test hosted on Cloudflare Pages | Dan hosted it as a Cloudflare Worker with static assets (16 December); same test |
 | D-022 (3): Nexus talks like an ARPG guide | Dan, 18 December: a JARVIS-like butler who calls him "sir" in replies and "Daniel" in greetings ([D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record)) |
+| D-057 (3) and D-017/R5: the language layer uses Claude Haiku 5.5 | [D-059](#d-059-nexus-uses-claude-sonnet-55): Claude Sonnet 5.5, for quality |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -36,6 +37,13 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-059: Nexus uses Claude Sonnet 5.5
+Date: 2026-12-18 · Status: approved · Source: Dan ("yh use sonnet."), plus "Yo Nexus" as a wake phrase ("always gonna say hey nexus or yoo nexus")
+Decision: The language layer moves from Claude Haiku 5.5 to Claude Sonnet 5.5 (`claude-sonnet-5-5`, $2 in / $10 out per million tokens, no long-prompt price step). The £2 monthly cap, its server-side hold and the 100,000-token paper limit stay. "Yo", "Yoo" and "Yooo Nexus" wake Nexus as well as "Hey Nexus".
+Options considered: keep Haiku (about 0.1p a command); Sonnet (about 1–2p a command); Opus (about 5p, would exhaust the cap quickly).
+Reasoning: Dan wants Nexus to be really good and accepts the higher cost. Core commands still run on the device for free, so only unmatched commands, summaries and paper drafts are billed.
+Consequences: About 20 times Haiku's price. At £2 the cap allows roughly 100–150 language-layer requests a month; a paper draft costs up to about 25p. When the cap is reached, Nexus falls back to Core until the month ends. Dan can raise the cap (it is a constant) if he hits it.
 
 ## D-058: Athlete quests, titles and achievements for football and tests
 Date: 2026-12-18 · Status: approved to build; provisional with the rest of D-054 ([Q74](OPEN_QUESTIONS.md)) · Source: Dan ("you should like make quests and titles for like athlete section aswell")

@@ -21,7 +21,7 @@ function fakeAnthropic(reply: { content?: unknown[]; usage?: { input_tokens: num
     if (reply.status) return Response.json({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }, { status: reply.status });
     if (url.endsWith("/v1/messages/count_tokens")) return Response.json({ input_tokens: reply.countTokens ?? 5000 });
     return Response.json({
-      id: "msg_1", type: "message", role: "assistant", model: "claude-haiku-5-5",
+      id: "msg_1", type: "message", role: "assistant", model: "claude-sonnet-5-5",
       content: reply.content ?? [{ type: "text", text: "Ready to confirm." }],
       stop_reason: reply.stop_reason ?? "end_turn", stop_sequence: null,
       usage: reply.usage ?? { input_tokens: 4000, output_tokens: 600 },
@@ -60,7 +60,7 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
     expect(api.sent).toEqual([]);
   });
 
-  it("sends what Dan said with the checked context to Claude Haiku 5.5, and returns only Nexus's own tools", async () => {
+  it("sends what Dan said with the checked context to Claude Sonnet 5.5, and returns only Nexus's own tools", async () => {
     const api = fakeAnthropic({ content: [
       { type: "text", text: "Three sets, ready to confirm." },
       { type: "tool_use", id: "t1", name: "log_workout", input: { exercises: [{ name: "Push-ups", sets: [{ reps: 15 }] }] } },
@@ -70,16 +70,16 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
     const res = await ask("log some push-ups please");
     expect(res.status).toBe(200);
     const data = (await res.json()) as Record<string, unknown>;
-    expect(data).toMatchObject({ reply: "Three sets, ready to confirm.", tools: [{ name: "log_workout" }], source: { provider: "Anthropic", model: "Claude Haiku 5.5" }, costPence: 1 });
+    expect(data).toMatchObject({ reply: "Three sets, ready to confirm.", tools: [{ name: "log_workout" }], source: { provider: "Anthropic", model: "Claude Sonnet 5.5" }, costPence: 2 });
     expect((data.tools as unknown[]).length).toBe(1);
     const body = api.sent[0]!.body;
     expect(api.sent[0]!.url).toBe("https://api.anthropic.com/v1/messages");
-    expect(body.model).toBe("claude-haiku-5-5");
+    expect(body.model).toBe("claude-sonnet-5-5");
     expect(body.messages).toEqual([{ role: "user", content: "log some push-ups please" }]);
     expect(String(body.system)).toContain("Today is 2027-01-14");
     expect((body.tools as { name: string }[]).map((t) => t.name)).toContain("plan_block");
     expect(await holds()).toBe(0);
-    expect(await (await call("/api/nexus/status", { cookie })).json()).toMatchObject({ configured: true, requests: 1, spentPence: 1 });
+    expect(await (await call("/api/nexus/status", { cookie })).json()).toMatchObject({ configured: true, requests: 1, spentPence: 2 });
   });
 
   it("refuses a context with anything extra, before calling the model", async () => {
@@ -102,8 +102,8 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
   it("holds the worst case while a request is in flight, so two devices cannot overshoot", async () => {
     const { ask, env, api } = await setup();
     // Just enough room for one request's worst case.
-    await env.DB.prepare("INSERT INTO nexus_spend (month, spent, requests) VALUES ('2027-01', ?, 0)").bind(capMicroUsd() - 3000).run();
-    await env.DB.prepare("INSERT INTO nexus_holds (id, month, micro, at) VALUES ('other', '2027-01', 2000, ?)").bind(NOW - 1000).run();
+    await env.DB.prepare("INSERT INTO nexus_spend (month, spent, requests) VALUES ('2027-01', ?, 0)").bind(capMicroUsd() - 100_000).run();
+    await env.DB.prepare("INSERT INTO nexus_holds (id, month, micro, at) VALUES ('other', '2027-01', 90000, ?)").bind(NOW - 1000).run();
     expect((await ask("hello")).status).toBe(402);
     // A hold left by a request that never finished stops counting after ten minutes.
     await env.DB.prepare("UPDATE nexus_holds SET at = ?").bind(NOW - 11 * 60_000).run();
