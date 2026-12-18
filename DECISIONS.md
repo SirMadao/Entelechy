@@ -37,6 +37,12 @@ Consequences: what this commits us to.
 
 ---
 
+## D-058: Athlete quests, titles and achievements for football and tests
+Date: 2026-12-18 · Status: approved to build; provisional with the rest of D-054 ([Q74](OPEN_QUESTIONS.md)) · Source: Dan ("you should like make quests and titles for like athlete section aswell")
+Decision: Two weekly quests: Matchday (play N football matches, 15 XP each) and Test yourself (log test results on N days, 10 XP a day). Athlete titles: Athlete (50 workouts), Iron Body (200 workouts), Squad Player, First Teamer and Club Legend (10, 50 and 150 matches), Measured and Data-Driven Athlete (test results on 10 and 50 days). Achievements: First Whistle (first match), Ever Present (30 matches), Benchmark (first test result), Lab Rat (test results on 25 days).
+Reasoning: they reuse the D-057 match and test events, so no new records are needed. Titles and achievements for personal bests or radar scores would need sport results inside progression; left for later.
+Consequences: New quest kinds `match` and `test`, title group `athlete`, shown in Odyssey's titles list.
+
 ## D-057: Nexus's first build: voice commands that log and plan, with Dan confirming every record
 Date: 2026-12-17 · Status: approved (Dan: "go on nexus first"; "I just wanna say like Hey nexus and then it pops up"); details are Claude's recommendation within D-017, D-021, D-022, D-027 and D-030 · Source: Dan in the project chat
 Decision:

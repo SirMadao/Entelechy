@@ -295,6 +295,7 @@ function Titles({ prog, save, automatic }: { prog: Progression; save: Save; auto
     {group("Results · All subjects", by("result").filter(t => t.id === "result:flawless"))}
     {group("Focus hours", by("focus"))}
     {group("Conqueror", by("topic"))}
+    {group("Athlete", by("athlete"))}
   </>;
 }
 

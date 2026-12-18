@@ -14,9 +14,9 @@ import { SUBJECTS, topicTitle } from "../academy/subjects";
 import { dayKey } from "../day";
 import type { EntRecord } from "../records";
 import { levelCost, type XpGain } from "../xp";
-import { minutes, reachedAt, total, type Facts } from "./facts";
+import { athleteAmounts, minutes, reachedAt, total, type Facts } from "./facts";
 
-export type TitleGroup = "level" | "focus" | "result" | "topic";
+export type TitleGroup = "level" | "focus" | "result" | "topic" | "athlete";
 
 export interface TitleStatus {
   id: string;
@@ -36,6 +36,17 @@ export const LEVEL_TITLES: readonly (readonly [number, string])[] = [
   [1, "Initiate"], [3, "Seeker"], [5, "Apprentice"], [7, "Journeyman"], [10, "Adept"],
   [13, "Scholar"], [16, "Savant"], [20, "Master"], [25, "Sage"], [30, "Luminary"],
 ];
+
+/** Athlete titles: kind, how many, name, description. */
+const ATHLETE_TITLES = [
+  ["workout", 50, "Athlete", "Log N workouts"],
+  ["workout", 200, "Iron Body", "Log N workouts"],
+  ["match", 10, "Squad Player", "Play N football matches"],
+  ["match", 50, "First Teamer", "Play N football matches"],
+  ["match", 150, "Club Legend", "Play N football matches"],
+  ["test", 10, "Measured", "Log test results on N days"],
+  ["test", 50, "Data-Driven Athlete", "Log test results on N days"],
+] as const;
 
 /** Focused hours. */
 export const FOCUS_TITLES: readonly (readonly [number, string])[] = [
@@ -114,6 +125,12 @@ export function titleStatuses(facts: Facts, ledger: readonly XpGain[]): TitleSta
   const hours = total(focus) / 60;
   for (const [h, name] of FOCUS_TITLES) {
     out.push({ id: `focus:${h}`, name, group: "focus", description: `Focus for ${h} hours in all`, earnedAt: reachedAt(focus, h * 60), progress: { have: Math.floor(hours), need: h } });
+  }
+
+  // Athlete titles (D-058): workouts, football matches and test days.
+  for (const [kind, n, name, what] of ATHLETE_TITLES) {
+    const done = athleteAmounts(facts.athlete, kind);
+    out.push({ id: `athlete:${kind}:${n}`, name, group: "athlete", description: `${what.replace("N", String(n))}`, earnedAt: reachedAt(done, n), progress: { have: Math.min(done.length, n), need: n } });
   }
 
   for (const spec of SUBJECTS) {

@@ -239,3 +239,18 @@ describe("XP (D-057)", () => {
     expect(gains.map((g) => g.xp).reduce((a, b) => a + b, 0)).toBe(30 * 2 + 10 + 10);
   });
 });
+
+describe("Athlete quests, titles and achievements (D-058)", () => {
+  it("counts every match and test days once", async () => {
+    const { athleteAmounts } = await import("../src/progression/facts");
+    const { QUEST_INFO, QUEST_KINDS } = await import("../src/progression/quest-kinds");
+    const ev = [
+      { id: "a", kind: "match" as const, at: T }, { id: "b", kind: "match" as const, at: T + 1 },
+      { id: "c", kind: "test" as const, at: T }, { id: "d", kind: "test" as const, at: T + 2 },
+    ];
+    expect(athleteAmounts(ev, "match")).toHaveLength(2);
+    expect(athleteAmounts(ev, "test")).toHaveLength(1);
+    expect(QUEST_KINDS).toContain("match");
+    expect(QUEST_INFO.match.text(2)).toBe("Play 2 football matches this week");
+  });
+});

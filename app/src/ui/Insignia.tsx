@@ -63,7 +63,8 @@ function symbol(id: string) {
   if (id.startsWith("paper-mill-")) return { path: "M3 10V29H20M8 6V25H24M12 2H29V21H12ZM16 8H25M16 14H22", rank: id.slice(11) };
   if (id.startsWith("level-")) return { path: "M4 27L16 17L28 27M4 16L16 6L28 16", rank: id.slice(6) };
   if (family === "topic" && subject !== "count") return { path: motifs["first-quest"], rank: tier };
-  return { path: motifs[id] };
+  if (family === "athlete") return { path: "M16 3A13 13 0 1 0 16 29A13 13 0 1 0 16 3ZM16 9L22 13L20 20H12L10 13Z", rank: tier };
+  return { path: motifs[id] ?? motifs["first-quest"] };
 }
 
 export function Insignia({ id }: { id: string }) {

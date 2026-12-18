@@ -217,6 +217,13 @@ export function achievementStatuses(
   const w = new Map<string, number>();
   for (const e of workouts) if (!w.has(dayKey(e.at))) w.set(dayKey(e.at), e.at);
   const full = [...m.keys()].filter((d) => w.has(d) && n.has(d)).map((d) => Math.max(m.get(d)!, w.get(d)!, n.get(d)!));
+  // Football and tests (D-058).
+  const matches = athleteAmounts(facts.athlete, "match");
+  const testDays = athleteAmounts(facts.athlete, "test");
+  add({ id: "first-whistle", name: "First Whistle", group: "athlete", description: "Log your first football match", earnedAt: reachedAt(matches, 1), progress: count(matches.length, 1) });
+  add({ id: "ever-present", name: "Ever Present", group: "athlete", description: "Play 30 football matches", earnedAt: reachedAt(matches, 30), progress: count(matches.length, 30) });
+  add({ id: "benchmark", name: "Benchmark", group: "athlete", description: "Log your first test result", earnedAt: reachedAt(testDays, 1), progress: count(testDays.length, 1) });
+  add({ id: "lab-rat", name: "Lab Rat", group: "athlete", description: "Log test results on 25 days", earnedAt: reachedAt(testDays, 25), progress: count(testDays.length, 25) });
   add({ id: "full-day", name: "Full Day", group: "athlete", description: "Morning stretch, a workout and night stretch on the same day", earnedAt: nth(full, 1) });
 
   return out;
