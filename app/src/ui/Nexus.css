@@ -1,0 +1,45 @@
+.top-tools .nx-launch,.nx .nx-talk {color:var(--accent);border-radius:50%;width:44px;padding:0;flex:none}
+.nx {position:fixed;inset:0;margin:auto;width:min(94vw,620px);max-width:none;max-height:96dvh;padding:0;border:0;background:transparent;color:var(--text);overflow:visible}
+.nx::backdrop {background:radial-gradient(ellipse at 50% 38%,#092544f7,#030914fa 68%);backdrop-filter:blur(9px)}
+.nx-inner {position:relative;display:flex;align-items:center;flex-direction:column;gap:10px;max-height:94dvh;padding:12px;overflow:auto;text-align:center}
+.nx-close {position:absolute;right:10px;top:6px;z-index:1;min-width:44px;font-size:22px}
+.nx-orb {position:relative;width:min(59vw,33dvh,300px);aspect-ratio:1;color:#4adfff;flex:none;display:grid;place-items:center;background:radial-gradient(circle,#0599ff59,transparent 70%)}
+.nx-orb svg {width:100%;filter:drop-shadow(0 0 4px #18a8ff99)}
+.nx-orb i,.nx-orb:before {content:"";position:absolute;pointer-events:none}
+.nx-orb:before {width:155%;height:2px;background:linear-gradient(90deg,transparent,#399dff,#fff,#399dff,transparent);box-shadow:0 0 12px #168eff88}
+.nx-orb i {width:41%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 3%,#7efcff 14%,#00aaff 37%,#034196 61%,#55eeff);box-shadow:0 0 25px #008cff,inset 0 0 10px #8fffff}
+.nx-name {font:700 clamp(19px,4vw,28px) var(--font-display,monospace);letter-spacing:.38em;text-shadow:0 0 12px #51caff}
+.nx-phase {font:14px var(--font-mono);color:var(--xp)}
+.nx-wave {display:flex;align-items:center;gap:3px;position:absolute;top:100%;height:22px;color:var(--accent)}
+.nx-wave b {width:2px;height:5px;background:currentColor}
+.nx[data-phase=Listening] .nx-orb {margin-bottom:20px}
+.nx-inner:has(article) .nx-orb {width:min(25vw,15dvh)}
+.nx-log {width:100%;overflow:auto;text-align:left;overflow-wrap:anywhere}
+.nx-log:not(:empty) {min-height:120px}
+.nx-turn {display:grid;gap:10px;border:1px solid var(--line);border-left:2px solid var(--accent);background:#091728;padding:14px;margin:6px 0}
+.nx p {margin:0;line-height:1.45}
+.nx-you {color:var(--accent);text-align:right}
+.nx-line,.nx form {display:flex;align-items:center;gap:9px;width:100%;justify-content:space-between}
+.nx-line {padding-top:8px;border-top:1px solid var(--line)}
+.nx input {flex:1;min-width:0;font-size:16px}
+.nx .nx-talk {width:58px;height:58px;box-shadow:0 0 20px #28cfff44;border-color:var(--accent)}
+@keyframes nx-turn {to{transform:rotate(360deg)}}
+@keyframes nx-arrive {from{opacity:0;transform:translateY(9px)}}
+@keyframes nx-pulse {to{transform:scale(1.13);filter:brightness(1.5)}}
+@keyframes nx-wave {to{height:calc(9px + var(--volume, .4)*13px)}}
+@media(prefers-reduced-motion:no-preference){
+ .nx::backdrop,.nx-name span,.nx-turn,.nx-inner {animation:nx-arrive .32s backwards}
+ .nx-orb {transition:width .45s ease}
+ .nx-spin {transform-origin:center;animation:nx-turn 18s linear infinite}
+ .nx-reverse {animation-direction:reverse;animation-duration:11s}
+ .nx[data-phase=Thinking] .nx-spin {animation-duration:2.2s}
+ .nx[data-phase=Speaking] i {animation:nx-pulse .28s ease-in-out infinite alternate}
+ .nx[data-phase=Listening] i {transform:scale(calc(1 + var(--volume,0)*.24));filter:brightness(calc(1 + var(--volume,0)));transition:transform 70ms}
+ .nx-wave b {animation:nx-wave .42s alternate infinite}
+}
+@media(max-width:540px){
+ .top .top-tools {gap:5px}
+ .top-tools .menu-button {width:44px;padding:0;font-size:0;gap:0}
+ .top-tools .menu-button svg {width:22px;height:22px}
+ .nx-inner {padding:8px}
+}
