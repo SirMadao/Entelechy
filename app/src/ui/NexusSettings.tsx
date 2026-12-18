@@ -60,7 +60,7 @@ export function NexusSettings(){
   useEffect(()=>{
     void languageLayerOn(db).then(setLayer).catch(()=>report("Could not read the language setting."));
     void nexusStatus().then(s=>setStatus(s?.source?s:null)).catch(()=>setStatus(null));
-    void listenPrivacy().then(setPrivacy).catch(()=>setPrivacy("none"));
+
   },[]);
   async function run(fn:()=>Promise<void>){
     setBusy(true);report("");
@@ -83,9 +83,9 @@ export function NexusSettings(){
     <p className="muted">Core runs locally. When enabled, unmatched commands and weekly summaries can go to Anthropic.</p>
     <p className="mono cyan">{status===undefined?"Checking spending…":status?spending(status):"Spending unavailable"}</p>
     {status?.configured===false && <p>Language service not configured. Core is available.</p>}
-    <label className="row"><input role="switch" type="checkbox" checked={enabled} disabled={busy||(!enabled&&privacy!=="on-device")}
+    <label className="row"><input role="switch" type="checkbox" checked={enabled} disabled={busy||(!enabled&&!!privacy&&privacy!=="on-device")}
       onChange={()=>run(toggle)}/>Hey Nexus</label>
-    {privacy==="on-device" && <p>Listen for “Hey Nexus” on this device while Entelechy is open.</p>}
+    {(!privacy||privacy==="on-device") && <p>Listen for “Hey Nexus” on this device while Entelechy is open.</p>}
     {privacy==="can-download" && <button disabled={busy} onClick={()=>run(async()=>{
       if(await prepareOnDevice()) setPrivacy(await listenPrivacy());
       else report("Speech download did not complete. Try again.");

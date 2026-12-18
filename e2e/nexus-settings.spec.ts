@@ -6,6 +6,7 @@ test("Online recognition never enables background listening",async({page})=>{
   await page.goto("/#/device");
   const settings=page.getByRole("region",{name:"Nexus settings"});
   await expect(settings).toContainText("£0.04 of £2 this month");
+  await settings.getByRole("switch",{name:"Hey Nexus"}).click();
   await expect(settings).toContainText("Hey Nexus stays off");
   await expect(settings.getByRole("switch",{name:"Hey Nexus"})).toBeDisabled();
   const layer=settings.getByRole("switch",{name:"Language layer"});
@@ -33,7 +34,8 @@ test("Local wake starts again after reload and asks before writing",async({page}
   });
   await page.goto("/#/device");
   const toggle=page.getByRole("switch",{name:"Hey Nexus"});
-  await toggle.check();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
   await page.reload();
   await expect(toggle).toBeChecked();
   await expect(async()=>{

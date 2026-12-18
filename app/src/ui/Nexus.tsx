@@ -5,7 +5,7 @@ import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../..
 import { db, sync } from "../state";
 import { write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
-import { listen, listenPrivacy, speak, stopSpeaking, type Listening, type ListenPrivacy } from "../nexus/speech";
+import { canListen, listen, listenPrivacy, speak, stopSpeaking, type Listening, type ListenPrivacy } from "../nexus/speech";
 import { Mic, Orb } from "./NexusOrb";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
@@ -119,7 +119,7 @@ export function Nexus() {
   }
   function show(said="",voice=false){
     setOpen(true);
-    void listenPrivacy().then(setPrivacy).catch(()=>setPrivacy("browser-service"));
+    setPrivacy(canListen()?"browser-service":"none");
     if(said) void ask(said,voice);
   }
   async function talk(){
@@ -128,7 +128,10 @@ export function Nexus() {
     const id=++session.current;
     setInput(""); setError(""); setPhase("Listening");
     try {
-      const active=listen({onDevice:privacy==="on-device",onHeard:s=>{if(session.current===id)setInput(s);}});
+      const mode=await listenPrivacy();
+      if(session.current!==id) return;
+      setPrivacy(mode);
+      const active=listen({onDevice:mode==="on-device",onHeard:s=>{if(session.current===id)setInput(s);}});
       mic.current=active;
       const said=await active.result;
       if(session.current!==id) return;
