@@ -177,10 +177,13 @@ export function Cockpit() {
   const dayMs = (d: string) => (byDay.get(d) ?? 0) + (open && dayKey(open.events[0]!.at) === d ? openMs : 0);
   const todayMs = dayMs(today);
   // A running session counts as it goes (up to 3 hours until it is checked), so the level moves while Dan works.
+  // XP is earned per focused minute, so the totals only need a new "now" once a minute.
+  // Working them out every second blocked the page long enough to stall the animations.
+  const minute = Math.floor(now / 60_000) * 60_000;
   const counted = useMemo(() => {
-    const live = open ? liveSession(open, now) : null;
+    const live = open ? liveSession(open, minute) : null;
     return live ? [...finished, live] : finished;
-  }, [finished, open, now]);
+  }, [finished, open, minute]);
   const xpInputs = useMemo(
     () => [counted, new Map((academy?.papers ?? []).map((p) => [p.id, p])), academy?.attempts ?? [], blocks] as const,
     [counted, academy, blocks],
@@ -188,8 +191,8 @@ export function Cockpit() {
   // Titles, quests and achievements (D-054); quest rewards count towards the level. Their screens are ChatGPT's to design.
   const prog = useMemo(() => progression({
     sessions: counted, papers: academy?.papers ?? [], attempts: academy?.attempts ?? [], blocks, quests: choices.quests,
-    exams: academy?.exams ?? [], athlete: athlete?.events ?? [], worn: choices.worn, now,
-  }), [counted, academy, blocks, choices, athlete, now]);
+    exams: academy?.exams ?? [], athlete: athlete?.events ?? [], worn: choices.worn, now: minute,
+  }), [counted, academy, blocks, choices, athlete, minute]);
   // Quest and Athlete gains (D-054, D-055) on top of focus, papers and plans.
   const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest" || g.source === "athlete"), [prog]);
   const xpParts = useMemo(() => xpTotals(...xpInputs, questXp), [xpInputs, questXp]);

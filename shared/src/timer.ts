@@ -148,18 +148,27 @@ export function creditedSpans(sessions: readonly CountedSession[]): Map<string, 
       mine.push(...subtract(span, taken));
     }
     result.set(s.id, mine);
-    taken.push(...mine);
-    taken.sort((a, b) => a.from - b.from);
+    for (const span of mine) {
+      // Insert in place rather than re-sorting everything each session (this ran every second on the Cockpit).
+      let lo = 0, hi = taken.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (taken[mid]!.from < span.from) lo = mid + 1; else hi = mid; }
+      taken.splice(lo, 0, span);
+    }
   }
   return result;
 }
 
-/** Parts of `span` not covered by any of `taken` (sorted by `from`). */
+/** Parts of `span` not covered by any of `taken` (sorted by `from`, not overlapping). */
 function subtract(span: Span, taken: readonly Span[]): Span[] {
   const out: Span[] = [];
   let cursor = span.from;
-  for (const t of taken) {
-    if (t.to <= cursor || t.from >= span.to) continue;
+  // Taken spans never overlap, so their ends are sorted too: skip straight to the first that ends after the span starts.
+  let lo = 0, hi = taken.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (taken[mid]!.to <= cursor) lo = mid + 1; else hi = mid; }
+  for (let i = lo; i < taken.length; i++) {
+    const t = taken[i]!;
+    if (t.from >= span.to) break;
+    if (t.to <= cursor) continue;
     if (t.from > cursor) out.push({ from: cursor, to: t.from });
     cursor = Math.max(cursor, t.to);
     if (cursor >= span.to) break;

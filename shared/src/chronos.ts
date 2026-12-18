@@ -89,9 +89,19 @@ function londonParts(at: number) {
 }
 
 /** London's offset from UTC at an instant, in ms (0 or 3,600,000). */
+const offsets = new Map<number, number>();
 function offsetAt(at: number): number {
-  const p = londonParts(at);
-  return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(at / 60_000) * 60_000;
+  // UK clocks change on a whole UTC hour, so the offset is the same for the whole hour.
+  // Intl formatting is slow, and XP and quests ask for this thousands of times a render.
+  const hour = Math.floor(at / 3_600_000);
+  let o = offsets.get(hour);
+  if (o === undefined) {
+    const p = londonParts(hour * 3_600_000);
+    o = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - hour * 3_600_000;
+    if (offsets.size > 50_000) offsets.clear();
+    offsets.set(hour, o);
+  }
+  return o;
 }
 
 /** The instant of a London clock time: `minutes` after midnight on `day` ("2027-04-14"). */
@@ -104,8 +114,8 @@ export function londonInstant(day: string, minutes: number): number {
 
 /** Minutes after London midnight. */
 export function minuteOfDay(at: number): number {
-  const p = londonParts(at);
-  return p.h * 60 + p.mi;
+  const local = Math.floor((at + offsetAt(at)) / 60_000);
+  return ((local % 1440) + 1440) % 1440;
 }
 
 export function addDays(day: string, n: number): string {
