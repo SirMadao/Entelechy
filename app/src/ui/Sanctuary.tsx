@@ -289,7 +289,8 @@ export function Sanctuary() {
         )}
       </div>
 
-      {!open && !pomodoro && plan !== null && <div className="length-entry">
+      <div className="mode-details">
+      <div className="length-entry" style={{visibility:open || pomodoro || plan === null ? "hidden" : "visible"}}>
         <div className="presets">{[25,50,90].map(n => <button key={n} aria-pressed={typed === n} onClick={() => choosePlan(n)}>{n} min</button>)}</div>
         <label>Custom length
           <input aria-label="Custom length" aria-describedby="length-help" aria-invalid={invalidLength}
@@ -308,9 +309,11 @@ export function Sanctuary() {
         <small id="length-help" className={invalidLength ? "error" : "muted"}>
           {invalidLength ? "Enter 1 to 600 minutes" : "Minutes or hours"} · 45, 1h30 or 1:30
         </small>
-      </div>}
+      </div>
+      {!pomodoro && planned === null && <span className="muted">Open-ended focus · counts up</span>}
       {open && planned && !pomodoro && <span className="muted">{planned} minute session</span>}
       {pomodoro && <p className="muted">25 min focus · 5 min break</p>}
+      </div>
       <Dial fraction={rest ? 1 - rest / 300000 : fraction} label={name}
         clock={rest ? dialClock(Math.ceil(rest / 1000) * 1000) : clock}
         sub={rest ? "Break" : !open && planned ? planned + " minute session" : sub} />
@@ -357,8 +360,9 @@ export function Sanctuary() {
         </div>
         <div className="focus-sum muted"><span>04:00</span><span>04:00 next day</span></div>
         {!rows.length && <p className="muted">No focus recorded today.</p>}
-        <button className="focus-link" aria-expanded={intervals} onClick={() => setIntervals(!intervals)}>
+        <button className="interval-toggle" aria-expanded={intervals} onClick={() => setIntervals(!intervals)}>
           {intervals ? "Hide" : "Show"} intervals
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
         </button>
         {intervals && (rows.length ? rows.map(({ session, parts, activity }) => parts.map(({ start, end }) =>
           <p key={session.id + start}>{timeOfDay(start)}–{timeOfDay(end)} · {activity?.name ?? "General focus"}</p>

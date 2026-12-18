@@ -594,7 +594,15 @@ export function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDel
         onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ name: name.trim(), colour: colour.toLowerCase(), kind, defaultMin: n }); }}>
         <h2 id="ed-title" className="panel-title">{a ? "Edit" : "New"} activity</h2>
         <label>Name<input aria-label="Activity name" value={name} maxLength={MAX_ACTIVITY_NAME} required autoFocus onChange={(e) => setName(e.target.value)} /></label>
-        <label>Colour<input aria-label="Colour" type="color" value={colour} onChange={(e) => setColour(e.target.value)} /></label>
+        <div role="group" aria-label="Default colours" className="activity-swatches">
+          {ACTIVITIES.map(({id,colour:hex,name})=>
+            <button key={id} type="button" aria-label={name+" colour"} title={name+" · "+hex}
+              aria-pressed={colour.toLowerCase()===hex} onClick={()=>setColour(hex)}>
+              <span style={{backgroundColor:hex}}>{colour.toLowerCase()===hex?"✓":""}</span>
+            </button>
+          )}
+        </div>
+        <label>Custom colour<input aria-label="Colour" type="color" value={colour} onChange={(e) => setColour(e.target.value)} /></label>
         <label>Kind<select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as ActivityKind)}>
           {ACTIVITY_KINDS.map((k) => <option key={k} value={k}>{KIND_TEXT[k]}</option>)}
         </select></label>

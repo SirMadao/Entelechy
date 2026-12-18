@@ -4,6 +4,15 @@ test("Sanctuary modes, subjects and motion", async ({page}) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/#/sanctuary");
   const button = (name: string) => page.getByRole("button", {name, exact:true});
+  await expect(button("90 min")).toBeVisible();
+  const bounds=async()=>page.locator(".panel.focus,.focus .dial,.focus .controls").evaluateAll(nodes=>
+    nodes.map(node=>{const {y,width,height}=node.getBoundingClientRect();return [y,width,height];}));
+  await page.evaluate(()=>document.fonts.ready);
+  const initial=await bounds();
+  for(const mode of ["Stopwatch","Pomodoro","Timer"]){
+    await button(mode).click();
+    expect(await bounds()).toEqual(initial);
+  }
   await button("90 min").click();
   await expect(page.getByRole("timer")).toHaveText("01:30:00");
   await button("Stopwatch").click();
@@ -15,6 +24,8 @@ test("Sanctuary modes, subjects and motion", async ({page}) => {
   await expect(ring).toHaveCSS("animation-name", "none");
   await button("Add subject or activity").click();
   await page.getByLabel("Activity name").fill("Further Maths");
+  await button("Chess colour").click();
+  await expect(page.getByLabel("Colour",{exact:true})).toHaveValue("#ffc15a");
   await button("Save").click();
   await expect(page.locator(".dial .cap")).toHaveText("Further Maths");
   await button("Manage subjects and activities").click();
