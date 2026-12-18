@@ -44,7 +44,7 @@ test("Odyssey shortcut covers the destination before the title appears", async({
   });
   expect(covered).toBe("rgb(0, 0, 0)");
   const overlay=page.locator(".module-transition");
-  await expect(overlay).toHaveCSS("animation-duration","1.04s");
-  await expect(overlay.locator(".module-lock")).toHaveCSS("animation-delay","0.3s");
+  await expect(overlay).toHaveCSS("animation-duration","0.56s");
+  await expect(overlay.locator(".module-lock")).toHaveCSS("animation-delay","0.04s");
   await expect(overlay).toHaveCount(0);
 });
