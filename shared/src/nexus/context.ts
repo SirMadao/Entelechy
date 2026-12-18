@@ -4,19 +4,22 @@
  * This is an allowlist built field by field. Only what is named here can
  * leave the device: Chronos activity names, Dan's blocks from Chronos (their
  * activity, subject and times), exam dates, "Revise next" topics (public
- * specification titles), exercise and test names, and the time. Nothing from
- * recovery notes (body data), match notes or opponents (other people),
- * quotes, tactics boards, Google Calendar events or any future journal,
- * health or money record can get in, because nothing here reads them.
+ * specification titles), exercise and test names, past-paper scores, recent
+ * Sanctuary focus sessions (activity, day, minutes), test personal bests and
+ * the last numbers for each exercise, and the time. Nothing from recovery
+ * notes (body data), result or match notes, opponents (other people), quotes,
+ * tactics boards, Google Calendar events or any future journal, health or
+ * money record can get in, because nothing here reads them.
  *
  * The Worker checks the same shape again (checkContext) and refuses anything
  * extra, so a bug on a device cannot widen what is sent.
  */
 import { blocksOnDay, foldActivities, foldBlocks, minuteOfDay, showClock, blockTitle, addDays } from "../chronos";
 import { dayKey } from "../day";
-import { foldAthlete, exerciseNames } from "../athlete";
-import { foldSport } from "../sport";
-import { foldAttempts, foldPapers, rankingInputs } from "../academy/papers";
+import { foldAthlete, exerciseNames, lastNumbers, type WorkoutSet } from "../athlete";
+import { foldSport, formatValue, testSummary, withWorkouts } from "../sport";
+import { attemptTotal, foldAttempts, foldPapers, paperName, rankingInputs } from "../academy/papers";
+import { checkEvents, creditedSpans, sessionState, startedAt, type CountedSession, type TimerEvent } from "../timer";
 import { rank } from "../academy/ranking";
 import { foldExams, foldTicks, lastRevised, reviseNext } from "../academy/revision";
 import { SUBJECTS } from "../academy/subjects";
@@ -34,19 +37,33 @@ export interface NexusContext {
   exams: { subject: string; component: string; day: string }[];
   /** Dan's Chronos blocks today and tomorrow. Never Google events (D-030). */
   plan: { title: string; day: string; start: string; end: string }[];
+  /** Newest past-paper attempts with marks: score only, never the paper's text. */
+  marks?: { paper: string; day: string; condition: string; score: string; mistakes: string }[];
+  /** Finished Sanctuary sessions from the last fortnight, newest first. Overlaps are counted once. */
+  focus?: { activity: string; day: string; start: string; minutes: string }[];
+  /** Personal best and latest for each test Dan has a result for. Notes are never read. */
+  bests?: { test: string; best: string; latest: string; day: string }[];
+  /** The last sets of each exercise, most recently used first. */
+  lifts?: { exercise: string; sets: string; day: string }[];
 }
+
+/** Fields added after the first release: optional so a cached older app is still accepted. */
+const LATER_KEYS = ["marks", "focus", "bests", "lifts"] as const;
 
 /** The only record kinds the context is built from. A test checks this list stays this narrow. */
 export const CONTEXT_KINDS: readonly RecordKind[] = [
   "activity.create", "activity.edit", "activity.delete",
   "block.create", "block.edit", "block.delete",
   "workout.create", "workout.edit", "athlete.delete",
-  "sporttest.set", "sport.delete",
+  "sporttest.set", "result.create", "result.edit", "sport.delete",
+  "timer.event", "timer.trim", "timer.discard",
   "paper.create", "paper.edit", "paper.delete", "attempt.create", "attempt.marks", "attempt.delete",
   "revision.tick", "revision.delete", "exam.set",
 ];
 
-export const LIMITS = { list: 60, text: 120, revise: 9, exams: 12, plan: 30 } as const;
+export const LIMITS = { list: 60, text: 120, revise: 9, exams: 12, plan: 30, marks: 12, focus: 20, bests: 30, lifts: 15 } as const;
+/** How far back Sanctuary sessions are sent. */
+export const FOCUS_DAYS = 14;
 
 const clip = (s: string, n: number = LIMITS.text) => (s.length > n ? s.slice(0, n) : s);
 
@@ -75,6 +92,10 @@ export function nexusContext(allRecords: readonly EntRecord[], now: number): Nex
     blocksOnDay(blocks, day).map((b) => ({ title: clip(blockTitle(b, activities.all)), day, start: showClock(minuteOfDay(b.start)), end: showClock(minuteOfDay(b.end)) })),
   );
 
+  const names = new Map(activities.all.map((a) => [a.id, a.name]));
+  const clock = (at: number) => showClock(minuteOfDay(at));
+  const results = withWorkouts(sport, athlete.workouts);
+
   return {
     now: new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now),
     today,
@@ -89,7 +110,70 @@ export function nexusContext(allRecords: readonly EntRecord[], now: number): Nex
       .map((e) => ({ subject: e.subject, component: e.component, day: e.day }))
       .slice(0, LIMITS.exams),
     plan: plan.slice(0, LIMITS.plan),
+    marks: paperScores(papers, attempts),
+    focus: focusSessions(records, addDays(today, -FOCUS_DAYS)).map((f) => ({
+      activity: clip(f.activityId ? names.get(f.activityId) ?? "Focus" : "Focus"), day: dayKey(f.start), start: clock(f.start), minutes: String(f.minutes),
+    })),
+    bests: sport.tests
+      .map((t) => testSummary(t, results))
+      .filter((s) => s.best && s.latest)
+      .map((s) => ({ test: clip(s.test.name), best: formatValue(s.best!.value, s.test.unit), latest: formatValue(s.latest!.value, s.test.unit), day: dayKey(s.latest!.at) }))
+      .slice(0, LIMITS.bests),
+    lifts: exerciseNames(athlete.workouts).slice(0, LIMITS.lifts).flatMap((name) => {
+      const last = lastNumbers(athlete.workouts, name);
+      return last ? [{ exercise: clip(name), sets: clip(last.sets.map(showSet).join(", ")), day: dayKey(last.at) }] : [];
+    }),
   };
+}
+
+/** "12", "8 @ 20kg", "1 for 45s". */
+const showSet = (s: WorkoutSet) => `${s.reps}${s.kg ? ` @ ${s.kg}kg` : ""}${s.seconds ? ` for ${s.seconds}s` : ""}`;
+
+const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
+
+function paperScores(papers: ReturnType<typeof foldPapers>, attempts: ReturnType<typeof foldAttempts>): NonNullable<NexusContext["marks"]> {
+  const byId = new Map(papers.filter((p) => !p.deleted).map((p) => [p.id, p]));
+  return attempts
+    .filter((a) => !a.deleted && a.marksAt !== null && byId.has(a.paperId))
+    .sort((a, b) => b.marksAt! - a.marksAt! || (a.id < b.id ? 1 : -1))
+    .flatMap((a) => {
+      const paper = byId.get(a.paperId)!;
+      const t = attemptTotal(paper, a);
+      if (t.entered - t.skipped === 0) return [];
+      const counts = new Map<string, number>();
+      for (const m of Object.values(a.mistakes)) counts.set(m, (counts.get(m) ?? 0) + 1);
+      return [{
+        paper: clip(paperName(paper)),
+        day: a.satOn ?? dayKey(a.createdAt),
+        condition: a.condition,
+        score: `${t.scored}/${t.available} (${pct(t.scored, t.available)}%)${t.complete ? "" : `, ${t.entered} of ${paper.parts.length} parts marked`}${t.skipped ? `, ${t.skipped} skipped` : ""}`,
+        mistakes: [...counts].map(([k, n]) => `${n} ${k}`).join(", "),
+      }];
+    })
+    .slice(0, LIMITS.marks);
+}
+
+/** Finished, kept Sanctuary sessions that started on or after `from`, newest first, with overlapping time counted once (timer.ts). */
+function focusSessions(records: readonly EntRecord[], from: string): { activityId: string | null; start: number; minutes: number }[] {
+  const byRef = new Map<string, EntRecord[]>();
+  for (const r of records) if (r.kind.startsWith("timer.")) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
+  const sessions: (CountedSession & { activityId: string | null })[] = [];
+  for (const [id, recs] of byRef) {
+    if (recs.some((r) => r.kind === "timer.discard")) continue;
+    const evRecs = recs.filter((r): r is EntRecord<"timer.event"> => r.kind === "timer.event")
+      .sort((a, b) => a.body.at - b.body.at || (a.id < b.id ? -1 : 1));
+    const events: TimerEvent[] = evRecs.map((r) => ({ type: r.body.type, at: r.body.at }));
+    if (!events.length || !checkEvents(events).ok || sessionState(events) !== "finished") continue;
+    const trims = recs.filter((r): r is EntRecord<"timer.trim"> => r.kind === "timer.trim")
+      .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+    sessions.push({ id, events, trimEnd: trims.at(-1)?.body.end ?? null, activityId: evRecs[0]!.body.activityId ?? null });
+  }
+  const credited = creditedSpans(sessions);
+  return sessions
+    .map((s) => ({ activityId: s.activityId, start: startedAt(s.events), minutes: Math.round((credited.get(s.id) ?? []).reduce((n, sp) => n + sp.to - sp.from, 0) / 60_000) }))
+    .filter((s) => dayKey(s.start) >= from && s.minutes > 0)
+    .sort((a, b) => b.start - a.start)
+    .slice(0, LIMITS.focus);
 }
 
 /* ---------- the Worker's check ---------- */
@@ -112,7 +196,8 @@ const shape = <K extends string>(keys: readonly K[], n: number = LIMITS.text) =>
 export function checkContext(input: unknown): NexusContext | null {
   if (!isObj(input)) return null;
   const keys = ["now", "today", "activities", "subjects", "exercises", "tests", "reviseNext", "exams", "plan"] as const;
-  if (!exactly(input, keys)) return null;
+  const later = LATER_KEYS.filter((k) => k in input);
+  if (!exactly(input, [...keys, ...later])) return null;
   const s = (x: unknown): x is string => str(x);
   const ok =
     str(input.now, 40) && str(input.today, 10) &&
@@ -122,7 +207,11 @@ export function checkContext(input: unknown): NexusContext | null {
     list(input.tests, LIMITS.list * 2, shape(["name", "section", "unit"])) &&
     list(input.reviseNext, LIMITS.revise, shape(["subject", "code", "title", "why"])) &&
     list(input.exams, LIMITS.exams, shape(["subject", "component", "day"])) &&
-    list(input.plan, LIMITS.plan, shape(["title", "day", "start", "end"]));
+    list(input.plan, LIMITS.plan, shape(["title", "day", "start", "end"])) &&
+    (!("marks" in input) || list(input.marks, LIMITS.marks, shape(["paper", "day", "condition", "score", "mistakes"]))) &&
+    (!("focus" in input) || list(input.focus, LIMITS.focus, shape(["activity", "day", "start", "minutes"]))) &&
+    (!("bests" in input) || list(input.bests, LIMITS.bests, shape(["test", "best", "latest", "day"]))) &&
+    (!("lifts" in input) || list(input.lifts, LIMITS.lifts, shape(["exercise", "sets", "day"])));
   return ok ? (input as unknown as NexusContext) : null;
 }
 
@@ -138,5 +227,9 @@ export function renderContext(c: NexusContext): string {
     `Upcoming exams: ${c.exams.map((e) => `${e.subject} ${e.component} on ${e.day}`).join("; ") || "none"}.`,
     `Planned blocks: ${c.plan.map((p) => `${p.day} ${p.start}-${p.end} ${p.title}`).join("; ") || "none"}.`,
   ];
+  if (c.marks) lines.push(`Recent past-paper scores: ${c.marks.map((m) => `${m.paper} (${m.condition}, ${m.day}): ${m.score}${m.mistakes ? `; mistakes ${m.mistakes}` : ""}`).join("; ") || "none yet"}.`);
+  if (c.focus) lines.push(`Sanctuary focus, last ${FOCUS_DAYS} days: ${c.focus.map((f) => `${f.day} ${f.start} ${f.activity} ${f.minutes}m`).join("; ") || "none"}.`);
+  if (c.bests) lines.push(`Test bests (best / latest): ${c.bests.map((b) => `${b.test} ${b.best} / ${b.latest} on ${b.day}`).join("; ") || "none yet"}.`);
+  if (c.lifts) lines.push(`Last sets per exercise: ${c.lifts.map((l) => `${l.exercise} ${l.sets} on ${l.day}`).join("; ") || "none yet"}.`);
   return lines.join("\n");
 }
