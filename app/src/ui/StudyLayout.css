@@ -1,0 +1,14 @@
+.mapping .touch-topic, .mapping .touch-save { display:none; }
+@media (max-width:760px) {
+  .mapping .map-row { grid-template-columns:repeat(3,minmax(0,1fr)) 44px; gap:8px; padding:8px 4px; }
+  .mapping .map-row.head span:nth-child(4), .mapping .map-row .wide-only, .mapping .map-actions > span { display:none; }
+  .mapping .map-row .kw { grid-column:1/-1; grid-row:2; position:relative; }
+  .mapping .map-row .remove { grid-column:4; grid-row:1; width:44px; }
+  .mapping .map-row input, .mapping .map-row .remove, .mapping .suggestions li { min-height:44px; font-size:16px; }
+  .mapping .touch-topic { display:block; color:var(--text-muted); font:13px/1.4 var(--font-mono); margin-bottom:4px; }
+  .mapping .kw .suggestions { position:static; margin-top:4px; max-height:240px; overflow:auto; }
+  .mapping .map-actions { position:sticky; bottom:0; z-index:4; background:var(--panel); padding:8px 0 calc(8px + env(safe-area-inset-bottom)); }
+  .mapping .touch-save { display:inline-flex; }
+  .mapping [aria-labelledby="unmapped-title"] .primary { display:none; }
+  .mapping .map-row { scroll-margin-bottom:80px; }
+}

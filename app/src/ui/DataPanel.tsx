@@ -1,3 +1,4 @@
+import "./BackupTools.css";
 import { useState } from "react";
 import { dayKey } from "../../../shared/src/day";
 import { markExported } from "../db/attention";
@@ -40,12 +41,12 @@ export function DataPanel() {
   return (
     <section className="panel data" aria-labelledby="data-title">
       <h2 id="data-title">Your data</h2>
-      <p className="muted">Export saves everything on this device to one file. Restoring only adds what is missing, so it never overwrites anything.</p>
+      <p className="muted">Export a backup of this device. Restore adds missing records without overwriting existing ones.</p>
       <div className="row">
-        <button onClick={() => void download()}>Export</button>
-        <label className="button">
+        <button className="primary" onClick={() => void download()}>Export</button>
+        <label className="button restore-file">
           Restore from file
-          <input type="file" accept="application/json,.json" hidden onChange={(e) => void upload(e.target.files?.[0])} />
+          <input type="file" accept="application/json,.json" onChange={(e) => void upload(e.target.files?.[0])} />
         </label>
       </div>
       {message && <p className={message.error ? "error" : "muted"} role="status" data-testid="data-message">{message.text}</p>}

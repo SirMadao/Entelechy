@@ -1,0 +1,13 @@
+.shell .restore-file { position:relative; overflow:hidden; cursor:pointer; }
+.shell .restore-file input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.shell .restore-file:focus-within { outline:2px solid var(--accent); outline-offset:3px; }
+.shell :is(.data,[aria-labelledby="pair-title"]) h2 {
+  color:var(--xp); font:700 13px var(--font-mono); text-transform:uppercase; letter-spacing:2px;
+}
+.shell [aria-labelledby="pair-title"] form { display:grid; grid-template-columns:1fr 1fr auto; }
+.shell [aria-labelledby="pair-title"] input { width:100%; min-width:0; }
+.shell:has(#pair-title) footer.foot a[href="#/device"]:not([data-testid]) { display:none; }
+.shell .data p { max-width:68ch; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  .shell [aria-labelledby="pair-title"] form, .shell .data .row { display:grid; grid-template-columns:minmax(0,1fr); }
+}

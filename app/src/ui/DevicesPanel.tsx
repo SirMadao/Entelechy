@@ -1,3 +1,4 @@
+import "./DevicePanels.css";
 import { useCallback, useEffect, useState } from "react";
 import { listDevices, revokeDevice, type PairedDevice } from "../sync/client";
 import { sync, useSyncStatus } from "../state";
@@ -43,7 +44,7 @@ export function DevicesPanel() {
       {error && <p className="error" role="alert">{error}</p>}
       <ul className="device-list">
         {active.map((d) => (
-          <li key={d.id} data-testid="device-row">
+          <li data-current={d.id === list?.me} key={d.id} data-testid="device-row">
             <span><strong>{d.name}</strong>{d.id === list?.me && <span className="muted"> · this device</span>}</span>
             <span className="muted">Last seen {when(d.lastSeenAt)}</span>
             {asking === d.id ? (

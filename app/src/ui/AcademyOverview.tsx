@@ -1,3 +1,4 @@
+import "./StudyLayout.css";
 /**
  * Academy overview, after Euly's Academy (Dan asked for it, 16 December 2026):
  * subject tabs, exam papers with days left, coverage, "Revise next" (D-051)
@@ -111,6 +112,18 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
       )}
 
       <div className="overview-grid">
+        <section className="panel" aria-labelledby="next-title">
+          <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}{strand ? ` / ${spec.strands?.[strand]?.name}` : ""}</h2></div>
+          <p className="muted small">Topics losing you marks in past papers come first, then topics by time since you revised them.</p>
+          <ol className="next" data-testid="revise-next">
+            {next.map((n) => (
+              <li key={n.code} className={n.group}>
+                <div><span className="code">{n.code}</span> {n.title}</div>
+                <div className="muted small">{n.why}</div>
+              </li>
+            ))}
+          </ol>
+        </section>
         <section className="panel" aria-labelledby="sum-title">
           <div className="panel-head"><h2 id="sum-title">{spec.name}</h2></div>
           <div className="stats-row">
@@ -129,18 +142,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
 
         <ExamPapers spec={spec} exams={exams} today={today} refresh={refresh} />
 
-        <section className="panel" aria-labelledby="next-title">
-          <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}{strand ? ` / ${spec.strands?.[strand]?.name}` : ""}</h2></div>
-          <p className="muted small">Topics losing you marks in past papers come first, then topics by time since you revised them.</p>
-          <ol className="next" data-testid="revise-next">
-            {next.map((n) => (
-              <li key={n.code} className={n.group}>
-                <div><span className="code">{n.code}</span> {n.title}</div>
-                <div className="muted small">{n.why}</div>
-              </li>
-            ))}
-          </ol>
-        </section>
+
 
         <section className="panel" aria-labelledby="topics-title">
           <div className="panel-head"><h2 id="topics-title">Topics</h2></div>

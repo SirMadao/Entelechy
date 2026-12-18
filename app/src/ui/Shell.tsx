@@ -1,4 +1,5 @@
 import { Nexus } from "./Nexus";
+import "./Navigation.css";
 /**
  * The app frame from the V1 design: title, breadcrumb and module navigation,
  * which folds into a Modules menu on narrow screens. Routing is by URL hash
@@ -7,7 +8,7 @@ import { Nexus } from "./Nexus";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
-export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "practice" | "device" | "odyssey" | "athlete";
+export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "device" | "odyssey" | "athlete";
 
 export const MODULES: { route: Route; label: string; icon: IconName }[] = [
   { route: "cockpit", label: "Cockpit", icon: "cockpit" },
@@ -16,24 +17,24 @@ export const MODULES: { route: Route; label: string; icon: IconName }[] = [
   { route: "academy", label: "Academy", icon: "academy" },
   { route: "odyssey", label: "Odyssey", icon: "odyssey" },
   { route: "athlete", label: "Athlete", icon: "athlete" },
-  { route: "practice", label: "Practice", icon: "practice" },
 ];
 
 /** Sidebar sections, as in Euly. */
 const GROUPS: { name: string; routes: Route[] }[] = [
   { name: "Command", routes: ["cockpit", "chronos", "sanctuary"] },
   { name: "Knowledge", routes: ["academy"] },
-  { name: "Development", routes: ["odyssey", "athlete", "practice"] },
+  { name: "Development", routes: ["odyssey", "athlete"] },
 ];
-const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", odyssey: "Development", athlete: "Development", practice: "Development", device: "System" };
+const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", odyssey: "Development", athlete: "Development", device: "System" };
 
 const TITLES: Record<Route, string> = {
-  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", odyssey: "Odyssey", athlete: "Athlete", practice: "Practice", device: "Device and data",
+  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", odyssey: "Odyssey", athlete: "Athlete", device: "Device and data",
 };
 const CRUMBS: Record<Route, string> = { ...TITLES, cockpit: "Cockpit" };
 
 export function routeFromHash(hash: string): Route {
   const r = hash.replace(/^#\/?/, "").split("?")[0]!;
+  if (r === "practice") return "sanctuary";
   return (Object.keys(TITLES) as Route[]).includes(r as Route) ? (r as Route) : "cockpit";
 }
 
@@ -52,6 +53,13 @@ export function useRoute(): Route {
 
 function Groups({ route, onPick }: { route: Route; onPick?: () => void }) {
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    setClosed(previous => {
+      const next = new Set(previous);
+      next.delete(GROUP_OF[route]);
+      return next;
+    });
+  }, [route]);
   const toggle = (g: string) => setClosed((c) => { const n = new Set(c); if (n.has(g)) n.delete(g); else n.add(g); return n; });
   return (
     <>
@@ -106,14 +114,13 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
         <dialog className="menu" ref={menu} aria-label="Modules">
           <button style={{ width: "100%" }} onClick={close}>Close</button>
           <Groups route={route} onPick={close} />
-          <a href="#/device" onClick={close}>Device and data</a>
+          <a href="#/device" aria-current={route === "device" ? "page" : undefined} onClick={close}>Device and data</a>
         </dialog>
       </main>
     </div>
   );
 }
 
-/** Modules not built yet. */
 /** Shown for the moment a screen is reading this device's data. */
 export function Loading() {
   return (
@@ -123,11 +130,3 @@ export function Loading() {
   );
 }
 
-export function NotYet({ name }: { name: string }) {
-  return (
-    <section className="panel">
-      <h2>{name}</h2>
-      <p className="muted">Being built. Its design is in the V1 handoff (design/v1/).</p>
-    </section>
-  );
-}
