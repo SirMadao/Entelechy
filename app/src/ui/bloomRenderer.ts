@@ -1,8 +1,7 @@
-import { bloom } from "./NexusBloom";
+import { scene, type SceneStart, type Signal } from "./orbScene";
 
-let effect:ReturnType<typeof bloom>;
-self.onmessage=({data}:MessageEvent<OffscreenCanvas | [number,number,number]>)=>{
-  if(Array.isArray(data))effect?.paint(...data);
-  else effect=bloom(data);
-  self.postMessage("ready");
+let renderer:ReturnType<typeof scene>;
+self.onmessage=({data}:MessageEvent<SceneStart|Signal>)=>{
+  if("surface" in data) renderer=scene(data.surface,data.glow,data.signal);
+  else renderer.update(data);
 };

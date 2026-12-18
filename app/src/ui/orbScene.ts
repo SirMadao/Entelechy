@@ -1,0 +1,131 @@
+import { bloom } from "./NexusBloom";
+
+export type Signal={phase:string; calm:boolean; level:number; data:Uint8Array};
+export type SceneStart={surface:OffscreenCanvas; glow:OffscreenCanvas; signal:Signal};
+
+const tau = 2 * Math.PI;
+const {sin,cos} = Math;
+
+// Precompute the unit sphere once. Project each point once per frame, and
+// split the near and far edges into two strokes for depth.
+const lines=Array.from({length:35},(_,line)=>
+  Array.from({length:41},(_,j)=>{
+    const a=(line<20 ? line/20 : j/40)*tau;
+    const b=((line<20 ? j/40 : (line-19)/16)-.5)*Math.PI;
+    return [cos(a)*cos(b),sin(b),sin(a)*cos(b)] as const;
+  })
+);
+function mesh(c:CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,t:number,r:number){
+  const tilt=.32+.22*sin(t), ct=cos(tilt), st=sin(tilt), ca=cos(t), sa=sin(t);
+  const front=new Path2D(), back=new Path2D();
+  for(const line of lines){
+    let previous:Path2D|undefined;
+    for(const [x,y,z] of line){
+      const depth=x*sa+z*ca;
+      const path=depth*ct+y*st>0?front:back;
+      const u=r*(x*ca-z*sa),v=r*(y*ct-depth*st);
+      if(previous===path)path.lineTo(u,v);else path.moveTo(u,v);
+      previous=path;
+    }
+  }
+  c.save();
+  c.rotate(-.3);
+  c.strokeStyle="#80faff";
+  c.lineWidth=.8;
+  c.globalAlpha=.18;c.stroke(back);
+  c.globalAlpha=.71;c.stroke(front);
+  c.restore();
+}
+
+export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasElement|OffscreenCanvas, initial:Signal){
+  const c=el.getContext("2d") as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
+  if(!c)throw new Error("Canvas unavailable");
+  let signal=initial, frame=0, last=0, angle=0, pulse=0, speed=.24;
+  const began=performance.now();
+  let fx:ReturnType<typeof bloom>;
+  function draw(ms:number){
+      const {calm,phase,level,data}=signal;
+      if(!calm)frame=requestAnimationFrame(draw);
+      if(!calm && last && ms-last<14)return;
+      const dt=Math.min(.12,Math.max(0,(ms-last)/1000));
+      last=ms;
+      const listening=!calm && phase==="Listening";
+      const thinking=!calm && phase==="Thinking";
+      speed+=((thinking?1.65:.24)-speed)*(1-Math.exp(-dt*6));
+      pulse=calm?0:pulse+(level-pulse)*(1-Math.exp(-dt*18));
+      if(!calm)angle+=dt*speed;
+      fx?.paint(angle,pulse,calm?1:(ms-began)/1000);
+      c.setTransform(el.width/480,0,0,el.height/480,el.width/2,el.height/2);
+      c.clearRect(-240,-240,480,480);
+      c.globalCompositeOperation="lighter";
+      c.lineWidth=1;
+      function halo(r:number,colour:string){
+        const g=c.createRadialGradient(0,0,0,0,0,r);
+        g.addColorStop(0,colour);g.addColorStop(1,"transparent");
+        c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);
+      }
+      halo(222,"#0066dc75");
+      c.beginPath();
+      c.strokeStyle="#6bdcff73";
+      for(let i=0;i<98;i++){
+        const a=i*2.4+angle*.13;
+        const r=98+((i*73-(thinking?angle*88:0))%132+132)%132;
+        c.moveTo(cos(a)*r,sin(a)*r);
+        c.lineTo(cos(a)*(r+(thinking?13:1)),sin(a)*(r+(thinking?13:1)));
+      }
+      c.stroke();
+      for(let i=0;i<6;i++){
+        c.save();
+        c.rotate(angle*(i%2?1:-1)*(i+1)*.32+i);
+        if(i<3)c.scale(1,.55+.26*sin(angle+i*2));
+        c.strokeStyle=i===3?"#ffb052":"#41cfff";
+        c.lineWidth=[1.5,1,2,3,1,3,7][i]!;
+        c.globalAlpha=.86;
+        c.setLineDash([[80,4,7,5],[120,10],[42,5,60,50],[39,6,10,108],[6,4],[93,10,28,120],[1,6]][i]!);
+        c.beginPath();c.arc(0,0,[171,185,153,137,158,182,204][i]!,0,tau);c.stroke();
+        c.restore();
+      }
+      c.beginPath();
+      if(listening)for(let i=0;i<128;i++){
+        const a=tau*i/128,r=188+data[Math.abs(i-64)]!*.16;
+        c.strokeStyle="#8dffff";c.lineWidth=2;
+        c.moveTo(186*cos(a),186*sin(a));c.lineTo(r*cos(a),r*sin(a));
+      }
+      if(listening)c.stroke();
+      const r=100+12*pulse;
+      halo(r*1.45,"#007fffa8");
+      mesh(c,angle*1.6,r);
+      // The inner containment ring and its three orbiting beacons.
+      c.save();
+      c.rotate(-angle*1.7);
+      c.lineWidth=1.5;
+      c.strokeStyle="#70eaff";
+      for(let k=0;k<3;k++){
+        c.rotate(tau/3);
+        c.beginPath();
+        c.arc(0,0,116,.06,1.45);
+        c.stroke();
+        c.fillStyle="#ceffff";
+        c.beginPath();c.arc(116,0,2.3,0,tau);c.fill();
+      }
+      c.restore();
+      c.strokeStyle="#75ffff";c.lineWidth=1.3;
+      c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
+      halo(60+pulse*70,"#00eaff");
+      halo(24+pulse*20,"#ffffff");
+    }
+
+  draw(began);
+  const warm=requestAnimationFrame(()=>{
+    fx=bloom(glow);
+    if(signal.calm)draw(performance.now());
+  });
+  return {
+    update(next:Signal){
+      const changed=signal.calm!==next.calm;
+      signal=next;
+      if(changed){cancelAnimationFrame(frame);draw(performance.now());}
+    },
+    dispose(){cancelAnimationFrame(warm);cancelAnimationFrame(frame);fx?.dispose();}
+  };
+}
