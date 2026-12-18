@@ -17,3 +17,19 @@ test("HUD responds to module changes and system motion settings",async({page})=>
   await page.goto("/#/odyssey");
   await expect(page.locator(".module-transition")).toBeHidden();
 });
+
+test("an achievement takes the stage before its notification",async({page})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.clock.install();
+  await page.goto("/#/sanctuary");
+  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+  await click("Chess");
+  await click("Start");
+  await expect(page.getByTestId("active-activity")).toHaveText("Chess");
+  await page.clock.fastForward(62*60000);
+  await click("Finish");
+  await expect(page.locator(".hud-award")).toBeVisible();
+  await expect(page.locator(".od-toast")).toBeHidden();
+  await expect(page.locator(".od-toast")).toBeVisible();
+  await expect(page.locator(".hud-award")).toBeHidden();
+});

@@ -33,7 +33,8 @@
    background:repeating-conic-gradient(#ffcc66aa 0deg .3deg,transparent .4deg 8deg);
    mask-image:radial-gradient(closest-side,transparent 42%,black 60%,transparent 90%);animation:hud-burst .96s both}
  .hud-gain::before {width:160px;left:50%;translate:-50%}
- .hud-award+.od-toast {position:relative}
+ :root:not([data-motion="paused"]) .hud-award+.od-toast {position:relative;animation: hud-notice .28s 1.7s backwards}
+ @keyframes hud-notice {from{opacity:0;visibility:hidden;transform:translateY(8px)}to{opacity:1;visibility:visible;transform:none}}
 }
 @media(hover:hover){
  .shell .panel:hover {border-color:#47c6ec91;box-shadow:inset 0 0 20px #2bcfff0a,0 0 14px #25cfff16}
