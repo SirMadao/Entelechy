@@ -87,13 +87,16 @@ test("Football season, recovery and saving a formation", async ({page:p}) => {
   await save(p);
   await expect(button(p,"Edit entry")).toBeVisible();
   await button(p,"Add teammate").click();
+  await expect(p.locator(".token").first()).toHaveText("1");
   await p.getByLabel("Shirt number").fill("8");
   const t = p.locator(".token").first();
   const before = await t.getAttribute("style");
   await t.press("Shift+ArrowRight");
   await expect(t).not.toHaveAttribute("style",before!);
   await button(p,"Add opponent").click();
+  await expect(p.locator(".token").last()).toHaveText("1");
   await button(p,"Add ball").click();
+  await expect(p.locator(".token").last()).toHaveText("");
   await button(p,"Full pitch").click();
   await button(p,"4-3-3").click();
   await expect(p.locator(".token")).toHaveCount(13);
@@ -133,5 +136,21 @@ test("Stretch presets and remembered custom guide",async ({page:p})=>{
   await expect(p.getByRole("img",{name:"Cat-cow demonstration"})).toBeVisible();
   await button(p,"Pause").click();
   await expect(p.locator(".stretch-dial")).toContainText("Paused");
+  await fits(p);
+});
+
+test("Live stretch arc freezes on pause and the head moves independently",async ({page:p})=>{
+  await p.emulateMedia({reducedMotion:"no-preference"});
+  await button(p,"Start morning").click();
+  await expect(p.locator(".pose-head animateTransform")).toHaveCount(1);
+  const arc=p.locator(".dial-arc");
+  const start=await arc.getAttribute("stroke-dashoffset");
+  await expect(arc).not.toHaveAttribute("stroke-dashoffset",start!);
+  await button(p,"Pause").click();
+  const frozen=await arc.getAttribute("stroke-dashoffset");
+  await p.waitForTimeout(350);
+  await expect(arc).toHaveAttribute("stroke-dashoffset",frozen!);
+  await button(p,"Resume").click();
+  await expect(arc).not.toHaveAttribute("stroke-dashoffset",frozen!);
   await fits(p);
 });

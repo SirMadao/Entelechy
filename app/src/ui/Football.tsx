@@ -77,6 +77,19 @@ export function Recovery({ sport }: Props) {
 
 const blank: BoardBody = { name:"", pitch:"half", tokens:[] };
 
+// Preserve supplied shirts and fill gaps separately for each side, including legacy boards.
+function shirts(tokens: BoardBody["tokens"]) {
+  const used = new Set(tokens.filter(t => t.label?.trim()).map(t => t.side + ":" + t.label!.trim()));
+  return tokens.map(t => {
+    if (t.side === "ball") return "";
+    if (t.label?.trim()) return t.label;
+    let n = 1;
+    while (used.has(t.side + ":" + n)) n++;
+    used.add(t.side + ":" + n);
+    return String(n);
+  });
+}
+
 export function Tactics({ sport }: Props) {
   const [board,set] = useState(blank);
   const [id,identify] = useState<string>();
@@ -84,6 +97,7 @@ export function Tactics({ sport }: Props) {
   const [side,choose] = useState<"team"|"opponent">("team");
   const [status,report] = useState("");
   const [cleared, remember] = useState<BoardBody["tokens"]>();
+  const numbers = shirts(board.tokens);
   const selected = board.tokens[index];
   const full = board.pitch === "full";
   function change(next: BoardBody) { remember(undefined); set(next); report("Unsaved changes"); }
@@ -105,7 +119,7 @@ export function Tactics({ sport }: Props) {
           </svg>
           {board.tokens.map((t,i) => {
             const style = TOKEN_STYLE[t.side];
-            return <button className="token" aria-label={style.name+" "+(t.label || i+1)} aria-pressed={index===i} key={i}
+            return <button className="token" aria-label={(style.name+" "+numbers[i]).trim()} aria-pressed={index===i} key={i}
               style={{ left:t.x*100+"%", top:t.y*100+"%", background:style.colour, borderRadius:"50%" }}
               onFocus={() => select(i)}
               onPointerDown={e => { select(i); e.currentTarget.focus({preventScroll:true}); e.currentTarget.setPointerCapture(e.pointerId); }}
@@ -119,7 +133,7 @@ export function Tactics({ sport }: Props) {
                 const dx = e.key==="ArrowLeft" ? -step : e.key==="ArrowRight" ? step : 0;
                 const dy = e.key==="ArrowUp" ? -step : e.key==="ArrowDown" ? step : 0;
                 if (dx || dy) { e.preventDefault(); change(moveToken(board,i,dx,dy)); }
-              }}>{t.label}</button>;
+              }}>{numbers[i]}</button>;
           })}
         </div>
 
@@ -127,7 +141,9 @@ export function Tactics({ sport }: Props) {
       <div>
         <div className="ath-row">{(["half","full"] as const).map(p => <button key={p} aria-pressed={board.pitch===p} onClick={() => change({...board,pitch:p})}>{p==="full" ? "Full pitch" : "Half pitch"}</button>)}</div>
         <div className="ath-row">{SIDES.map(s => <button key={s} disabled={board.tokens.length>=MAX_TOKENS} onClick={() => {
-          select(board.tokens.length); change(addToken(board,s));
+          select(board.tokens.length); const next = addToken(board,s);
+          const label = shirts(next.tokens).at(-1);
+          change(label ? addToken(board,s,label) : next);
         }}>Add {TOKEN_STYLE[s].name.toLowerCase()}</button>)}</div>
         <div className="ath-row">
           <button disabled={!board.tokens.length} onClick={() => {
@@ -138,7 +154,7 @@ export function Tactics({ sport }: Props) {
           {cleared && <button onClick={() => change({...board,tokens:cleared})}>Undo clear</button>}
         </div>
         {selected && <div className="ath-row">
-          {selected.side !== "ball" && <label>Shirt number<input maxLength={3} value={selected.label ?? ""} onChange={e =>
+          {selected.side !== "ball" && <label>Shirt number<input maxLength={3} placeholder={numbers[index]} value={selected.label ?? ""} onChange={e =>
             change({...board,tokens:board.tokens.map((x,i) => i===index ? {...x,label:e.target.value} : x)})} /></label>}
           <button onClick={() => { change({...board,tokens:board.tokens.filter((_,i) => i!==index)}); select(-1); }}>Remove token</button>
         </div>}
