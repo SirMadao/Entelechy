@@ -684,7 +684,9 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   .cockpit .badge { width: 60px; }
   .cockpit .cap { font-size: 11px; }
   .cockpit .lower { grid-template-columns: 1fr 1fr; }
-  .cockpit .practice-card { grid-column: 1 / -1; }
+  .cockpit .lower .daily-stack { display:contents; }
+  .cockpit .lower > :first-child { order:-2; }
+  .cockpit .lower .transmission { order:-1; }
 }
 @media (max-width: 930px) {
   .shell:has(.cockpit) { padding-inline: 12px; }
@@ -706,7 +708,7 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   .cockpit .lane-key { font-size: 12px; gap: 8px; }
   .cockpit .lane-key a { display: none; }
   .cockpit .reactor { width: 44%; max-width: 150px; margin: -6px 0; }
-  .cockpit .lower { grid-template-columns: 1fr; gap: 12px; }
+  .cockpit .lower, .cockpit .lower .daily-stack { display:contents; }
   .cockpit .seg { font-size: 12px; text-indent: 2px; }
   .cockpit .hours { font-size: 11px; }
   .cockpit .days { gap: 3px; }
@@ -718,8 +720,8 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .panel.loading { min-height: 120px; display: grid; place-items: center; }
 
 /* Transmission */
-.cockpit .transmission { display:flex; align-items:center; flex-wrap:wrap; gap:8px 24px; }
-.cockpit .transmission h2 { margin:0; }
+.cockpit .daily-stack { display:grid; gap:12px; align-content:start; min-width:0; }
+.cockpit .transmission h2 { margin:0 0 12px; }
 .cockpit .transmission h2, .cockpit .transmission figcaption {
   color: var(--xp);
   font: 600 13px/1.5 var(--font-mono);
@@ -729,7 +731,8 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .cockpit .transmission figure { margin: 0; }
 .cockpit .transmission blockquote {
   margin: 0;
-  max-width: 72ch;
+  overflow-wrap:anywhere;
+  max-width: 48ch;
   font: italic 600 clamp(16px, 1.4vw, 20px)/1.5 var(--font-mono);
   text-wrap: balance;
 }
@@ -779,7 +782,6 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   .cockpit .top3 .lvl-row { margin-block:6px; gap:12px }
   .cockpit .top3 .level .od-open { align-self:flex-start; width:auto; margin-top:4px }
   .cockpit .top3 .xp-line { line-height:1.15 }
-  .frame .shell .cockpit .transmission { padding:8px 16px }
   .cockpit .transmission blockquote { font-size:17px }
   .frame .shell .cockpit .lday { padding:10px 16px }
   .cockpit .lday .day-viewport { padding:10px 0 2px }
