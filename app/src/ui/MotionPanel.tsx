@@ -1,0 +1,18 @@
+import { setMotion, useMotion } from "../motion";
+
+/** Lets this device keep animations running when the system asks for reduced motion. */
+export function MotionPanel() {
+  const { choice, system } = useMotion();
+  return <section className="panel" aria-label="Motion settings">
+    <h2>Motion</h2>
+    <label className="row"><input type="checkbox" role="switch" checked={choice === "system"}
+      onChange={(e) => setMotion(e.target.checked ? "system" : "full")}/>Follow system Reduce Motion</label>
+    <p className="muted">
+      {choice === "full"
+        ? "Off: rings, glints and transitions always run on this device."
+        : system
+          ? "On: your system asks for reduced motion, so animations are stopped."
+          : "On: animations stop whenever your system asks for reduced motion."}
+    </p>
+  </section>;
+}

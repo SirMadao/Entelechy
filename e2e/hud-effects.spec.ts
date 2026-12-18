@@ -1,6 +1,7 @@
 import {expect,test} from "@playwright/test";
 
 test("HUD responds to module changes and system motion settings",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("entelechy.motion","system")); // follow the emulated system setting
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto("/#/cockpit");
   await expect(page.locator(".reactor .hud-second")).toHaveCSS("animation-name","hud-tick");

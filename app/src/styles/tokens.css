@@ -35,6 +35,4 @@
   color-scheme: dark;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
-}
+:where(:root[data-motion="reduced"]) *, :where(:root[data-motion="reduced"]) *::before, :where(:root[data-motion="reduced"]) *::after { animation: none !important; transition-duration: 0.01ms !important; }

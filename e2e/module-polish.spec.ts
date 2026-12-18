@@ -1,6 +1,7 @@
 import {test,expect} from "@playwright/test";
 
 test("Module switch animation runs only across modules",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("entelechy.motion","system")); // follow the emulated system setting
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto("/#/athlete");
   await page.getByRole("button",{name:"Football",exact:true}).click();

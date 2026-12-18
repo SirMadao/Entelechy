@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./motion";
 import { App } from "./App";
 import { keepUpToDate } from "./update";
 import "@fontsource-variable/orbitron";

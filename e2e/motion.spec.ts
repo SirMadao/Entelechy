@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("Instruments rotate independently of module switches and honour reduced motion", async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("entelechy.motion","system")); // follow the emulated system setting
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto("/#/cockpit");
   for (const selector of [".badge .spin",".reactor .spin"]) {
@@ -24,4 +25,20 @@ test("Instruments rotate independently of module switches and honour reduced mot
   await page.goto("/#/cockpit");
   await page.locator(".cockpit .badge").click();
   await expect(page.locator(".cockpit .badge .spin").first()).toHaveCSS("animation-name","none");
+});
+
+test("Effects keep running when Windows turns animation effects off, unless this device follows the system", async ({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/#/cockpit");
+  await expect(page.locator(".badge .spin").first()).toHaveCSS("animation-name","spin");
+  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","hud-drift");
+  await page.goto("/#/device");
+  const follow=page.getByRole("switch",{name:"Follow system Reduce Motion"});
+  await expect(follow).not.toBeChecked();
+  await follow.check();
+  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","none");
+  await page.reload();
+  await expect(follow).toBeChecked();
+  await follow.uncheck();
+  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","hud-drift");
 });

@@ -13,6 +13,7 @@ test("Shortcut proposes once and can be undone",async ({page})=>{
 });
 
 test("Nexus layers over a module and drops a proposal",async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("entelechy.motion","system")); // follow the emulated system setting
   await page.addInitScript(()=>{
     class Speech {
       onresult?: (e:unknown)=>void;

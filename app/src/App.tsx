@@ -9,6 +9,7 @@ import { Cockpit } from "./ui/Cockpit";
 import { AttentionPanel } from "./ui/AttentionPanel";
 import { DataPanel } from "./ui/DataPanel";
 import { DevicesPanel } from "./ui/DevicesPanel";
+import { MotionPanel } from "./ui/MotionPanel";
 import { watchRounds } from "./ui/rounds";
 import { Sanctuary } from "./ui/Sanctuary";
 import { Shell, useRoute } from "./ui/Shell";
@@ -35,6 +36,7 @@ export function App() {
           <AttentionPanel />
           <DevicesPanel />
           <NexusSettings />
+          <MotionPanel />
           <DataPanel />
         </>
       )}

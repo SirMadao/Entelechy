@@ -1,7 +1,3 @@
 /* Ambient rings, glints and the header scan use each instrument’s own timing. */
-@media (prefers-reduced-motion:no-preference) {
-  .shell .focus .dial-light { transition:opacity .16s; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .shell *, .shell *::before, .shell *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
-}
+:where(:root:not([data-motion="reduced"])) .shell .focus .dial-light { transition:opacity .16s; }
+:where(:root[data-motion="reduced"]) .shell *, :where(:root[data-motion="reduced"]) .shell *::before, :where(:root[data-motion="reduced"]) .shell *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }

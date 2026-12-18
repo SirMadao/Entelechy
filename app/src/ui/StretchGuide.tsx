@@ -1,3 +1,4 @@
+import { useMotion } from "../motion";
 import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import type { Move, StretchKind } from "../../../shared/src/athlete";
 import "./StretchGuide.css";
@@ -135,14 +136,7 @@ function UpperBody({neck,still}:{neck:boolean;still:boolean}) {
 
 function Figure({ name, mirror=false, paused=false }: { name:string; mirror?:boolean; paused?:boolean }) {
   const [cue,x,y,fixed,a,b,duration]=poses[name]!;
-  const [reduce,setReduce]=useState(true);
-  useEffect(()=>{
-    const media=window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update=()=>setReduce(media.matches);
-    update();
-    media.addEventListener("change",update);
-    return ()=>media.removeEventListener("change",update);
-  },[]);
+  const reduce=useMotion().reduced;
   const pivot=name==="Leg swings" ? "80 60" : name==="Sit on heels with raise" ? "70 57" : null;
   const upper=name==="Neck rolls"||name==="Shoulder rolls";
   return <figure className="pose" data-paused={paused}>
