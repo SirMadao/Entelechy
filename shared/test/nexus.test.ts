@@ -177,9 +177,9 @@ describe("What may leave the device (R5 level 3, D-030)", () => {
 });
 
 describe("Cost and the £2 cap (D-021)", () => {
-  it("prices Claude Haiku 5.5 per token, five times over 100,000 input tokens", () => {
-    expect(costMicroUsd({ input_tokens: 1000, output_tokens: 100 })).toBe(150);
-    expect(costMicroUsd({ input_tokens: 100_001, output_tokens: 0 })).toBe(Math.ceil(100_001 * 0.1 * 5));
+  it("prices Claude Sonnet 5.5 per token, with no long-prompt step", () => {
+    expect(costMicroUsd({ input_tokens: 1000, output_tokens: 100 })).toBe(3000);
+    expect(costMicroUsd({ input_tokens: 100_001, output_tokens: 0 })).toBe(200_002);
   });
 
   it("converts the cap pessimistically, so it trips early rather than late", () => {
@@ -188,8 +188,8 @@ describe("Cost and the £2 cap (D-021)", () => {
     expect(pence(1)).toBe(1);
   });
 
-  it("a typical command costs a fraction of a penny", () => {
-    expect(pence(costMicroUsd({ input_tokens: 4000, output_tokens: 600 }))).toBe(1);
+  it("a typical command costs about 1–2p", () => {
+    expect(pence(costMicroUsd({ input_tokens: 4000, output_tokens: 600 }))).toBe(2);
   });
 });
 
@@ -268,6 +268,9 @@ describe('"Hey Nexus"', async () => {
     expect(splitWake("hey nexus log 3 sets of push-ups")).toEqual({ woke: true, command: "log 3 sets of push-ups" });
     expect(splitWake("Hey Nexus,")).toEqual({ woke: true, command: "" });
     expect(splitWake("ok lexus put revision at 4pm")).toEqual({ woke: true, command: "put revision at 4pm" });
+    expect(splitWake("yo nexus what's next")).toEqual({ woke: true, command: "what's next" });
+    expect(splitWake("Yooo Nexus, start a focus block")).toEqual({ woke: true, command: "start a focus block" });
+    expect(splitWake("you nexus").woke).toBe(true);
     expect(splitWake("the next bus is late").woke).toBe(false);
     expect(splitWake("nexus is cool").woke).toBe(false);
   });

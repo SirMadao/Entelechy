@@ -44,7 +44,7 @@ export function topicListFor(spec: SubjectSpec, component: string): string {
 }
 
 export const MAX_PAPER_TEXT = 60_000;
-/** About 30 pages of a scanned paper; larger files risk Haiku's 100,000-token price step. */
+/** About 30 pages of a scanned paper; larger files pass the 100,000-token limit on one request. */
 export const MAX_PDF_BYTES = 8 * 1024 * 1024;
 
 export interface MappingDraft {

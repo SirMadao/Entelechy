@@ -7,16 +7,17 @@
  * rate, so the cap is reached a little early rather than late.
  */
 
-/** The model the language layer uses: small and cheap, as D-017 allows and R5 recommends. */
-export const NEXUS_MODEL = "claude-haiku-5-5";
-export const NEXUS_MODEL_NAME = "Claude Haiku 5.5";
+/** The model the language layer uses. Dan chose Sonnet over Haiku for quality on 18 December 2026 (D-059). */
+export const NEXUS_MODEL = "claude-sonnet-5-5";
+export const NEXUS_MODEL_NAME = "Claude Sonnet 5.5";
 export const NEXUS_PROVIDER = "Anthropic";
 
 /**
- * Claude Haiku 5.5's price per million tokens, checked on 17 December 2026.
- * Above 100,000 input tokens in one request every rate is five times higher.
+ * Claude Sonnet 5.5's price per million tokens, checked on 18 December 2026.
+ * It has no long-prompt price step (Haiku 5.5 had one at 100,000 tokens), so
+ * the factor is 1; the fields stay so a future model with a step can set them.
  */
-export const PRICE = { input: 0.1, output: 0.5, longPromptTokens: 100_000, longPromptFactor: 5 } as const;
+export const PRICE = { input: 2, output: 10, longPromptTokens: 100_000, longPromptFactor: 1 } as const;
 
 /** Pounds per dollar used for the cap. The real rate is lower (about 0.75–0.8), so this overstates spending. */
 export const GBP_PER_USD = 0.85;
