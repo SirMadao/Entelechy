@@ -1,3 +1,4 @@
+import { Count } from "./HudEffects";
 import { NexusBrief } from "./NexusBrief";
 import "./DayRecap.css";
 import { LearningDay } from "./LearningDay";
@@ -82,6 +83,7 @@ function Reactor() {
       </defs>
       <circle cx="100" cy="100" r="98" fill="var(--bg)" />
       <InstrumentRim />
+      <circle className="hud-second" cx="100" cy="100" r="92" pathLength="60" stroke="var(--accent-bright)" strokeWidth="3" strokeDasharray=".7 59.3"/>
       <g stroke="currentColor">
         <circle cx="100" cy="100" r="76" opacity=".3" />
         <circle className="spin rotor" cx="100" cy="100" r="72" pathLength="100" strokeDasharray="10 2 2 1 9 1" strokeWidth="2" />
@@ -304,7 +306,7 @@ export function Cockpit() {
           <div className="lvl-row">
             <LevelBadge level={level.level} fraction={fraction} />
             <div className="grow">
-              <div className="xp-line"><span className="xp-value gold" data-testid="xp">{level.into.toLocaleString("en-GB")}</span><span className="mono">/ {level.cost.toLocaleString("en-GB")} XP</span></div>
+              <div className="xp-line"><span className="xp-value gold" data-testid="xp"><Count value={level.into}/></span><span className="mono">/ {level.cost.toLocaleString("en-GB")} XP</span></div>
               <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
                 <i style={{ width: `${fraction * 100}%` }} />
               </div>
@@ -317,8 +319,8 @@ export function Cockpit() {
         <section className="panel focus-summary" aria-labelledby="ft-title">
           <h2 id="ft-title">Focus today</h2>
           <div className="split">
-            <div><div className="cap">Study today</div><strong>{Math.floor((todayMs - practiceMs) / 60000)} min</strong></div>
-            <div><div className="cap">Practice today</div><strong>{Math.floor(practiceMs / 60000)} min</strong></div>
+            <div><div className="cap">Study today</div><strong><Count value={Math.floor((todayMs - practiceMs) / 60000)}/> min</strong></div>
+            <div><div className="cap">Practice today</div><strong><Count value={Math.floor(practiceMs / 60000)}/> min</strong></div>
           </div>
           <div className="mono"><span data-testid="focus-today">{duration(todayMs)}</span> · {todaySessions} {todaySessions === 1 ? "session" : "sessions"}</div>
         </section>

@@ -1,3 +1,4 @@
+import { Count } from "./HudEffects";
 import "./MarkEntry.css";
 /**
  * Academy: past papers, built to the V1 design (D-049, design/v1/).
@@ -216,7 +217,7 @@ export function Academy() {
             <section className="panel" aria-labelledby="total-title">
               <div className="panel-head"><h2 id="total-title">Paper total</h2></div>
               <div className="total">
-                <span className="holo" data-testid="paper-score">{total.scored}</span>
+                <span className="holo" data-testid="paper-score"><Count value={total.scored}/></span>
                 <span className="mono"> / {total.available} marks{total.skipped ? ` · ${total.skipped} skipped` : ""}</span>
               </div>
               <div className="bar"><i style={{ width: pct(total.available ? total.scored / total.available : 0) }} /></div>

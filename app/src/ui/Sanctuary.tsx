@@ -1,3 +1,4 @@
+import { Count } from "./HudEffects";
 import "./Sanctuary.css";
 import { liveQuery } from "dexie";
 import { ROUND, type Round } from "./rounds";
@@ -42,6 +43,7 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
     <div className="dial">
       <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="225" />
+        <circle className="hud-second" cx="230" cy="230" r="218" pathLength="60" stroke="white" strokeWidth="9" strokeDasharray=".55 59.45"/>
         <circle cx="230" cy="230" r="217" strokeWidth="8" stroke="var(--accent)" strokeDasharray="1 9" />
         <circle cx="230" cy="230" r="215" strokeWidth="13" pathLength="60" stroke="var(--accent-bright)" strokeDasharray=".08 4.92" />
         <g stroke="var(--accent)">
@@ -207,7 +209,7 @@ export function Sanctuary() {
 
   return (
     <div className="sanctuary-grid">
-    <section className="panel focus" aria-labelledby="focus-title">
+    <section data-running={open?.state==="running"} className="panel focus" aria-labelledby="focus-title">
       <div className="panel-head">
         <div className="timer-heading">
           <span className="timer-icon"><Icon name="sanctuary" /></span>
@@ -345,7 +347,7 @@ export function Sanctuary() {
       <section className="panel">
         <h2>Today’s focus</h2>
         <div className="focus-sum">
-          <strong data-testid="focus-today">{Math.floor(todayTotal / 60000)}m</strong>
+          <strong data-testid="focus-today"><Count value={Math.floor(todayTotal / 60000)}/>m</strong>
           <span className="gold">+{Math.floor(todayTotal / 60000) * XP_PER_MIN} XP</span>
         </div>
         <div className="day-track" aria-hidden="true">
