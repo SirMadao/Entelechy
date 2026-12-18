@@ -34,39 +34,47 @@ function value(test: SportTest, result: SportResult | null) {
 function Chart({ sport, section }: { sport: SportStore; section: Section }) {
   useNow(60000);
   const now = Date.now();
-  const [selected, select] = useState(0);
   const at = (date: number) => radar(section, sport.tests, sport.allResults, date);
   const current = at(now), old = at(now - 90 * 86400000);
-  const axis = current.axes[selected]!;
   return <section className="panel ath-radar">
     <div><h2>{section} · Last 90 days</h2>
       <div className="ath-scope">
         <svg viewBox="-200 -176 400 352" aria-hidden="true" fill="none" stroke="#32748e">
-          <circle r="156" strokeDasharray="1 6" strokeWidth="6" />
-          <circle r="149" pathLength="100" strokeDasharray="6 1 1 2" strokeWidth="2" />
+          <circle className="ath-ticks" r="156" strokeDasharray="1 6" strokeWidth="6" />
+          <circle className="ath-orbit" r="149" pathLength="100" strokeDasharray="6 1 1 2" strokeWidth="2" />
           <circle r="144" strokeOpacity=".5" />
           {[25,50,75,100,125].map(r => <polygon key={r} strokeDasharray="2 3" points={current.axes.map((_,i) => {
             const p = point(i,r); return p.x + "," + p.y;
           }).join(" ")} />)}
           {current.axes.map((a,i) => { const p = point(i,125);
-            return <line key={a.stat} x2={p.x} y2={p.y} strokeDasharray="2 3" stroke={i === selected ? "var(--accent)" : "#486588"} />;
+            return <line key={a.stat} x2={p.x} y2={p.y} strokeDasharray="2 3" stroke="#486588" />;
           })}
+          <g className="ath-scan" stroke="var(--accent)">
+            <path d="M0 0L-62 -107A124 124 0 0 1 0 -124Z" fill="currentColor" fillOpacity=".055" stroke="none"/>
+            <path d="M0 0V-124" opacity=".45"/>
+            <path d="M-32 -140A144 144 0 0 1 0 -144" strokeWidth="2"/>
+            <circle cy="-144" r="2.5" fill="currentColor"/>
+          </g>
           <Trace chart={old} past /><Trace chart={current} past={false} />
         </svg>
         {current.axes.map((a,i) => {
           const p = point(i,149);
-          return <button key={a.stat} aria-pressed={selected === i} onClick={() => select(i)}
+          return <span className="ath-axis" key={a.stat}
             style={{ left: (50+p.x/4)+"%", top: (50+p.y/3.52)+"%" }}>
-            {a.label}<b>{a.score === null ? "—" : Math.round(a.score)}</b></button>;
+            {a.label}<b>{a.score === null ? "—" : Math.round(a.score)}</b></span>;
         })}
       </div>
       <div className="ath-key"><span>● Current</span><span>◌ 90 days ago</span></div>
     </div>
-    <div><h2>{axis.label} · Score</h2>
-      <strong className="ath-number">{axis.score === null ? "—" : Math.round(axis.score)}</strong> / 100
-      <p>Choose an axis to see the best results behind it. A dash means no recent result.</p>
-      {axis.from.map(x => <div className="ath-item" key={x.test.id}>{x.test.name}<b>{value(x.test,x.result)} · {Math.round(x.score)}/100</b></div>)}
-      {!axis.from.length && <p>No recent {axis.label.toLowerCase()} results.</p>}
+    <div><h2>Overall score</h2>
+      <strong className="ath-number">{current.overall ?? "—"}</strong> / 100
+      <p>{current.filled} of 5 axes measured · Only recent results count.</p>
+      <dl className="ath-breakdown">
+        {current.axes.map(axis => <div key={axis.stat}>
+          <dt>{axis.label}</dt><dd>{axis.score ?? "—"}</dd>
+          {axis.from.map(x => <dd key={x.test.id}>{x.test.name} · {value(x.test,x.result)} · {Math.round(x.score)}/100</dd>)}
+        </div>)}
+      </dl>
     </div>
   </section>;
 }
