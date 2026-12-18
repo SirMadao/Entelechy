@@ -119,6 +119,8 @@ function progressOf(q: QuestBody, facts: Facts, from: number, to: number): Progr
     case "workout":
     case "morning":
     case "night":
+    case "match":
+    case "test":
       return { amounts: athleteAmounts(facts.athlete, q.kind, from, to), need: q.target };
     case "mistakes": {
       const times: number[] = [];
@@ -252,7 +254,7 @@ export function suggestQuests(facts: Facts, quests: readonly QuestView[], now = 
   const papers = avg(facts.logged.filter((l) => l.at >= histFrom && l.at < histTo).length);
   const kept = avg(facts.baseLedger.filter((g) => g.source === "plan" && g.at >= histFrom && g.at < histTo).length);
   const practice = (activity: string) => avg(total(minutes(hist.filter((p) => p.activityId === activity))));
-  const athlete = (kind: "workout" | "morning" | "night") => avg(athleteAmounts(facts.athlete, kind, histFrom, histTo).length);
+  const athlete = (kind: "workout" | "morning" | "night" | "match" | "test") => avg(athleteAmounts(facts.athlete, kind, histFrom, histTo).length);
   const to15 = (m: number) => Math.round(m / 15) * 15;
 
   const offers: QuestBody[] = [
@@ -282,6 +284,12 @@ export function suggestQuests(facts: Facts, quests: readonly QuestView[], now = 
       { week, kind: "workout", target: workouts === null || workouts < 1 ? 2 : clamp(Math.round(workouts) + 1, 1, 7) },
       { week, kind: "morning", target: mornings === null || mornings < 1 ? 4 : clamp(Math.round(mornings) + 1, 2, 7) },
       { week, kind: "night", target: nights === null || nights < 1 ? 4 : clamp(Math.round(nights) + 1, 2, 7) },
+    );
+    const matches = athlete("match");
+    const tests = athlete("test");
+    offers.push(
+      { week, kind: "match", target: matches === null || matches < 1 ? 1 : clamp(Math.round(matches), 1, 4) },
+      { week, kind: "test", target: tests === null || tests < 1 ? 1 : clamp(Math.round(tests) + 1, 1, 4) },
     );
   }
 

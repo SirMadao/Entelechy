@@ -3,7 +3,7 @@
  * record validation can import it without pulling in the rest.
  */
 export const QUEST_KINDS = [
-  "focus", "days", "papers", "weakspot", "subjects", "plans", "deep", "mistakes", "chess", "piano", "workout", "morning", "night",
+  "focus", "days", "papers", "weakspot", "subjects", "plans", "deep", "mistakes", "chess", "piano", "workout", "morning", "night", "match", "test",
 ] as const;
 export type QuestKind = (typeof QUEST_KINDS)[number];
 
@@ -50,5 +50,8 @@ export const QUEST_INFO: Record<QuestKind, KindInfo> = {
   // Athlete quests: they count Athlete's logged workouts and stretches (D-055).
   workout: { name: "Training", text: (t) => `Work out ${t} ${plural(t, "time")} this week`, reward: (t) => 10 * t, unit: () => "workouts" },
   morning: { name: "Rise and stretch", text: (t) => `Do your morning stretch on ${t} ${plural(t, "day")}`, reward: (t) => 5 * t, unit: () => "days" },
+  // Football and test quests (D-058) count matches and test days (D-056).
+  match: { name: "Matchday", text: (t) => `Play ${t} football ${plural(t, "match", "matches")} this week`, reward: (t) => 15 * t, unit: () => "matches" },
+  test: { name: "Test yourself", text: (t) => `Log test results on ${t} ${plural(t, "day")}`, reward: (t) => 10 * t, unit: () => "days" },
   night: { name: "Wind down", text: (t) => `Do your night stretch on ${t} ${plural(t, "day")}`, reward: (t) => 5 * t, unit: () => "days" },
 };

@@ -193,13 +193,13 @@ export const total = (amounts: readonly { amount: number }[]) => amounts.reduce(
 /** Focus minutes as dated amounts (each piece dated at its end). */
 export const minutes = (pieces: readonly FocusPiece[]) => pieces.map((p) => ({ at: p.to, amount: (p.to - p.from) / 60_000 }));
 
-/** Athlete events of one kind as dated amounts: every workout counts; a stretch counts once a day. */
+/** Athlete events of one kind as dated amounts: every workout or match counts; a stretch or test day counts once a day. */
 export function athleteAmounts(events: readonly AthleteEvent[] | null, kind: AthleteEvent["kind"], from = -Infinity, to = Infinity): { at: number; amount: number }[] {
   const days = new Set<string>();
   const out: { at: number; amount: number }[] = [];
   for (const e of events ?? []) {
     if (e.kind !== kind || e.at < from || e.at >= to) continue;
-    if (kind !== "workout") {
+    if (kind !== "workout" && kind !== "match") {
       const day = dayKey(e.at);
       if (days.has(day)) continue;
       days.add(day);
