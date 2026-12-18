@@ -43,3 +43,7 @@
  .top-tools .menu-button svg {width:22px;height:22px}
  .nx-inner {padding:8px}
 }
+
+.top-tools .nx-launch, .nx .nx-talk {display:grid;place-items:center;aspect-ratio:1}
+.top-tools .nx-launch svg, .nx .nx-talk svg {display:block;margin:0;width:22px;height:22px}
+@media(max-width:540px){.top-tools .menu-button svg {margin:0}}

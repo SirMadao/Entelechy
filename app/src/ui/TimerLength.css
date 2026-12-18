@@ -1,4 +1,4 @@
-.length-entry { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:6px 14px; margin:10px auto; }
+.length-entry { display:flex; justify-content:center; align-items:center; flex-direction:column; gap:6px; margin:10px auto; }
 .length-entry input { margin-left:10px; width:112px; font-size:16px; text-align:center; }
 .length-entry input[aria-invalid=true] { border-color:var(--danger); }
 .length-entry small { font-size:13px; }
