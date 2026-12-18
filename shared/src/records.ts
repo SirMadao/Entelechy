@@ -360,7 +360,7 @@ export function validateRecord(input: unknown): Validation {
       if (typeof body.name !== "string" || !body.name.trim() || body.name.length > MAX_ACTIVITY_NAME || body.name !== body.name.trim()) return { ok: false, problem: "bad name" };
       if (typeof body.colour !== "string" || !/^#[0-9a-f]{6}$/i.test(body.colour)) return { ok: false, problem: "bad colour" };
       if (!(ACTIVITY_KINDS as readonly unknown[]).includes(body.kind)) return { ok: false, problem: "bad kind" };
-      if (!Number.isInteger(body.defaultMin) || (body.defaultMin as number) < 5 || (body.defaultMin as number) > 720) return { ok: false, problem: "bad length" };
+      if (!Number.isInteger(body.defaultMin) || (body.defaultMin as number) < 1 || (body.defaultMin as number) > 1440) return { ok: false, problem: "bad length" };
       break;
     }
     case "practice.create":
