@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { db } from "../state";
 import { getMeta, setMeta } from "../db/write";
 import { languageLayerOn, nexusStatus, setLanguageLayer, type NexusStatus } from "../nexus/nexus";
-import { listenPrivacy, listenForWakeWord, prepareOnDevice, type ListenPrivacy, type WakeOptions, type WakeListener } from "../nexus/speech";
+import { canSpeak, clampRate, listenPrivacy, listenForWakeWord, loadVoices, MAX_RATE, MIN_RATE, pickVoice, prepareOnDevice, setVoicePrefs, speak, VOICE_KEY, voiceChoices, voicePrefs, type ListenPrivacy, type VoicePrefs, type WakeOptions, type WakeListener } from "../nexus/speech";
 import { spending } from "./NexusSource";
 
 const key="nexus.wake";
@@ -50,6 +50,45 @@ export function useWake(active:boolean, handlers:Pick<WakeOptions,"onWake"|"onCo
   },[enabled,active]);
 }
 
+const SAMPLE="Good evening, Daniel. Everything is in order, sir.";
+
+/** Pick Nexus's voice and how fast it talks. Saved on this device only, since voices differ per device. */
+function VoiceSettings(){
+  const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
+  const [p,setP]=useState<VoicePrefs>(voicePrefs());
+  useEffect(()=>{
+    let live=true;
+    const refresh=()=>void loadVoices().then(v=>{if(live)setVoices(v);});
+    refresh();
+    void getMeta<VoicePrefs>(db,VOICE_KEY).then(stored=>{if(live&&stored){setVoicePrefs(stored);setP(stored);}}).catch(()=>{});
+    if(canSpeak()) speechSynthesis.addEventListener("voiceschanged",refresh);
+    return ()=>{live=false;if(canSpeak()) speechSynthesis.removeEventListener("voiceschanged",refresh);};
+  },[]);
+  if(!canSpeak()) return null;
+  const choices=voiceChoices(voices);
+  const current=pickVoice(voices,p.name);
+  const rate=clampRate(p.rate);
+  function save(next:VoicePrefs){
+    setP(next);setVoicePrefs(next);
+    void setMeta(db,VOICE_KEY,next).catch(()=>{});
+  }
+  return <>
+    <label className="row">Voice{" "}
+      <select value={current?.name??""} onChange={e=>save({...p,name:e.target.value})}>
+        {choices.map(v=><option key={v.name} value={v.name}>{v.name}</option>)}
+      </select>
+    </label>
+    <label className="row">Speed{" "}
+      <input type="range" min={MIN_RATE} max={MAX_RATE} step={0.05} value={rate}
+        onChange={e=>save({...p,rate:Number(e.target.value)})}/>
+      <span className="mono">{rate.toFixed(2)}×</span>
+    </label>
+    <button onClick={()=>void speak(SAMPLE)}>Hear Nexus</button>
+    {current && !/Natural/i.test(current.name) && /Edg\//.test(navigator.userAgent) &&
+      <p className="muted">Edge’s “Online (Natural)” voices sound best. If none are listed, check you are online.</p>}
+  </>;
+}
+
 export function NexusSettings(){
   const [layer,setLayer]=useState<boolean>();
   const [status,setStatus]=useState<NexusStatus|null>();
@@ -81,6 +120,7 @@ export function NexusSettings(){
     <label className="row"><input type="checkbox" role="switch" checked={!!layer} disabled={busy||layer===undefined}
       onChange={()=>run(async()=>{await setLanguageLayer(db,!layer);setLayer(!layer);})}/>Language layer</label>
     <p className="muted">Core runs locally. When enabled, unmatched commands and weekly summaries can go to Anthropic.</p>
+    <VoiceSettings/>
     <p className="mono cyan">{status===undefined?"Checking spending…":status?spending(status):"Spending unavailable"}</p>
     {status?.configured===false && <p>Language service not configured. Core is available.</p>}
     <label className="row"><input role="switch" type="checkbox" checked={enabled} disabled={busy||(!enabled&&!!privacy&&privacy!=="on-device")}

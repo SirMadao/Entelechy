@@ -184,12 +184,80 @@ export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boo
   };
 }
 
-/** A British English voice if the device has one, preferring higher-quality ones. */
-function voice(): SpeechSynthesisVoice | null {
-  const voices = speechSynthesis.getVoices();
-  const gb = voices.filter((v) => v.lang.replace("_", "-").toLowerCase() === "en-gb");
+/* ---------- Nexus's voice ---------- */
+
+/**
+ * Nexus should sound like a calm, crisp British butler. These are the free
+ * British male voices browsers ship, best first. Edge's online "Natural"
+ * voices are neural and sound far better than the older offline ones, cost
+ * nothing, and send word events (so the glow still follows the voice).
+ */
+export const BUTLER_VOICES: RegExp[] = [
+  /\bRyan\b.*Natural/i,         // Edge: Microsoft Ryan Online (Natural), en-GB
+  /\bThomas\b.*Natural/i,       // Edge: Microsoft Thomas Online (Natural), en-GB
+  /\bOllie\b.*Natural/i,        // Edge: Microsoft Ollie Multilingual Online (Natural), en-GB
+  /Google UK English Male/i,    // Chrome
+  /\bDaniel\b/i,                // Apple (Mac, iPhone)
+  /\bArthur\b/i,                // Apple
+  /\bGeorge\b/i,                // Windows offline
+];
+
+/** The parts of SpeechSynthesisVoice that choosing one needs (so tests can pass plain objects). */
+export type VoiceInfo = Pick<SpeechSynthesisVoice, "name" | "lang" | "localService">;
+
+const isGb = (v: VoiceInfo) => v.lang.replace("_", "-").toLowerCase() === "en-gb";
+
+/**
+ * Picks Nexus's voice: the one Dan chose in Settings if it is on this device,
+ * else the best British butler voice, else any good British voice, else any
+ * English one. Pure, for tests.
+ */
+export function pickVoice<V extends VoiceInfo>(voices: readonly V[], chosen?: string): V | null {
+  if (chosen) {
+    const v = voices.find((x) => x.name === chosen);
+    if (v) return v;
+  }
+  for (const re of BUTLER_VOICES) {
+    const v = voices.find((x) => re.test(x.name) && (isGb(x) || /UK English/i.test(x.name)));
+    if (v) return v;
+  }
+  const gb = voices.filter(isGb);
   const pool = gb.length ? gb : voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
   return pool.find((v) => /premium|enhanced|natural|neural/i.test(v.name)) ?? pool.find((v) => v.localService) ?? pool[0] ?? null;
+}
+
+/** English voices for the Settings picker, British first. */
+export function voiceChoices<V extends VoiceInfo>(voices: readonly V[]): V[] {
+  const rank = (v: V) => (isGb(v) ? 0 : 1);
+  return voices.filter((v) => v.lang.toLowerCase().startsWith("en")).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+/** Speaking speed: brisk by default (Dan found 1.0 slow). */
+export const DEFAULT_RATE = 1.2;
+export const MIN_RATE = 0.8;
+export const MAX_RATE = 1.8;
+
+/** Dan's voice settings (kept in the meta table as "nexus.voice"; loaded by the screen). */
+export interface VoicePrefs { name?: string; rate?: number }
+let prefs: VoicePrefs = {};
+export const VOICE_KEY = "nexus.voice";
+export function setVoicePrefs(p: VoicePrefs | undefined) { prefs = { ...(p ?? {}) }; }
+export const voicePrefs = (): VoicePrefs => prefs;
+export const clampRate = (r: number | undefined) => Math.min(MAX_RATE, Math.max(MIN_RATE, Number.isFinite(r) ? r! : DEFAULT_RATE));
+
+/**
+ * The device's voices. Edge and Chrome fill the list a moment after load,
+ * so wait briefly (at most half a second) for it the first time.
+ */
+export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
+  if (!canSpeak()) return Promise.resolve([]);
+  const now = speechSynthesis.getVoices();
+  if (now.length) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = () => { speechSynthesis.removeEventListener("voiceschanged", done); clearTimeout(t); resolve(speechSynthesis.getVoices()); };
+    const t = setTimeout(done, 500);
+    speechSynthesis.addEventListener("voiceschanged", done);
+  });
 }
 
 /** Hooks into the spoken reply, so the screen can move with the voice. */
@@ -226,15 +294,15 @@ export function speechLevel(now: number, s: { since: number; lastWord: number; w
 export const voiceLevel = () => speechLevel(performance.now());
 
 /** Reads Nexus's reply aloud. Resolves when it finishes (or straight away if speech is unavailable). */
-export function speak(text: string, opts: { rate?: number } & SpeakEvents = {}): Promise<void> {
-  if (!canSpeak() || !text.trim()) return Promise.resolve();
+export async function speak(text: string, opts: { rate?: number; voice?: string } & SpeakEvents = {}): Promise<void> {
+  if (!canSpeak() || !text.trim()) return;
   speechSynthesis.cancel();
+  const v = pickVoice(await loadVoices(), opts.voice ?? prefs.name);
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
-    const v = voice();
     if (v) u.voice = v;
     u.lang = v?.lang ?? LANG;
-    u.rate = opts.rate ?? 1.02;
+    u.rate = clampRate(opts.rate ?? prefs.rate);
     let done = false;
     const finish = () => {
       if (done) return;

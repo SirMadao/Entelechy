@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
-import { write } from "../db/write";
+import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
-import { listen, listenPrivacy, speak, stopSpeaking, type Listening } from "../nexus/speech";
+import { listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
 import { Mic, Orb } from "./NexusOrb";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
@@ -89,6 +89,8 @@ export function Nexus() {
     onHeard:setInput,
     onCommand:said=>{ show(said,true); }
   });
+  // Dan's chosen voice and speed (Settings → Nexus).
+  useEffect(()=>{ void getMeta<VoicePrefs>(db,VOICE_KEY).then(setVoicePrefs).catch(()=>{}); },[]);
   useEffect(()=>{
     if(!waiting) return;
     const timeout=setTimeout(()=>{setWaiting(false);setPhase("Ready");},8500);
