@@ -91,7 +91,7 @@
 .ath .ath-scope button.ath-axis {
   appearance:none; padding:0; border:0; border-radius:0; box-shadow:none;
   transform:translate(-50%,-50%); background:radial-gradient(ellipse,#091829 30%,transparent 73%);
-  transition:color .18s,text-shadow .18s;
+  transition:opacity .18s;
 }
 .ath .ath-scope button.ath-axis::before,.ath .ath-scope button.ath-axis::after {content:none}
 .ath .ath-scope button.ath-axis:is(:hover,:active,[aria-pressed=true]) {

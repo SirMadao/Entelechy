@@ -139,7 +139,7 @@ export function Performance({ section, sport, children }: { section: Section; sp
           return <article key={test.id} className="ath-item">
             <div className="ath-row"><strong>{test.name}</strong>
               <button onClick={() => edit({ kind:"result", test })}>Log result</button></div>
-            <div>Latest <b>{value(test,summary.latest)}</b> · Best <b>{value(test,summary.best)}</b> {summary.latestIsBest && <em>New PB</em>}</div>
+            <div>Latest <b>{value(test,summary.latest)}</b> · Best <b>{value(test,summary.best)}</b> {summary.latestIsBest && <em key={summary.latest?.id} className="new-record">New PB</em>}</div>
             <details><summary>Results & settings · {summary.results.length}</summary>
               <div className="ath-row"><button onClick={() => edit({ kind:"test", test })}>Edit test</button>
                 <Remove label="Hide test" action={() => deleteSport(db,test.id)} /></div>
@@ -158,7 +158,7 @@ export function Performance({ section, sport, children }: { section: Section; sp
         })}
       </section>
       <section className="panel"><h2>Personal records</h2>
-        {!records.length && <p>Beat a previous best to see it here.</p>}
+        {!records.length && <p>Beat a previous best to see it here. {tests[0] && <button onClick={()=>edit({kind:"result",test:tests[0]!})}>Log {tests[0].name}</button>}</p>}
         {records.map(result => {
           const test = tests.find(x => x.id === result.testId)!;
           return <div key={result.id} className="ath-item"><strong>{test.name}</strong><b>{value(test,result)}</b><small>{dated(result.at)}</small></div>;
