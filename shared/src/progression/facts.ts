@@ -48,10 +48,11 @@ export interface LoggedPaper {
 }
 
 /**
- * A workout or stretch logged in Athlete (`athleteEvents` in shared/src/athlete.ts).
+ * A workout or stretch logged in Athlete (`athleteEvents` in shared/src/athlete.ts),
+ * or a football match or test result (`sportEvents` in shared/src/sport.ts, D-057).
  * Null instead of a list means Athlete is left out, so its quests are not offered.
  */
-export interface AthleteEvent { id: string; kind: "workout" | "morning" | "night"; at: number }
+export interface AthleteEvent { id: string; kind: "workout" | "morning" | "night" | "match" | "test"; at: number }
 
 export interface Facts {
   now: number;

@@ -7,6 +7,7 @@ import {
   athleteEvents, foldAthlete, foldRoutines, type AthleteLog, type Move, type Routine, type StretchKind, type WorkoutBody,
 } from "../../../shared/src/athlete";
 import { newId } from "../../../shared/src/ids";
+import { foldSport, SPORT_KINDS, sportEvents } from "../../../shared/src/sport";
 import type { AthleteEvent } from "../../../shared/src/progression";
 import type { EntelechyDb } from "./db";
 import { write } from "./write";
@@ -18,9 +19,11 @@ export interface AthleteData extends AthleteLog {
 }
 
 export async function loadAthlete(db: EntelechyDb): Promise<AthleteData> {
-  const records = await db.records.where("kind").anyOf("routine.set", "stretch.done", "workout.create", "workout.edit", "athlete.delete").toArray();
+  const records = await db.records.where("kind").anyOf("routine.set", "stretch.done", "workout.create", "workout.edit", "athlete.delete", ...SPORT_KINDS).toArray();
   const log = foldAthlete(records);
-  return { ...log, routines: foldRoutines(records), events: athleteEvents(log) };
+  // Matches and test results earn XP too (D-057).
+  const events = [...athleteEvents(log), ...sportEvents(foldSport(records))].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { ...log, routines: foldRoutines(records), events };
 }
 
 /** Save Dan's own morning or night routine (the whole list of moves, in order). */

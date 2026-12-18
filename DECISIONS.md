@@ -50,6 +50,13 @@ Options considered: a bigger model for everything (about £10 a month at heavy u
 Reasoning: Dan wants a JARVIS-like assistant that logs and organises by voice. Confirm-before-save keeps R5's rule that Nexus suggests and Dan decides, and keeps XP honest. Haiku 5.5 keeps heavy use well under £2 (R5's estimate: about 50p at heavy use).
 Consequences: Overrides R5's "later, not in the first release" for voice and quick capture. Voice amended by Dan on 18 December: Nexus speaks as a composed, JARVIS-like butler, calls him "sir" in replies and "Daniel" in greetings, replacing D-022's ARPG guide. Dan creates an Anthropic API account, buys a small amount of prepaid credit with auto-reload off, and adds the key as a Worker secret. The screens (mic button, confirm sheet, "Hey Nexus" switch, weekly review, mapping draft button) are ChatGPT's. Real costs are measured once Dan uses it (R5's open item).
 
+## D-057: Football matches and test results earn XP
+Date: 2026-12-18 · Status: approved · Source: Dan ("yes go on", to 30 XP a match and 10 a day of tests)
+Decision: A logged football match earns 30 XP, up to two a day. A day with at least one entered test result (Workouts, Football or Athletics) earns 10 XP once. Results taken from the workout log earn nothing extra, since the workout already earned. Deleting a match or result takes its XP back ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).
+Options considered: 30 a match and 10 a test day (chosen); no XP for sport.
+Reasoning: in line with D-055: a match is worth about a workout, and a once-a-day cap stops test logging being farmed.
+Consequences: Athlete events gain the kinds "match" and "test" (`sportEvents` in shared/src/sport.ts), counted through `athleteGains`. Resolves the XP half of [Q75](OPEN_QUESTIONS.md).
+
 ## D-056: Athlete's Workouts, Football and Athletics sections, with a radar each
 Date: 2026-12-17 · Status: approved to build; the tests, stats and scales are provisional ([Q75](OPEN_QUESTIONS.md)) · Source: Dan ("I want a football and then an athletics section and then like a radar of my stats in each section. with the tactics board I want red square opponents blue square teammates"; agreed the four-tab structure: Stretches, Workouts, Football, Athletics)
 Decision: Athlete has four tabs. Stretches is D-055 as it is. Workouts, Football and Athletics each have tests (drills and measures Dan repeats), dated results, personal bests and a radar of five stats: Workouts Push, Pull, Legs, Core and Endurance; Football Passing, Shooting, Dribbling, Speed and Stamina; Athletics Sprint, Endurance, Jump, Agility and Strength.

@@ -10,6 +10,7 @@
  * ChatGPT's to design.
  */
 import { dayKey } from "./day";
+import type { AthleteEvent } from "./progression/facts";
 import type { EntRecord } from "./records";
 
 export const SECTIONS = ["workouts", "football", "athletics"] as const;
@@ -482,4 +483,12 @@ export function formatValue(value: number, unit: Unit): string {
   const s = value - m * 60;
   const whole = Number.isInteger(Math.round(s * 10) / 10) && Number.isInteger(value);
   return `${m}:${whole ? String(Math.round(s)).padStart(2, "0") : s.toFixed(1).padStart(4, "0")}`;
+}
+
+/** What earns XP (D-057): every match, and every entered test result (workout-log results already earn as workouts). */
+export function sportEvents(data: Pick<SportData, "matches" | "results">): AthleteEvent[] {
+  return [
+    ...data.matches.map((m) => ({ id: m.id, kind: "match" as const, at: m.at })),
+    ...data.results.filter((r) => !r.workoutId).map((r) => ({ id: r.id, kind: "test" as const, at: r.at })),
+  ];
 }
