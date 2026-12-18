@@ -7,12 +7,13 @@ import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../..
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
-import { listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
+import { canSpeak, listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
 import { Mic, Orb } from "./NexusOrb";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
 
-type Turn = { said:string; answer:NexusAnswer; world:ReturnType<typeof nexusWorld> };
+/** `spoken`: the reply was read aloud, so the screen shows only what needs a tap (actions to confirm). */
+type Turn = { said:string; answer:NexusAnswer; world:ReturnType<typeof nexusWorld>; spoken:boolean };
 type Receipt = Awaited<ReturnType<typeof applyActions>>;
 type Phase = "Ready"|"Listening"|"Thinking"|"Speaking";
 const deletes = {
@@ -20,12 +21,7 @@ const deletes = {
   revision:"revision.delete", match:"sport.delete", result:"sport.delete"
 } as const;
 
-function Reply({text, spoken}:{text:string; spoken:number|null}){
-  // While Nexus speaks, the text appears word by word with the voice.
-  return <p>{spoken===null || reducedMotion() ? text : text.slice(0,spoken)}</p>;
-}
-
-function Proposal({ turn, spoken }: {turn:Turn; spoken:number|null}) {
+function Proposal({ turn }: {turn:Turn}) {
   const {answer,world}=turn;
   const [kept,setKept]=useState(answer.actions);
   const [choices,setChoices]=useState(answer.choose);
@@ -51,10 +47,14 @@ function Proposal({ turn, spoken }: {turn:Turn; spoken:number|null}) {
     } catch { setError("I couldn’t save that change, sir. Please try again."); }
     finally { setBusy(false); }
   }
+  // A spoken reply isn't written out too (Dan: voice only); keep the card only for what needs a tap.
+  if(turn.spoken && !answer.actions.length && !answer.choose?.length && !answer.problems.length) return null;
   return <article className="nx-turn">
-    <p className="nx-you">{turn.said}</p>
-    <Reply text={answer.reply} spoken={spoken}/>
-    <Source source={answer.source}/>
+    {!turn.spoken && <>
+      <p className="nx-you">{turn.said}</p>
+      <p>{answer.reply}</p>
+      <Source source={answer.source}/>
+    </>}
     {choices?.map((a,i)=><button key={i} onClick={()=>{setKept([...kept,a]);setChoices(undefined);}}>{label(a)}</button>)}
     {kept.map((a,i)=><div className="nx-line" key={i}>{label(a)}
       {!receipt && <button aria-label={"Drop "+label(a)} disabled={busy} onClick={()=>setKept(kept.filter((_,j)=>j!==i))}>×</button>}
@@ -71,6 +71,9 @@ export function openNexus(said="") {
   location.hash="/nexus"+(said?"?said="+encodeURIComponent(said):"");
 }
 
+/** Silent listening windows after a spoken reply before Nexus stops listening. */
+const FOLLOW_UP_TRIES=4;
+
 export function Nexus() {
   const dialog=useRef<HTMLDialogElement>(null);
   const session=useRef(0);
@@ -80,7 +83,6 @@ export function Nexus() {
   const [input,setInput]=useState("");
   const [error,setError]=useState("");
   const [turns,setTurns]=useState<Turn[]>([]);
-  const [spoken,setSpoken]=useState<number|null>(null);
   const phone=/iPhone|iPod/i.test(navigator.userAgent);
   const log=useRef<HTMLDivElement>(null);
   const [waiting,setWaiting]=useState(false);
@@ -118,11 +120,13 @@ export function Nexus() {
     try {
       const [answer,records]=await Promise.all([askNexus(db,said),db.records.toArray()]);
       if(session.current!==id) return;
-      setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now())}]);
-      if(voice){
+      const spoken=voice&&canSpeak();
+      setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now()),spoken}]);
+      if(spoken){
         setPhase("Speaking");
-        // Voices without word events keep the whole reply on screen.
-        await speak(answer.reply,{onWord:setSpoken,onEnd:()=>setSpoken(null)}).catch(()=>{});
+        await speak(answer.reply).catch(()=>{});
+        // A conversation: once Nexus has finished speaking, listen for the reply straight away.
+        if(session.current===id) return void talk(FOLLOW_UP_TRIES);
       }
     } catch {
       if(session.current===id){setError("I couldn’t process that, sir. Please try again.");setInput(said);}
@@ -132,7 +136,12 @@ export function Nexus() {
     setOpen(true);
     if(said) void ask(said,voice);
   }
-  async function talk(){
+  /**
+   * Listens once. `followUp` is how many more silent tries are left while
+   * keeping the conversation open after Nexus spoke (about half a minute in
+   * all); silence then ends it quietly rather than with an error.
+   */
+  async function talk(followUp=0){
     reset();
     const id=session.current;
     setInput(""); setError(""); setPhase("Listening");
@@ -145,7 +154,8 @@ export function Nexus() {
       if(session.current!==id) return;
       mic.current=undefined;
       if(said.trim()) return void ask(said,true);
-      setError("I didn’t catch that, sir.");
+      if(followUp>1) return void talk(followUp-1);
+      if(!followUp) setError("I didn’t catch that, sir.");
     } catch(e) {
       if(session.current!==id) return;
       setError(e instanceof Error?e.message.replace(/, or type here| Type to Nexus instead\./gi,"").replace("tap the mic again","reopen Nexus"):"Microphone unavailable.");
@@ -197,12 +207,13 @@ export function Nexus() {
       <NexusHud/>
       <div className="nx-inner">
         <button className="nx-close" aria-label="Close Nexus" onClick={close}>×</button>
-        <Orb phase={phase}/>
+        {/* Tapping the orb talks to Nexus again (always works, even without "Hey Nexus"). */}
+        <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}><Orb phase={phase}/></button>
         <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i} style={{animationDelay:i*65+"ms"}}>{c}</span>)}</div>
-        <div className="nx-phase" role="status">{!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase}</span>}</div>
+        <div className="nx-phase" role="status">{!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {input && <p className="nx-heard">{input}</p>}
         <div ref={log} className="nx-log" aria-live="polite">
-          {turns.map((turn,i)=><Proposal key={i} turn={turn} spoken={i===turns.length-1 ? spoken : null}/>)}
+          {turns.map((turn,i)=><Proposal key={i} turn={turn}/>)}
         </div>
         {error && <p role="alert">{error}</p>}
 
