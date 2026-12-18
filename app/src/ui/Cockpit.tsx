@@ -1,3 +1,4 @@
+import { ReactorSweep } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import { NexusBrief } from "./NexusBrief";
 import "./DayRecap.css";
@@ -83,7 +84,7 @@ function Reactor() {
       </defs>
       <circle cx="100" cy="100" r="98" fill="var(--bg)" />
       <InstrumentRim />
-      <circle className="hud-second" cx="100" cy="100" r="92" pathLength="60" stroke="var(--accent-bright)" strokeWidth="3" strokeDasharray=".7 59.3"/>
+      <ReactorSweep centre={100} radius={83} />
       <g stroke="currentColor">
         <circle cx="100" cy="100" r="76" opacity=".3" />
         <circle className="spin rotor" cx="100" cy="100" r="72" pathLength="100" strokeDasharray="10 2 2 1 9 1" strokeWidth="2" />

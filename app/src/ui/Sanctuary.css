@@ -55,7 +55,15 @@
 .chronos2 .activity-swatches button {padding:0;justify-content:center}
 .chronos2 .activity-swatches span {display:grid;place-items:center;width:26px;height:26px;color:#031322;border-radius:50%;font-weight:bold}
 .chronos2 .activity-swatches [aria-pressed=true] {border-color:var(--accent);background:#113348}
-.chronos2 .editor {max-height:90dvh;overflow:auto}
+.chronos2 .editor {max-height:90dvh;overflow-x:hidden;overflow-y:auto}
+.chronos2 .editor::before {inset:0}
+.chronos2 .modal-back .editor .activity-swatches button:enabled {
+  translate:none;
+  transition:border-color .15s,background-color .15s;
+  box-shadow:none;
+}
+.chronos2 .modal-back .editor .activity-swatches button:enabled::after {content:none}
+.chronos2 .modal-back .editor .activity-swatches button:enabled[aria-pressed=true] {box-shadow:inset 0 0 10px #51deff22}
 .focus-side .interval-toggle {display:flex;margin:14px auto 0;align-items:center;gap:8px;color:var(--accent);border:1px solid var(--accent);background:#0a2133;box-shadow:inset 0 0 12px #30cdff15;text-decoration:none}
 .focus-side .interval-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
 :where(:root:not([data-motion="reduced"])) .interval-toggle svg {transition:transform .18s}
