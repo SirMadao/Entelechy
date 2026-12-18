@@ -77,6 +77,7 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
     expect(body.model).toBe("claude-sonnet-5-5");
     expect(body.messages).toEqual([{ role: "user", content: "log some push-ups please" }]);
     expect(String(body.system)).toContain("Today is 2027-01-14");
+    expect(String(body.system)).toContain("Google Calendar: not connected");
     expect((body.tools as { name: string }[]).map((t) => t.name)).toContain("plan_block");
     expect(await holds()).toBe(0);
     expect(await (await call("/api/nexus/status", { cookie })).json()).toMatchObject({ configured: true, requests: 1, spentPence: 2 });
