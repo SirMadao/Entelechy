@@ -3,7 +3,9 @@ import {test,expect} from "@playwright/test";
 test("Shortcut proposes once and can be undone",async ({page})=>{
   await page.goto("/#/nexus?said=morning%20stretch%20done");
   const panel=page.getByRole("dialog",{name:"Nexus"});
-  await expect(panel.getByText("On this device")).toHaveCount(1);
+  // The reply is spoken, so only the proposal to confirm is shown, once.
+  await expect(panel.getByText("Confirm",{exact:true})).toHaveCount(1);
+  await expect(panel.locator(".nx-you")).toHaveCount(0);
   await expect(page).toHaveURL(/#\/nexus$/);
   await panel.getByText("Confirm",{exact:true}).click();
   await panel.getByText("Undo",{exact:true}).click();
