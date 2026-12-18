@@ -86,6 +86,7 @@ export function NexusSettings(){
     <label className="row"><input role="switch" type="checkbox" checked={enabled} disabled={busy||(!enabled&&!!privacy&&privacy!=="on-device")}
       onChange={()=>run(toggle)}/>Hey Nexus</label>
     {(!privacy||privacy==="on-device") && <p>Listen for “Hey Nexus” or “Yo Nexus” on this device while Entelechy is open.</p>}
+    {/Windows/.test(navigator.userAgent) && <p className="muted">To bring Entelechy to the front when it is minimised or behind other windows, <a href="/nexus-helper.cmd" download="nexus-helper.cmd">download the Windows helper</a> and double-click it once. It listens with Windows’ own offline speech. Ctrl+Alt+N also opens Nexus.</p>}
     {privacy==="can-download" && <button disabled={busy} onClick={()=>run(async()=>{
       if(await prepareOnDevice()) setPrivacy(await listenPrivacy());
       else report("Speech download did not complete. Try again.");

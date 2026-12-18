@@ -1,0 +1,2 @@
+# Windows batch files must keep CRLF line endings, byte for byte (the Nexus helper is served as-is).
+*.cmd -text

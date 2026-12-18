@@ -163,11 +163,21 @@ export function Nexus() {
         if(!said)void talk();
       } else if(dialog.current?.open) close();
     }
+    // Ctrl+Alt+N opens Nexus and listens. The Windows helper presses it after
+    // bringing Entelechy to the front on "Hey Nexus" (nexus-helper.cmd).
+    function hotkey(e:KeyboardEvent){
+      if(!e.ctrlKey||!e.altKey||e.shiftKey||e.metaKey||e.code!=="KeyN"||e.repeat) return;
+      e.preventDefault();
+      show();
+      void talk();
+    }
     const timer=setTimeout(route,0);
     window.addEventListener("hashchange",route);
+    window.addEventListener("keydown",hotkey);
     return ()=>{
       clearTimeout(timer);
       window.removeEventListener("hashchange",route);
+      window.removeEventListener("keydown",hotkey);
       reset();
     };
   },[]);
