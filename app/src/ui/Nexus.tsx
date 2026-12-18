@@ -1,3 +1,4 @@
+import { useWake } from "./NexusSettings";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../../../shared/src/nexus";
@@ -74,7 +75,19 @@ export function Nexus() {
   const [turns,setTurns]=useState<Turn[]>([]);
   const [privacy,setPrivacy]=useState<ListenPrivacy>();
   const log=useRef<HTMLDivElement>(null);
+  const [waiting,setWaiting]=useState(false);
+  useWake(!open||waiting,{
+    onWake:()=>{ show(); setInput(""); setWaiting(true); setPhase("Listening"); },
+    onHeard:setInput,
+    onCommand:said=>{ show(said,true); }
+  });
+  useEffect(()=>{
+    if(!waiting) return;
+    const timeout=setTimeout(()=>{setWaiting(false);setPhase("Ready");},8500);
+    return ()=>clearTimeout(timeout);
+  },[waiting]);
   function reset(){
+    setWaiting(false);
     session.current++;
     mic.current?.cancel();
     mic.current=undefined;
@@ -110,6 +123,7 @@ export function Nexus() {
     if(said) void ask(said,voice);
   }
   async function talk(){
+    if(waiting){setWaiting(false);setPhase("Ready");return;}
     if(mic.current){mic.current.stop();return;}
     const id=++session.current;
     setInput(""); setError(""); setPhase("Listening");
@@ -170,7 +184,7 @@ export function Nexus() {
         </div>
         {error && <p role="alert">{error}</p>}
         <form onSubmit={e=>{e.preventDefault();if(phase==="Ready")void ask(input);}}>
-          <button type="button" className="nx-talk" disabled={busy||!privacy||privacy==="none"}
+          <button type="button" className="nx-talk" disabled={busy||(!waiting&&(!privacy||privacy==="none"))}
             aria-label={phase==="Listening"?"Stop listening":"Tap to talk"} onClick={talk}><Mic/></button>
           <input aria-label="Ask Nexus" placeholder="Ask Nexus…" value={input} maxLength={1000}
             readOnly={phase!=="Ready"} onChange={e=>setInput(e.target.value)}/>
