@@ -19,6 +19,7 @@ import { dayKey } from "../../../shared/src/day";
 import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
 import { progression } from "../../../shared/src/progression";
 import { liveSession, levelFor, xpBetween, xpLedger, xpTotals } from "../../../shared/src/xp";
+import { AthleteToday } from "./AthleteToday";
 import { loadAthlete, type AthleteData } from "../db/athlete";
 import { loadAcademy, type AcademyData } from "../db/academy";
 import { loadActivities, loadBlocks } from "../db/chronos";
@@ -450,6 +451,7 @@ export function Cockpit() {
         </div>
       </section>
 
+      {athlete && <AthleteToday log={athlete} today={today}/>}
       <NexusBrief key={today} day={today} />
       <QuestSummary prog={prog} now={now} />
       <section className="panel transmission" aria-labelledby="transmission-title">

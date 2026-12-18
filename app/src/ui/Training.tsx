@@ -43,19 +43,26 @@ function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; clos
     <strong>{moves[pos.index]?.name ?? "Routine complete"}</strong>
     {current && <Dial key={pos.index} move={current} kind={kind} left={remaining} deadline={start===null ? null : now+remaining*1000} time={clock(pos.secondsLeft)} paused={start===null} />}
     <progress key={start} aria-label="Routine progress" max="1" value={pos.progress} />
-    {!pos.done ? <>
+    {!pos.done && !status ? <>
       <p>Next · {moves[pos.index+1]?.name ?? "Finish"}</p>
       <button className="primary" onClick={() => {
         setElapsed(elapsed + (start===null ? 0 : Date.now()-start)); setStart(start === null ? Date.now() : null);
       }}>{start === null ? "Resume" : "Pause"}</button>
+      {pos.index+1<moves.length && <button onClick={()=>{
+        setElapsed(1000*routineSeconds(moves.slice(0,pos.index+1)));
+        if(start!==null) setStart(Date.now());
+      }}>Skip</button>}
+      <button onClick={finish}>Tick off</button>
       <button onClick={close}>Stop</button>
     </> : status === "Retry" ? <button onClick={finish}>Retry</button> :
       <button disabled={status !== "Routine logged"} onClick={close}>{status} · Close</button>}
   </section>;
 }
 
-export function Stretches({ log }: { log: AthleteData }) {
-  const [playing, play] = useState<{ kind:StretchKind; moves:Move[] } | null>(null);
+export function Stretches({ log, launch }: { log: AthleteData; launch:string }) {
+  const [filter,filterBy]=useState<StretchKind|"both">("both");
+  const initial=launch==="morning"||launch==="night"?launch:null;
+  const [playing, play] = useState<{ kind:StretchKind; moves:Move[] } | null>(initial?{kind:initial,moves:log.routines[initial].moves}:null);
   const [kind, edit] = useState<StretchKind | null>(null);
   const [moves, setMoves] = useState<Move[]>([]);
   const [error, setError] = useState("");
@@ -63,13 +70,16 @@ export function Stretches({ log }: { log: AthleteData }) {
   if (playing) return <Player {...playing} close={() => play(null)} />;
   return <>
     {error && <p role="alert">{error}</p>}
-    <div className="ath-grid">{STRETCH_KINDS.map(k => {
+    <div className="ath-row" role="group" aria-label="Routines">
+      {(["both",...STRETCH_KINDS] as const).map(k=><button key={k} aria-pressed={filter===k} onClick={()=>filterBy(k)}>{k==="both"?"Both":k==="morning"?"Morning":"Night"}</button>)}
+    </div>
+    <div className={filter==="both"?"ath-grid":""}>{STRETCH_KINDS.filter(k=>filter==="both"||k===filter).map(k => {
       const routine = log.routines[k];
       const days = streak(log.events,k,today());
       return <section className="panel" key={k}>
         <div className="panel-head"><h2>{k} stretches</h2><em>{days.doneNow ? "✓ Done today" : "+10 XP"}</em></div>
         <strong className="ath-number">{clock(routineSeconds(routine.moves))}</strong>
-        <p>{routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
+        <p>{routine.custom?"Custom":"Starter"} · {routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
         <div className="ath-row"><button className="primary" onClick={() => play({ kind:k,moves:routine.moves })}>Start {k}</button>
           <button onClick={() => { setGuides({}); edit(k); setMoves(routine.moves); }}>Edit routine</button>
           {!days.doneNow && <button onClick={async () => {
@@ -100,6 +110,15 @@ export function Stretches({ log }: { log: AthleteData }) {
         <label>Move {i+1}<input required maxLength={40} value={m.name} onChange={e => setMoves(moves.map((x,j) => j===i ? {...x,name:e.target.value} : x))} /></label>
         <label>Seconds<input type="number" min={5} max={600} required value={m.seconds || ""} onChange={e => setMoves(moves.map((x,j) => j===i ? {...x,seconds:Number(e.target.value)} : x))} /></label>
         <button type="button" disabled={moves.length===1} aria-label={"Remove move " + (i+1)} onClick={() => setMoves(moves.filter((_,j) => j!==i))}>×</button>
+        <div className="move-order">
+          {[-1,1].map(step=><button type="button" key={step} disabled={!moves[i+step]} aria-label={"Move "+(i+1)+(step<0?" up":" down")}
+            onClick={()=>{
+              const next=[...moves];
+              next.splice(i,1);
+              next.splice(i+step,0,m);
+              setMoves(next);
+            }}>{step<0?"↑ Up":"↓ Down"}</button>)}
+        </div>
         <Picker index={i} name={m.name} picked={guides[preference(kind,m.name)]??choice(preference(kind,m.name))}
           change={v=>setGuides({...guides,[preference(kind,m.name)]:v})}/>
       </div>)}
@@ -150,8 +169,8 @@ function WorkoutEditor({ workout, log, close }: { workout:Workout | null; log:At
   </Form>;
 }
 
-export function Training({ log }: { log:AthleteData }) {
-  const [editing, edit] = useState<Workout | null>();
+export function Training({ log, launch }: { log:AthleteData; launch:string }) {
+  const [editing, edit] = useState<Workout | null | undefined>(launch==="workout"?null:undefined);
   const weeks = streak(log.events,"workout",today());
   return <section className="panel">
     <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => edit(null)}>Log workout</button></div>

@@ -48,7 +48,13 @@ test("Custom athletics test, records and axis detail", async ({page:p}) => {
     await save(p);
   }
   await expect(card).toContainText("New PB");
-  await expect(p.locator(".ath-radar button")).toHaveCount(0);
+  const axis=p.locator(".ath-axis").first();
+  await axis.hover();
+  await expect(axis).toHaveCSS("box-shadow","none");
+  await axis.click();
+  await expect(axis).toHaveAttribute("aria-pressed","true");
+  await expect(p.locator(".ath-radar")).toContainText("Hops");
+  await p.getByText("All scores",{exact:true}).click();
   await expect(p.locator(".ath-axis")).toHaveCount(5);
   await expect(p.locator(".ath-breakdown dt")).toHaveCount(5);
   await p.emulateMedia({reducedMotion:"no-preference"});
@@ -153,4 +159,28 @@ test("Live stretch arc freezes on pause and the head moves independently",async 
   await button(p,"Resume").click();
   await expect(arc).not.toHaveAttribute("stroke-dashoffset",frozen!);
   await fits(p);
+});
+
+test("Launch stretches and workouts from today",async({page:p})=>{
+  await p.goto("/#/cockpit");
+  const panel=p.getByRole("region",{name:"Athlete today"});
+  await panel.getByText("Start night").click();
+  await button(p,"Skip").click();
+  await expect(p.locator(".ath-player")).toContainText("Move 2");
+  await button(p,"Tick off").click();
+  await expect(p.locator(".ath-credit")).toHaveText("+10 XP");
+  await p.goto("/#/cockpit");
+  await expect(panel).toContainText("Night stretches · Done");
+  await panel.getByText("Log workout").click();
+  await expect(p.getByRole("dialog",{name:"Log workout"})).toBeVisible();
+});
+
+test("Filter and reorder a routine",async({page:p})=>{
+  await button(p,"Night").click();
+  await button(p,"Edit routine").click();
+  const second=await p.getByLabel("Move 2",{exact:true}).inputValue();
+  await button(p,"Move 2 up").click();
+  await save(p);
+  await button(p,"Start night").click();
+  await expect(p.locator(".ath-player strong")).toHaveText(second);
 });
