@@ -1,5 +1,17 @@
 /** Small line illustrations in a 32-unit drawing area. Series share a motif and carry their rank. */
 const motifs: Record<string, string> = {
+  // Training, football and testing use the same etched shield frame as the other awards.
+  "athlete:workout:50": "M20 3a3 3 0 1 0 .1 0M5 16l6-6 7 2 5 5h6M17 12l-5 8 8 2 3 8M12 20l-5 7H2",
+  "athlete:workout:200": "M16 2L28 7V16Q26 25 16 30Q6 25 4 16V7ZM7 15H25M10 12V18M13 10V20M19 10V20M22 12V18",
+  "athlete:match:10": "M11 4L3 8L1 15L7 17L9 13V29H23V13L25 17L31 15L29 8L21 4Q16 12 11 4ZM14 15L16 13V22",
+  "athlete:match:50": "M3 7L16 2L29 7V16Q28 25 16 30Q4 25 3 16ZM16 7L19 13L25 14L20 18L21 24L16 21L11 24L12 18L7 14L13 13Z",
+  "athlete:match:150": "M8 3H24V10Q24 19 16 21Q8 19 8 10ZM8 6H2Q2 16 10 16M24 6H30Q30 16 22 16M16 21V26M10 29L12 26H20L22 29ZM13 10L16 8L19 10L18 14H14Z",
+  "athlete:test:10": "M13 2H19M16 2V6M25 9L28 6M16 6a12 12 0 1 0 .1 0M16 10V12M8 18H10M22 18H24M16 18L21 13",
+  "athlete:test:50": "M3 3V28H30M8 24V19M15 24V16M22 24V13M7 14L13 9L18 11L28 3M22 3H28V9",
+  "first-whistle": "M12 11H29V17L20 20A9 9 0 1 1 12 11ZM11 17A3 3 0 1 0 11 23A3 3 0 1 0 11 17ZM10 6L8 3M16 6V2M22 6L24 3",
+  "ever-present": "M4 6H28V29H4ZM4 12H28M10 3V9M22 3V9M10 20L15 24L23 16",
+  benchmark: "M4 29V4M4 5H27L22 11L27 17H4M9 22H14M9 27H19",
+  "lab-rat": "M11 3H21M13 3V13L4 26Q3 29 6 29H26Q29 29 28 26L19 13V3M9 21Q13 18 16 21T24 21M16 15H17M13 25H14M20 24H21",
   "first-light": "M2 22H30M6 26H26M8 22a8 8 0 0 1 16 0M16 4V9M4 10L8 14M28 10L24 14",
   "hour-of-power": "M18 2L6 18H15L13 30L26 13H17ZM8 5Q0 11 4 23M24 27Q32 21 28 9",
   "deep-dive": "M3 6Q7 2 11 6T19 6T28 6M16 10V28M8 20L16 28L24 20M5 14L9 18M27 14L23 18",
@@ -63,6 +75,7 @@ function symbol(id: string) {
   if (id.startsWith("paper-mill-")) return { path: "M3 10V29H20M8 6V25H24M12 2H29V21H12ZM16 8H25M16 14H22", rank: id.slice(11) };
   if (id.startsWith("level-")) return { path: "M4 27L16 17L28 27M4 16L16 6L28 16", rank: id.slice(6) };
   if (family === "topic" && subject !== "count") return { path: motifs["first-quest"], rank: tier };
+  if (family === "athlete" && motifs[id]) return { path: motifs[id], rank: tier };
   if (family === "athlete") return { path: "M16 3A13 13 0 1 0 16 29A13 13 0 1 0 16 3ZM16 9L22 13L20 20H12L10 13Z", rank: tier };
   return { path: motifs[id] ?? motifs["first-quest"] };
 }

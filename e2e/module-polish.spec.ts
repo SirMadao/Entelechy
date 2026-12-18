@@ -1,0 +1,33 @@
+import {test,expect} from "@playwright/test";
+
+test("Module switch animation runs only across modules",async({page})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/#/athlete");
+  await page.getByRole("button",{name:"Football",exact:true}).click();
+  await expect(page.locator(".module-transition")).toHaveCount(0);
+  await page.goto("/#/odyssey");
+  const overlay=page.locator(".module-transition");
+  await expect(overlay).toHaveText("Odyssey");
+  await expect(overlay).toHaveCount(0);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/#/athlete");
+  await expect(overlay).toHaveCSS("animation-name","module-soft");
+  await expect(overlay.locator("span")).toBeHidden();
+});
+
+test("Athlete awards have eleven distinct drawings",async({page})=>{
+  await page.goto("/#/odyssey");
+  const paths=new Set<string|null>();
+  for(const [tab,names] of [
+    ["Titles",["Athlete","Iron Body","Squad Player","First Teamer","Club Legend","Measured","Data-Driven Athlete"]],
+    ["Achievements",["First Whistle","Ever Present","Benchmark","Lab Rat"]]
+  ] as const){
+    await page.getByRole("navigation",{name:"Odyssey"}).getByText(tab,{exact:true}).click();
+    for(const name of names){
+      const heading=page.locator("h3").filter({hasText:new RegExp("^"+name+"$")}).first();
+      const icon=heading.locator("..").locator(".insignia").first();
+      paths.add(await icon.locator("path").last().getAttribute("d"));
+    }
+  }
+  expect(paths.size).toBe(11);
+});

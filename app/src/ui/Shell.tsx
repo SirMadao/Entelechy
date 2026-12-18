@@ -6,6 +6,7 @@ import "./Navigation.css";
  * so the app works offline from one cached page.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ModuleTransition } from "./ModuleTransition";
 import { Icon, type IconName } from "./Icon";
 
 export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "device" | "odyssey" | "athlete";
@@ -88,6 +89,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
   const close = () => menu.current?.close();
   return (
     <div className="frame">
+      <ModuleTransition name={CRUMBS[route]} />
       <aside className="side-nav">
         <a className="brand" href="#/cockpit"><img src="/logo.svg" alt="" width="34" height="34" />Entelechy</a>
         <nav aria-label="Modules">
