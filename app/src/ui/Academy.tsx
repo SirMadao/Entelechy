@@ -1,3 +1,4 @@
+import "./Instruments.css";
 import { Count } from "./HudEffects";
 import "./MarkEntry.css";
 /**
@@ -217,6 +218,10 @@ export function Academy() {
             <section className="panel" aria-labelledby="total-title">
               <div className="panel-head"><h2 id="total-title">Paper total</h2></div>
               <div className="total">
+                <svg className="score-arc" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+                  <circle r="16" cx="20" cy="20" fill="none" stroke="var(--line)" strokeWidth="3"/>
+                  <circle key={total.scored} r="16" cx="20" cy="20" fill="none" stroke="var(--accent)" strokeWidth="3" transform="rotate(-90 20 20)" pathLength="100" strokeDasharray={`${total.available?total.scored*100/total.available:0} 100`}/>
+                </svg>
                 <span className="holo" data-testid="paper-score"><Count value={total.scored}/></span>
                 <span className="mono"> / {total.available} marks{total.skipped ? ` · ${total.skipped} skipped` : ""}</span>
               </div>

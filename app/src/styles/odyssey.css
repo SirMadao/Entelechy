@@ -73,8 +73,8 @@
     background: linear-gradient(105deg,transparent 35%,#ffc15a55,transparent 65%);
     animation: od-sweep .6s ease-out both;
   }
-@keyframes od-rise { from { opacity: 0; transform: translateY(24px); } 70% { box-shadow: 0 0 24px #ffc15a55; } }
-@keyframes od-ignite { from { transform: scale(.4) rotate(-60deg); } 65% { transform: scale(1.14); background: var(--xp); color: var(--bg); } }
+@keyframes od-rise { from { opacity: 0; transform: translateY(24px); } 70% { opacity:1; } }
+@keyframes od-ignite { from { transform: scale(.4) rotate(-60deg); } 65% { transform: scale(1.14); opacity:1; } }
 @keyframes od-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @media (max-width: 600px) {
   .odyssey nav a { flex: 1 0 auto; font-size: 14px; padding: 0 5px; }
@@ -192,7 +192,7 @@
   .odyssey nav[data-tab=history]::after { transform:translate(calc(100% + 8px),52px); }
 }
 :where(:root:not([data-motion="reduced"])) .odyssey nav::after { transition:transform .24s ease-out; }
-:where(:root:not([data-motion="reduced"])) .cockpit a.button:not(.primary) { transition:box-shadow .18s,border-color .18s,transform .15s; }
+:where(:root:not([data-motion="reduced"])) .cockpit a.button:not(.primary) { transition:transform .15s; }
 :where(:root:not([data-motion="reduced"])) .cockpit a.button:not(.primary):active { transform:scale(.98); }
 :where(:root:not([data-motion="reduced"])) .cockpit a.button:not(.primary):is(:hover,:focus-visible,:active)::after {
     content:""; position:absolute; inset:0; pointer-events:none;

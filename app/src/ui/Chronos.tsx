@@ -539,7 +539,7 @@ export function Chronos() {
                   </div>
                 );
               })}
-              {cursor !== null && <div className="cursor" style={{ top: `${(cursor * 100) / 1440}%` }}>{showClock(cursor)}</div>}
+              {cursor !== null && <div key={cursor} className="cursor" style={{ top: `${(cursor * 100) / 1440}%` }}>{showClock(cursor)}</div>}
               {nowMin !== null && <div className="now" style={{ top: `${(nowMin * 100) / 1440}%` }}><time>{showClock(nowMin)}</time></div>}
             </div>
           </div>
