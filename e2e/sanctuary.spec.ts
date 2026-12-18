@@ -8,12 +8,11 @@ test("Sanctuary modes, subjects and motion", async ({page}) => {
   await expect(page.getByRole("timer")).toHaveText("01:30:00");
   await button("Stopwatch").click();
   await expect(page.getByRole("timer")).toHaveText("00:00:00");
-  const motion = page.getByLabel("Pause motion");
-  await motion.check();
-  await expect(page.locator(".dial .spin").first()).toHaveCSS("animation-name", "none");
-  await motion.uncheck();
+  await expect(page.getByLabel("Pause motion")).toHaveCount(0);
+  const ring = page.locator(".dial .spin").first();
+  await expect(ring).toHaveCSS("animation-name", "spin");
   await page.emulateMedia({reducedMotion:"reduce"});
-  await expect(motion).toBeDisabled();
+  await expect(ring).toHaveCSS("animation-name", "none");
   await button("Add subject or activity").click();
   await page.getByLabel("Activity name").fill("Further Maths");
   await button("Save").click();

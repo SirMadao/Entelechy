@@ -76,18 +76,6 @@ export function Sanctuary() {
   const [intervals, setIntervals] = useState(false);
   const [pomo, setPomo] = useState(false);
   const [round, setRound] = useState<Round | null>(null);
-  const [paused, setPaused] = useState(() => localStorage.getItem("sanctuary.motion") === "paused");
-  const [reduce, setReduce] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduce(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  useEffect(() => {
-    if (paused || reduce) document.documentElement.dataset.motion = "paused";
-    return () => { delete document.documentElement.dataset.motion; };
-  }, [paused, reduce]);
   const ticked = useNow(1000);
   const now = Math.max(ticked, Date.now()); // no stale second straight after a click
   const [me, setMe] = useState<string | null>(null);
@@ -232,11 +220,6 @@ export function Sanctuary() {
               }}>{subject ? "Activity · " + name : name}</a>}
           </div>
         </div>
-        <label className="pause-motion"><input type="checkbox" checked={paused || reduce} disabled={reduce}
-          onChange={e => {
-            setPaused(e.target.checked);
-            localStorage.setItem("sanctuary.motion", e.target.checked ? "paused" : "on");
-          }} />Pause motion</label>
       </div>
 
       {settle && (() => {
