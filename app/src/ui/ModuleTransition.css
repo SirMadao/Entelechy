@@ -1,6 +1,6 @@
 .module-transition {
   position:fixed;inset:0;z-index:200;pointer-events:none;display:grid;place-items:center;
-  color:#effcff;background:radial-gradient(ellipse at center,#07233c 0%,#020812 40%,#000 78%);
+  color:#effcff;background:#000;
   animation:module-fade .74s both;overflow:hidden;
 }
 .module-transition::before {
@@ -47,7 +47,7 @@
 @keyframes module-lock {0%,100%{transform:scaleX(1.4);opacity:0} 37%,78%{transform:none;opacity:1}}
 @keyframes module-glint {from{transform:translateX(-45%)}to{transform:translateX(45%)}}
 @media(prefers-reduced-motion:reduce){
-  .module-transition {opacity:0;animation:module-soft .14s both !important}
+  .module-transition {display:none}
   .module-transition > *, .module-transition::before {display:none}
 }
-@keyframes module-soft {from{opacity:.16}to{opacity:0}}
+

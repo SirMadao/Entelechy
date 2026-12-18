@@ -1,3 +1,4 @@
+import { Atmosphere } from "./HudEffects";
 import { Nexus } from "./Nexus";
 import "./Navigation.css";
 /**
@@ -89,6 +90,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
   const close = () => menu.current?.close();
   return (
     <div className="frame">
+      <Atmosphere />
       <ModuleTransition name={CRUMBS[route]} icon={MODULES.find(m=>m.route===route)?.icon} />
       <aside className="side-nav">
         <a className="brand" href="#/cockpit"><img src="/logo.svg" alt="" width="34" height="34" />Entelechy</a>
@@ -101,7 +103,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
         <header className="top">
           <div>
             <div className="crumb">{GROUP_OF[route]}　/　{CRUMBS[route]}</div>
-            <h1>{TITLES[route]}</h1>
+            <h1 key={route}>{TITLES[route]}</h1>
           </div>
           <div className="top-tools">
             <Nexus />

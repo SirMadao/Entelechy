@@ -1,3 +1,4 @@
+import { Count } from "./HudEffects";
 import { PRACTICE_ACTIVITY } from "../../../shared/src/practice";
 import "./Awards.css";
 import { Insignia } from "./Insignia";
@@ -10,7 +11,7 @@ import { liveQuery } from "dexie";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SUBJECTS } from "../../../shared/src/academy/subjects";
 import {
-  freshUnlocks, loggedAt, progression, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
+  FRESH_UNLOCK_MS, freshUnlocks, loggedAt, progression, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
   type Progression, type QuestStatus, type AchievementStatus, type TitleStatus,
 } from "../../../shared/src/progression";
 import { liveSession, levelCost } from "../../../shared/src/xp";
@@ -132,11 +133,11 @@ function Profile({ prog }: { prog: Progression }) {
         <div role="meter" aria-label="Level progress" aria-valuenow={into} aria-valuemin={0} aria-valuemax={cost}>
           <Meter have={into} need={cost} />
         </div>
-        <b>{into.toLocaleString("en-GB")} / {cost.toLocaleString("en-GB")} XP</b>
+        <b><Count value={into}/> / {cost.toLocaleString("en-GB")} XP</b>
         <div>{(cost - into).toLocaleString("en-GB")} XP to level {level + 1}</div>
       </div>
       <div className="od-life">
-        <div className="od-line">Lifetime XP <b>{prog.total.toLocaleString("en-GB")}</b></div>
+        <div className="od-line">Lifetime XP <b><Count value={prog.total}/></b></div>
         <a href="#/odyssey?tab=titles">Title · {prog.worn.name}</a>
       </div>
     </div>
@@ -387,16 +388,28 @@ function Badges({ prog, data, badge }: { prog: Progression; data: Data; badge: s
 // Stay mounted between modules so ending a session can celebrate without visiting Odyssey.
 function Unlocks({ prog }: { prog: Progression }) {
   const last = useRef(prog);
-  const [queue, setQueue] = useState<{ label: string; title: string; href: string }[]>([]);
+  const [queue, setQueue] = useState<{ label: string; title: string; href: string; art?: string }[]>([]);
+  const [gain,setGain]=useState<{at:number; amount:number}>();
   const head = queue[0];
   useEffect(() => {
     const previous = last.current;
     last.current = prog;
     if (previous === prog) return;
     const fresh = freshUnlocks(previous, prog, Date.now());
-    const next = fresh.achievements.map(a => ({
+    const next: typeof queue = fresh.achievements.map(a => ({
+      art:a.id,
       label: "Achievement unlocked", title: a.name, href: badgesUrl + "&badge=" + encodeURIComponent(a.id),
     }));
+    const since=Date.now()-FRESH_UNLOCK_MS;
+    for(const t of prog.titles){
+      if(t.earnedAt!==null && t.earnedAt>=since && previous.titles.some(old=>old.id===t.id && old.earnedAt===null)){
+        next.push({label:"Title unlocked",title:t.name,art:t.id,href:"#/odyssey?tab=titles"});
+      }
+    }
+    const at=prog.ledger[prog.ledger.length-1]?.at;
+    if(at && at>=since && prog.total>previous.total && !next.length && fresh.levelUpAt===null){
+      setGain({at,amount:prog.total-previous.total});
+    }
     if (fresh.levelUpAt !== null) {
       next.unshift({ label: "Level up · " + time(fresh.levelUpAt), title: "Level " + prog.level.level + " · +" + (prog.total - previous.total) + " XP", href: "#/odyssey?tab=titles" });
     }
@@ -407,7 +420,18 @@ function Unlocks({ prog }: { prog: Progression }) {
     const timer = setTimeout(() => setQueue(q => q.slice(1)), 5500);
     return () => clearTimeout(timer);
   }, [head]);
-  return <div role="status" className="od-unlocks">{head && <div key={head.title} className="od-toast">
+  useEffect(()=>{
+    if(!gain)return;
+    const timeout=setTimeout(()=>setGain(undefined),1450);
+    return ()=>clearTimeout(timeout);
+  },[gain]);
+  return <div role="status" className="od-unlocks">
+    {gain && !head && <div key={gain.at} className="hud-gain">+{gain.amount} XP</div>}
+    {head && <div key={head.label+head.title} className="hud-award" aria-hidden="true">
+      {head.art?<Insignia id={head.art}/>:<Icon name="odyssey"/>}
+      <small>{head.label}</small><strong>{head.title}</strong>
+    </div>}
+    {head && <div key={head.title} className="od-toast">
     <Icon name="odyssey" /><a href={head.href} onClick={() => setQueue([])}><span className="od-kicker">{head.label}</span>{head.title}</a>
     <button aria-label="Dismiss unlock" onClick={() => setQueue(q => q.slice(1))}>×</button>
   </div>}</div>;
