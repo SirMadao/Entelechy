@@ -20,7 +20,6 @@ import { db, sync, useNow } from "../state";
 import { atTimeOnDayOf, duration, timeOfDay } from "./format";
 
 const PLAN = "sanctuary.plannedMin";
-const PLAN_OPTIONS = [25, 50, 90] as const;
 /** XP per focused minute (D-023). The full XP ledger arrives with the progression rules (R6a). */
 const XP_PER_MIN = 1;
 
@@ -248,12 +247,6 @@ export function Sanctuary() {
               </svg>
               Timer
             </button>
-            {plan && (
-              <select aria-label="Planned length" value={plan} onChange={e => choosePlan(Number(e.target.value))}>
-                {!PLAN_OPTIONS.some(m => m === plan) && <option value={plan}>{plan} min</option>}
-                {PLAN_OPTIONS.map(m => <option key={m} value={m}>{m} min</option>)}
-              </select>
-            )}
           </div>
         )}
       </div>

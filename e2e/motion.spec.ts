@@ -1,10 +1,25 @@
 import { expect, test } from "@playwright/test";
 
-test("the badge rests between interactions and honours reduced motion", async ({ page }) => {
-  await page.goto("/");
-  const badge = page.locator(".cockpit .badge");
-  await expect(badge.locator(".spin").first()).toHaveCSS("animation-name", "none");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await badge.click();
-  await expect(badge.locator(".spin").first()).toHaveCSS("animation-name", "none");
+test("Instruments rotate independently of module switches and honour reduced motion", async ({page})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.goto("/#/cockpit");
+  for (const selector of [".badge .spin",".reactor .spin"]) {
+    await expect(page.locator(selector).first()).toHaveCSS("animation-name","spin");
+  }
+  const mic=page.getByRole("button",{name:"Open Nexus"});
+  const centre=await mic.evaluate(el=>{
+    const target=el.getBoundingClientRect(),icon=el.querySelector("svg")!.getBoundingClientRect();
+    return Math.hypot(icon.x+icon.width/2-target.x-target.width/2,icon.y+icon.height/2-target.y-target.height/2);
+  });
+  expect(centre).toBeLessThan(1);
+  expect(await page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toBe("scan");
+  await page.goto("/#/sanctuary");
+  await expect(page.locator(".dial .spin").first()).toHaveCSS("animation-name","spin");
+  await page.goto("/#/odyssey");
+  await expect(page.locator(".od-orbit").first()).toHaveCSS("animation-name","od-spin");
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(page.locator(".od-orbit").first()).toHaveCSS("animation-name","none");
+  await page.goto("/#/cockpit");
+  await page.locator(".cockpit .badge").click();
+  await expect(page.locator(".cockpit .badge .spin").first()).toHaveCSS("animation-name","none");
 });
