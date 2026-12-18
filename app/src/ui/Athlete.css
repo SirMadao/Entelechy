@@ -91,3 +91,17 @@
   .ath-rim {animation:athlete-turn 22s linear infinite;transform-origin:0 0}
   .ath-current {animation:scope-acquire 550ms ease-out;transform-origin:0 0}
 }
+
+.ath .ath-scope button.ath-axis {
+  appearance:none; padding:0; border:0; border-radius:0; box-shadow:none;
+  transform:translate(-50%,-50%); background:radial-gradient(ellipse,#091829 30%,transparent 73%);
+  transition:color .18s,text-shadow .18s;
+}
+.ath .ath-scope button.ath-axis::before,.ath .ath-scope button.ath-axis::after {content:none}
+.ath .ath-scope button.ath-axis:is(:hover,:active,[aria-pressed=true]) {
+  color:#b6f7ff; text-shadow:0 0 5px #16ceff,0 0 13px #22daff;
+}
+.ath .ath-scope button.ath-axis:not(:focus-visible) {outline:none}
+.ath .ath-scope button.ath-axis:focus-visible {outline:2px solid var(--accent)}
+.ath-credit {position:fixed;top:80px;right:20px;z-index:35;padding:12px 18px;border:1px solid var(--xp);color:var(--xp);background:#07131e;font:700 17px var(--font-mono);pointer-events:none}
+.move-order {grid-column:1/-1;display:flex;gap:6px}

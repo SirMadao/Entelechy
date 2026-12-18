@@ -1,0 +1,5 @@
+.cockpit .athlete-today {order:6}
+.athlete-today > div {display:grid; gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.athlete-today article {padding:12px;border-left:2px solid var(--accent);background:var(--strip)}
+.athlete-today a.button {display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line-control);color:var(--text);text-decoration:none}
+@media(max-width:760px){.athlete-today > div {grid-template-columns:1fr}}

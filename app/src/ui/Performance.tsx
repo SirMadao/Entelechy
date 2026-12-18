@@ -35,7 +35,9 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
   useNow(60000);
   const now = Date.now();
   const at = (date: number) => radar(section, sport.tests, sport.allResults, date);
+  const [selected,select]=useState<StatId>();
   const current = at(now), old = at(now - 90 * 86400000);
+  const axis=current.axes.find(a=>a.stat===selected);
   return <section className="panel ath-radar">
     <div><h2>{section} · Last 90 days</h2>
       <div className="ath-scope">
@@ -61,7 +63,7 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
             const p = point(i,r); return p.x + "," + p.y;
           }).join(" ")} />)}
           {current.axes.map((a,i) => { const p = point(i,125);
-            return <line key={a.stat} x2={p.x} y2={p.y} strokeDasharray="2 3" stroke="#486588" />;
+            return <line key={a.stat} x2={p.x} y2={p.y} strokeDasharray="2 3" stroke={a.stat===selected?"var(--accent)":"#486588"} />;
           })}
           <g className="ath-scan" stroke="var(--accent)">
             {Array.from({length:20},(_,i)=><path key={i} transform={"rotate("+(-2*i)+")"} d="M0 0L-4.4 -124H0Z" fill="currentColor" fillOpacity={.21*(1-i/20)} stroke="none"/>)}
@@ -74,14 +76,20 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
         </svg>
         {current.axes.map((a,i) => {
           const p = point(i,149);
-          return <span className="ath-axis" key={a.stat}
+          return <button type="button" className="ath-axis" key={a.stat} aria-pressed={a.stat===selected} onClick={()=>select(a.stat===selected?undefined:a.stat)}
             style={{ left: (50+p.x/4)+"%", top: (50+p.y/3.52)+"%" }}>
-            {a.label}<b>{a.score === null ? "—" : Math.round(a.score)}</b></span>;
+            {a.label}<b>{a.score === null ? "—" : Math.round(a.score)}</b></button>;
         })}
       </div>
       <div className="ath-key"><span>● Current</span><span>◌ 90 days ago</span></div>
     </div>
-    <div><h2>Overall score</h2>
+    <div aria-live="polite">{axis ? <><h2>{axis.label} · Score</h2>
+      <strong className="ath-number">{axis.score??"—"}</strong> / 100
+      <p>Best results in the last 90 days</p>
+      {axis.from.map(x=><div key={x.test.id} className="ath-item">{x.test.name}<b>{value(x.test,x.result)} · {x.score}/100</b></div>)}
+      {!axis.from.length && <p>No recent results for this axis.</p>}
+      <button className="link" onClick={()=>select(undefined)}>All scores</button>
+    </> : <><h2>Overall score</h2>
       <strong className="ath-number">{current.overall ?? "—"}</strong> / 100
       <p>{current.filled} of 5 axes measured · Only recent results count.</p>
       <dl className="ath-breakdown">
@@ -89,7 +97,7 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
           <dt>{axis.label}</dt><dd>{axis.score ?? "—"}</dd>
           {axis.from.map(x => <dd key={x.test.id}>{x.test.name} · {value(x.test,x.result)} · {Math.round(x.score)}/100</dd>)}
         </div>)}
-      </dl>
+      </dl></>}
     </div>
   </section>;
 }
