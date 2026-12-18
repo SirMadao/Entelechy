@@ -1,0 +1,4 @@
+.cockpit .day-recap { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:16px; overflow-wrap:anywhere; }
+.cockpit .day-recap h2 { margin-bottom:5px; }
+.cockpit .day-recap .mono { color:var(--text-muted); margin-top:5px; font-size:14px; }
+.cockpit .day-recap > div { padding-left:12px; border-left:2px solid var(--accent); }
