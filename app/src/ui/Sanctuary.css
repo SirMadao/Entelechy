@@ -9,7 +9,6 @@
 .sanctuary-grid .timer-icon { flex:none }
 .sanctuary-grid .activity-picker { text-align:left; margin:0; color:var(--text-muted); text-decoration:none }
 .sanctuary-grid .activity-picker:hover { color:var(--accent) }
-.sanctuary-grid .pause-motion { display:flex; flex:none; white-space:nowrap }
 .sanctuary-grid .panel-head { flex-wrap:wrap; gap:10px; margin-bottom:14px }
 .sanctuary-grid .dial > div { width:58%; line-height:1.25 }
 .sanctuary-grid .dial .cap { display:block; letter-spacing:.1em; font-size:clamp(10px,3cqi,15px) }
@@ -42,11 +41,9 @@
   .sanctuary-grid .panel { padding:14px 10px }
   .sanctuary-grid .timer-heading { gap:6px }
   .sanctuary-grid .timer-icon { width:34px; height:40px }
-  .sanctuary-grid .pause-motion { font-size:11px; gap:3px }
   .sanctuary-grid .mode-switch button { padding:0 6px }
   .sanctuary-grid .mode-switch button svg { display:none }
 }
 @media(prefers-reduced-motion:reduce) {
   .sanctuary-grid .dial .arc { transition:none }
 }
-:root[data-motion="paused"] .sanctuary-grid * { transition:none !important }
