@@ -1,0 +1,4 @@
+.cockpit .nx-review {order:7}
+.nx-review p {white-space:pre-line; line-height:1.55}
+.cockpit .nx-nudge {position:fixed;z-index:25;top:82px;right:14px;width:min(365px,calc(100vw - 28px));background:var(--panel,#091727);box-shadow:0 14px 40px #0009}
+.nx-nudge button:first-child {float:right;min-width:44px}
