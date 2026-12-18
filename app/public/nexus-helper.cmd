@@ -71,8 +71,10 @@ if ($mode -eq 'install') {
   Unblock-File -LiteralPath $installed -ErrorAction SilentlyContinue
   $shell = New-Object -ComObject WScript.Shell
   $link = $shell.CreateShortcut($startupLink)
-  $link.TargetPath = $psExe
-  $link.Arguments = Get-RunArguments
+  # conhost --headless starts PowerShell with no window at all, not even a flash at sign-in.
+  $conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
+  if (Test-Path $conhost) { $link.TargetPath = $conhost; $link.Arguments = "--headless `"$psExe`" " + (Get-RunArguments) }
+  else { $link.TargetPath = $psExe; $link.Arguments = Get-RunArguments }
   $link.WindowStyle = 7
   $link.Description = 'Brings Entelechy to the front when you say Hey Nexus'
   $link.Save()
