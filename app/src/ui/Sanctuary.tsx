@@ -1,3 +1,4 @@
+import { ReactorSweep } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import "./Sanctuary.css";
 import { liveQuery } from "dexie";
@@ -43,7 +44,7 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
     <div className="dial">
       <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="225" />
-        <circle className="hud-second" cx="230" cy="230" r="218" pathLength="60" stroke="white" strokeWidth="9" strokeDasharray=".55 59.45"/>
+        <ReactorSweep centre={230} radius={199} />
         <circle cx="230" cy="230" r="217" strokeWidth="8" stroke="var(--accent)" strokeDasharray="1 9" />
         <circle cx="230" cy="230" r="215" strokeWidth="13" pathLength="60" stroke="var(--accent-bright)" strokeDasharray=".08 4.92" />
         <g stroke="var(--accent)">

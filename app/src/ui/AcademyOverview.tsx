@@ -1,3 +1,4 @@
+import "./PanelStacks.css";
 import "./StudyLayout.css";
 /**
  * Academy overview, after Euly's Academy (Dan asked for it, 16 December 2026):
@@ -112,6 +113,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
       )}
 
       <div className="overview-grid">
+        <div className="overview-grid overview-stack">
         <section className="panel" aria-labelledby="next-title">
           <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}{strand ? ` / ${spec.strands?.[strand]?.name}` : ""}</h2></div>
           <p className="muted small">Topics losing you marks in past papers come first, then topics by time since you revised them.</p>
@@ -124,6 +126,9 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
             ))}
           </ol>
         </section>
+        <ExamPapers spec={spec} exams={exams} today={today} refresh={refresh} />
+        </div>
+        <div className="overview-stack">
         <section className="panel" aria-labelledby="sum-title">
           <div className="panel-head"><h2 id="sum-title">{spec.name}</h2></div>
           <div className="stats-row">
@@ -139,11 +144,6 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
           </div>
           <div className="bar"><i style={{ width: `${topics.length ? (100 * reviewed) / topics.length : 0}%` }} /></div>
         </section>
-
-        <ExamPapers spec={spec} exams={exams} today={today} refresh={refresh} />
-
-
-
         <section className="panel" aria-labelledby="topics-title">
           <div className="panel-head"><h2 id="topics-title">Topics</h2></div>
           <div className="row filters" role="group" aria-label="Filter topics">
@@ -178,6 +178,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
             ))}
           </div>
         </section>
+        </div>
       </div>
     </div>
   );

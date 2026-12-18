@@ -1,3 +1,4 @@
+import "./PanelStacks.css";
 import { Count } from "./HudEffects";
 import { PRACTICE_ACTIVITY } from "../../../shared/src/practice";
 import "./Awards.css";
@@ -200,7 +201,8 @@ function Milestones({ prog, data, now }: { prog: Progression; data: Data; now: n
   }
   const days = [...new Set(prog.ledger.filter(g => g.source === "focus").map(g => dayKey(g.at)))].reverse();
   return <>
-    <div className="od-pair">
+    <div className="od-pair od-milestones">
+      <div>
       <section className="panel"><div className="panel-head od-awards-head">
         <div><h2>Achievements</h2><span className="od-stat">{earned.length} of {prog.achievements.length} earned</span></div>
         <a className="od-action" href={badgesUrl} aria-label="View all achievements">View all →</a>
@@ -208,20 +210,21 @@ function Milestones({ prog, data, now }: { prog: Progression; data: Data; now: n
         {[...earned, ...prog.achievements.filter(a => a.earnedAt === null)].slice(0,5).map(a =>
           <div className={"od-line od-" + a.group} key={a.id}><div>{a.name} · <span>{a.earnedAt === null ? "Locked" : date(a.earnedAt)}</span><br /><span>{a.description}</span></div></div>)}
       </section>
+      <section className="panel"><h2>Active days</h2><p>{days.length} days with focus XP · Rest days cost no XP.</p>
+        {!!days.length && <details><summary>View days</summary>{days.join(" · ")}</details>}
+      </section>
+      </div>
+      <div>
       <section className="panel"><h2>Hall of fame</h2>
         {!history.length && <p>Your first unlock will appear here.</p>}
         {history.sort((a,b) => b.at-a.at).map(h => <div className="od-line" key={h.name}><span>{date(h.at)}</span><a href={h.url}>{h.name}</a></div>)}
       </section>
-    </div>
-    <div className="od-pair">
-      <section className="panel"><h2>Active days</h2><p>{days.length} days with focus XP · Rest days cost no XP.</p>
-        {!!days.length && <details><summary>View days</summary>{days.join(" · ")}</details>}
-      </section>
-      <section className="panel"><div className="panel-head"><h2>Exam bosses</h2><a href="#/academy">Open Academy →</a></div>
+      <section className="panel"><div className="panel-head"><h2>Exam bosses</h2><a className="od-action" href="#/academy">Open Academy →</a></div>
         {!exams.length && <p>No upcoming exam dates.</p>}
         {exams.map(e => <div className="od-line" key={e.subject + e.component}><div>{SUBJECTS.find(s => s.id === e.subject)?.name} · {e.component}<br />
           <span>{daysBetween(today,e.day!)} days · {date(Date.parse(e.day!))} {e.session}</span></div></div>)}
       </section>
+      </div>
     </div>
   </>;
 }

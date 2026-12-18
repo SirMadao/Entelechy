@@ -20,10 +20,10 @@
 :where(:root:not([data-motion="reduced"])) .hud-sky i+i {animation:hud-drift 12s steps(56) alternate-reverse infinite}
 :where(:root:not([data-motion="reduced"])) .shell .panel::before {animation:hud-draw .55s .16s backwards}
 :where(:root:not([data-motion="reduced"])) .shell .top h1 {animation:hud-flicker .72s ease-in-out}
-:where(:root:not([data-motion="reduced"])) .shell .panel h2 {animation:hud-flicker .55s .19s ease-out}
+:where(:root:not([data-motion="reduced"])) .shell .panel h2:not(.ath h2) {animation:hud-flicker .55s .19s ease-out}
 :where(:root:not([data-motion="reduced"])) .shell :is(.od-meter,.bar,.segments)>i {position:relative;overflow:hidden;transform-origin:left;animation:hud-fill .76s .18s backwards}
 :where(:root:not([data-motion="reduced"])) .shell :is(.od-meter,.bar)>i::after {content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 34%,#fff9,transparent 66%);animation:hud-sweep 1.25s .38s both}
-:where(:root:not([data-motion="reduced"])) .shell .hud-second {transform-origin:center;animation:hud-tick 60s steps(60) infinite}
+:where(:root:not([data-motion="reduced"])) .shell .hud-second {transform-box:view-box;transform-origin:center;animation:hud-tick 12s linear infinite}
 :where(:root:not([data-motion="reduced"])) .shell .focus[data-running=true] .dial-light {animation:hud-live 2s ease-in-out infinite alternate}
 :where(:root:not([data-motion="reduced"])) .hud-gain {animation:hud-gain 1.42s both}
 :where(:root:not([data-motion="reduced"])) .hud-award {position:fixed;inset:0;display:grid;justify-items:center;align-content:center;gap:16px;pointer-events:none;
