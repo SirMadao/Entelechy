@@ -1,3 +1,4 @@
+import { NexusSettings } from "./ui/NexusSettings";
 import { lazy, Suspense } from "react";
 import { Odyssey } from "./ui/Odyssey";
 import { useEffect } from "react";
@@ -31,6 +32,7 @@ export function App() {
           <PairPanel />
           <AttentionPanel />
           <DevicesPanel />
+          <NexusSettings />
           <DataPanel />
         </>
       )}
