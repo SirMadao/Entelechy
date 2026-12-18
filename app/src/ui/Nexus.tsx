@@ -1,3 +1,4 @@
+import { reducedMotion } from "../motion";
 import { NexusHud } from "./NexusHud";
 import { useWake } from "./NexusSettings";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +22,7 @@ const deletes = {
 
 function Reply({text, spoken}:{text:string; spoken:number|null}){
   // While Nexus speaks, the text appears word by word with the voice.
-  return <p>{spoken===null || matchMedia("(prefers-reduced-motion: reduce)").matches ? text : text.slice(0,spoken)}</p>;
+  return <p>{spoken===null || reducedMotion() ? text : text.slice(0,spoken)}</p>;
 }
 
 function Proposal({ turn, spoken }: {turn:Turn; spoken:number|null}) {
@@ -177,7 +178,7 @@ export function Nexus() {
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
     {open && createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase}
       onPointerMove={e=>{
-        if(e.pointerType!=="mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+        if(e.pointerType!=="mouse" || reducedMotion())return;
         e.currentTarget.style.setProperty("--nx-x", (e.clientX/innerWidth-.5)*20+"px");
         e.currentTarget.style.setProperty("--nx-y", (e.clientY/innerHeight-.5)*14+"px");
       }} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>

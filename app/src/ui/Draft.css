@@ -1,6 +1,4 @@
 .chronos2 .save-destination { color:var(--text-muted); font-size:14px; margin-top:8px; }
 .chronos2 .block.draft[data-reveal=true] { outline:2px solid var(--accent); outline-offset:2px; }
-@media(prefers-reduced-motion:no-preference) {
-  .chronos2 .block.draft[data-reveal=true] { animation: reveal-draft .6s ease-out; }
-}
+:where(:root:not([data-motion="reduced"])) .chronos2 .block.draft[data-reveal=true] { animation: reveal-draft .6s ease-out; }
 @keyframes reveal-draft { from { box-shadow:0 0 18px var(--accent); } }

@@ -9,6 +9,7 @@ async function fits(p: Page) {
   expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 test.beforeEach(async ({page}) => {
+  await page.addInitScript(()=>localStorage.setItem("entelechy.motion","system")); // follow the emulated system setting
   await page.goto("/#/athlete");
   await expect(button(page,"Football")).toBeVisible();
 });

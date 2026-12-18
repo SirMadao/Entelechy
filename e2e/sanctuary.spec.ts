@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("Sanctuary modes, subjects and motion", async ({page}) => {
+  await page.addInitScript(()=>localStorage.setItem("entelechy.motion","system")); // follow the emulated system setting
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/#/sanctuary");
   const button = (name: string) => page.getByRole("button", {name, exact:true});

@@ -1,3 +1,4 @@
+import { onMotionChange, reducedMotion } from "../motion";
 import { bloom } from "./NexusBloom";
 import { useEffect, useRef } from "react";
 import { voiceLevel } from "../nexus/speech";
@@ -86,7 +87,7 @@ export function Orb({phase}:{phase:string}) {
     let fx:ReturnType<typeof bloom>;
     const began=performance.now();
     const c=el.getContext("2d")!;
-    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced={get matches(){return reducedMotion();}};
     let frame=0, last=0, angle=0, pulse=0;
     let release:(()=>void)|undefined;
     let analyser:AnalyserNode|undefined;
@@ -184,8 +185,8 @@ export function Orb({phase}:{phase:string}) {
         if(reduced.matches)restart();
       });
     });
-    reduced.addEventListener("change",restart);
-    return ()=>{cancelAnimationFrame(warm);fx?.dispose();cancelAnimationFrame(frame);release?.();reduced.removeEventListener("change",restart);};
+    const unwatch=onMotionChange(restart);
+    return ()=>{cancelAnimationFrame(warm);fx?.dispose();cancelAnimationFrame(frame);release?.();unwatch();};
   },[]);
   return <div className="nx-orb" aria-hidden="true"><canvas ref={canvas} width="800" height="800"/><canvas className="nx-bloom" ref={light} width="512" height="512"/><i className="nx-gyro"/></div>;
 }

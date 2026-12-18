@@ -46,18 +46,17 @@
 @keyframes module-title {0%{opacity:0;transform:scaleX(.8);filter:blur(5px)} 42%,100%{opacity:1;transform:none;filter:none}}
 @keyframes module-lock {0%,100%{transform:scaleX(1.4);opacity:0} 37%,78%{transform:none;opacity:1}}
 @keyframes module-glint {from{transform:translateX(-45%)}to{transform:translateX(45%)}}
-@media(prefers-reduced-motion:reduce){
-  .module-transition {display:none}
-  .module-transition > *, .module-transition::before {display:none}
-}
+:where(:root[data-motion="reduced"]) .module-transition {display:none}
+:where(:root[data-motion="reduced"]) .module-transition > *, :where(:root[data-motion="reduced"]) .module-transition::before {display:none}
 
+:where(:root:not([data-motion="reduced"]))[data-switching]::after {content:"";position:fixed;inset:0;background:#000;z-index:205;pointer-events:none}
 
-@media(prefers-reduced-motion:no-preference){
-  html[data-switching]::after {content:"";position:fixed;inset:0;background:#000;z-index:205;pointer-events:none}
-  .module-transition::before {animation:module-grid .18s .30s backwards}
-  .module-transition .module-reticle,.module-transition .module-reticle g,.module-transition .module-lock {animation-delay:.30s}
-  .module-transition .module-lock :is(svg,span) {animation-delay:.34s}
-  .module-transition .module-lock::after {animation-delay:.38s}
-}
+:where(:root:not([data-motion="reduced"])) .module-transition::before {animation:module-grid .18s .30s backwards}
+
+:where(:root:not([data-motion="reduced"])) .module-transition .module-reticle,:where(:root:not([data-motion="reduced"])) .module-transition .module-reticle g,:where(:root:not([data-motion="reduced"])) .module-transition .module-lock {animation-delay:.30s}
+
+:where(:root:not([data-motion="reduced"])) .module-transition .module-lock :is(svg,span) {animation-delay:.34s}
+
+:where(:root:not([data-motion="reduced"])) .module-transition .module-lock::after {animation-delay:.38s}
 @keyframes module-grid {from{opacity:0}}
 html[data-switching] .hud-ripple,body:has(.module-transition) .hud-ripple {display:none}

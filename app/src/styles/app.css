@@ -20,7 +20,7 @@ main.shell { width: 100%; max-width: 1760px; margin: 0; padding: 0 32px 16px; pa
 .pause-motion { display: inline-flex; align-items: center; gap: 8px; font: 13px var(--font-mono); text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); cursor: pointer; }
 .pause-motion input { accent-color: var(--accent); width: 16px; height: 16px; min-height: 0; padding: 0; }
 .menu-button { display: none !important; }
-:root[data-motion="paused"] *, :root[data-motion="paused"] *::before, :root[data-motion="paused"] *::after { animation: none !important; }
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation: none !important; }
 
 /* Header and navigation */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 77px; border-bottom: 1px solid var(--line); position: relative; margin-bottom: 15px; }
@@ -452,15 +452,15 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 
 /* Button motion, ported from Euly's ambient.css: a glint sweeps across on hover or
    keyboard focus, the button lifts on hover and presses down on click. */
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :is(button:not(.link), label.button, .side-nav a:not(.brand)) { transition: box-shadow .2s, border-color .2s, color .16s, background-color .2s, translate .18s; }
-  :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):is(:hover, :focus-visible) {
+@media (forced-colors: none) {
+  :where(:root:not([data-motion="reduced"])) :is(button:not(.link), label.button, .side-nav a:not(.brand)) { transition: box-shadow .2s, border-color .2s, color .16s, background-color .2s, translate .18s; }
+  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):is(:hover, :focus-visible) {
     border-color: var(--accent);
     box-shadow: inset 0 -2px 0 var(--accent), inset 0 0 16px #57e8ff20, 0 0 14px #16d6ff36;
   }
-  :is(button.primary:enabled):is(:hover, :focus-visible) { box-shadow: inset 0 1px 0 #fff9, 0 0 18px #42e6ff70; }
-  :where(button:not(.link):enabled, label.button) { position: relative; }
-  :is(button:not(.link):enabled, label.button):is(:hover, :focus-visible)::after {
+  :where(:root:not([data-motion="reduced"])) :is(button.primary:enabled):is(:hover, :focus-visible) { box-shadow: inset 0 1px 0 #fff9, 0 0 18px #42e6ff70; }
+  :where(:root:not([data-motion="reduced"])) :where(button:not(.link):enabled, label.button) { position: relative; }
+  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button):is(:hover, :focus-visible)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -470,12 +470,12 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
     animation: hud-glint .48s ease-out both;
   }
   @media (hover: hover) {
-    :is(button:not(.link):enabled, label.button):hover { translate: 0 -2px; }
-    .side-nav a:not(.brand):hover { translate: 3px 0; }
+    :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button):hover { translate: 0 -2px; }
+    :where(:root:not([data-motion="reduced"])) .side-nav a:not(.brand):hover { translate: 3px 0; }
   }
-  :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):active { translate: 0 1px; transition-duration: .06s; }
+  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):active { translate: 0 1px; transition-duration: .06s; }
   /* Tapping on a phone has no hover, so the glint runs on the press instead. */
-  :is(button:not(.link):enabled, label.button):active::after {
+  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button):active::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -537,10 +537,8 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 }
 .cockpit .badge svg > g { filter: var(--rim-light, none); }
 .cockpit .badge svg { overflow: visible; }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="paused"]) .cockpit .badge :is(svg > g, .level-arc) { transition: filter .25s ease-out; }
-  :root:not([data-motion="paused"]) .cockpit .badge:is(:active, [data-lit="true"]) :is(svg > g, .level-arc) { transition-duration: .06s; }
-}
+:where(:root:not([data-motion="reduced"])) .cockpit .badge :is(svg > g, .level-arc) { transition: filter .25s ease-out; }
+:where(:root:not([data-motion="reduced"])) .cockpit .badge:is(:active, [data-lit="true"]) :is(svg > g, .level-arc) { transition-duration: .06s; }
 .cockpit .badge span { color: var(--xp); font: 700 clamp(22px, 2vw, 32px) var(--font-mono); text-shadow: 0 0 12px #ffc15a66; }
 .cockpit .level-arc { filter: var(--gold-light, drop-shadow(0 0 4px #ffc15a66)); }
 .cockpit .segments {

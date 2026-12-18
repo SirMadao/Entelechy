@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import "./HudEffects.css";
+import { reducedMotion } from "../motion";
 
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = reducedMotion;
 
 // Keep the final value in the document for assistive technology. Only the
 // visual copy changes, without dispatching React renders on every frame.

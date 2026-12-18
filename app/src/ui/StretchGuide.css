@@ -30,12 +30,10 @@
 @keyframes digit-in {from {opacity:.45; transform:translateY(-.12em)}}
 @keyframes guide-turn {to {transform:rotate(-360deg)}}
 @keyframes pose-highlight {50% {stroke:#acfaff}}
-@media(prefers-reduced-motion:no-preference){
-  .stretch-dial .ath-number b {animation:digit-in 180ms ease-out}
-  .dial-ring {animation:guide-turn 30s linear infinite; transform-origin:0 0}
-  .pose-hold {animation:pose-highlight 4s ease-in-out infinite}
-  [data-paused=true] :is(.dial-ring,.pose-hold) {animation-play-state:paused}
-}
+:where(:root:not([data-motion="reduced"])) .stretch-dial .ath-number b {animation:digit-in 180ms ease-out}
+:where(:root:not([data-motion="reduced"])) .dial-ring {animation:guide-turn 30s linear infinite; transform-origin:0 0}
+:where(:root:not([data-motion="reduced"])) .pose-hold {animation:pose-highlight 4s ease-in-out infinite}
+:where(:root:not([data-motion="reduced"])) [data-paused=true] :is(.dial-ring,.pose-hold) {animation-play-state:paused}
 @media(max-width:740px){
   .stretch-stage .pose {padding:5px}
   .stretch-stage .pose svg {height:124px}
