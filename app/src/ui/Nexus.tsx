@@ -19,17 +19,12 @@ const deletes = {
   revision:"revision.delete", match:"sport.delete", result:"sport.delete"
 } as const;
 
-function Reply({text, speaking}:{text:string; speaking:boolean}){
-  const [length,setLength]=useState(0);
-  useEffect(()=>{
-    if(!speaking || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const timer=setInterval(()=>setLength(n=>Math.min(n+1,text.length)),48);
-    return ()=>clearInterval(timer);
-  },[speaking,text]);
-  return <p>{speaking && !matchMedia("(prefers-reduced-motion: reduce)").matches ? text.slice(0,length) : text}</p>;
+function Reply({text, spoken}:{text:string; spoken:number|null}){
+  // While Nexus speaks, the text appears word by word with the voice.
+  return <p>{spoken===null || matchMedia("(prefers-reduced-motion: reduce)").matches ? text : text.slice(0,spoken)}</p>;
 }
 
-function Proposal({ turn, speaking }: {turn:Turn; speaking:boolean}) {
+function Proposal({ turn, spoken }: {turn:Turn; spoken:number|null}) {
   const {answer,world}=turn;
   const [kept,setKept]=useState(answer.actions);
   const [choices,setChoices]=useState(answer.choose);
@@ -57,7 +52,7 @@ function Proposal({ turn, speaking }: {turn:Turn; speaking:boolean}) {
   }
   return <article className="nx-turn">
     <p className="nx-you">{turn.said}</p>
-    <Reply text={answer.reply} speaking={speaking}/>
+    <Reply text={answer.reply} spoken={spoken}/>
     <Source source={answer.source}/>
     {choices?.map((a,i)=><button key={i} onClick={()=>{setKept([...kept,a]);setChoices(undefined);}}>{label(a)}</button>)}
     {kept.map((a,i)=><div className="nx-line" key={i}>{label(a)}
@@ -84,6 +79,7 @@ export function Nexus() {
   const [input,setInput]=useState("");
   const [error,setError]=useState("");
   const [turns,setTurns]=useState<Turn[]>([]);
+  const [spoken,setSpoken]=useState<number|null>(null);
   const phone=/iPhone|iPod/i.test(navigator.userAgent);
   const log=useRef<HTMLDivElement>(null);
   const [waiting,setWaiting]=useState(false);
@@ -122,7 +118,8 @@ export function Nexus() {
       setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now())}]);
       if(voice){
         setPhase("Speaking");
-        await speak(answer.reply).catch(()=>{});
+        // Voices without word events keep the whole reply on screen.
+        await speak(answer.reply,{onWord:setSpoken,onEnd:()=>setSpoken(null)}).catch(()=>{});
       }
     } catch {
       if(session.current===id){setError("I couldn’t process that, sir. Please try again.");setInput(said);}
@@ -192,7 +189,7 @@ export function Nexus() {
         <div className="nx-phase" role="status">{!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase}</span>}</div>
         {input && <p className="nx-heard">{input}</p>}
         <div ref={log} className="nx-log" aria-live="polite">
-          {turns.map((turn,i)=><Proposal key={i} turn={turn} speaking={phase==="Speaking" && i===turns.length-1}/>)}
+          {turns.map((turn,i)=><Proposal key={i} turn={turn} spoken={i===turns.length-1 ? spoken : null}/>)}
         </div>
         {error && <p role="alert">{error}</p>}
 

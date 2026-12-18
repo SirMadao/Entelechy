@@ -192,8 +192,41 @@ function voice(): SpeechSynthesisVoice | null {
   return pool.find((v) => /premium|enhanced|natural|neural/i.test(v.name)) ?? pool.find((v) => v.localService) ?? pool[0] ?? null;
 }
 
+/** Hooks into the spoken reply, so the screen can move with the voice. */
+export interface SpeakEvents {
+  /** The voice started. */
+  onStart?: () => void;
+  /** A word started: `upTo` is how many characters of the text have been reached. */
+  onWord?: (upTo: number) => void;
+  /** The voice finished, failed or was cut off. */
+  onEnd?: () => void;
+}
+
+/**
+ * Where the voice is now, for the glow. Browsers don't hand over the spoken
+ * audio, so the level comes from speechSynthesis's own events: each word
+ * boundary is a beat. Some voices (Chrome's online Google voices) send no
+ * word events; then `words` stays 0 and `speechLevel` falls back to a gentle
+ * pulse so the glow never sits still while Nexus talks.
+ */
+const voiceState = { since: 0, lastWord: 0, words: 0 };
+
+/**
+ * Glow level 0–1 at time `now` (ms, performance.now clock). Pure, for tests:
+ * a word lifts it to 1 and it eases off over about a fifth of a second.
+ */
+export function speechLevel(now: number, s: { since: number; lastWord: number; words: number } = voiceState): number {
+  if (!s.since) return 0;
+  if (!s.words) return now - s.since < 350 ? 0 : 0.45 + 0.2 * Math.sin(now * 0.019) + 0.15 * Math.sin(now * 0.031);
+  const gap = Math.max(0, now - s.lastWord);
+  return 0.25 + 0.75 * Math.exp(-gap / 180);
+}
+
+/** The current glow level of Nexus's voice (0 when silent). */
+export const voiceLevel = () => speechLevel(performance.now());
+
 /** Reads Nexus's reply aloud. Resolves when it finishes (or straight away if speech is unavailable). */
-export function speak(text: string, opts: { rate?: number } = {}): Promise<void> {
+export function speak(text: string, opts: { rate?: number } & SpeakEvents = {}): Promise<void> {
   if (!canSpeak() || !text.trim()) return Promise.resolve();
   speechSynthesis.cancel();
   return new Promise((resolve) => {
@@ -202,8 +235,27 @@ export function speak(text: string, opts: { rate?: number } = {}): Promise<void>
     if (v) u.voice = v;
     u.lang = v?.lang ?? LANG;
     u.rate = opts.rate ?? 1.02;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      voiceState.since = voiceState.lastWord = voiceState.words = 0;
+      opts.onEnd?.();
+      resolve();
+    };
+    u.onstart = () => {
+      voiceState.since = performance.now();
+      voiceState.lastWord = voiceState.words = 0;
+      opts.onStart?.();
+    };
+    u.onboundary = (e) => {
+      if (e.name && e.name !== "word") return;
+      voiceState.lastWord = performance.now();
+      voiceState.words++;
+      opts.onWord?.(Math.min(text.length, e.charIndex + (e.charLength || 1)));
+    };
+    u.onend = finish;
+    u.onerror = finish;
     speechSynthesis.speak(u);
   });
 }

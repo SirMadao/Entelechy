@@ -1,5 +1,6 @@
 import { bloom } from "./NexusBloom";
 import { useEffect, useRef } from "react";
+import { voiceLevel } from "../nexus/speech";
 
 export function Mic() {
   return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -80,13 +81,13 @@ export function Orb({phase}:{phase:string}) {
       last=ms;
       const listening=!calm && state.current==="Listening";
       const thinking=!calm && state.current==="Thinking";
-      const speaking=!calm && state.current==="Speaking" && window.speechSynthesis?.speaking;
+      const speaking=!calm && state.current==="Speaking";
       if(listening && !release)monitor();
       if(!listening)release?.();
       data.fill(0);
       analyser?.getByteFrequencyData(data);
       const volume=Math.min(1,data.slice(1,35).reduce((a,b)=>a+b,0)/3400);
-      pulse=calm?0:pulse*.66+.34*(speaking ? .52+.25*sin(ms*.019)+.2*sin(ms*.031):volume);
+      pulse=calm?0:pulse*.66+.34*(speaking ? voiceLevel():volume);
       if(!calm)angle+=dt*(thinking?1.65:.24);
       fx?.paint(angle,pulse,calm?1:(ms-began)/1000);
       c.setTransform(el.width/480,0,0,el.height/480,el.width/2,el.height/2);
