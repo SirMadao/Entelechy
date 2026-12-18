@@ -14,3 +14,13 @@
 @keyframes transmit {from{opacity:0}}
 @keyframes week-rise {from{transform:scaleY(0)}}
 @keyframes ember {to{opacity:.78;transform:scale(.94,1.12) rotate(4deg)}}
+
+.practice-card {container-type:inline-size}
+.practice-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.practice-card .practice-actions > :is(button,a.button) {
+  display:flex;justify-content:center;align-items:center;margin:0;width:100%;min-width:0;
+  padding:0 3px;height:44px;font:600 clamp(12px,4.5cqi,16px)/1.15 var(--font-body);
+  text-align:center;box-sizing:border-box;
+}
+.practice-card .exercise-link:visited {color:var(--accent)}
+.transmission figure {margin-bottom:0}

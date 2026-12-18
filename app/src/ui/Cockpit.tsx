@@ -1,4 +1,4 @@
-import { Capture, DailyWords } from "./CockpitExtras";
+import { AddPractice, DailyWords } from "./CockpitExtras";
 import { loadPractice } from "../db/practice";
 import { PRACTICE_ACTIVITY, type PracticeItem } from "../../../shared/src/practice";
 import { ReactorSweep } from "./ReactorSweep";
@@ -7,8 +7,7 @@ import { NexusBrief } from "./NexusBrief";
 import "./DayRecap.css";
 import { LearningDay } from "./LearningDay";
 import { Insignia } from "./Insignia";
-import { quoteOfDay, type Quote } from "../../../shared/src/practice";
-import { loadQuotes } from "../db/practice";
+import { PLACEHOLDER_QUOTE } from "../../../shared/src/practice";
 import { QuestSummary } from "./Odyssey";
 /**
  * Cockpit: today at a glance (D-046, design/v1 cockpit). Everything here is
@@ -128,8 +127,6 @@ export function Cockpit() {
   const now = useNow(1000);
   const today = dayKey(now);
   const [items,setItems]=useState<PracticeItem[]>([]);
-  const [quotes, setQuotes] = useState<Quote[]>([]);
-  const quote = quoteOfDay(quotes, today);
   const [me, setMe] = useState<string | null>(null);
   const [sessions, setSessions] = useState<SessionView[]>([]);
   const [blocks, setBlocks] = useState<BlockView[]>([]);
@@ -145,7 +142,6 @@ export function Cockpit() {
     setBlocks(await loadBlocks(db));
     setActs(await loadActivities(db));
     setAcademy(await loadAcademy(db));
-    setQuotes(await loadQuotes(db));
     setItems(await loadPractice(db));
     setChoices(await loadProgressionChoices(db));
     setAthlete(await loadAthlete(db));
@@ -447,8 +443,8 @@ export function Cockpit() {
           {items.map(item=><a key={item.id} className="exercise-link" href={"#/sanctuary?activity="+encodeURIComponent(PRACTICE_ACTIVITY[item.domain])}>
             {item.title} · {item.domain} · {item.minutes} min
           </a>)}
-          <div className="row"><a className="button" href="#/sanctuary">Open Sanctuary</a>
-          <Capture kind="practice item" refresh={refresh}/></div>
+          <div className="practice-actions"><a className="button" href="#/sanctuary">Open Sanctuary</a>
+          <AddPractice refresh={refresh}/></div>
         </section>
       </div>
 
@@ -472,10 +468,8 @@ export function Cockpit() {
       <section className="panel transmission" aria-labelledby="transmission-title">
         <h2 id="transmission-title">Transmission</h2>
         <figure>
-          <DailyWords key={quote.id} text={quote.text}/>
-          <figcaption>{quote.author || "Personal note"}</figcaption>
+          <DailyWords text={PLACEHOLDER_QUOTE.text}/>
         </figure>
-        <Capture kind="quote" refresh={refresh}/>
       </section>
     </div>
   );
