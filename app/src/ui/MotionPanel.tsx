@@ -1,8 +1,10 @@
 import { setMotion, useMotion } from "../motion";
+import { setFrameCounter, useFrameCounterSetting } from "./FrameCounter";
 
 /** Lets this device keep animations running when the system asks for reduced motion. */
 export function MotionPanel() {
   const { choice, system } = useMotion();
+  const fps = useFrameCounterSetting();
   return <section className="panel" aria-label="Motion settings">
     <h2>Motion</h2>
     <label className="row"><input type="checkbox" role="switch" checked={choice==="reduced"}
@@ -16,5 +18,8 @@ export function MotionPanel() {
           ? "On: your system asks for reduced motion, so animations are stopped."
           : "On: animations stop whenever your system asks for reduced motion."}
     </p>
+    <label className="row"><input type="checkbox" role="switch" checked={fps}
+      onChange={(e) => setFrameCounter(e.target.checked)}/>Show frame rate</label>
+    <p className="muted">A small counter in the corner. "Blocked" counts moments the app's own code held the screen up; slow frames with nothing blocked come from Windows, Edge or the graphics card.</p>
   </section>;
 }

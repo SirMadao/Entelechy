@@ -42,3 +42,15 @@ test("Effects keep running when Windows turns animation effects off, unless this
   await follow.uncheck();
   await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","hud-drift");
 });
+
+test("Frame rate counter can be shown on this device", async ({page})=>{
+  await page.goto("/#/device");
+  const meter=page.getByRole("status",{name:"Frame rate"});
+  await expect(meter).toHaveCount(0);
+  await page.getByRole("switch",{name:"Show frame rate"}).check();
+  await expect(meter).toContainText(/\d+ FPS · slowest \d+ ms · blocked \d+× \d+ ms/);
+  await page.goto("/#/sanctuary");
+  await expect(meter).toContainText("FPS");
+  await page.reload();
+  await expect(meter).toContainText("FPS");
+});

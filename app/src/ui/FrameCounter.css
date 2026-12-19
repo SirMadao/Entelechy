@@ -1,0 +1,4 @@
+.frame-counter {position:fixed;right:8px;bottom:8px;z-index:400;pointer-events:none;padding:4px 8px;border:1px solid var(--line,#214962);border-radius:3px;
+  background:#030b14e6;color:#9effa8;font:12px/1.3 var(--font-mono,monospace);white-space:nowrap}
+.frame-counter[data-level="ok"] {color:#ffd36a}
+.frame-counter[data-level="bad"] {color:#ff8a7a}
