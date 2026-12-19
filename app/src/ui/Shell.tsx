@@ -1,4 +1,5 @@
 import "./Aether.css";
+import { FrameCounter } from "./FrameCounter";
 import { Atmosphere } from "./HudEffects";
 import { Nexus } from "./Nexus";
 import "./Navigation.css";
@@ -108,6 +109,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
   return (
     <div className="frame">
       <Atmosphere />
+      <FrameCounter />
       <ModuleTransition name={CRUMBS[route]} icon={MODULES.find(m=>m.route===route)?.icon} />
       <aside className="side-nav">
         <a className="brand" href="#/cockpit"><img src="/logo.svg" alt="" width="34" height="34" />Entelechy</a>
