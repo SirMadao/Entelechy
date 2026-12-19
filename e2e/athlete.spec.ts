@@ -185,3 +185,21 @@ test("Filter and reorder a routine",async({page:p})=>{
   await button(p,"Start night").click();
   await expect(p.locator(".ath-player strong")).toHaveText(second);
 });
+
+test("Start a hybrid plan session with targets and tick it off the week",async({page:p})=>{
+  await button(p,"Workouts").click();
+  const plan=p.locator(".ath-plan");
+  await expect(plan).toContainText("Hybrid plan");
+  await plan.locator("summary").click();
+  await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).last().click();
+  const dialog=p.getByRole("dialog",{name:"Log workout"});
+  await expect(dialog.getByLabel("Workout name")).toHaveValue("Strength A · legs and push");
+  await expect(dialog).toContainText("3 × 8–20 reps");
+  await dialog.locator("fieldset").filter({has:p.locator("input[value='Push-ups']")}).getByLabel("Reps").first().fill("15");
+  await save(p);
+  await expect(plan.locator(".ath-week span").first()).toHaveAttribute("data-done","true");
+  await expect(plan).toContainText("Today's session is done");
+  await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).last().click();
+  await expect(p.getByRole("dialog")).toContainText("aim 3 full sets");
+  await fits(p);
+});

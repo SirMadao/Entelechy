@@ -40,6 +40,12 @@ Consequences: what this commits us to.
 
 ---
 
+## D-063: Athlete gets a hybrid training plan and hybrid stretch presets
+Date: 2026-12-19 · Status: built on Dan's request; session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
+Decision: Six home sessions (Strength A, Speed and power, Strength B, Engine intervals, Easy aerobic run, Minimum dose) in a weekly rotation (normal: five sessions plus football; exam weeks: two minimum-dose sessions and an easy run). The Workouts tab suggests the next undone session, never speed the day after a match or hard session, and fills the workout form with each exercise's sets, cue and a double-progression target from last numbers. Hybrid morning (dynamic, 8 min) and night (static, 12 min) stretch presets join Original and Athlete.
+Reasoning: concurrent strength and endurance work is compatible when hard sessions are spread out; Nordics and Copenhagens are the best-evidenced injury prevention in football; speed needs fresh legs; static holds suit the evening. A rotation rather than fixed weekdays because Dan's football days are not known yet (Q78).
+Consequences: shared/src/plans.ts; no new records (a workout's title links it to its session); XP unchanged (D-055). The plan mode (normal or exam weeks) is kept per device.
+
 ## D-062: Nexus can see Google Calendar event titles and times
 Date: 2026-12-18 · Status: approved · Source: Dan ("i asked it what i have tmrw and work is on it but he said its clear", "can u make it see google claendar events")
 Decision: When Dan asks Nexus something through the language layer, the Worker reads his Google Calendar for today and the next three days and adds each event's title and time to the prompt. Guests, places, descriptions and links are never read into it. Events Chronos added itself are left out, since Dan's blocks are already there. If Google is not connected or can't be read, the prompt says so, so Nexus never calls a day clear when it doesn't know.

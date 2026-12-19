@@ -47,7 +47,7 @@ export default function Athlete() {
       <button key={t} aria-pressed={tab === t} onClick={() => {consume("");setTab(t);}}>{t[0]!.toUpperCase() + t.slice(1)}</button>)}</nav>
     {tab === "stretches" ? <Stretches log={log} launch={launch} /> :
       <Performance key={tab} section={tab} sport={sport}>
-        {tab === "workouts" && <Training log={log} launch={launch} />}
+        {tab === "workouts" && <Training log={log} launch={launch} matches={sport.matches} />}
         {tab === "football" && <>
           <div className="ath-grid"><MatchLog sport={sport} /><Recovery sport={sport} /></div>
           <Tactics sport={sport} />
