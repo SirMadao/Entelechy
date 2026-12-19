@@ -435,7 +435,7 @@ function Unlocks({ prog }: { prog: Progression }) {
       <small>{head.label}</small><strong>{head.title}</strong>
     </div>}
     {head && <div key={head.title} className="od-toast">
-    <Icon name="odyssey" /><a href={head.href} onClick={() => setQueue([])}><span className="od-kicker">{head.label}</span>{head.title}</a>
+    <Icon name="odyssey" /><a href={head.href} onClick={e => { e.preventDefault(); location.hash = head.href; setQueue([]); }}><span className="od-kicker">{head.label}</span>{head.title}</a>
     <button aria-label="Dismiss unlock" onClick={() => setQueue(q => q.slice(1))}>×</button>
   </div>}</div>;
 }
