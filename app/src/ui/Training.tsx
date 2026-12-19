@@ -10,6 +10,9 @@ import {
 import { Form, Remove, field, Num, Day, optional, stamp, today, dated } from "./SportForm";
 
 import { athlete, original, preference, choice, Dial, Picker } from "./StretchGuide";
+import { dayKey } from "../../../shared/src/day";
+import type { Match } from "../../../shared/src/sport";
+import { HYBRID_STRETCHES, SESSIONS, targetFor, weekPlan, type PlanMode, type Session } from "../../../shared/src/plans";
 
 const clock = (s: number) => Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
 
@@ -103,6 +106,7 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
       <div className="ath-row">
         <button type="button" onClick={()=>setMoves(original[kind])}>Original · {clock(routineSeconds(original[kind]))}</button>
         <button type="button" onClick={()=>setMoves(athlete[kind])}>Athlete · 14:00</button>
+        <button type="button" onClick={()=>setMoves([...HYBRID_STRETCHES[kind]])}>Hybrid · {clock(routineSeconds(HYBRID_STRETCHES[kind]))}</button>
       </div>
       <p>{moves.length} moves · {clock(routineSeconds(moves))}. Guide choices apply to this name on this device.</p>
       <p>Keep movements comfortable. Stop if painful. Allow space for moving drills.</p>
@@ -133,9 +137,11 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
 
 const showSet = (s: WorkoutSet) => [s.reps ? s.reps+" reps" : "", s.kg ? s.kg+" kg" : "", s.seconds ? clock(s.seconds) : ""].filter(Boolean).join(" · ");
 
-function WorkoutEditor({ workout, log, close }: { workout:Workout | null; log:AthleteData; close:()=>void }) {
+function WorkoutEditor({ workout, log, close, plan }: { workout:Workout | null; log:AthleteData; close:()=>void; plan?:Session | undefined }) {
   const row = (set?: WorkoutSet) => ({ key:crypto.randomUUID(),set });
-  const [exercises, change] = useState(() => (workout?.exercises ?? [{name:"",sets:[]}]).map(ex => ({
+  const [exercises, change] = useState(() => plan ? plan.exercises.map(ex => ({
+    key:crypto.randomUUID(), name:ex.name, sets:Array.from({length:targetFor(ex,log.workouts).sets},()=>row()),
+  })) : (workout?.exercises ?? [{name:"",sets:[]}]).map(ex => ({
     key:crypto.randomUUID(), name:ex.name, sets:ex.sets.length ? ex.sets.map(row) : [row()],
   })));
   return <Form title={workout ? "Edit workout" : "Log workout"} close={close} save={d => {
@@ -143,17 +149,21 @@ function WorkoutEditor({ workout, log, close }: { workout:Workout | null; log:At
       exercises:exercises.map(ex => ({ name:ex.name.trim(), sets:ex.sets.map(s => {
         const kg = field(d,s.key+"kg"), seconds = field(d,s.key+"seconds");
         return { reps:Number(field(d,s.key)), ...(kg ? {kg:Number(kg)} : {}), ...(seconds ? {seconds:Number(seconds)} : {}) };
-      }) })) };
+      }).filter(s => s.reps > 0 || s.seconds) })).filter(ex => ex.sets.length > 0 || !plan) };
+    if (!body.exercises.some(ex => ex.sets.length)) throw new Error("Fill in at least one set.");
     return workout ? editWorkout(db,workout.id,body) : logWorkout(db,body);
   }}>
-    <label>Workout name<input name="title" defaultValue={workout?.title ?? "Home workout"} maxLength={60} /></label>
+    <label>Workout name<input name="title" defaultValue={workout?.title ?? plan?.title ?? "Home workout"} maxLength={60} /></label>
+    {plan && <p className="muted">{plan.why}<br/>Warm-up · {plan.warmUp}<br/>Leave sets you skip empty.</p>}
     <Day at={workout?.at} /><Num name="minutes" label="Minutes (optional)" min={1} max={300} value={workout?.minutes} />
     <datalist id="exercise-names">{exerciseNames(log.workouts).map(name => <option key={name}>{name}</option>)}</datalist>
     {exercises.map((ex,i) => {
       const update = (patch: Partial<typeof ex>) => change(exercises.map(x => x === ex ? {...x,...patch} : x));
       const previous = lastNumbers(log.workouts,ex.name,workout?.at,workout?.id);
+      const planned = plan?.exercises.find(p => p.name === ex.name);
       return <fieldset key={ex.key}><legend>Exercise {i+1}</legend>
         <label>Exercise name<input required list="exercise-names" maxLength={60} value={ex.name} onChange={e => update({name:e.target.value})} /></label>
+        {planned && <p className="ath-target"><b>{targetFor(planned,log.workouts).text}</b><br/>{planned.cue}{planned.perSide ? " Log reps for one side." : ""}</p>}
         {previous && <p>Last time · {previous.sets.map(showSet).join(" / ")}</p>}
         {ex.sets.map(({key,set}) => <div className="ath-set" key={key}>
           <Num name={key} label="Reps" max={1000} value={set?.reps} />
@@ -169,17 +179,45 @@ function WorkoutEditor({ workout, log, close }: { workout:Workout | null; log:At
   </Form>;
 }
 
-export function Training({ log, launch }: { log:AthleteData; launch:string }) {
+const MODE_KEY = "entelechy.athlete.plan";
+const savedMode = (): PlanMode => { try { return localStorage.getItem(MODE_KEY) === "exam" ? "exam" : "normal"; } catch { return "normal"; } };
+
+function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly Match[]; start:(s:Session)=>void }) {
+  const [mode, setMode] = useState<PlanMode>(savedMode);
+  const week = weekPlan(log.workouts, today(), mode, matches.map(m => dayKey(m.at)));
+  const pick = (m: PlanMode) => { setMode(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* device only */ } };
+  return <section className="panel ath-plan">
+    <div className="panel-head"><h2>Hybrid plan · this week</h2>
+      <div className="ath-row" role="group" aria-label="Plan mode">
+        <button aria-pressed={mode==="normal"} onClick={() => pick("normal")}>Normal</button>
+        <button aria-pressed={mode==="exam"} onClick={() => pick("exam")}>Exam weeks</button>
+      </div></div>
+    <p>{week.next ? <>Today · <strong>{week.next.title}</strong> · {week.next.minutes} min. {week.reason}</> : week.reason}</p>
+    {week.next && <button className="primary" onClick={() => start(week.next!)}>Start {week.next.title}</button>}
+    <div className="ath-week">{week.slots.map((s,i) => <span key={i} data-done={s.done}>{s.done ? "✓ " : ""}{s.session.title}</span>)}</div>
+    <details><summary>All sessions</summary>
+      {SESSIONS.map(s => <div className="ath-row ath-item" key={s.id}><span><strong>{s.title}</strong> · {s.minutes} min<br/><span className="muted">{s.why}</span></span>
+        <button aria-label={"Start "+s.title} onClick={() => start(s)}>Start</button></div>)}
+      <p className="muted">Football matches count as a hard day. Stop any exercise that hurts; soreness the next day is normal, sharp pain is not.</p>
+    </details>
+  </section>;
+}
+
+export function Training({ log, launch, matches = [] }: { log:AthleteData; launch:string; matches?:readonly Match[] }) {
   const [editing, edit] = useState<Workout | null | undefined>(launch==="workout"?null:undefined);
+  const [plan, setPlan] = useState<Session>();
   const weeks = streak(log.events,"workout",today());
-  return <section className="panel">
-    <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => edit(null)}>Log workout</button></div>
+  return <>
+  <WeekPanel log={log} matches={matches} start={s => { setPlan(s); edit(null); }} />
+  <section className="panel">
+    <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => { setPlan(undefined); edit(null); }}>Log workout</button></div>
     <p>{weeks.current} week streak · Best {weeks.best} · +30 XP for each of your first two workouts a day</p>
     {[...log.workouts].reverse().map(w => <article className="ath-item" id={"workout-"+w.id} key={w.id} tabIndex={-1}>
       <strong>{w.title || "Workout"} · {dated(w.at)} {w.minutes && " · "+w.minutes+" min"}</strong>
       {w.exercises.map((ex,i) => <div key={i}>{ex.name} · {ex.sets.map(showSet).join(" / ")}</div>)}
       <div className="ath-row"><button onClick={() => edit(w)}>Edit workout</button><Remove label="Delete workout" action={() => deleteAthleteLog(db,w.id)} /></div>
     </article>)}
-    {editing !== undefined && <WorkoutEditor workout={editing} log={log} close={() => edit(undefined)} />}
-  </section>;
+    {editing !== undefined && <WorkoutEditor workout={editing} log={log} plan={editing === null ? plan : undefined} close={() => { edit(undefined); setPlan(undefined); }} />}
+  </section>
+  </>;
 }

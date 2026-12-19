@@ -4,6 +4,10 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 17 (19 December 2026): hybrid training plan (D-063)
+
+- **Q78 (P2).** Which days are football training and matches, and is there a pull-up bar at home? *Recommend telling Claude the usual week so the rotation in [R11](research/R11-hybrid-athlete.md) can be pinned to weekdays (strength the day after a match is fine, speed is not); until then it runs as an ordered list.*
+
 ## Round 16 (17 December 2026): Nexus (D-057)
 
 - **Q76 (P2).** When Nexus proposes several records at once ("3 sets of push-ups and my night stretch"), should one tap confirm them all, or should each be confirmed on its own? *Recommend one "Confirm all" with a cross to drop any line first, since every record can still be deleted afterwards.*
