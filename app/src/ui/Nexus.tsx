@@ -1,7 +1,7 @@
 import { reducedMotion } from "../motion";
 import { NexusHud } from "./NexusHud";
 import { useWake } from "./NexusSettings";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
@@ -191,7 +191,7 @@ export function Nexus() {
       reset();
     };
   },[]);
-  useEffect(()=>{if(open)dialog.current?.showModal();},[open]);
+  useLayoutEffect(()=>{if(open)dialog.current?.showModal();},[open]);
   useEffect(()=>{if(log.current) log.current.scrollTop=log.current.scrollHeight;},[turns]);
 
   return <>
@@ -207,7 +207,7 @@ export function Nexus() {
         <button className="nx-close" aria-label="Close Nexus" onClick={close}>×</button>
         {/* Tapping the orb talks to Nexus again (always works, even without "Hey Nexus"). */}
         <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}><Orb phase={phase}/></button>
-        <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i} style={{animationDelay:i*65+"ms"}}>{c}</span>)}</div>
+        <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i}>{c}</span>)}</div>
         <div className="nx-phase" role="status">{!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {input && <p className="nx-heard">{input}</p>}
         <div ref={log} className="nx-log" aria-live="polite">
