@@ -51,7 +51,7 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
       last=ms;
       const listening=!calm && phase==="Listening";
       const thinking=!calm && phase==="Thinking";
-      speed+=((thinking?1.65:.24)-speed)*(1-Math.exp(-dt*6));
+      speed+=((thinking?2:.24)-speed)*(1-Math.exp(-dt*6));
       pulse=calm?0:pulse+(level-pulse)*(1-Math.exp(-dt*18));
       if(!calm)angle+=dt*speed;
       fx?.paint(angle,pulse,calm?1:(ms-began)/1000);
@@ -92,7 +92,7 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
         c.moveTo(186*cos(a),186*sin(a));c.lineTo(r*cos(a),r*sin(a));
       }
       if(listening)c.stroke();
-      const r=100+12*pulse;
+      const r=100+12*pulse+(listening ? 3*sin(ms/500) : 0);
       halo(r*1.45,"#007fffa8");
       mesh(c,angle*1.6,r);
       // The inner containment ring and its three orbiting beacons.
