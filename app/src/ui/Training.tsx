@@ -1,3 +1,4 @@
+import "./Training.css";
 import { useEffect, useRef, useState } from "react";
 import {
   STRETCH_KINDS, routineAt, routineSeconds, streak, lastNumbers, exerciseNames,
@@ -79,7 +80,7 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
     <div className={filter==="both"?"ath-grid":""}>{STRETCH_KINDS.filter(k=>filter==="both"||k===filter).map(k => {
       const routine = log.routines[k];
       const days = streak(log.events,k,today());
-      return <section className="panel" key={k}>
+      return <section className="panel ath-routine" key={k}>
         <div className="panel-head"><h2>{k} stretches</h2><em>{days.doneNow ? "✓ Done today" : "+10 XP"}</em></div>
         <strong className="ath-number">{clock(routineSeconds(routine.moves))}</strong>
         <p>{routine.custom?"Custom":"Starter"} · {routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
@@ -192,9 +193,9 @@ function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly 
         <button aria-pressed={mode==="normal"} onClick={() => pick("normal")}>Normal</button>
         <button aria-pressed={mode==="exam"} onClick={() => pick("exam")}>Exam weeks</button>
       </div></div>
-    <p>{week.next ? <>Today · <strong>{week.next.title}</strong> · {week.next.minutes} min. {week.reason}</> : week.reason}</p>
+    <p className="plan-brief">{week.next ? <>Today · <strong>{week.next.title}</strong> · {week.next.minutes} min. {week.reason}</> : week.reason}</p>
     {week.next && <button className="primary" onClick={() => start(week.next!)}>Start {week.next.title}</button>}
-    <div className="ath-week">{week.slots.map((s,i) => <span key={i} data-done={s.done}>{s.done ? "✓ " : ""}{s.session.title}</span>)}</div>
+    <div className="ath-week">{week.slots.map((s,i) => <span key={i} data-done={s.done}><b aria-hidden="true">{String(i+1).padStart(2,"0")}</b>{s.done ? "✓ " : ""}{s.session.title}</span>)}</div>
     <details><summary>All sessions</summary>
       {SESSIONS.map(s => <div className="ath-row ath-item" key={s.id}><span><strong>{s.title}</strong> · {s.minutes} min<br/><span className="muted">{s.why}</span></span>
         <button aria-label={"Start "+s.title} onClick={() => start(s)}>Start</button></div>)}
@@ -209,9 +210,10 @@ export function Training({ log, launch, matches = [] }: { log:AthleteData; launc
   const weeks = streak(log.events,"workout",today());
   return <>
   <WeekPanel log={log} matches={matches} start={s => { setPlan(s); edit(null); }} />
-  <section className="panel">
+  <section className="panel ath-history">
     <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => { setPlan(undefined); edit(null); }}>Log workout</button></div>
     <p>{weeks.current} week streak · Best {weeks.best} · +30 XP for each of your first two workouts a day</p>
+    {!log.workouts.length && <p className="muted">Your logged workouts will appear here with each exercise and set.</p>}
     {[...log.workouts].reverse().map(w => <article className="ath-item" id={"workout-"+w.id} key={w.id} tabIndex={-1}>
       <strong>{w.title || "Workout"} · {dated(w.at)} {w.minutes && " · "+w.minutes+" min"}</strong>
       {w.exercises.map((ex,i) => <div key={i}>{ex.name} · {ex.sets.map(showSet).join(" / ")}</div>)}
