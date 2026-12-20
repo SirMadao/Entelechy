@@ -41,12 +41,21 @@ h2::before { content: ""; width: 3px; height: 12px; background: var(--xp); box-s
 .num { font: 700 26px var(--font-display); }
 
 /* Panels with corner brackets */
-.panel { position: relative; border: 1px solid var(--line-panel); border-radius: var(--radius); background: linear-gradient(145deg, var(--panel-top), var(--panel) 65%); padding: 20px; min-width: 0; margin-bottom: 16px; }
+.panel {
+  --panel-inset:var(--space-4);
+  position:relative;
+  border:var(--radius) solid var(--line-panel);
+  border-radius:var(--radius);
+  background:linear-gradient(145deg,var(--panel-top),var(--panel) 65%);
+  padding:var(--panel-inset);
+  min-width:0;
+  margin-bottom:var(--space-4);
+}
 .panel::before, .primary::before { content: ""; position: absolute; inset: -1px; pointer-events: none;
   --b: linear-gradient(var(--accent), var(--accent));
   background: var(--b) left top, var(--b) left top, var(--b) right top, var(--b) right top, var(--b) left bottom, var(--b) left bottom, var(--b) right bottom, var(--b) right bottom;
   background-repeat: no-repeat; background-size: 14px 1px, 1px 14px; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 
 /* Controls */
 .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -141,7 +150,6 @@ dialog.menu a { display: flex; gap: 10px; padding: 14px; color: var(--accent); t
   .mobile-only { display: inline-flex; }
   h1 { font-size: 21px; letter-spacing: 1px; }
   h2 { font-size: 12px; letter-spacing: 1px; }
-  .panel { padding: 14px; }
   .dial { margin: 26px auto; }
 
   .stats { padding-top: 24px; margin-top: 32px; }
@@ -620,7 +628,7 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
 .cockpit h2 { text-transform: uppercase; font-size: 13px; letter-spacing: 2px; }
 .cockpit .panel-head h2 { margin: 0; }
 .cockpit .panel-head { flex-wrap: wrap; }
-.cockpit .panel { padding: clamp(14px, 1.4vw, 22px); background: linear-gradient(160deg, color-mix(in srgb, var(--panel-top) 72%, var(--bg)), var(--bg) 140%); }
+.cockpit .panel { background: linear-gradient(160deg, color-mix(in srgb, var(--panel-top) 72%, var(--bg)), var(--bg) 140%); }
 .cockpit .top3 > section { display: flex; justify-content: center; flex-direction: column; }
 .cockpit .top3 .now-card { flex-direction: row; justify-content: space-between; }
 .cockpit .clock { font-size: clamp(46px, 4.3vw, 72px); font-weight: 700; line-height: 1.2; color: var(--accent); text-shadow: 0 0 22px #51deff55; letter-spacing: -.05em; }
@@ -792,3 +800,15 @@ button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
   .cockpit .session-bar p { font-size:14px }
   .cockpit a.button { font-size:14px; padding-inline:12px }
 }
+
+.row.panel-actions {margin-top:var(--space-4)}
+.full-field,.paper-upload {display:block;max-width:100%}
+.full-field {width:100%}
+.focus .stop-clock {width:calc(var(--target) * 2 + var(--space-6))}
+.focus .length-entry[data-inactive=true] {visibility:hidden}
+.sanctuary-grid .focus .dial-time {
+  --time-size:14cqi;
+  font-size:min(var(--time-size),calc(var(--space-4) * 4));
+}
+.sanctuary-grid .focus .dial-time[data-format=hours] {--time-size:11cqi}
+.sanctuary-grid .focus .dial-time[data-format=long] {--time-size:9cqi}

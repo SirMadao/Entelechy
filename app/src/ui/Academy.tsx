@@ -265,7 +265,7 @@ function SitPaper({ paper, again, onSit, onCancel }: {
           </button>
         ))}
       </div>
-      <div className="row" style={{ marginTop: 14 }}>
+      <div className="row panel-actions">
         <label className="field">
           <span className="cap">Date sat</span>
           <input type="date" value={date} disabled={unknown} max={dayKey(Date.now())} onChange={(e) => setDate(e.target.value)} aria-label="Date sat" />

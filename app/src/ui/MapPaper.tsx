@@ -249,7 +249,7 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
               );
             })}
           </div>
-          <div className="row spread map-actions" style={{ marginTop: 16 }}>
+          <div className="row spread map-actions panel-actions">
             <button onClick={() => { const f = blankRow(); setRows([...rows, f]); focusField(f.key, "q"); }}>＋ Add part</button>
             <button className="touch-save primary" onClick={() => void save()}>Save mapping</button>
             <span className="muted small"><span className="wide-only">Example </span><span className="code">2 5 integration by parts</span></span>
