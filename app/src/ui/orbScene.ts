@@ -19,12 +19,24 @@ function mesh(c:CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,t:n
   const tilt=.32+.22*sin(t), ct=cos(tilt), st=sin(tilt), ca=cos(t), sa=sin(t);
   const front=new Path2D(), back=new Path2D();
   for(const line of lines){
-    let previous:Path2D|undefined;
+    let previous:Path2D|undefined, lastX=0, lastY=0, lastDepth=0;
     for(const [x,y,z] of line){
       const depth=x*sa+z*ca;
-      const path=depth*ct+y*st>0?front:back;
+      const zView=depth*ct+y*st;
+      const path=zView>0?front:back;
       const u=r*(x*ca-z*sa),v=r*(y*ct-depth*st);
-      if(previous===path)path.lineTo(u,v);else path.moveTo(u,v);
+      // Join both strokes at the horizon, even between sampled vertices.
+      if(!previous) path.moveTo(u,v);
+      else {
+        if(previous!==path){
+          const f=lastDepth/(lastDepth-zView);
+          const xEdge=lastX+(u-lastX)*f, yEdge=lastY+(v-lastY)*f;
+          previous.lineTo(xEdge,yEdge);
+          path.moveTo(xEdge,yEdge);
+        }
+        path.lineTo(u,v);
+      }
+      lastX=u; lastY=v; lastDepth=zView;
       previous=path;
     }
   }
@@ -41,6 +53,7 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
   const c=el.getContext("2d") as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
   if(!c)throw new Error("Canvas unavailable");
   let signal=initial, frame=0, last=0, angle=0, pulse=0, speed=.24;
+  const bands=new Float32Array(initial.data.length);
   const began=performance.now();
   let fx:ReturnType<typeof bloom>;
   function draw(ms:number){
@@ -86,9 +99,13 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
         c.restore();
       }
       c.beginPath();
-      if(listening)for(let i=0;i<128;i++){
-        const a=tau*i/128,r=188+data[Math.abs(i-64)]!*.16;
+      if(listening){
+        const blend=1-Math.exp(-dt*18);
+        for(let i=0;i<bands.length;i++) bands[i]=bands[i]!+(data[i]!-bands[i]!)*blend;
         c.strokeStyle="#8dffff";c.lineWidth=2;
+      }
+      if(listening)for(let i=0;i<128;i++){
+        const a=tau*i/128,r=188+bands[Math.abs(i-64)]!*.16;
         c.moveTo(186*cos(a),186*sin(a));c.lineTo(r*cos(a),r*sin(a));
       }
       if(listening)c.stroke();
@@ -123,6 +140,7 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
   return {
     update(next:Signal){
       const changed=signal.calm!==next.calm;
+      if(next.phase!==signal.phase) bands.fill(0);
       signal=next;
       if(changed){cancelAnimationFrame(frame);draw(performance.now());}
     },
