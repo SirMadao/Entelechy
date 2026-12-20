@@ -24,3 +24,30 @@
 }
 .practice-card .exercise-link:visited {color:var(--accent)}
 .transmission figure {margin-bottom:0}
+
+/* Keep the current session in reach beneath the three instruments. */
+.cockpit .top3 .focus-summary {justify-content:space-between;gap:var(--space-3)}
+.cockpit .focus-summary .split {margin:0;gap:var(--space-3)}
+.cockpit .focus-summary .split > div + div {
+  border-inline-start:var(--radius) solid var(--line-panel);
+  padding-inline-start:var(--space-3);
+}
+.cockpit .focus-total {
+  border-top:var(--radius) solid var(--line);
+  padding-block:var(--space-3) var(--space-1);
+  color:var(--text-muted);
+}
+.cockpit .focus-total span {color:var(--text)}
+.cockpit .top3 .now-card {
+  background:radial-gradient(circle at 76% 50%,var(--strip),transparent 55%),var(--panel);
+}
+.cockpit .session-bar.panel {
+  border-inline-start:var(--space-1) solid var(--accent);
+  background:linear-gradient(105deg,var(--strip),var(--panel) 65%);
+}
+.cockpit .session-bar .ss-icon {color:var(--accent-bright);border-color:var(--line-panel)}
+.cockpit .session-bar .grow p {color:var(--text-muted)}
+.cockpit .top3 .segments {background-color:var(--strip)}
+.cockpit .top3 .od-open {gap:var(--space-2)}
+.cockpit .transmission blockquote {line-height:1.5}
+.cockpit .week .day.today {border-color:var(--accent);background-color:var(--strip)}
