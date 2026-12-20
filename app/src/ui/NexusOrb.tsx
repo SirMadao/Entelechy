@@ -120,9 +120,19 @@ export function Orb({phase}:{phase:string}){
     <i className="nx-gyro"/>
     <i className="nx-track"/>
     <svg className="nx-sights" viewBox="0 0 480 480" fill="none">
+      <g stroke="var(--accent)" transform="translate(240 240)">
+        <circle r="230" opacity=".28"/>
+        <circle r="225" pathLength="180" strokeDasharray=".12 .88" strokeWidth="4" opacity=".62"/>
+        <circle r="224" pathLength="36" strokeDasharray=".04 .96" strokeWidth="9"/>
+        {[0,90,180,270].map(a=><g key={a} transform={`rotate(${a})`}>
+          <path d="M26 -212 A214 214 0 0 1 132 -168 M168 -132 A214 214 0 0 1 212 -26" opacity=".65"/>
+          <path d="M142 -160 L142 -142 L160 -142" stroke="var(--accent-bright)"/>
+          <path d="M146 -154 L154 -146" stroke="var(--xp)" strokeWidth="3"/>
+        </g>)}
+      </g>
       {[0,90,180,270].map(a=><g key={a} transform={`rotate(${a} 240 240)`}>
-        <path d="M218 26H232L240 35L248 26H262M240 17V49" stroke="#92f5ff" strokeWidth="1.4"/>
-        <path d="M237 20H243L240 26Z" fill="#ffc15a"/>
+        <path d="M218 26H232L240 35L248 26H262M240 17V49" stroke="var(--accent-bright)" strokeWidth="1.4"/>
+        <path d="M237 20H243L240 26Z" fill="var(--xp)"/>
       </g>)}
     </svg>
   </div>;
