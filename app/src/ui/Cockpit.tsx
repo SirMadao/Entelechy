@@ -353,12 +353,42 @@ export function Cockpit() {
         <section className="panel focus-summary" aria-labelledby="ft-title">
           <h2 id="ft-title">Focus today</h2>
           <div className="split">
-            <div><div className="cap">Study today</div><strong><Count value={Math.floor((todayMs - practiceMs) / 60000)}/> min</strong></div>
-            <div><div className="cap">Practice today</div><strong><Count value={Math.floor(practiceMs / 60000)}/> min</strong></div>
+            <div><div className="cap">Study</div><strong><Count value={Math.floor((todayMs - practiceMs) / 60000)}/> min</strong></div>
+            <div><div className="cap">Practice</div><strong><Count value={Math.floor(practiceMs / 60000)}/> min</strong></div>
           </div>
-          <div className="mono"><span data-testid="focus-today">{duration(todayMs)}</span> · {todaySessions} {todaySessions === 1 ? "session" : "sessions"}</div>
+          <div className="mono focus-total"><span data-testid="focus-today">{duration(todayMs)}</span> focused · {todaySessions} {todaySessions === 1 ? "session" : "sessions"}</div>
         </section>
       </div>
+
+      <section className="panel session-bar" aria-labelledby="ss-title">
+        <span className="ss-icon"><Icon name="sanctuary" /></span>
+        <div className="grow">
+          <h2 id="ss-title" className={open?.state === "running" ? "running" : ""}>{!open ? "No active session" : open.state === "paused" ? "Session paused" : "Active session"}</h2>
+          <strong className="ss-title">{open ? openName ?? "Focus" : nextPlan?.title ?? "Ready when you are"}</strong>
+          {!open && <p className="muted">{nextPlan
+            ? `${nextPlan.from <= now ? "Scheduled now" : "Up next"} · ${showClock(minuteOfDay(nextPlan.from))} – ${showClock(minuteOfDay(nextPlan.to))}`
+            : "Choose an activity to start your timer."}</p>}
+          {open && !mine && <p className="muted">On your other device</p>}
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+        {open && (
+          <div className="session-time">
+            <strong>{clock(openMs)}</strong>
+            {plannedMs > 0 && <span className="mono"> / {open.plannedMin} min</span>}
+            {plannedMs > 0 && <progress aria-label="Session progress" max={plannedMs} value={Math.min(plannedMs, openMs)} />}
+          </div>
+        )}
+        <div className="row">
+          {mine ? (
+            <>
+              {mine.state === "running"
+                ? <button className="primary" onClick={() => void act(() => pauseSession(db, mine.id))}>Pause</button>
+                : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
+              <button onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
+            </>
+          ) : !open && <a className="button primary" href="#/sanctuary?pick=1"><Icon name="sanctuary" />Choose an activity</a>}
+        </div>
+      </section>
 
       <LearningDay start={winFrom} end={winTo} summary={<>{planLane.length} planned · {duration(windowFocus)} focus</>}>
         <div className="lanes">
@@ -383,36 +413,6 @@ export function Cockpit() {
           <div className="mono">{showClock(minuteOfDay(upcoming.from))} · {duration(upcoming.to - upcoming.from)}</div>
         </div>}
       </section>}
-
-      <section className="panel session-bar" aria-labelledby="ss-title">
-        <span className="ss-icon"><Icon name="sanctuary" /></span>
-        <div className="grow">
-          <h2 id="ss-title" className={open?.state === "running" ? "running" : ""}>{!open ? "No active session" : open.state === "paused" ? "Session paused" : "Active session"}</h2>
-          <strong className="ss-title">{open ? openName ?? "Focus" : nextPlan?.title ?? "Ready when you are"}</strong>
-          {!open && <p className="muted">{nextPlan
-            ? `${nextPlan.from <= now ? "Scheduled now" : "Up next"} · ${showClock(minuteOfDay(nextPlan.from))} – ${showClock(minuteOfDay(nextPlan.to))}`
-            : "Pick an activity in Sanctuary to start the clock."}</p>}
-          {open && !mine && <p className="muted">On your other device</p>}
-          {error && <p className="error" role="alert">{error}</p>}
-        </div>
-        {open && (
-          <div className="session-time">
-            <strong>{clock(openMs)}</strong>
-            {plannedMs > 0 && <span className="mono"> / {open.plannedMin} min</span>}
-            {plannedMs > 0 && <progress aria-label="Session progress" max={plannedMs} value={Math.min(plannedMs, openMs)} />}
-          </div>
-        )}
-        <div className="row">
-          {mine ? (
-            <>
-              {mine.state === "running"
-                ? <button className="primary" onClick={() => void act(() => pauseSession(db, mine.id))}>Pause</button>
-                : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
-              <button onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
-            </>
-          ) : !open && <a className="button primary" href="#/sanctuary?pick=1"><Icon name="sanctuary" />Choose an activity</a>}
-        </div>
-      </section>
 
       <div className="cards lower">
         <section className="panel schedule" aria-labelledby="sch-title">
