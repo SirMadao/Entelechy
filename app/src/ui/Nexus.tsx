@@ -65,6 +65,12 @@ function Proposal({ turn }: {turn:Turn}) {
   </article>;
 }
 
+const reviewRequest="nexus:read-review";
+
+export function readWithNexus(text:string){
+  window.dispatchEvent(new CustomEvent(reviewRequest,{detail:text}));
+}
+
 export function openNexus(said="") {
   location.hash="/nexus"+(said?"?said="+encodeURIComponent(said):"");
 }
@@ -76,6 +82,7 @@ export function Nexus() {
   const dialog=useRef<HTMLDialogElement>(null);
   const session=useRef(0);
   const mic=useRef<Listening|undefined>(undefined);
+  const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
   const [phase,setPhase]=useState<Phase>("Ready");
   const [input,setInput]=useState("");
@@ -98,6 +105,7 @@ export function Nexus() {
   },[waiting]);
   function reset(){
     setWaiting(false);
+    setReview("");
     session.current++;
     mic.current?.cancel();
     mic.current=undefined;
@@ -181,10 +189,19 @@ export function Nexus() {
       show();
       void talk();
     }
+    function readReview(event:Event){
+      const text=(event as CustomEvent<string>).detail;
+      if(!text?.trim())return;
+      reset();
+      setInput(""); setError(""); setReview(text); setPhase("Speaking");
+      show();
+    }
+    window.addEventListener(reviewRequest,readReview);
     const timer=setTimeout(route,0);
     window.addEventListener("hashchange",route);
     window.addEventListener("keydown",hotkey);
     return ()=>{
+      window.removeEventListener(reviewRequest,readReview);
       clearTimeout(timer);
       window.removeEventListener("hashchange",route);
       window.removeEventListener("keydown",hotkey);
@@ -192,6 +209,27 @@ export function Nexus() {
     };
   },[]);
   useLayoutEffect(()=>{if(open)dialog.current?.showModal();},[open]);
+  // The dialog owns playback, including cancellation. Never submit the review as a command.
+  useEffect(()=>{
+    if(!review || !dialog.current?.open)return;
+    const id=session.current;
+    async function read(){
+      try {
+        // Short phrases avoid a single long browser utterance cutting out.
+        const phrases=review.split(/(?<=[.!?;])\s+|\n+/).flatMap(sentence=>
+          sentence.match(/.{1,135}(?:\s+|$)|\S+/gu) ?? []);
+        for(const phrase of phrases){
+          if(id!==session.current)return;
+          await speak(phrase.trim());
+        }
+      } catch {
+        if(id===session.current)setError("I couldn’t read the review, sir. Please try again.");
+      } finally {
+        if(id===session.current){setPhase("Ready");setReview("");}
+      }
+    }
+    void read();
+  },[review]);
   useEffect(()=>{if(log.current) log.current.scrollTop=log.current.scrollHeight;},[turns]);
 
   return <>
@@ -208,7 +246,8 @@ export function Nexus() {
         {/* Tapping the orb talks to Nexus again (always works, even without "Hey Nexus"). */}
         <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}><Orb phase={phase}/></button>
         <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i}>{c}</span>)}</div>
-        <div className="nx-phase" role="status">{!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
+        <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
+        {review && <button onClick={close}>Stop reading</button>}
         {input && <p className="nx-heard">{input}</p>}
         <div ref={log} className="nx-log" aria-live="polite">
           {turns.map((turn,i)=><Proposal key={i} turn={turn}/>)}

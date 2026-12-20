@@ -5,8 +5,8 @@ import { db } from "../state";
 import { loadWeekFacts, loadNudges, markNudgeShown } from "../nexus/week";
 import { languageLayerOn, weeklyReview } from "../nexus/nexus";
 import { Source } from "./NexusSource";
-import { openNexus } from "./Nexus";
-import { canSpeak, speak, stopSpeaking } from "../nexus/speech";
+import { openNexus, readWithNexus } from "./Nexus";
+import { canSpeak } from "../nexus/speech";
 import { addDays, londonInstant } from "../../../shared/src/chronos";
 import "./NexusBrief.css";
 
@@ -29,7 +29,6 @@ let dismissed="";
 function ReviewPlayback({day,review}:{day:string;review:Review}){
   const sunday=new Date(day+"T12:00:00Z").getUTCDay()===1 ? addDays(day,-1) : day;
   const [offer,setOffer]=useState(false);
-  const [reading,setReading]=useState(false);
   useEffect(()=>{
     try { if(localStorage.getItem(promptKey)===sunday) return; } catch { /* In-memory fallback. */ }
     if(dismissed===sunday || !canSpeak()) return;
@@ -53,28 +52,21 @@ function ReviewPlayback({day,review}:{day:string;review:Review}){
     try {localStorage.setItem(promptKey,sunday);} catch { /* Dismiss for this visit. */ }
     setOffer(false);
   }
-  useEffect(()=>{
-    if(!reading)return;
-    return ()=>stopSpeaking();
-  },[reading]);
   function play(){
     dismiss();
-    setReading(true);
-    void speak(review.written || review.lines.join(" ")).then(()=>setReading(false),()=>setReading(false));
+    readWithNexus(review.written || review.lines.join(" "));
   }
   if(!canSpeak())return null;
   return <>
-    {(offer || reading) && createPortal(<aside className="panel review-offer" aria-label="Nexus weekly review">
+    {offer && createPortal(<aside className="panel review-offer" aria-label="Nexus weekly review">
       <h2>Nexus</h2>
-      <p role="status">{reading?"Reading your weekly review…":"Shall I read your weekly review, sir?"}</p>
+      <p role="status">Shall I read your weekly review, sir?</p>
       <div className="row">
-        {reading ? <button onClick={()=>{stopSpeaking();setReading(false);}}>Stop reading</button> : <>
           <button className="primary" onClick={play}>Read aloud</button>
           <button onClick={dismiss}>Not now</button>
-        </>}
       </div>
     </aside>, document.body)}
-    {!reading && <button className="review-play" onClick={play}>Read weekly review aloud</button>}
+    <button className="review-play" onClick={play}>Read weekly review aloud</button>
   </>;
 }
 

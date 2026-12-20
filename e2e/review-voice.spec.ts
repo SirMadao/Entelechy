@@ -8,7 +8,7 @@ test("Sunday review waits for consent at 20:00 London time",async ({page})=>{
       getVoices:()=>[],
       addEventListener(){},removeEventListener(){},
       cancel(){},
-      speak(u:SpeechSynthesisUtterance){document.body.dataset.read=u.text;}
+      speak(u:SpeechSynthesisUtterance){if(document.querySelector("dialog.nx[open]"))document.body.dataset.read=u.text;}
     }});
   });
   await page.goto("/#/cockpit");
@@ -25,6 +25,9 @@ test("Sunday review waits for consent at 20:00 London time",async ({page})=>{
   await expect(offer).toHaveCount(0);
   await replay.click();
   await expect(page.locator("body")).toHaveAttribute("data-read",/.+/);
-  await offer.getByText("Stop reading").click();
+  const nexus=page.getByRole("dialog",{name:"Nexus"});
+  await expect(nexus).toHaveAttribute("data-phase","Speaking");
+  await nexus.getByText("Stop reading").click();
+  await expect(nexus).toBeHidden();
   await expect(offer).toHaveCount(0);
 });
