@@ -11,6 +11,7 @@ test("Module switch animation runs only across modules",async({page})=>{
   await expect(overlay).toHaveText("Odyssey");
   await expect(overlay).toHaveCount(0);
   await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(page.locator("html")).toHaveAttribute("data-motion","reduced");
   await page.goto("/#/athlete");
   await expect(overlay).toHaveCSS("display","none");
   await expect(overlay.locator("span")).toBeHidden();
@@ -42,9 +43,10 @@ test("Odyssey shortcut covers the destination before the title appears", async({
     (a as HTMLElement).click();
     return getComputedStyle(document.documentElement,"::after").backgroundColor;
   });
-  expect(covered).toBe("rgb(0, 0, 0)");
+  expect(covered).toBe(await page.locator(".module-transition").evaluate(el=>getComputedStyle(el).backgroundColor));
   const overlay=page.locator(".module-transition");
-  await expect(overlay).toHaveCSS("animation-duration","0.56s");
-  await expect(overlay.locator(".module-lock")).toHaveCSS("animation-delay","0.04s");
+  await expect(overlay).toHaveCSS("pointer-events","none");
+  await expect(overlay).toHaveCSS("animation-duration","0.64s");
+  await expect(overlay.locator(".module-lock")).toHaveCSS("animation-delay","0.08s");
   await expect(overlay).toHaveCount(0);
 });

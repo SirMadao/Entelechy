@@ -1,62 +1,55 @@
+/* Blank for 80ms, name for 400ms, then fade to the destination over 160ms. */
 .module-transition {
+  --delay:80ms;
+  --identify:400ms;
+  --thin:calc(var(--space-1) / 2);
   position:fixed;inset:0;z-index:200;pointer-events:none;display:grid;place-items:center;
-  color:#effcff;background:#000;
-  animation:module-fade .56s both;overflow:hidden;
+  color:var(--accent-bright);background:var(--bg);
+  animation:module-fade 640ms both;overflow:hidden;
 }
 .module-transition::before {
-  content:"";position:absolute;inset:0;opacity:.24;
-  background:linear-gradient(#2e7d9940 1px,transparent 1px),linear-gradient(90deg,#2e7d9940 1px,transparent 1px);
-  background-size:34px 34px;mask-image:radial-gradient(ellipse,black,transparent 70%);
+  content:"";position:absolute;inset:0;animation:module-grid var(--identify) var(--delay) both;
+  background:linear-gradient(var(--line) var(--radius),transparent var(--radius)),linear-gradient(90deg,var(--line) var(--radius),transparent var(--radius));
+  background-size:calc(2 * var(--space-4)) calc(2 * var(--space-4));mask-image:radial-gradient(ellipse,var(--bg),transparent 70%);
 }
 .module-reticle {
-  position:absolute;width:min(88vw,65dvh,540px);color:#38dafe;
-  filter:drop-shadow(0 0 4px #09c5ff88);animation:module-ring .42s cubic-bezier(.18,.8,.24,1) both;
+  position:absolute;width:min(88vw,65dvh,calc(12 * var(--target)));color:var(--accent);
+  animation:module-ring var(--identify) var(--delay) cubic-bezier(.18,.8,.24,1) both;
 }
-.module-reticle g {transform-origin:center;animation:module-counter .42s ease-out both}
+.module-reticle g {transform-origin:center;animation:module-counter var(--identify) var(--delay) ease-out both}
 .module-lock {
-  position:relative;display:grid;place-items:center;min-width:min(82vw,550px);
-  padding:18px 22px;background:linear-gradient(90deg,transparent,#031322 14% 86%,transparent);
-  --edge:linear-gradient(#67f3ff,#67f3ff);
+  position:relative;display:grid;place-items:center;width:min(92vw,calc(12 * var(--target)));
+  padding:var(--space-4) var(--space-2);background:linear-gradient(90deg,transparent,var(--panel) 14% 86%,transparent);
+  animation:module-title var(--identify) var(--delay) both;
+  --edge:linear-gradient(var(--accent-bright),var(--accent-bright));
 }
 .module-lock::before {
-  content:"";position:absolute;inset:0;filter:drop-shadow(0 0 5px #41dfff);
+  content:"";position:absolute;inset:0;
   background:var(--edge) left top,var(--edge) left bottom,var(--edge) right top,var(--edge) right bottom,
     var(--edge) left top,var(--edge) left bottom,var(--edge) right top,var(--edge) right bottom;
-  background-size:16px 2px,16px 2px,16px 2px,16px 2px,2px 14px,2px 14px,2px 14px,2px 14px;
-  background-repeat:no-repeat;animation:module-lock .42s ease-out both;
+  background-size:var(--space-4) var(--thin),var(--space-4) var(--thin),var(--space-4) var(--thin),var(--space-4) var(--thin),var(--thin) var(--space-4),var(--thin) var(--space-4),var(--thin) var(--space-4),var(--thin) var(--space-4);
+  background-repeat:no-repeat;animation:module-lock var(--identify) var(--delay) ease-out both;
 }
 .module-lock svg {
-  position:absolute;bottom:calc(100% + 14px);width:34px;height:34px;color:var(--accent);
-  filter:drop-shadow(0 0 6px #00bfff);animation:module-title .42s .04s both;
+  position:absolute;bottom:calc(100% + var(--space-4));width:calc(2 * var(--space-4));height:calc(2 * var(--space-4));color:var(--accent);
 }
 .module-lock span {
   position:relative;text-align:center;text-transform:uppercase;
-  font:700 clamp(15px,3.9vw,41px) var(--font-display,monospace);
-  letter-spacing:.32em;padding-left:.32em;text-shadow:0 0 19px #37cdff99;
-  animation:module-title .42s .04s both;
+  font:700 clamp(var(--space-4),3.9vw,calc(2 * var(--space-5))) var(--font-display,monospace);
+  letter-spacing:.32em;padding-left:.32em;text-shadow:0 0 var(--space-4) color-mix(in srgb,var(--accent) 60%,transparent);
 }
 .module-lock::after {
-  content:"";position:absolute;top:100%;width:160vw;height:2px;
-  background:linear-gradient(90deg,transparent 28%,#1fcaff80 46%,white 50%,#53eeff 51%,transparent 59%);
-  filter:drop-shadow(0 0 6px cyan);animation:module-glint .42s .08s both;
+  content:"";position:absolute;top:100%;width:160%;height:var(--thin);
+  background:linear-gradient(90deg,transparent 28%,var(--accent) 46%,var(--accent-bright) 50%,var(--accent) 51%,transparent 59%);
+  animation:module-glint var(--identify) var(--delay) both;
 }
-@keyframes module-fade {0%,65%{opacity:1}100%{opacity:0}}
-@keyframes module-ring {0%{transform:scale(1.42) rotate(-48deg);opacity:0} 38%,65%{opacity:.86} 100%{transform:scale(.95) rotate(12deg);opacity:0}}
-@keyframes module-counter {from{transform:rotate(80deg)} to{transform:rotate(-40deg)}}
-@keyframes module-title {0%{opacity:0;transform:scaleX(.8);} 42%,100%{opacity:1;transform:none;}}
-@keyframes module-lock {0%,100%{transform:scaleX(1.4);opacity:0} 37%,78%{transform:none;opacity:1}}
+@keyframes module-fade {0%,75%{opacity:1}100%{opacity:0}}
+@keyframes module-grid {0%,100%{opacity:0}25%,75%{opacity:.24}}
+@keyframes module-ring {0%{transform:scale(1.14) rotate(-24deg);opacity:0}30%,72%{opacity:.76}100%{transform:rotate(8deg);opacity:0}}
+@keyframes module-counter {from{transform:rotate(48deg)}to{transform:rotate(-24deg)}}
+@keyframes module-title {0%,100%{opacity:0}20%,80%{opacity:1}}
+@keyframes module-lock {0%,100%{transform:scaleX(1.12);opacity:0}25%,78%{transform:none;opacity:1}}
 @keyframes module-glint {from{transform:translateX(-45%)}to{transform:translateX(45%)}}
 :where(:root[data-motion="reduced"]) .module-transition {display:none}
-:where(:root[data-motion="reduced"]) .module-transition > *, :where(:root[data-motion="reduced"]) .module-transition::before {display:none}
-
-:where(:root:not([data-motion="reduced"]))[data-switching]::after {content:"";position:fixed;inset:0;background:#000;z-index:205;pointer-events:none}
-
-:where(:root:not([data-motion="reduced"])) .module-transition::before {animation:module-grid .18s .04s backwards}
-
-:where(:root:not([data-motion="reduced"])) .module-transition .module-reticle,:where(:root:not([data-motion="reduced"])) .module-transition .module-reticle g,:where(:root:not([data-motion="reduced"])) .module-transition .module-lock {animation-delay:.04s}
-
-:where(:root:not([data-motion="reduced"])) .module-transition .module-lock :is(svg,span) {animation-delay:.07s}
-
-:where(:root:not([data-motion="reduced"])) .module-transition .module-lock::after {animation-delay:.09s}
-@keyframes module-grid {from{opacity:0}}
+:where(:root:not([data-motion="reduced"]))[data-switching]::after {content:"";position:fixed;inset:0;background:var(--bg);z-index:205;pointer-events:none}
 html[data-switching] .hud-ripple,body:has(.module-transition) .hud-ripple {display:none}

@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import "./ModuleTransition.css";
+import { reducedMotion } from "../motion";
+import { motion } from "./motionBudget";
 import { Icon, type IconName } from "./Icon";
 
 export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undefined}){
@@ -11,8 +13,16 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
     previous.current=name;
     if(location.hash.startsWith("#/nexus")) { setShown(""); return; }
     setShown(name);
-    const timer=setTimeout(()=>setShown(""),590);
-    return ()=>clearTimeout(timer);
+    // The reduced-motion stylesheet hides the nameplate. Only fade the destination.
+    const fade = reducedMotion() && !document.hidden
+      ? document.querySelector("main.shell")?.animate(
+          [{opacity:0.7}, {opacity:1}], {duration:motion.quick, easing:motion.easing})
+      : undefined;
+    const timer=setTimeout(()=>setShown(""),motion.quick * 4);
+    return ()=>{
+      fade?.cancel();
+      clearTimeout(timer);
+    };
   },[name]);
   return shown ? <div key={shown} aria-hidden="true" className="module-transition">
     <svg className="module-reticle" viewBox="0 0 360 360" fill="none" stroke="currentColor">
