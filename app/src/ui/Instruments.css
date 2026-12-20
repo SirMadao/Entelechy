@@ -1,7 +1,7 @@
 .shell .parts thead th,.shell .topic-list h3,.shell .ath-tests .panel-head {position:sticky;top:0;z-index:2;background:var(--panel)}
 .shell .topic-list h3 {padding:8px;letter-spacing:.05em}
 .shell :is(.ath-item,.od-task,.topic-list li,.chronos2 .block):hover {box-shadow:inset 2px 0 var(--accent),inset 0 0 24px #28dfff14}
-.topic-list li:has(.status.overdue) {border-left:2px solid var(--xp)}
+.overview .topic-list li {padding-inline-start:var(--space-2)}
 .topic-list .status.overdue,.ath .new-record {color:var(--xp)}
 .score-arc {vertical-align:middle;margin-right:8px}
 .chronos2 .now::after {content:"";position:absolute;right:0;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--xp);box-shadow:0 0 9px var(--xp)}
