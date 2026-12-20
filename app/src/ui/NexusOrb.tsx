@@ -1,3 +1,4 @@
+import { motion } from "./motionBudget";
 import { onMotionChange, reducedMotion } from "../motion";
 import { scene, type Signal } from "./orbScene";
 import { useEffect, useRef } from "react";
@@ -67,6 +68,8 @@ export function Orb({phase}:{phase:string}){
     }
 
     // Only audio sampling needs the page. Drawing continues independently.
+    let wave:Animation | undefined;
+    let peak=false;
     function send(){
       const listening=!signal.calm && signal.phase==="Listening";
       const speaking=!signal.calm && signal.phase==="Speaking";
@@ -75,6 +78,13 @@ export function Orb({phase}:{phase:string}){
       let sum=0;
       for(let i=1;i<35;i++)sum+=data[i]!;
       signal.level=speaking?voiceLevel():Math.min(1,sum/3400);
+      const ring=root.nextElementSibling;
+      if(speaking && ring && signal.level>.15 && !peak && wave?.playState!=="running"){
+        wave=ring.animate([{transform:"scale(.8)",opacity:.9},{transform:"scale(1.4)",opacity:0}],
+          {duration:motion.enter,easing:motion.easing});
+      }
+      peak=speaking && signal.level>.15;
+      if(!speaking)wave?.cancel();
       worker?.postMessage(signal);
       local?.update(signal);
       if(listening || speaking)sample=window.setTimeout(send,33);
@@ -96,6 +106,7 @@ export function Orb({phase}:{phase:string}){
     };
     const unwatch=onMotionChange(()=>change.current(signal.phase));
     return ()=>{
+      wave?.cancel();
       closed=true;
       view.disconnect();document.removeEventListener("visibilitychange",visibility);
       clearTimeout(sample);
@@ -105,6 +116,7 @@ export function Orb({phase}:{phase:string}){
   useEffect(()=>change.current(phase),[phase]);
   return <div className="nx-orb" aria-hidden="true">
     <div ref={host} className="nx-surface"/>
+    <i className="nx-echo"/>
     <i className="nx-gyro"/>
     <i className="nx-track"/>
     <svg className="nx-sights" viewBox="0 0 480 480" fill="none">

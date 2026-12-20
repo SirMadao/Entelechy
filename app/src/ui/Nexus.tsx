@@ -11,8 +11,9 @@ import { canSpeak, listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VO
 import { Mic, Orb } from "./NexusOrb";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
+import { Reply } from "./Reply";
 
-/** `spoken`: the reply was read aloud, so the screen shows only what needs a tap (actions to confirm). */
+/** Spoken turns omit the duplicated microphone transcript. */
 type Turn = { said:string; answer:NexusAnswer; world:ReturnType<typeof nexusWorld>; spoken:boolean };
 type Receipt = Awaited<ReturnType<typeof applyActions>>;
 type Phase = "Ready"|"Listening"|"Thinking"|"Speaking";
@@ -47,14 +48,10 @@ function Proposal({ turn }: {turn:Turn}) {
     } catch { setError("I couldn’t save that change, sir. Please try again."); }
     finally { setBusy(false); }
   }
-  // A spoken reply isn't written out too (Dan: voice only); keep the card only for what needs a tap.
-  if(turn.spoken && !answer.actions.length && !answer.choose?.length && !answer.problems.length) return null;
   return <article className="nx-turn">
-    {!turn.spoken && <>
-      <p className="nx-you">{turn.said}</p>
-      <p>{answer.reply}</p>
-      <Source source={answer.source}/>
-    </>}
+    {!turn.spoken && <p className="nx-you">{turn.said}</p>}
+    <Reply text={answer.reply}/>
+    <Source source={answer.source}/>
     {choices?.map((a,i)=><button key={i} onClick={()=>{setKept([...kept,a]);setChoices(undefined);}}>{label(a)}</button>)}
     {kept.map((a,i)=><div className="nx-line" key={i}>{label(a)}
       {!receipt && <button aria-label={"Drop "+label(a)} disabled={busy} onClick={()=>setKept(kept.filter((_,j)=>j!==i))}>×</button>}
@@ -198,7 +195,7 @@ export function Nexus() {
 
   return <>
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
-    {open && createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase}
+    {open && createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
       onPointerMove={e=>{
         if(e.pointerType!=="mouse" || reducedMotion())return;
         e.currentTarget.style.setProperty("--nx-x", (e.clientX/innerWidth-.5)*20+"px");

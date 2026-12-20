@@ -44,7 +44,7 @@
 @keyframes nx-orbit {to{transform:rotate(360deg)}}
 @keyframes nx-settle {from{transform:translateY(9%) scale(1.24)}}
 :where(:root:not([data-motion="reduced"])) .nx-gyro {animation:nx-orbit 41s linear infinite}
-:where(:root:not([data-motion="reduced"])) .nx-inner:has(article) .nx-orb {animation:nx-settle .48s cubic-bezier(.2,.75,.22,1),nx-flicker 5s infinite}
+:where(:root:not([data-motion="reduced"])) .nx-inner:has(article) .nx-orb {animation:nx-settle .48s cubic-bezier(.2,.75,.22,1)}
 .nx-line {display:flex;align-items:center;gap:9px;width:100%;justify-content:space-between}
 .nx-line {padding-top:8px;border-top:1px solid var(--line)}
 
@@ -98,3 +98,28 @@
 .nx[data-phase=Listening] .nx-track {filter:drop-shadow(0 0 4px #45caff)}
 .nx-name {color:#e3faff;text-shadow:0 0 8px #4ebcff,0 0 28px #1787ff80}
 .nx-card small::before {content:"";display:inline-block;width:3px;height:.8em;background:currentColor;margin-right:9px;box-shadow:4px 0 #ffc15a55}
+
+.nx-echo {
+  position:absolute; inset:23%; border-radius:50%;
+  pointer-events:none; opacity:0;
+  border:var(--radius) solid var(--accent-bright);
+  box-shadow:0 0 var(--space-3) var(--accent),inset 0 0 var(--space-2) var(--accent);
+}
+.nx .nx-log .nx-turn {
+  padding:var(--space-4); gap:var(--space-2);
+  border:var(--radius) solid var(--line-panel);
+  background:repeating-linear-gradient(transparent 0 calc(var(--space-1) - var(--radius)),
+    color-mix(in srgb,var(--accent) 4%,transparent) 0 var(--space-1)),
+    linear-gradient(115deg,var(--panel-top),var(--bg));
+}
+.nx .nx-turn::before,.nx .nx-turn::after {
+  content:""; position:absolute;
+  width:var(--space-4); height:var(--space-4); pointer-events:none;
+  border:solid var(--accent); border-width:0;
+}
+.nx .nx-turn::before {top:0;right:0;border-top-width:var(--radius);border-right-width:var(--radius)}
+.nx .nx-turn::after {bottom:0;left:0;border-bottom-width:var(--radius);border-left-width:var(--radius)}
+.nx .nx-reply {color:var(--text);font-family:var(--font-body);line-height:1.55;margin:0;max-width:100%}
+.nx .nx-turn .muted {color:var(--text-muted);border-color:var(--line)}
+:root:not([data-motion=reduced]) .nx[data-waking=true] .nx-sights {animation:nx-boot .48s ease-out}
+@keyframes nx-boot {0%,28%{opacity:.45}18%,45%,100%{opacity:1}}
