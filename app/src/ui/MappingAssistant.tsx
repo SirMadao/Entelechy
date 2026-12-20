@@ -47,9 +47,9 @@ export function MappingAssistant({subject,component,rows,apply}:{
     <button aria-expanded={open} onClick={()=>{setFile(undefined);show(!open);}} disabled={busy}>Draft mapping</button>
     {open && <div>
       <p>Send the question paper to Anthropic for a suggested mapping. Leave personal details out.</p>
-      <label>Paper text<textarea rows={4} style={{display:"block",width:"100%"}} disabled={busy||!!file}
+      <label>Paper text<textarea rows={4} className="full-field" disabled={busy||!!file}
         value={paper} onChange={e=>setPaper(e.target.value)}/></label>
-      <label>Or choose a PDF<input key={file?"picked":"empty"} type="file" style={{display:"block",maxWidth:"100%"}} disabled={busy||!!paper.trim()}
+      <label>Or choose a PDF<input key={file?"picked":"empty"} type="file" className="paper-upload" disabled={busy||!!paper.trim()}
         accept=".pdf,application/pdf" onChange={e=>setFile(e.target.files?.[0])}/></label>
       {file && <button disabled={busy} onClick={()=>setFile(undefined)}>Remove {file.name}</button>}
       <button className="primary" disabled={busy||(!file&&!paper.trim())} onClick={draft}>{busy?"Drafting…":"Send to Nexus"}</button>

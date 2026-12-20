@@ -66,7 +66,7 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
       </svg>
       <div>
         <div className="cap cyan">{label}</div>
-        <div className="dial-time" style={{ fontSize: `min(${clock.length > 8 ? 9 : clock.length > 6 ? 11 : 14}cqi, 64px)` }} role="timer" aria-live="off">{clock}</div>
+        <div className="dial-time" data-format={clock.length > 8 ? "long" : clock.length > 6 ? "hours" : "short"} role="timer" aria-live="off">{clock}</div>
         <div className="mono">{sub}</div>
       </div>
     </div>
@@ -265,7 +265,7 @@ export function Sanctuary() {
           </p>
           <div className="row">
             <button className="primary" onClick={() => act(() => confirmSession(db, longCheck.id))}>Keep it all</button>
-            <input aria-label="Stopped at (HH:MM)" placeholder="17:30" value={trimTo} onChange={(e) => setTrimTo(e.target.value)} inputMode="numeric" style={{ width: "7rem" }} />
+            <input aria-label="Stopped at (HH:MM)" placeholder="17:30" value={trimTo} onChange={(e) => setTrimTo(e.target.value)} inputMode="numeric" className="stop-clock" />
             <button onClick={() => act(async () => {
               const end = atTimeOnDayOf(longCheck.events[0]!.at, trimTo);
               if (end === null) throw new Error("Type the time as HH:MM");
@@ -301,7 +301,7 @@ export function Sanctuary() {
       </div>
 
       <div className="mode-details">
-      <div className="length-entry" style={{visibility:open || pomodoro || plan === null ? "hidden" : "visible"}}>
+      <div className="length-entry" data-inactive={!!open || pomodoro || plan === null}>
         <div className="presets">{[25,50,90].map(n => <button key={n} aria-pressed={typed === n} onClick={() => choosePlan(n)}>{n} min</button>)}</div>
         <label>Custom length
           <input aria-label="Custom length" aria-describedby="length-help" aria-invalid={invalidLength}

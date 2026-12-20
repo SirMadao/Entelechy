@@ -1,8 +1,5 @@
 .frame .shell .panel {
-  padding: var(--space-4);
-  border: 1px solid var(--line-panel);
-  border-radius: 1px;
-  min-width: 0;
+  padding: var(--panel-inset);
   --entry: 0ms;
 }
 .frame .shell .panel h2 {
