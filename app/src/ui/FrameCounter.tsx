@@ -32,6 +32,8 @@ function Meter() {
   const out = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = out.current!;
+    const label = document.createTextNode("… FPS");
+    el.replaceChildren(label);
     let frame = 0, last = performance.now(), count = 0, windowStart = last;
     const gaps: { at: number; ms: number }[] = [];
     const longs: { at: number; ms: number }[] = [];
@@ -55,8 +57,9 @@ function Meter() {
       while (longs.length && longs[0]!.at < t - 5000) longs.shift();
       const worst = Math.round(gaps.reduce((max,g)=>Math.max(max,g.ms),0));
       const blocked = Math.round(longs.reduce((s, l) => s + l.ms, 0));
-      el.dataset.level = fps >= 50 ? "good" : fps >= 30 ? "ok" : "bad";
-      el.textContent = `${fps} FPS · slowest ${worst} ms · blocked ${longs.length}× ${blocked} ms`;
+      const level = fps >= 50 ? "good" : fps >= 30 ? "ok" : "bad";
+      if (level !== el.dataset.level) el.dataset.level = level;
+      label.data = `${fps} FPS · slowest ${worst} ms · blocked ${longs.length}× ${blocked} ms`;
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); observer?.disconnect(); };

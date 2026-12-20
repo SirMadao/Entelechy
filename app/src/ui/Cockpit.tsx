@@ -13,7 +13,7 @@ import { QuestSummary } from "./Odyssey";
  * Cockpit: today at a glance (D-046, design/v1 cockpit). Everything here is
  * worked out from records on this device; nothing is stored.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { rankingInputs } from "../../../shared/src/academy/papers";
 import { rank } from "../../../shared/src/academy/ranking";
 import { daysBetween, lastRevised, reviseNext, type ExamDate } from "../../../shared/src/academy/revision";
@@ -31,7 +31,7 @@ import { loadProgressionChoices, type ProgressionChoices } from "../db/progressi
 import { currentSession, finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { googleStatus, listEvents, type CalEvent } from "../google";
-import { db, sync, useNow } from "../state";
+import { db, sync } from "../state";
 import { clock, duration } from "./format";
 import { Icon } from "./Icon";
 import { Loading } from "./Shell";
@@ -43,9 +43,14 @@ function mondayOf(day: string): string {
   const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
   return addDays(day, -dow);
 }
-const longDate = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).toUpperCase();
-const examDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// The clock ticks every second. Keep the three date formatters between renders.
+const dateFormat = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC", ...options });
+const weekdayFormat = dateFormat({ weekday: "short" });
+const examFormat = dateFormat({ year: "numeric" });
+const weekFormat = dateFormat({});
+const longDate = (day: string) => weekdayFormat.format(new Date(`${day}T12:00:00Z`)).toUpperCase();
+const examDate = (day: string) => examFormat.format(new Date(`${day}T12:00:00Z`));
 
 interface Plan { key: string; title: string; from: number; to: number; tone: string; google: boolean }
 
@@ -72,7 +77,7 @@ function InstrumentRim() {
   );
 }
 
-function Reactor() {
+const Reactor = memo(function Reactor() {
   return (
     <svg className="reactor" viewBox="0 0 200 200" fill="none" aria-hidden="true">
       <defs>
@@ -98,9 +103,9 @@ function Reactor() {
       </g>
     </svg>
   );
-}
+});
 
-function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
+const LevelBadge = memo(function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
   const [pulse, setPulse] = useState(0);
   const lit = pulse > 0;
   useEffect(() => {
@@ -121,14 +126,38 @@ function LevelBadge({ level, fraction }: { level: number; fraction: number }) {
       <span>{level}</span>
     </button>
   );
+});
+
+// Only an active stopwatch displays seconds. Align the idle clock to the
+// minute boundary and catch up immediately after returning to the tab.
+function useDisplayTime(seconds: boolean) {
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    let timer: number;
+    const tick = () => {
+      clearTimeout(timer);
+      refreshClock(n => n + 1);
+      if (!document.hidden) schedule();
+    };
+    function schedule() {
+      timer = window.setTimeout(tick, seconds ? 1000 : 60000 - Date.now() % 60000);
+    }
+    if (!document.hidden) schedule();
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [seconds]);
+  return Date.now();
 }
 
 export function Cockpit() {
-  const now = useNow(1000);
+  const [sessions, setSessions] = useState<SessionView[]>([]);
+  const now = useDisplayTime(sessions.some(s => s.state !== "finished" && !s.discarded));
   const today = dayKey(now);
   const [items,setItems]=useState<PracticeItem[]>([]);
   const [me, setMe] = useState<string | null>(null);
-  const [sessions, setSessions] = useState<SessionView[]>([]);
   const [blocks, setBlocks] = useState<BlockView[]>([]);
   const [acts, setActs] = useState<ActivityList | null>(null);
   const [academy, setAcademy] = useState<AcademyData | null>(null);
@@ -463,7 +492,7 @@ export function Cockpit() {
           {week.map((d) => (
             <div key={d.day} className={d.day === today ? "day today" : "day"}>
               <strong>{d.name}</strong>
-              <span>{new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</span>
+              <span>{weekFormat.format(new Date(`${d.day}T12:00:00Z`))}</span>
               <span className="mono">{d.day > today ? "–" : d.ms ? Math.floor(d.ms/60000)+"m" : "No focus"}</span>
               <i style={{ height: `${(44 * d.ms) / weekTop}px` }} aria-hidden="true" />
             </div>
