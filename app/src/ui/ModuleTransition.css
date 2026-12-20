@@ -5,6 +5,7 @@
   --thin:calc(var(--space-1) / 2);
   position:fixed;inset:0;z-index:200;pointer-events:none;display:grid;place-items:center;
   color:var(--accent-bright);background:var(--bg);
+  will-change:opacity;
   animation:module-fade 640ms both;overflow:hidden;
 }
 .module-transition::before {
@@ -13,6 +14,7 @@
   background-size:calc(2 * var(--space-4)) calc(2 * var(--space-4));mask-image:radial-gradient(ellipse,var(--bg),transparent 70%);
 }
 .module-reticle {
+  will-change:transform,opacity;
   position:absolute;width:min(88vw,65dvh,calc(12 * var(--target)));color:var(--accent);
   animation:module-ring var(--identify) var(--delay) cubic-bezier(.18,.8,.24,1) both;
 }
