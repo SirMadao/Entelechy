@@ -5,3 +5,45 @@ dialog.menu a[aria-current="page"], dialog.menu .group a[aria-current="page"] {
 dialog.menu a[aria-current="page"]::after {
   content:""; width:7px; height:7px; margin-left:auto; margin-right:6px; rotate:45deg; background:var(--accent);
 }
+
+@media (max-width: 930px) {
+  .shell dialog.menu {
+    margin:0;
+    height:100dvh;
+    max-height:none;
+    width:min(90vw,calc(7 * var(--target)));
+    overscroll-behavior:contain;
+    padding:max(var(--space-4),env(safe-area-inset-top)) var(--space-4)
+      max(var(--space-4),env(safe-area-inset-bottom));
+  }
+  .shell dialog.menu :is(a,.group-head),.shell .foot a,
+  .shell a.activity-picker,.shell :is(.od-life,.panel-head) > a {
+    display:flex;align-items:center;min-height:var(--target);
+  }
+  .shell .foot {padding-bottom:max(var(--space-4),env(safe-area-inset-bottom))}
+  .shell .foot a {justify-content:center}
+  .shell :is(.subjects,.scope,.filters) button,.shell .error button.link {
+    min-height:var(--target);min-width:var(--target);
+  }
+  .shell :is(input:not([type=checkbox],[type=radio]),textarea,select) {font-size:var(--space-4)}
+  .shell .chronos2 .library .chips {
+    gap:var(--space-2);
+    margin-block-start:var(--space-4);
+    max-height:calc(2 * var(--target) + var(--space-3));
+    scroll-snap-type:y proximity;
+  }
+  .shell .chronos2 .library .chip {
+    min-height:calc(var(--target) + 2 * var(--radius));
+    max-width:100%;scroll-snap-align:start;
+  }
+  .shell .chronos2 .chip .more {
+    flex:none;margin:0;min-width:var(--target);height:var(--target);
+    border-inline-start:var(--radius) solid var(--line);
+  }
+  .shell .chronos2 .library .new {top:0;min-height:var(--target)}
+  .shell .chronos2 :is(input[type=time],input[type=number]) {min-height:var(--target)}
+  .frame .shell .chronos2 .toolbar label.pick {min-width:calc(var(--target) + 2 * var(--radius));min-height:calc(var(--target) + 2 * var(--radius))}
+  .shell .overview :is(button.link,button.tick) {min-width:var(--target);min-height:var(--target)}
+  .shell a[download] {display:inline-flex;align-items:center;min-height:var(--target)}
+  .shell .topic-list li {grid-template-columns:calc(var(--target) + var(--space-2)) minmax(0,1fr) var(--target)}
+}
