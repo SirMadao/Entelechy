@@ -19,3 +19,29 @@
 :root:not([data-motion=reduced]) .frame .shell .panel > :is(header,h2:not(.ath h2),.panel-head,figure,p,.days) {animation:frame-online 240ms calc(var(--entry) + 80ms) backwards}
 @keyframes bracket-lock {from{transform:scale(.98);opacity:0}}
 @keyframes frame-online {from{opacity:.36}}
+
+/* Panel navigation keeps the same shape and contrast after a visit. */
+.frame .shell .panel-head {flex-wrap:wrap;row-gap:var(--space-2)}
+.frame .shell .panel-head > h2 {margin-block:0;overflow-wrap:anywhere}
+.frame .shell .panel-head > a:not(.primary) {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:var(--target);max-width:100%;padding-inline:var(--space-3);
+  border:var(--radius) solid var(--line-control);border-radius:var(--radius);
+  color:var(--text);background:var(--field);
+  text-decoration:none;font-weight:600;line-height:1.25;
+}
+.frame .shell .panel-head > a:not(.primary):is(:hover,:focus-visible) {
+  border-color:var(--accent);color:var(--accent-bright);background:var(--strip);
+}
+.frame .shell :is(.foot a,button.link:not(.badge),.exercise-link) {
+  text-underline-offset:var(--space-1);
+}
+.frame .shell :is(.foot a,.exercise-link):visited {color:var(--accent)}
+.frame .shell :is(.group-head,.panel-head a,.foot a,.chip,.block,button.link):focus-visible,
+.frame .side-nav :is(a,.group-head):focus-visible,
+.frame .shell .chronos2 .pick:focus-within {
+  outline:calc(2 * var(--radius)) solid var(--accent-bright);
+  outline-offset:calc(2 * var(--radius));
+}
+.frame .shell .panel-head > a:focus-visible {outline-color:var(--accent)}
+.frame .shell :is(.chip,.block):focus-visible {outline-offset:calc(-2 * var(--radius))}
