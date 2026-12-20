@@ -41,5 +41,9 @@ dialog.menu a[aria-current="page"]::after {
     border-inline-start:var(--radius) solid var(--line);
   }
   .shell .chronos2 .library .new {top:0;min-height:var(--target)}
-  .shell .chronos2 input[type=time] {min-height:var(--target)}
+  .shell .chronos2 :is(input[type=time],input[type=number]) {min-height:var(--target)}
+  .frame .shell .chronos2 .toolbar label.pick {min-width:calc(var(--target) + 2 * var(--radius));min-height:calc(var(--target) + 2 * var(--radius))}
+  .shell .overview :is(button.link,button.tick) {min-width:var(--target);min-height:var(--target)}
+  .shell a[download] {display:inline-flex;align-items:center;min-height:var(--target)}
+  .shell .topic-list li {grid-template-columns:calc(var(--target) + var(--space-2)) minmax(0,1fr) var(--target)}
 }
