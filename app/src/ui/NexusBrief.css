@@ -5,3 +5,18 @@
 @media (max-width: 760px) {
   .cockpit .nx-nudge {position:relative;inset:auto;order:3;width:100%;margin:0}
 }
+
+.nx-review .review-play {margin-top:var(--space-3)}
+.panel.review-offer {
+  padding:var(--space-4);box-sizing:border-box;
+  position:fixed;z-index:30;
+  bottom:max(var(--space-4),env(safe-area-inset-bottom));
+  right:var(--space-4);
+  width:min(calc(9 * var(--target)),calc(100vw - 2 * var(--space-4)));
+  border-color:var(--accent);
+  background:linear-gradient(110deg,var(--strip),var(--panel));
+}
+.review-offer p {margin-block:var(--space-3)}
+.review-offer .row {gap:var(--space-2);flex-wrap:wrap}
+.review-offer button {flex:auto;min-height:var(--target)}
+.panel.review-offer h2 {font-family:var(--font-mono);letter-spacing:.13em;text-transform:uppercase;color:var(--xp)}
