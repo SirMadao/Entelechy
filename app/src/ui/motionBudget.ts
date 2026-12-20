@@ -9,7 +9,7 @@ export function monitorMotion(){
     if(!(node instanceof Element)) return;
     const track=(el:Element)=>add ? view.observe(el) : view.unobserve(el);
     if(node.matches(selector)) track(node);
-    node.querySelectorAll(selector).forEach(track);
+    if(node.childElementCount) node.querySelectorAll(selector).forEach(track);
   }
   const mutations=new MutationObserver(records=>{
     for(const record of records){
