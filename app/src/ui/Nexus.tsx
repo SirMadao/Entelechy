@@ -13,7 +13,7 @@ import { Source } from "./NexusSource";
 import "./Nexus.css";
 import { Reply } from "./Reply";
 
-/** Spoken turns omit the duplicated microphone transcript. */
+/** Spoken turns show only controls, receipts and problems. */
 type Turn = { said:string; answer:NexusAnswer; world:ReturnType<typeof nexusWorld>; spoken:boolean };
 type Receipt = Awaited<ReturnType<typeof applyActions>>;
 type Phase = "Ready"|"Listening"|"Thinking"|"Speaking";
@@ -48,9 +48,10 @@ function Proposal({ turn }: {turn:Turn}) {
     } catch { setError("I couldn’t save that change, sir. Please try again."); }
     finally { setBusy(false); }
   }
+  if(turn.spoken && !kept.length && !choices?.length && !answer.problems.length && !receipt && !error) return null;
   return <article className="nx-turn">
     {!turn.spoken && <p className="nx-you">{turn.said}</p>}
-    <Reply text={answer.reply}/>
+    {!turn.spoken && <Reply text={answer.reply}/>}
     <Source source={answer.source}/>
     {choices?.map((a,i)=><button key={i} onClick={()=>{setKept([...kept,a]);setChoices(undefined);}}>{label(a)}</button>)}
     {kept.map((a,i)=><div className="nx-line" key={i}>{label(a)}
