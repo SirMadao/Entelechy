@@ -1,3 +1,4 @@
+import { motion } from "./motionBudget";
 import { reducedMotion } from "../motion";
 import { NexusHud } from "./NexusHud";
 import { useWake } from "./NexusSettings";
@@ -84,6 +85,7 @@ export function Nexus() {
   const mic=useRef<Listening|undefined>(undefined);
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
+  const [entering,setEntering]=useState(false);
   const [phase,setPhase]=useState<Phase>("Ready");
   const [input,setInput]=useState("");
   const [error,setError]=useState("");
@@ -114,7 +116,7 @@ export function Nexus() {
   function close(){
     reset();
     dialog.current?.close();
-    setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
+    setEntering(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
     if(location.hash==="#/nexus") history.replaceState(null,"","#/cockpit");
   }
   async function ask(raw:string,voice=false){
@@ -139,6 +141,7 @@ export function Nexus() {
     } finally { if(session.current===id) setPhase("Ready"); }
   }
   function show(said="",voice=false){
+    if(!open && !dialog.current && !document.hidden && !reducedMotion())setEntering(true);
     setOpen(true);
     if(said) void ask(said,voice);
   }
@@ -208,7 +211,16 @@ export function Nexus() {
       reset();
     };
   },[]);
-  useLayoutEffect(()=>{if(open)dialog.current?.showModal();},[open]);
+  // Show the lightweight lock before asking the browser to make the page inert.
+  // Wake handling and the command itself continue during this transition.
+  useEffect(()=>{
+    if(!entering)return;
+    const timer=window.setTimeout(()=>setEntering(false),motion.enter * .75);
+    function cancel(e:KeyboardEvent){if(e.key==="Escape")close();}
+    window.addEventListener("keydown",cancel);
+    return ()=>{clearTimeout(timer);window.removeEventListener("keydown",cancel);};
+  },[entering]);
+  useLayoutEffect(()=>{if(open && !entering)dialog.current?.showModal();},[open,entering]);
   // The dialog owns playback, including cancellation. Never submit the review as a command.
   useEffect(()=>{
     if(!review || !dialog.current?.open)return;
@@ -229,12 +241,15 @@ export function Nexus() {
       }
     }
     void read();
-  },[review]);
+  },[review,entering]);
   useEffect(()=>{if(log.current) log.current.scrollTop=log.current.scrollHeight;},[turns]);
 
   return <>
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
-    {open && createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
+    {entering && createPortal(<div className="module-transition nx-intro" aria-hidden="true">
+      <div className="module-lock"><span>Nexus</span></div>
+    </div>,document.body)}
+    {open && !entering && createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
       onPointerMove={e=>{
         if(e.pointerType!=="mouse" || reducedMotion())return;
         e.currentTarget.style.setProperty("--nx-x", (e.clientX/innerWidth-.5)*20+"px");

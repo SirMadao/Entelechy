@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { motion } from "./motionBudget";
+import { memo, useEffect, useState } from "react";
 import { db } from "../state";
 import { googleStatus, listEvents } from "../google";
 import { timeOfDay } from "./format";
@@ -49,18 +50,22 @@ async function snapshot(){
   return {panels,calendar};
 }
 
-export function NexusHud(){
+
+export const NexusHud=memo(function NexusHud(){
   const [cards,setCards]=useState<string[][]>();
   useEffect(()=>{
     let live=true;
-    void snapshot().then(({panels,calendar})=>{
-      if(!live)return;
-      setCards(panels);
-      void calendar().then(plan=>{
-        if(live && plan)setCards(panels.map((p,i)=>i===1?plan:p));
-      }).catch(()=>{ /* Local plan remains available offline. */ });
-    }).catch(()=>{if(live)setCards([]);});
-    return ()=>{live=false;};
+    // Keep the first paint free for the nameplate and the orb.
+    const timer=window.setTimeout(()=>{
+      void snapshot().then(({panels,calendar})=>{
+        if(!live)return;
+        setCards(panels);
+        void calendar().then(plan=>{
+          if(live && plan)setCards(panels.map((p,i)=>i===1?plan:p));
+        }).catch(()=>{ /* Local plan remains available offline. */ });
+      }).catch(()=>{if(live)setCards([]);});
+    },motion.quick);
+    return ()=>{live=false;clearTimeout(timer);};
   },[]);
   return <div className="nx-hud">
     {["Progress","Today’s plan","Next quest","Revise next"].map((label,i)=>
@@ -70,4 +75,4 @@ export function NexusHud(){
         <span>{cards?.[i]?.[1]}</span>
       </div>)}
   </div>;
-}
+});
