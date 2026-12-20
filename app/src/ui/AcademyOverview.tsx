@@ -1,3 +1,4 @@
+import "./Readability.css";
 import "./PanelStacks.css";
 import "./StudyLayout.css";
 /**
@@ -117,6 +118,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
         <section className="panel" aria-labelledby="next-title">
           <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}{strand ? ` / ${spec.strands?.[strand]?.name}` : ""}</h2></div>
           <p className="muted small">Topics losing you marks in past papers come first, then topics by time since you revised them.</p>
+          {!next.length && <p className="reading-note">No suggestions for this paper yet. Choose a topic below to record a review.</p>}
           <ol className="next" data-testid="revise-next">
             {next.map((n) => (
               <li key={n.code} className={n.group}>
@@ -153,6 +155,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
               </button>
             ))}
           </div>
+          {!groups.length && <p className="reading-note">No topics match this filter. Select All to see the full list.</p>}
           <div className="topic-list">
             {groups.map((g) => (
               <div key={g.section}>

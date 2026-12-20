@@ -1,0 +1,31 @@
+.overview .next li {
+  padding:var(--space-3) var(--space-4);
+  margin-block:var(--space-2);
+  background:var(--field);
+  line-height:1.5;
+}
+.overview .next li > div:first-child {font-weight:600;color:var(--text)}
+.overview .next .code,.overview .topic-list .code {
+  font-family:var(--font-mono);
+  color:var(--accent);
+  margin-inline-end:var(--space-1);
+}
+.overview .next .muted {margin-top:var(--space-1);color:var(--text-muted)}
+.overview .stats-row {gap:var(--space-4);flex-wrap:wrap}
+.overview .topic-list li {padding-block:var(--space-3);line-height:1.45}
+.overview .topic-list h3 {color:var(--accent-bright);border-bottom:var(--radius) solid var(--line)}
+.overview .reading-note,.chronos2 .library .hint {
+  background:var(--field);
+  border-inline-start:var(--space-1) solid var(--line-panel);
+  padding:var(--space-3);
+  color:var(--text-muted);
+  line-height:1.5;
+}
+.chronos2 .hint strong {color:var(--text)}
+.chronos2 .toolbar {row-gap:var(--space-2);padding-block:var(--space-2)}
+.chronos2 .chip time,.chronos2 .tick,.chronos2 .block time {font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.chronos2 .chip time {color:var(--text-muted)}
+.chronos2 .chip[aria-selected=true] time {color:inherit}
+.chronos2 .legend {flex-wrap:wrap;row-gap:var(--space-2);padding-bottom:var(--space-3)}
+.chronos2 .selection .save-destination {line-height:1.5;color:var(--accent-bright);padding-block:var(--space-2)}
+.chronos2 .inputs small {color:var(--text-muted);font-weight:600}

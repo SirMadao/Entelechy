@@ -1,3 +1,4 @@
+import "./Readability.css";
 import "./Draft.css";
 /**
  * Chronos, built to ChatGPT's Chronos redesign (Entelechy-v1-Chronos, 16
@@ -459,7 +460,7 @@ export function Chronos() {
               ))}
             </ul>
             <button className="new" onClick={() => setEditor({ id: null })}>＋ New activity</button>
-            <p className="hint">Drag onto the day or select a time slot.</p>
+            <p className="hint">{!items.length && !allDay.length && !gError && <strong>No timed blocks shown. </strong>}Drag an activity onto the day or select a time slot.</p>
           </section>
 
           <section className="panel selection" aria-labelledby="sel-title">
