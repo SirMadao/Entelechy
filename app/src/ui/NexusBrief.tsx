@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import type { Nudge } from "../../../shared/src/nexus";
 import { db } from "../state";
@@ -5,6 +6,8 @@ import { loadWeekFacts, loadNudges, markNudgeShown } from "../nexus/week";
 import { languageLayerOn, weeklyReview } from "../nexus/nexus";
 import { Source } from "./NexusSource";
 import { openNexus } from "./Nexus";
+import { canSpeak, speak, stopSpeaking } from "../nexus/speech";
+import { addDays, londonInstant } from "../../../shared/src/chronos";
 import "./NexusBrief.css";
 
 type Review=Awaited<ReturnType<typeof weeklyReview>>;
@@ -18,6 +21,61 @@ async function reviewFor(day:string) {
   cache={key,review};
   try {return await review;}
   catch (error){if(cache?.review===review) cache=undefined;throw error;}
+}
+
+const promptKey="entelechy.weeklyReview.dismissed";
+let dismissed="";
+
+function ReviewPlayback({day,review}:{day:string;review:Review}){
+  const sunday=new Date(day+"T12:00:00Z").getUTCDay()===1 ? addDays(day,-1) : day;
+  const [offer,setOffer]=useState(false);
+  const [reading,setReading]=useState(false);
+  useEffect(()=>{
+    try { if(localStorage.getItem(promptKey)===sunday) return; } catch { /* In-memory fallback. */ }
+    if(dismissed===sunday || !canSpeak()) return;
+    const start=londonInstant(sunday,20*60);
+    const end=londonInstant(addDays(sunday,2),0);
+    let timer:number;
+    function check(){
+      window.clearTimeout(timer);
+      if(dismissed===sunday)return;
+      const now=Date.now();
+      const eligible=now>=start && now<end;
+      setOffer(eligible && !document.hidden && !document.querySelector("dialog[open]"));
+      if(now<end) timer=window.setTimeout(check,now<start?start-now:Math.min(end-now,15000));
+    }
+    check();
+    document.addEventListener("visibilitychange",check);
+    return ()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",check);};
+  },[sunday]);
+  function dismiss(){
+    dismissed=sunday;
+    try {localStorage.setItem(promptKey,sunday);} catch { /* Dismiss for this visit. */ }
+    setOffer(false);
+  }
+  useEffect(()=>{
+    if(!reading)return;
+    return ()=>stopSpeaking();
+  },[reading]);
+  function play(){
+    dismiss();
+    setReading(true);
+    void speak(review.written || review.lines.join(" ")).then(()=>setReading(false),()=>setReading(false));
+  }
+  if(!canSpeak())return null;
+  return <>
+    {(offer || reading) && createPortal(<aside className="panel review-offer" aria-label="Nexus weekly review">
+      <h2>Nexus</h2>
+      <p role="status">{reading?"Reading your weekly review…":"Shall I read your weekly review, sir?"}</p>
+      <div className="row">
+        {reading ? <button onClick={()=>{stopSpeaking();setReading(false);}}>Stop reading</button> : <>
+          <button className="primary" onClick={play}>Read aloud</button>
+          <button onClick={dismiss}>Not now</button>
+        </>}
+      </div>
+    </aside>, document.body)}
+    {!reading && <button className="review-play" onClick={play}>Read weekly review aloud</button>}
+  </>;
 }
 
 export function NexusBrief({day}:{day:string}){
@@ -49,6 +107,7 @@ export function NexusBrief({day}:{day:string}){
       {review ? <>
         {review.written ? <p>{review.written}</p> : review.lines.map((line,i)=><p key={i}>{line}</p>)}
         <Source source={review.source}/>
+        <ReviewPlayback key={day} day={day} review={review}/>
       </> : <p>{failed?"Review unavailable.":"Preparing your review…"}</p>}
     </section>}
     {nudge && <aside className="panel nx-nudge" aria-label="Nexus suggestion" aria-live="polite">
