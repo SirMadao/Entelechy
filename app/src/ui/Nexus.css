@@ -38,9 +38,11 @@
 .nx-turn::before {content:"";position:absolute;top:-1px;right:-1px;width:14px;height:14px;border:solid var(--accent);border-width:1px 1px 0 0}
 .nx-turn .nx-you {font:14px/1.45 var(--font-mono);color:#82dfff}
 .nx-turn .muted {padding-top:8px;border-top:1px solid #51dfff36;line-height:1.5}
-.nx-gyro {position:absolute;inset:7%;border-radius:50%;pointer-events:none;
- background:repeating-conic-gradient(#5cd7ff 0deg .32deg,transparent .32deg 2deg);
- mask-image:radial-gradient(closest-side,transparent 96%,black 96.4% 99%,transparent 99.5%)}
+.nx-seed,.nx-gyro {position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.nx-seed {opacity:.52}
+.nx[data-phase=Speaking] .nx-seed {opacity:.84}
+.nx[data-phase=Thinking] .nx-gyro {color:var(--xp)}
+.nx[data-phase=Thinking] .nx-gyro path {stroke:currentColor}
 @keyframes nx-orbit {to{transform:rotate(360deg)}}
 @keyframes nx-settle {from{transform:translateY(9%) scale(1.24)}}
 :where(:root:not([data-motion="reduced"])) .nx-gyro {animation:nx-orbit 41s linear infinite}
@@ -123,3 +125,28 @@
 .nx .nx-turn .muted {color:var(--text-muted);border-color:var(--line)}
 :root:not([data-motion=reduced]) .nx[data-waking=true] .nx-sights {animation:nx-boot .48s ease-out}
 @keyframes nx-boot {0%,28%{opacity:.45}18%,45%,100%{opacity:1}}
+
+/* Instrument readouts connect to the core on wide displays only. */
+.nx-card small {display:flex;align-items:center}
+.nx-card small::after {
+  content:"";margin-inline-start:auto;width:var(--target);height:var(--space-2);
+  background:repeating-linear-gradient(110deg,var(--accent) 0 var(--radius),transparent var(--radius) var(--space-1));
+  opacity:.6;
+}
+.nx .nx-phase span:last-child {display:flex;align-items:center;justify-content:center;gap:var(--space-3)}
+.nx .nx-phase span:last-child::before,.nx .nx-phase span:last-child::after {
+  content:"";width:var(--target);height:var(--radius);background:linear-gradient(90deg,transparent,currentColor)
+}
+.nx .nx-phase span:last-child::after {transform:rotate(180deg)}
+@media (min-width:931px) and (min-height:581px) {
+  .nx-card strong::before {
+    content:"";position:absolute;top:50%;left:100%;height:var(--radius);width:20%;
+    background:linear-gradient(90deg,var(--accent),transparent);
+  }
+  .nx-card:nth-child(even) strong::before {left:auto;right:100%;transform:rotate(180deg)}
+}
+@media (max-width:540px) {
+  .nx-card small::after {display:none}
+  .nx-hud {gap:var(--space-2);padding:var(--space-3)}
+  .nx .nx-close {top:var(--space-2);right:var(--space-2)}
+}

@@ -115,9 +115,33 @@ export function Orb({phase}:{phase:string}){
   },[]);
   useEffect(()=>change.current(phase),[phase]);
   return <div className="nx-orb" aria-hidden="true">
+    <svg viewBox="0 0 480 480" className="nx-seed" fill="none" stroke="var(--accent)">
+      <defs>
+        <radialGradient id="nx-seed-light">
+          <stop stopColor="var(--accent-bright)"/>
+          <stop offset=".18" stopColor="var(--accent)" stopOpacity=".7"/>
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0"/>
+        </radialGradient>
+      </defs>
+      <g transform="translate(240 240)">
+        <circle r="100" fill="url(#nx-seed-light)" strokeOpacity=".36"/>
+        {[-36,36].map(angle=><ellipse key={angle} rx="98" ry="35" opacity=".36" transform={`rotate(${angle})`}/>)}
+        <circle r="131" pathLength="120" strokeDasharray=".2 .8" opacity=".6" strokeWidth="4"/>
+      </g>
+    </svg>
     <div ref={host} className="nx-surface"/>
     <i className="nx-echo"/>
-    <i className="nx-gyro"/>
+    <svg className="nx-gyro" viewBox="0 0 480 480" fill="none" stroke="var(--accent)">
+      <g transform="translate(240 240)">
+        <circle r="203" pathLength="180" strokeDasharray=".16 .84" strokeWidth="5" opacity=".7"/>
+        {[0,120,240].map(angle=><g key={angle} transform={`rotate(${angle})`}>
+          <path d="M0 -198 A198 198 0 0 1 140 -140" strokeWidth="2"/>
+          <path d="M0 -198 A198 198 0 0 0 -73 -184" strokeDasharray="2 4" opacity=".6"/>
+          <circle cy="-198" r="7" fill="var(--accent)" opacity=".22"/>
+          <circle cy="-198" r="3" fill="var(--accent-bright)"/>
+        </g>)}
+      </g>
+    </svg>
     <i className="nx-track"/>
     <svg className="nx-sights" viewBox="0 0 480 480" fill="none">
       <g stroke="var(--accent)" transform="translate(240 240)">

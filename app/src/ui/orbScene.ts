@@ -109,6 +109,22 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
         c.moveTo(186*cos(a),186*sin(a));c.lineTo(r*cos(a),r*sin(a));
       }
       if(listening)c.stroke();
+      // Opposed transmission arcs follow the existing speech envelope.
+      if(!calm && phase==="Speaking"){
+        c.save();
+        c.globalAlpha=.25+pulse*.7;
+        c.lineWidth=2;
+        c.beginPath();
+        for(let i=0;i<96;i++){
+          const a=tau*i/96;
+          const amplitude=pulse*(.6+.4*sin(6*a+angle*9));
+          c.moveTo(121*cos(a),121*sin(a));
+          const reach=123+amplitude*26;
+          c.lineTo(reach*cos(a),reach*sin(a));
+        }
+        c.stroke();
+        c.restore();
+      }
       const r=100+12*pulse+(listening ? 3*sin(ms/500) : 0);
       halo(r*1.45,"#007fffa8");
       mesh(c,angle*1.6,r);
