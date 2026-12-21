@@ -20,7 +20,7 @@ function usePreference(){
   return useSyncExternalStore(subscribe,()=>wake);
 }
 
-export function useWake(active:boolean, handlers:Pick<WakeOptions,"onWake"|"onCommand"|"onHeard">) {
+export function useWake(active:boolean, handlers:Pick<WakeOptions,"onWake"|"onCommand"|"onHeard">, wakeCycle:number) {
   const callbacks=useRef(handlers);
   callbacks.current=handlers;
   const {enabled}=usePreference();
@@ -47,7 +47,7 @@ export function useWake(active:boolean, handlers:Pick<WakeOptions,"onWake"|"onCo
       onError:fail
     }).then(w=>{if(stopped) w?.stop(); else watcher=w;}).catch(()=>fail("Could not start listening."));
     return ()=>{stopped=true;watcher?.stop();};
-  },[enabled,active]);
+  },[enabled,active,wakeCycle]);
 }
 
 const SAMPLE="Good evening, Daniel. Everything is in order, sir.";
