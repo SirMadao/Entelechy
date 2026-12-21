@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 test("Nexus holds the module name for a slow first frame",async({page})=>{
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.addInitScript(()=>{
+    class Speech {start(){} stop(){} abort(){}}
+    Object.assign(window,{SpeechRecognition:Speech,webkitSpeechRecognition:Speech});
     // Control the first-frame notification independently of headless GPU support.
     const NativeWorker=window.Worker;
     class SlowOrb {
@@ -24,7 +26,9 @@ test("Nexus holds the module name for a slow first frame",async({page})=>{
       }
     });
   });
-  await page.goto("/#/nexus");
+  await page.goto("/#/cockpit");
+  await expect(page.locator(".reactor")).toBeVisible();
+  await page.keyboard.press("Control+Alt+n");
   const intro=page.locator(".nx-intro");
   await expect(page.locator("html")).toHaveAttribute("data-core","held");
   await page.waitForTimeout(450);
