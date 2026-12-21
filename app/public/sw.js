@@ -7,7 +7,7 @@
 const CACHE = "entelechy-app-v3";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png", "/icon-512.png", "/logo.svg", "/favicon.svg"])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png?v=2", "/icon-192.png?v=2", "/icon-512.png?v=2", "/logo.svg", "/favicon.svg?v=2", "/favicon.ico?v=2"])));
   self.skipWaiting();
 });
 

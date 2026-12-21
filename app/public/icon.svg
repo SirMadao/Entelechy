@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" role="img" aria-label="Entelechy">
+  <defs>
+    <linearGradient id="ice" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#dffeff"/><stop offset=".32" stop-color="#63efff"/>
+      <stop offset=".71" stop-color="#13c4ff"/><stop offset="1" stop-color="#1479ed"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#0cb7fa"/><stop offset=".5" stop-color="#58f4ff"/><stop offset="1" stop-color="#edffff"/>
+    </linearGradient>
+    <radialGradient id="space">
+      <stop stop-color="#083551"/><stop offset=".72" stop-color="#06172a"/><stop offset="1" stop-color="#030a16"/>
+    </radialGradient>
+    <filter id="halo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <path id="frame" d="M128 27 215 77 181 97 128 67 76 97V159L128 189 181 159 215 179 128 229 41 179V77Z"/>
+    <path id="core" d="M76 110H216L184 146H76Z"/>
+  </defs>
+  <path fill="url(#space)" d="M0 0H256V256H0Z"/>
+  <g fill="none" stroke="#44dfff" transform="translate(128 128)">
+    <circle r="109" opacity=".25" stroke-width=".65"/>
+    <circle r="113" stroke-width="3" pathLength="120" stroke-dasharray=".13 .87" opacity=".5"/>
+    <circle r="109" stroke-width="1.8" pathLength="60" stroke-dasharray="4 1 1 4" transform="rotate(12)" opacity=".9"/>
+    <circle r="102" pathLength="60" stroke-dasharray="1 9" transform="rotate(-3)" opacity=".8"/>
+    <path d="M-119 0h14m210 0h14M0-119v14M0 105v14" stroke="#97faff" stroke-width="1.6"/>
+  </g>
+  <g transform="translate(128 128) scale(0.91) translate(-128 -128)">
+    <g fill="#00beff" opacity=".66" filter="url(#halo)"><use href="#frame"/><use href="#core"/></g>
+    <use href="#frame" fill="url(#ice)"/>
+    <use href="#core" fill="url(#beam)"/>
+    <path fill="#0285dd" d="M41 77 76 97V159L41 179Z"/>
+    <path fill="#31dbff" d="M41 77 55 89V167L41 179Z"/>
+    <path fill="#ceffff" d="M41 77 128 27V43L55 89Z"/>
+    <path fill="#1eb4ff" d="M128 27 215 77 181 97 192 78 128 43Z"/>
+    <path fill="#0671d1" d="M128 189 181 159 215 179 190 179 128 214Z"/>
+    <path fill="#4bdeff" d="M41 179 55 167 128 214V229Z"/>
+    <path fill="#b4fdff" d="M76 110H216L186 122H88Z"/>
+    <path fill="#058bd7" d="M76 146 88 137 184 137 216 110 184 146Z"/>
+    <path d="M41 77 128 27 215 77M76 97 128 67 181 97M41 179 128 229 215 179M76 159 128 189 181 159M76 110H216" fill="none" stroke="#d9ffff" stroke-width="1.4"/>
+  </g>
+</svg>
