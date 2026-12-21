@@ -1,6 +1,7 @@
 import { reducedMotion } from "../motion";
 import { NexusHud } from "./NexusHud";
 import { useWake } from "./NexusSettings";
+import { motion } from "./motionBudget";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../../../shared/src/nexus";
@@ -88,6 +89,9 @@ export function Nexus() {
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
   const [ready,setReady]=useState(false);
+  const [unveiled,setUnveiled]=useState(false);
+  const [painted,setPainted]=useState(false);
+  const [identified,setIdentified]=useState(false);
   const [phase,setPhase]=useState<Phase>("Ready");
   const [input,setInput]=useState("");
   const [error,setError]=useState("");
@@ -121,7 +125,7 @@ export function Nexus() {
     rearmWake(n=>n+1);
     reset();
     dialog.current?.close();
-    setReady(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
+    setUnveiled(false);setPainted(false);setIdentified(false);setReady(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
     if(location.hash==="#/nexus") history.replaceState(null,"","#/cockpit");
   }
   async function ask(raw:string,voice=false){
@@ -241,7 +245,11 @@ export function Nexus() {
     };
   },[open]);
   useLayoutEffect(()=>{
-    if(ready)dialog.current?.showModal();
+    if(!ready)return;
+    dialog.current?.showModal();
+    if(reducedMotion() || document.hidden){setIdentified(true);return;}
+    const hold=window.setTimeout(()=>setIdentified(true),motion.enter);
+    return ()=>clearTimeout(hold);
   },[ready]);
   // The dialog owns playback, including cancellation. Never submit the review as a command.
   useEffect(()=>{
@@ -266,12 +274,13 @@ export function Nexus() {
   },[review,ready]);
   useEffect(()=>{if(log.current) log.current.scrollTop=log.current.scrollHeight;},[turns]);
 
-  const title=open && !reducedMotion() ? <div className="nx-intro" aria-hidden="true">
+  const title=open && !unveiled && !reducedMotion() ? <div className="nx-intro" data-reveal={painted && identified}
+    onAnimationEnd={e=>{if(e.animationName==="nx-handoff")setUnveiled(true);}} aria-hidden="true">
     <div className="module-lock"><span>Nexus</span></div>
   </div> : null;
   return <>
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
-    {title && !ready && createPortal(title,document.body)}
+    {title && !ready && createPortal(<div className="nx-blackout" aria-hidden="true"/>,document.body)}
     {createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
       onPointerMove={e=>{
         if(e.pointerType!=="mouse" || reducedMotion())return;
@@ -281,11 +290,11 @@ export function Nexus() {
         hud.style.setProperty("--nx-y", (e.clientY/innerHeight-.5)*14+"px");
       }} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>
       {ready && title}
-      {ready && <NexusHud/>}
+      {ready && painted && identified && <NexusHud/>}
       <div className="nx-inner">
         <button className="nx-close" aria-label="Close Nexus" onClick={close}>×</button>
         {/* Tapping the orb talks to Nexus again (always works, even without "Hey Nexus"). */}
-        <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}>{ready && <Orb phase={phase}/>}</button>
+        <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}>{ready && <Orb phase={phase} onPaint={setPainted}/>}</button>
         <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i}>{c}</span>)}</div>
         <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {review && <button onClick={close}>Stop reading</button>}

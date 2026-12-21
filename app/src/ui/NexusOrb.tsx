@@ -10,7 +10,7 @@ export function Mic() {
   </svg>;
 }
 
-export function Orb({phase}:{phase:string}){
+export function Orb({phase,onPaint}:{phase:string;onPaint:(ready:boolean)=>void}){
   const host=useRef<HTMLDivElement>(null);
   const change=useRef<(phase:string)=>void>(()=>{});
   useEffect(()=>{
@@ -21,6 +21,15 @@ export function Orb({phase}:{phase:string}){
     let worker:Worker|undefined, local:ReturnType<typeof scene>|undefined;
     let release:(()=>void)|undefined, analyser:AnalyserNode|undefined;
     let sample=0, closed=false;
+    // The SVG core remains usable even if the GPU worker never starts.
+    let presented=false;
+    function reveal(){
+      if(closed || presented)return;
+      presented=true;
+      clearTimeout(deadline);
+      onPaint(true);
+    }
+    const deadline=window.setTimeout(reveal,motion.enter * 6);
     function canvases(){
       const surface=document.createElement("canvas"),glow=document.createElement("canvas");
       surface.width=surface.height=size;
@@ -34,13 +43,15 @@ export function Orb({phase}:{phase:string}){
       worker?.terminate();
       worker=undefined;
       const {surface,glow}=canvases();
-      local=scene(surface,glow,signal);
+      try{local=scene(surface,glow,signal);}catch{root.replaceChildren();}
+      reveal();
     }
     try{
       if(typeof Worker==="undefined" || !HTMLCanvasElement.prototype.transferControlToOffscreen)fallback();
       else {
         worker=new Worker(new URL("./bloomRenderer.ts",import.meta.url),{type:"module"});
         worker.onerror=fallback;
+        worker.onmessage=({data})=>{if(data==="painted")reveal();};
         const pair=canvases();
         const surface=pair.surface.transferControlToOffscreen(),glow=pair.glow.transferControlToOffscreen();
         worker.postMessage({surface,glow,signal},[surface,glow]);
@@ -108,11 +119,12 @@ export function Orb({phase}:{phase:string}){
     return ()=>{
       wave?.cancel();
       closed=true;
+      clearTimeout(deadline);
       view.disconnect();document.removeEventListener("visibilitychange",visibility);
       clearTimeout(sample);
       unwatch();release?.();worker?.terminate();local?.dispose();
     };
-  },[]);
+  },[onPaint]);
   useEffect(()=>change.current(phase),[phase]);
   return <div className="nx-orb" aria-hidden="true">
     <svg viewBox="0 0 480 480" className="nx-seed" fill="none" stroke="var(--accent)">
