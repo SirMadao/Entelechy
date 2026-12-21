@@ -158,22 +158,32 @@
 :root:not([data-motion=reduced]) .nx-name span:nth-child(n+7) {animation-delay:.12s}
 :root:not([data-motion=reduced]) .nx-name span:nth-child(n+9) {animation-delay:.16s}
 
-/* Use the module lock without holding up speech, touch or the microphone. */
-body .nx-intro {
-  --delay:0ms;
-  --identify:160ms;
-  animation:none;
+/* Cover first, then hold the module name until the core has drawn. */
+.nx-blackout, body .nx-intro {
+  position:fixed;inset:0;z-index:200;
+  background:rgb(from var(--bg) 0 0 0);
   pointer-events:none;
 }
-
-.nx-intro .module-lock,
+body .nx-intro {
+  --delay:0ms;
+  --identify:320ms;
+  animation:none;
+}
+.nx-intro .module-lock {
+  width:min(82vw,calc(9 * var(--target)));
+  animation:nx-identify 160ms ease-out both;
+}
 .nx-intro .module-lock::before {animation:none}
-.nx-intro .module-lock {width:min(82vw,calc(9 * var(--target)))}
+.nx-intro .module-lock::after {animation-name:nx-scan}
+@keyframes nx-scan {
+  from {opacity:0;transform:translateX(-32%)}
+  35%,65% {opacity:1}
+  to {opacity:0;transform:translateX(32%)}
+}
 .nx-intro .module-lock span {font-size:clamp(var(--space-5),4vw,var(--target))}
-
-/* The core is already listening as the title clears. */
-.nx[open] > .nx-intro {
+.nx[open] > .nx-intro[data-reveal="true"] {
   animation:nx-handoff 160ms ease-out forwards;
   will-change:auto;
 }
+@keyframes nx-identify {from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes nx-handoff {from{opacity:1}to{opacity:0}}
