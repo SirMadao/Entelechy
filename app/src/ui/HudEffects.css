@@ -69,3 +69,15 @@
     animation-play-state:paused !important;
   }
 }
+
+/* Keep the readout and glow stationary while each ring turns independently. */
+.cockpit .reactor {position:relative;aspect-ratio:1;min-width:0}
+.cockpit .reactor .instrument-layer {position:absolute;inset:0;width:100%;height:100%}
+.instrument-layer {pointer-events:none}
+.cockpit .reactor,.cockpit .badge,.sanctuary-grid .dial {overflow:clip}
+.sanctuary-grid .dial {overflow-clip-margin:var(--space-2)}
+.cockpit .reactor .coil-layer {animation-duration:42s}
+:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .top::after,
+:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .panel:not([data-sleep]) .instrument-layer:is(.spin,.hud-second) {
+  will-change:transform;
+}

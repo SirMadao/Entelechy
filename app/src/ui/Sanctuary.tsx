@@ -1,4 +1,4 @@
-import { ReactorSweep } from "./ReactorSweep";
+import { InstrumentLayer, ReactorSweep } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import "./Sanctuary.css";
 import { liveQuery } from "dexie";
@@ -46,15 +46,23 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
         <circle cx="230" cy="230" r="225" />
         {Array.from({length:60},(_,i)=><path key={i} d="M230 5v7" transform={`rotate(${6*i} 230 230)`}
           stroke="var(--accent-bright)" strokeWidth="2" opacity={i < pct*.6 ? 1 : .12}/>)}
-        <ReactorSweep centre={230} radius={199} />
+      </svg>
+      <ReactorSweep centre={230} radius={199} />
+      <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="217" strokeWidth="8" stroke="var(--accent)" strokeDasharray="1 9" />
         <circle cx="230" cy="230" r="215" strokeWidth="13" pathLength="60" stroke="var(--accent-bright)" strokeDasharray=".08 4.92" />
         <g stroke="var(--accent)">
           <circle className="dial-light" cx="230" cy="230" r="206" strokeWidth="5" pathLength="100" strokeDasharray="12 1 11 1" />
-          <circle className="spin reverse" cx="230" cy="230" r="198" pathLength="100" strokeDasharray="4 2 1 1 9 8" />
-          <circle className="spin" cx="230" cy="230" r="190" strokeWidth="3" pathLength="100" strokeDasharray="4 21" />
           <circle cx="230" cy="230" r="180" opacity=".55" />
         </g>
+      </svg>
+      <InstrumentLayer size={460} motion="spin reverse">
+          <circle stroke="var(--accent)" cx="230" cy="230" r="198" pathLength="100" strokeDasharray="4 2 1 1 9 8" />
+      </InstrumentLayer>
+      <InstrumentLayer size={460} motion="spin">
+          <circle stroke="var(--accent)" cx="230" cy="230" r="190" strokeWidth="3" pathLength="100" strokeDasharray="4 21" />
+      </InstrumentLayer>
+      <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="164" strokeWidth="4" fill="var(--bg)" />
         <circle className="arc" cx="230" cy="230" r="164" pathLength="100" stroke="var(--accent)" strokeWidth="4"
           strokeDasharray={`${pct} 100`} transform="rotate(-90 230 230)" />

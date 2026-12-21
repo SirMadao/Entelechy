@@ -1,11 +1,19 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
+
+/** Rotate a whole SVG surface so the browser can reuse the painted artwork. */
+export function InstrumentLayer({children, motion="", size=200}:{
+  children:ReactNode; motion?:string; size?:number
+}) {
+  return <svg className={`instrument-layer ${motion}`} viewBox={`0 0 ${size} ${size}`}
+    aria-hidden="true" fill="none" stroke="currentColor">{children}</svg>;
+}
 
 /** A tapered light trail in the gap between the instrument rings. */
 export function ReactorSweep({centre, radius}: {centre:number; radius:number}) {
   const id = useId();
   const arc = "M-50 -86.603 A100 100 0 0 1 0 -100";
-  return <g className="hud-second" fill="none">
-    {centre===100 && <g transform="translate(100 100)">
+  return <InstrumentLayer motion="hud-second" size={centre*2}>
+    {centre===100 && <g transform="translate(100 100)" stroke="none">
       {Array.from({length:12},(_,i)=><polygon key={i} points="0,0 0,-80 5.6,-79.8" transform={`rotate(${i*4-48})`} fill="#55efff" opacity={(i+1)*.012}/>)}
     </g>}
     <defs>
@@ -20,5 +28,5 @@ export function ReactorSweep({centre, radius}: {centre:number; radius:number}) {
       <path d={arc} strokeWidth="6" opacity=".28" />
       <path d={arc} strokeWidth="2.5" />
     </g>
-  </g>;
+  </InstrumentLayer>;
 }
