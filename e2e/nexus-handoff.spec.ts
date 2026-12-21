@@ -3,23 +3,26 @@ import { expect, test } from "@playwright/test";
 test("Nexus holds the module name for a slow first frame",async({page})=>{
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.addInitScript(()=>{
-    class SlowOrb extends Worker {
-      override terminate(){
-        document.documentElement.dataset.core="stopped";
-        super.terminate();
+    // Control the first-frame notification independently of headless GPU support.
+    const NativeWorker=window.Worker;
+    class SlowOrb {
+      onmessage?: (event:MessageEvent)=>void;
+      release=()=>this.onmessage?.(new MessageEvent("message",{data:"painted"}));
+      postMessage(data:{surface?:OffscreenCanvas}){
+        if(!data.surface)return;
+        window.addEventListener("release-core",this.release,{once:true});
+        document.documentElement.dataset.core="held";
       }
-      constructor(url:string|URL,options?:WorkerOptions){
-        super(url,options);
-        if(!String(url).includes("bloomRenderer"))return;
-        this.addEventListener("message",event=>{
-          if(event.data!=="painted")return;
-          event.stopImmediatePropagation();
-          window.addEventListener("release-core",()=>this.onmessage?.(event),{once:true});
-          document.documentElement.dataset.core="held";
-        });
+      terminate(){
+        window.removeEventListener("release-core",this.release);
+        document.documentElement.dataset.core="stopped";
       }
     }
-    window.Worker=SlowOrb;
+    window.Worker=new Proxy(NativeWorker,{
+      construct(target,args){
+        return String(args[0]).includes("bloomRenderer") ? new SlowOrb() : Reflect.construct(target,args);
+      }
+    });
   });
   await page.goto("/#/nexus");
   const intro=page.locator(".nx-intro");
