@@ -1,5 +1,5 @@
 /* Blank for 80ms, name for 400ms, then fade to the destination over 160ms. */
-.module-transition {
+:is(.module-transition,.nx-intro) {
   --delay:80ms;
   --identify:400ms;
   --thin:calc(var(--space-1) / 2);
@@ -8,7 +8,7 @@
   will-change:opacity;
   animation:module-fade 640ms both;overflow:hidden;
 }
-.module-transition::before {
+:is(.module-transition,.nx-intro)::before {
   content:"";position:absolute;inset:0;animation:module-grid var(--identify) var(--delay) both;
   background:linear-gradient(var(--line) var(--radius),transparent var(--radius)),linear-gradient(90deg,var(--line) var(--radius),transparent var(--radius));
   background-size:calc(2 * var(--space-4)) calc(2 * var(--space-4));mask-image:radial-gradient(ellipse,var(--bg),transparent 70%);

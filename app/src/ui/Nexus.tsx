@@ -1,18 +1,20 @@
-import { motion } from "./motionBudget";
 import { reducedMotion } from "../motion";
 import { NexusHud } from "./NexusHud";
 import { useWake } from "./NexusSettings";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
 import { canSpeak, listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
-import { Mic, Orb } from "./NexusOrb";
+import { Mic, Orb as OrbView } from "./NexusOrb";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
 import { Reply } from "./Reply";
+
+// Interim words change rapidly. Reconcile the instrument only on a phase change.
+const Orb=memo(OrbView);
 
 /** Spoken turns show only controls, receipts and problems. */
 type Turn = { said:string; answer:NexusAnswer; world:ReturnType<typeof nexusWorld>; spoken:boolean };
@@ -85,7 +87,7 @@ export function Nexus() {
   const mic=useRef<Listening|undefined>(undefined);
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
-  const [entering,setEntering]=useState(false);
+  const [ready,setReady]=useState(false);
   const [phase,setPhase]=useState<Phase>("Ready");
   const [input,setInput]=useState("");
   const [error,setError]=useState("");
@@ -116,7 +118,7 @@ export function Nexus() {
   function close(){
     reset();
     dialog.current?.close();
-    setEntering(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
+    setReady(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
     if(location.hash==="#/nexus") history.replaceState(null,"","#/cockpit");
   }
   async function ask(raw:string,voice=false){
@@ -141,7 +143,6 @@ export function Nexus() {
     } finally { if(session.current===id) setPhase("Ready"); }
   }
   function show(said="",voice=false){
-    if(!open && !dialog.current && !document.hidden && !reducedMotion())setEntering(true);
     setOpen(true);
     if(said) void ask(said,voice);
   }
@@ -211,16 +212,34 @@ export function Nexus() {
       reset();
     };
   },[]);
-  // Show the lightweight lock before asking the browser to make the page inert.
-  // Wake handling and the command itself continue during this transition.
-  useEffect(()=>{
-    if(!entering)return;
-    const timer=window.setTimeout(()=>setEntering(false),motion.enter * .75);
-    function cancel(e:KeyboardEvent){if(e.key==="Escape")close();}
+  // Paint the lightweight title before native modal layout. No fixed timer.
+  useLayoutEffect(()=>{
+    if(!open)return;
+    const page=document.querySelector<HTMLElement>(".frame");
+    if(page && !page.querySelector("dialog[open]")){
+      page.style.setProperty("--covered-size",page.offsetHeight+"px");
+      page.setAttribute("data-covered","");
+    }
+    let frame=0;
+    if(reducedMotion() || document.hidden)setReady(true);
+    else frame=requestAnimationFrame(()=>{
+      frame=requestAnimationFrame(()=>setReady(true));
+    });
+    function cancel(e:KeyboardEvent){if(!dialog.current?.open && e.key==="Escape")close();}
+    function leave(){if(!dialog.current?.open && location.hash!=="#/nexus")close();}
     window.addEventListener("keydown",cancel);
-    return ()=>{clearTimeout(timer);window.removeEventListener("keydown",cancel);};
-  },[entering]);
-  useLayoutEffect(()=>{if(open && !entering)dialog.current?.showModal();},[open,entering]);
+    window.addEventListener("hashchange",leave);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      page?.removeAttribute("data-covered");
+      page?.style.removeProperty("--covered-size");
+      window.removeEventListener("keydown",cancel);
+      window.removeEventListener("hashchange",leave);
+    };
+  },[open]);
+  useLayoutEffect(()=>{
+    if(ready)dialog.current?.showModal();
+  },[ready]);
   // The dialog owns playback, including cancellation. Never submit the review as a command.
   useEffect(()=>{
     if(!review || !dialog.current?.open)return;
@@ -241,25 +260,29 @@ export function Nexus() {
       }
     }
     void read();
-  },[review,entering]);
+  },[review,ready]);
   useEffect(()=>{if(log.current) log.current.scrollTop=log.current.scrollHeight;},[turns]);
 
+  const title=open && !reducedMotion() ? <div className="nx-intro" aria-hidden="true">
+    <div className="module-lock"><span>Nexus</span></div>
+  </div> : null;
   return <>
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
-    {entering && createPortal(<div className="module-transition nx-intro" aria-hidden="true">
-      <div className="module-lock"><span>Nexus</span></div>
-    </div>,document.body)}
-    {open && !entering && createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
+    {title && !ready && createPortal(title,document.body)}
+    {createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
       onPointerMove={e=>{
         if(e.pointerType!=="mouse" || reducedMotion())return;
-        e.currentTarget.style.setProperty("--nx-x", (e.clientX/innerWidth-.5)*20+"px");
-        e.currentTarget.style.setProperty("--nx-y", (e.clientY/innerHeight-.5)*14+"px");
+        const hud=e.currentTarget.querySelector<HTMLElement>(".nx-hud");
+        if(!hud)return;
+        hud.style.setProperty("--nx-x", (e.clientX/innerWidth-.5)*20+"px");
+        hud.style.setProperty("--nx-y", (e.clientY/innerHeight-.5)*14+"px");
       }} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>
-      <NexusHud/>
+      {ready && title}
+      {ready && <NexusHud/>}
       <div className="nx-inner">
         <button className="nx-close" aria-label="Close Nexus" onClick={close}>×</button>
         {/* Tapping the orb talks to Nexus again (always works, even without "Hey Nexus"). */}
-        <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}><Orb phase={phase}/></button>
+        <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}>{ready && <Orb phase={phase}/>}</button>
         <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i}>{c}</span>)}</div>
         <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {review && <button onClick={close}>Stop reading</button>}

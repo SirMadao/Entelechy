@@ -58,11 +58,14 @@
 [data-sleep]::before,[data-sleep]::after {animation-play-state:paused!important}
 .shell :is(.od-line,.focus-row,tbody tr,li):hover {background-color:#143248;box-shadow:inset 2px 0 var(--accent)}
 
-/* Nexus is portalled outside the frame. Its opaque backdrop hides the
-   instruments even though they still intersect the viewport. */
-body:has(> dialog.nx[open]) .frame :is(.hud-sky,.shell,.side-nav),
-body:has(> dialog.nx[open]) .frame :is(.hud-sky,.shell,.side-nav) *,
-body:has(> dialog.nx[open]) .frame :is(.hud-sky,.shell,.side-nav) *::before,
-body:has(> dialog.nx[open]) .frame :is(.hud-sky,.shell,.side-nav) *::after {
-  animation-play-state:paused !important;
+/* The Nexus portal covers the entire page. Preserve scroll extent without
+   laying out or painting every instrument under the modal. */
+.frame[data-covered] {
+  content-visibility:hidden;
+  contain-intrinsic-block-size:var(--covered-size);
+}
+@supports not (content-visibility:hidden) {
+  .frame[data-covered] *, .frame[data-covered] *::before, .frame[data-covered] *::after {
+    animation-play-state:paused !important;
+  }
 }
