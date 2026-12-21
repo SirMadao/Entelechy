@@ -1,20 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Entelechy">
-<defs>
-<radialGradient id="navy" cx=".53" cy=".42" r=".69"><stop stop-color="#0c2a3f"/><stop offset=".72" stop-color="#081524"/><stop offset="1" stop-color="#050c16"/></radialGradient>
-<linearGradient id="ice" x1="0" y1="1" x2=".7" y2="0"><stop stop-color="#09aff3"/><stop offset=".55" stop-color="#43e0ff"/><stop offset="1" stop-color="#b2faff"/></linearGradient>
-<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="32"/></filter>
-<filter id="edge" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
-<path id="wing" d="M208 408 336 244H866L740 408ZM208 612 336 448H742L616 612ZM208 816 336 652H618L492 816Z"/>
-</defs>
-
-
-<g transform="translate(3 -18) scale(.94 1)">
-<use href="#wing" filter="url(#glow)" fill="#00caff" opacity=".42"/>
-<use href="#wing" filter="url(#edge)" fill="#00cfff" opacity=".47"/>
-<use href="#wing" fill="url(#ice)"/>
-</g>
-<g stroke="#5de9ff" fill="none">
-<path stroke-width="3" opacity=".35" d="M156 156H868V868H156Z" stroke-dasharray="260 192 260"/>
-<path stroke-width="13" d="M156 260V156H260M764 156H868V260M156 764V868H260M764 868H868V764"/>
-<path stroke-width="5" d="M487 156h50M487 868h50M156 487v50M868 487v50"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Entelechy">
+  <defs>
+    <linearGradient id="ice" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#dffeff"/><stop offset=".32" stop-color="#63efff"/>
+      <stop offset=".71" stop-color="#13c4ff"/><stop offset="1" stop-color="#1479ed"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#0cb7fa"/><stop offset=".5" stop-color="#58f4ff"/><stop offset="1" stop-color="#edffff"/>
+    </linearGradient>
+    
+    <path id="frame" d="M128 27 215 77 181 97 128 67 76 97V159L128 189 181 159 215 179 128 229 41 179V77Z"/>
+    <path id="core" d="M76 110H216L184 146H76Z"/>
+  </defs>
+  
+  <g transform="translate(128 128) scale(1.12) translate(-128 -128)">
+    
+    <use href="#frame" fill="url(#ice)"/>
+    <use href="#core" fill="url(#beam)"/>
+    <path fill="#0285dd" d="M41 77 76 97V159L41 179Z"/>
+    <path fill="#31dbff" d="M41 77 55 89V167L41 179Z"/>
+    <path fill="#ceffff" d="M41 77 128 27V43L55 89Z"/>
+    <path fill="#1eb4ff" d="M128 27 215 77 181 97 192 78 128 43Z"/>
+    <path fill="#0671d1" d="M128 189 181 159 215 179 190 179 128 214Z"/>
+    <path fill="#4bdeff" d="M41 179 55 167 128 214V229Z"/>
+    <path fill="#b4fdff" d="M76 110H216L186 122H88Z"/>
+    <path fill="#058bd7" d="M76 146 88 137 184 137 216 110 184 146Z"/>
+    <path d="M41 77 128 27 215 77M76 97 128 67 181 97M41 179 128 229 215 179M76 159 128 189 181 159M76 110H216" fill="none" stroke="#d9ffff" stroke-width="1.4"/>
+  </g>
+</svg>
