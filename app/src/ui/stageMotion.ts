@@ -9,11 +9,14 @@ export function stageMotion(){
   const active=new Set<Animation>();
   const view=new IntersectionObserver(entries=>{
     for(const e of entries){
-      if(!e.isIntersecting)continue;
+      if(!e.isIntersecting || !e.target.isConnected)continue;
       view.unobserve(e.target);
-      const i=Array.prototype.indexOf.call(e.target.parentElement?.children??[],e.target);
+      // Stagger only the first six siblings. Avoid scanning the entire
+      // topic list for each row when scrolling deep into Academy.
+      let i=0, sibling=e.target.previousElementSibling;
+      while(sibling && i<6){i++;sibling=sibling.previousElementSibling;}
       track(play(e.target,[{opacity:.15,transform:"translateY(6px)"},{opacity:1,transform:"none"}],
-        timing.enter,Math.min(6,Math.max(0,i))*timing.stagger));
+        timing.enter,i*timing.stagger));
     }
   });
   function track(a:Animation){
@@ -66,7 +69,7 @@ export function stageMotion(){
   }
   function register(el:Element){
     if(el.matches(row))view.observe(el);
-    el.querySelectorAll(row).forEach(n=>view.observe(n));
+    if(el.childElementCount)el.querySelectorAll(row).forEach(n=>view.observe(n));
     if(el.matches(".hud-gain"))reward();
     if(el.matches(".new-record"))flash(el);
     if(el.matches(".od-stat") && el.textContent?.includes("Complete"))flash(el);
@@ -88,11 +91,11 @@ export function stageMotion(){
       }
     }
     for(const rec of records){
-      for(const node of rec.removedNodes)if(node instanceof Element){
+      for(const node of rec.removedNodes)if(node instanceof HTMLElement){
         view.unobserve(node);
-        node.querySelectorAll(row).forEach(n=>view.unobserve(n));
+        if(node.childElementCount)node.querySelectorAll(row).forEach(n=>view.unobserve(n));
       }
-      for(const node of rec.addedNodes)if(node instanceof Element)register(node);
+      for(const node of rec.addedNodes)if(node instanceof HTMLElement)register(node);
       const stat=rec.target instanceof Element?rec.target:rec.target.parentElement;
       if(stat?.matches(".od-stat") && stat.textContent?.includes("Complete")){
         flash(stat);

@@ -18,13 +18,19 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
       ? document.querySelector("main.shell")?.animate(
           [{opacity:0.7}, {opacity:1}], {duration:motion.quick, easing:motion.easing})
       : undefined;
-    const timer=setTimeout(()=>setShown(""),motion.quick * 3);
+    // A busy destination can delay first paint. Let the actual fade finish
+    // before removing its surface. Keep a guard for cancelled/disabled CSS.
+    const timer=setTimeout(()=>setShown(""),reducedMotion() || document.hidden
+      ? motion.quick * 3 : motion.enter * 5);
     return ()=>{
       fade?.cancel();
       clearTimeout(timer);
     };
   },[name]);
-  return shown ? <div key={shown} aria-hidden="true" className="module-transition">
+  return shown ? <div key={shown} aria-hidden="true" className="module-transition"
+    onAnimationEnd={event=>{
+      if(event.target===event.currentTarget && event.animationName==="module-fade")setShown("");
+    }}>
     <svg className="module-reticle" viewBox="0 0 360 360" fill="none" stroke="currentColor">
       <circle cx="180" cy="180" r="167" strokeDasharray="1 5" strokeWidth="5" opacity=".55"/>
       <circle cx="180" cy="180" r="156" strokeOpacity=".35"/>
