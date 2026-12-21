@@ -159,12 +159,21 @@
 :root:not([data-motion=reduced]) .nx-name span:nth-child(n+9) {animation-delay:.16s}
 
 /* Use the module lock without holding up speech, touch or the microphone. */
-.module-transition.nx-intro {
-  --delay:20ms;
-  --identify:240ms;
-  animation-duration:320ms;
+body .nx-intro {
+  --delay:0ms;
+  --identify:160ms;
+  animation:none;
   pointer-events:none;
 }
 
-.module-transition.nx-intro .module-lock {width:min(82vw,calc(9 * var(--target)))}
-.module-transition.nx-intro .module-lock span {font-size:clamp(var(--space-5),4vw,var(--target))}
+.nx-intro .module-lock,
+.nx-intro .module-lock::before {animation:none}
+.nx-intro .module-lock {width:min(82vw,calc(9 * var(--target)))}
+.nx-intro .module-lock span {font-size:clamp(var(--space-5),4vw,var(--target))}
+
+/* The core is already listening as the title clears. */
+.nx[open] > .nx-intro {
+  animation:nx-handoff 160ms ease-out forwards;
+  will-change:auto;
+}
+@keyframes nx-handoff {from{opacity:1}to{opacity:0}}
