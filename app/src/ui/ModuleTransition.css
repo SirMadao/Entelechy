@@ -1,4 +1,4 @@
-/* Blank for 80ms, name for 400ms, then fade to the destination over 160ms. */
+/* Keep the shorter module sequence independent of the Nexus intro. */
 :is(.module-transition,.nx-intro) {
   --delay:80ms;
   --identify:400ms;
@@ -7,6 +7,16 @@
   color:var(--accent-bright);background:var(--bg);
   will-change:opacity;
   animation:module-fade 640ms both;overflow:hidden;
+}
+.module-transition {
+  --delay:40ms;
+  --identify:320ms;
+  animation-duration:480ms;
+}
+.module-transition::before {
+  max-width:calc(20 * var(--target));
+  max-height:calc(14 * var(--target));
+  margin:auto;
 }
 :is(.module-transition,.nx-intro)::before {
   content:"";position:absolute;inset:0;animation:module-grid var(--identify) var(--delay) both;
