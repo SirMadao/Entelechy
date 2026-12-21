@@ -94,12 +94,14 @@ export function Nexus() {
   const [turns,setTurns]=useState<Turn[]>([]);
   const phone=/iPhone|iPod/i.test(navigator.userAgent);
   const log=useRef<HTMLDivElement>(null);
+  // A dismissed wake prompt must not keep its follow-up window.
+  const [wakeCycle,rearmWake]=useState(0);
   const [waiting,setWaiting]=useState(false);
   useWake(!open||waiting||phase==="Ready",{
     onWake:()=>{ setError(""); show(); setInput(""); setWaiting(true); setPhase("Listening"); },
     onHeard:setInput,
     onCommand:said=>{ show(said,true); }
-  });
+  },wakeCycle);
   // Dan's chosen voice and speed (Settings → Nexus).
   useEffect(()=>{ void getMeta<VoicePrefs>(db,VOICE_KEY).then(setVoicePrefs).catch(()=>{}); },[]);
   useEffect(()=>{
@@ -116,6 +118,7 @@ export function Nexus() {
     stopSpeaking();
   }
   function close(){
+    rearmWake(n=>n+1);
     reset();
     dialog.current?.close();
     setReady(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
