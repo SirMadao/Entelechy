@@ -18,7 +18,7 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
       ? document.querySelector("main.shell")?.animate(
           [{opacity:0.7}, {opacity:1}], {duration:motion.quick, easing:motion.easing})
       : undefined;
-    const timer=setTimeout(()=>setShown(""),motion.quick * 4);
+    const timer=setTimeout(()=>setShown(""),motion.quick * 3);
     return ()=>{
       fade?.cancel();
       clearTimeout(timer);
