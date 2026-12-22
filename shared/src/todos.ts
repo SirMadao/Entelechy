@@ -1,5 +1,5 @@
 /**
- * Chronos's to-do lists: one for each day and one for each week (D-064).
+ * Chronos's to-do lists: one for each day and one for each week (D-065).
  *
  * A to-do is kept as records like everything else (D-050). An unfinished daily
  * to-do rolls over to today by itself: nothing is written, it is simply shown
@@ -99,7 +99,7 @@ export const TODO_XP = 5;
 export const TODOS_PER_DAY_XP = 5;
 
 /**
- * XP for ticked to-dos (D-064): 5 each, for the first five ticked on a London
+ * XP for ticked to-dos (D-065): 5 each, for the first five ticked on a London
  * day, so splitting work into tiny to-dos earns nothing extra. Unticking or
  * deleting one takes its XP back (D-029).
  */

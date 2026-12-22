@@ -128,7 +128,7 @@ export function plansKept(sessions: readonly XpSession[], blocks: readonly XpBlo
   return out.map((b) => b.id);
 }
 
-/** "quest": a finished weekly quest or a week's full sweep (D-054). "athlete": a stretch or workout (D-055). "todo": a ticked to-do (D-064). */
+/** "quest": a finished weekly quest or a week's full sweep (D-054). "athlete": a stretch or workout (D-055). "todo": a ticked to-do (D-065). */
 export type XpSource = "focus" | "paper" | "plan" | "quest" | "athlete" | "todo";
 
 /** One XP gain, dated so the app can say what was earned today and when a level was reached. */

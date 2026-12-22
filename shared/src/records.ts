@@ -82,7 +82,7 @@ export interface RecordBodies {
   "block.edit": BlockBody;
   /** Take a block off the plan. `ref` is the block ID. */
   "block.delete": Record<string, never>;
-  /** A to-do on a day's or a week's list (D-064). `ref` is the to-do ID. */
+  /** A to-do on a day's or a week's list (D-065). `ref` is the to-do ID. */
   "todo.create": TodoBody;
   /** A renamed, moved or carried to-do: the whole to-do again, latest wins. */
   "todo.edit": TodoBody;

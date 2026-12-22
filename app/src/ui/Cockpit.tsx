@@ -245,7 +245,7 @@ export function Cockpit() {
     sessions: counted, papers: academy?.papers ?? [], attempts: academy?.attempts ?? [], blocks, quests: choices.quests,
     exams: academy?.exams ?? [], athlete: athlete?.events ?? [], todos, worn: choices.worn, now: minute,
   }), [counted, academy, blocks, choices, athlete, todos, minute]);
-  // Quest, Athlete and to-do gains (D-054, D-055, D-064) on top of focus, papers and plans.
+  // Quest, Athlete and to-do gains (D-054, D-055, D-065) on top of focus, papers and plans.
   const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest" || g.source === "athlete" || g.source === "todo"), [prog]);
   const xpParts = useMemo(() => xpTotals(...xpInputs, questXp), [xpInputs, questXp]);
   const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs, questXp), londonInstant(today, 0)), [xpInputs, questXp, today]);

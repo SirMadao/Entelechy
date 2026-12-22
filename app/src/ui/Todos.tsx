@@ -1,5 +1,5 @@
 /**
- * To-do lists (D-064): the Today and This week lists beside Chronos's day
+ * To-do lists (D-065): the Today and This week lists beside Chronos's day
  * view, and the short panel on Cockpit.
  */
 import { useState } from "react";

@@ -27,7 +27,7 @@ export interface ProgressionInput {
   exams: readonly ExamDate[];
   /** Athlete's workouts and stretches (`athleteEvents`); null leaves Athlete out, so its quests are not offered. */
   athlete?: readonly AthleteEvent[] | null;
-  /** Chronos to-dos (`foldTodos`), which earn a little XP when ticked (D-064). */
+  /** Chronos to-dos (`foldTodos`), which earn a little XP when ticked (D-065). */
   todos?: readonly Todo[];
   /** The title Dan chose (`foldWorn`), or null. */
   worn: string | null;

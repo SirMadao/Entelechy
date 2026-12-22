@@ -34,7 +34,7 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "00000000-0000-7000-8000-000000000008", name: "Workout", colour: "#ff9aa8", kind: "other", defaultMin: 45 },
 ];
 /**
- * What a block made from a to-do counts as (D-064). It is not in the pickers:
+ * What a block made from a to-do counts as (D-065). It is not in the pickers:
  * such a block shows the to-do's own title instead.
  */
 export const TODO_ACTIVITY: Activity = { id: "00000000-0000-7000-8000-000000000009", name: "To-do", colour: "#ceffff", kind: "other", defaultMin: 30 };
@@ -155,7 +155,7 @@ export interface BlockBody {
   subject: string | null;
   start: number;
   end: number;
-  /** The to-do this block was made from, and its title, shown instead of the activity (D-064). Both or neither. */
+  /** The to-do this block was made from, and its title, shown instead of the activity (D-065). Both or neither. */
   title?: string;
   todoId?: string;
 }

@@ -4,7 +4,7 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
-## Round 18 (22 December 2026): to-do lists (D-064)
+## Round 18 (22 December 2026): to-do lists (D-065)
 
 - **Q79 (P2).** How much XP should ticking off a to-do earn? *Built with 5 XP each for the first five a day, picked while Dan was away. The other options were none, or 10 each. The two numbers are at the bottom of shared/src/todos.ts.*
 

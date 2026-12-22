@@ -1,4 +1,4 @@
-/** To-do storage (D-064): a daily and a weekly list, kept as records. */
+/** To-do storage (D-065): a daily and a weekly list, kept as records. */
 import { newId } from "../../../shared/src/ids";
 import { foldTodos, type Todo, type TodoBody } from "../../../shared/src/todos";
 import { editBlock, loadBlocks } from "./chronos";

@@ -1,4 +1,4 @@
-/* To-do lists beside Chronos's day view, and the Cockpit panel (D-064). */
+/* To-do lists beside Chronos's day view, and the Cockpit panel (D-065). */
 .library-tabs {display:flex;gap:var(--space-1);margin-top:var(--space-3)}
 .library-tabs button {flex:1;min-width:0;min-height:36px;padding:0 var(--space-1);font-size:14px;white-space:nowrap;color:var(--text-muted)}
 .library-tabs [aria-selected=true] {color:var(--accent-bright);border-color:var(--accent);background:var(--strip)}
