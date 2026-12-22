@@ -1,0 +1,28 @@
+/* The weekly routine under Chronos's day view (D-068). */
+.chronos2 .week-template input[type=file] {display:none}
+.chronos2 .week-template {margin-top:var(--space-4)}
+.wt-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1);margin-top:var(--space-3)}
+.wt-days button {min-width:0;min-height:var(--target);padding:0;color:var(--text-muted)}
+.wt-days [aria-selected=true] {color:var(--accent-bright);border-color:var(--accent);background:var(--strip)}
+.wt-problem {margin:var(--space-3) 0 0;padding:var(--space-2) var(--space-3);border:1px solid #965765;background:#2a1219;color:#ffd0d3}
+.wt-sum {margin:var(--space-3) 0 0;color:var(--text-muted)}
+.wt-slots {list-style:none;margin:var(--space-3) 0;padding:0;columns:2;column-gap:var(--space-4)}
+.wt-slots li {break-inside:avoid;margin-bottom:var(--space-1);border-left:3px solid var(--line)}
+.wt-slots li.plans {border-left-color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,transparent)}
+.wt-slots li.wt-current {outline:1px solid var(--accent)}
+.shell .wt-slots button {display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--space-2);align-items:start;justify-content:stretch;width:100%;height:auto;min-height:var(--target);padding:10px var(--space-3);border:0;background:none;box-shadow:none;color:var(--text);text-align:left;font-weight:400}
+.wt-slots time {font:13px/1.5 var(--font-mono);color:var(--text-muted)}
+.wt-slots li.plans time {color:var(--tone)}
+.wt-slots b {display:block;font-weight:550;line-height:1.4;overflow-wrap:anywhere}
+.wt-slots small {display:block;margin-top:2px;color:var(--text-muted);font-size:13px;line-height:1.4}
+.wt-form {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);margin:var(--space-3) 0;padding:var(--space-3);border:1px solid var(--accent);background:var(--field)}
+.wt-form label {display:grid;gap:var(--space-1);min-width:0;font-size:14px;color:var(--text-muted)}
+.wt-form :is(input,select) {width:100%;min-width:0}
+.wt-form .wide {grid-column:1/-1}
+.wt-actions {display:flex;flex-wrap:wrap;gap:var(--space-2)}
+
+@media (max-width: 930px) {
+  .wt-slots {columns:1}
+  .wt-form {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .week-template>.wt-actions button {flex:1 1 100%}
+}

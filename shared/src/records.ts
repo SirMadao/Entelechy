@@ -19,6 +19,7 @@ import {
   isStatOf, MAX_BOARD_NAME, MAX_MATCH_GOALS, MAX_MATCH_MIN, MAX_NOTE, MAX_OPPONENT, MAX_POSITION, MAX_RECOVERY_NOTE, MAX_RESULT_VALUE, MAX_TEST_NAME,
   MAX_TOKEN_LABEL, MAX_TOKENS, SECTIONS, SIDES, UNITS, type BoardBody, type MatchBody, type RecoveryBody, type ResultBody, type Section, type TestBody,
 } from "./sport";
+import { slotsProblem, type Slot, type TemplateDayBody } from "./week-template";
 import { MAX_TODO_TITLE, TODO_LISTS, type TodoBody } from "./todos";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
@@ -90,6 +91,8 @@ export interface RecordBodies {
   "todo.tick": { done: boolean };
   /** Delete or drop a to-do. `ref` is its ID. */
   "todo.delete": Record<string, never>;
+  /** One weekday of the weekly routine: every slot again, latest wins per day (D-068). `ref` is the record's own ID. */
+  "template.day": TemplateDayBody;
   /** Dan's own activity for Chronos (R10). `ref` is the activity ID. */
   "activity.create": ActivityBody;
   /** A changed activity: the whole activity again, latest wins. */
@@ -176,6 +179,7 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "todo.edit",
   "todo.tick",
   "todo.delete",
+  "template.day",
   "activity.create",
   "activity.edit",
   "activity.delete",
@@ -409,6 +413,18 @@ export function validateRecord(input: unknown): Validation {
       if (!(TODO_LISTS as readonly unknown[]).includes(body.list)) return { ok: false, problem: "bad list" };
       if (!isDay(body.on)) return { ok: false, problem: "bad day" };
       if (body.list === "week" && new Date(`${body.on}T12:00:00Z`).getUTCDay() !== 1) return { ok: false, problem: "bad week" };
+      break;
+    }
+    case "template.day": {
+      if (!onlyKeys(body, ["dow", "slots"])) return { ok: false, problem: "unexpected field" };
+      if (!isInt(body.dow, 0, 6)) return { ok: false, problem: "bad day" };
+      if (!Array.isArray(body.slots)) return { ok: false, problem: "bad slots" };
+      for (const s of body.slots as unknown[]) {
+        if (!isObject(s) || !onlyKeys(s, ["start", "end", "title", "activityId", "subject", "note"])) return { ok: false, problem: "bad slot" };
+        if (s.activityId !== null && !isId(s.activityId)) return { ok: false, problem: "bad activityId" };
+      }
+      const problem = slotsProblem(body.slots as unknown as Slot[]);
+      if (problem) return { ok: false, problem };
       break;
     }
     case "todo.tick": {

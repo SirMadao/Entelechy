@@ -42,6 +42,13 @@ Consequences: what this commits us to.
 
 ---
 
+## D-068: Chronos keeps a weekly routine as a template
+Date: 2026-12-22 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan in the project chat ("a weekly routine section in like Chronos maybe where it has template of my routine")
+Decision: Under the day view, Chronos has a Weekly routine panel with one list of slots per weekday. A slot is either a guide (meals, travel, lessons, sleep) or names an activity. One button copies a day, another the rest of the week, onto the real plan as ordinary blocks, which go to Google Calendar as usual. Slots that have passed, or that overlap an existing block or a Google event, are left out, and the whole copy can be undone. The routine loads from a file, so Dan's week never enters the repository.
+Options considered: a template Dan copies when he wants (used); blocks that repeat for ever; repeating Google events.
+Reasoning: copying keeps odd weeks and holidays free of blocks to delete, and planned blocks stay the only thing that counts for "plan kept" XP. The week itself follows [R12](research/R12-weekly-routine.md).
+Consequences: New record `template.day` (a whole weekday, latest wins). Devices must have this version before they can read it. Editing the template does not change blocks already copied. Whether it should fill by itself is [Q81](OPEN_QUESTIONS.md).
+
 ## D-066: Nexus answers faster and speaks first
 Date: 2026-12-22 · Status: built on Dan's request; the timings and defaults below are Claude's choices for Dan to change · Source: Dan (20 December: make Nexus more Jarvis-like, with faster replies, proactive briefings such as "Good morning, you've got Maths at 1:40", and sharper butler wit)
 Decision:
