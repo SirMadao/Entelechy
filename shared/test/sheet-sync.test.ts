@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planSync, readTab, type SheetState, type SyncRow, type SyncTick } from "../src/academy/sheet-sync";
+import { parseEdit, planSync, readTab, type SheetState, type SyncRow, type SyncTick } from "../src/academy/sheet-sync";
 
 const HEAD = [["AQA A Level Maths (7357)"], [], ["Ref", "Topic", "Last Reviewed", "Days Since", "Difficulty", "# of Reviews"]];
 
@@ -55,6 +55,29 @@ function world(start: Partial<SyncRow>[], linkedAt = 1000) {
   const quiet = () => { const p = pass(); expect([p.add, p.remove, p.writes]).toEqual([[], [], []]); };
   return { rows, tick, undo, pass, quiet, ticks: () => ticks.map((t) => `${t.topic} ${t.on}`).sort() };
 }
+
+describe("edits from the Sheet view", () => {
+  const edit = (change: object, seen: object = change) => parseEdit({ key: "k", change, seen }, "2027-01-10");
+  it("accepts what each column can hold and nothing else", () => {
+    for (const ok of [{ date: "2027-01-10" }, { date: null }, { count: 0 }, { difficulty: 5 }, { difficulty: null }, { notes: "1/2 done" }, { date: "2027-01-09", count: 2 }]) expect(edit(ok)).not.toBeNull();
+    for (const bad of [{}, { date: "2027-01-11" }, { date: "2027-02-30" }, { date: "9/1/27" }, { count: -1 }, { count: 1.5 }, { count: "2" }, { difficulty: 6 }, { notes: "=A1" }, { notes: "x".repeat(1001) }, { title: "x" }, { toString: 1 }])
+      expect(edit(bad), JSON.stringify(bad)).toBeNull();
+    expect(edit({ count: 1 }, {})).toBeNull();
+    expect(parseEdit(null, "2027-01-10")).toBeNull();
+  });
+  it("reads headings, difficulty and notes", () => {
+    const rows = readTab("Maths", [[...HEAD[0]!], [], ["Ref", "Topic", "Last Reviewed", "Difficulty", "Notes"], ["Pure: Proof"], ["A", "Proof by contradiction", "", 3, "ask"], ["Pure: Algebra"], ["B", "Circles", "", "=1", "=2"]])!;
+    expect(rows).toMatchObject([{ section: "Pure: Proof", difficulty: 3, notes: "ask", difficultyCol: "D", notesCol: "E" }, { section: "Pure: Algebra", difficulty: "other", notes: "other", countCol: null }]);
+  });
+  it("clearing a date in Entelechy takes back the ticks it made", () => {
+    const row = { key: "r", tab: "T", line: 1, title: "", subject: "s", codes: ["X"], count: 0, dateCol: "C", countCol: "F" } as unknown as SyncRow;
+    const o = { today: "2027-01-10", linkedAt: 0, newId: () => "t1" };
+    const first = planSync([{ ...row, date: "2027-01-10" }], [], {}, o);
+    const ticks = [{ ...first.add[0]!, fromSheet: true, createdAt: 1, createdDay: "2027-01-10" }];
+    expect(planSync([{ ...row, date: null }], ticks, first.after, o).remove).toEqual([]);
+    expect(planSync([{ ...row, date: null }], ticks, first.after, { ...o, cleared: ["r"] }).remove).toEqual(["t1"]);
+  });
+});
 
 describe("Sheet to Entelechy", () => {
   it("ticks every topic on a row when its date changes, once", () => {

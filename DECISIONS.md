@@ -51,6 +51,13 @@ Options considered: polishing each module's own styles (keeps the drift that mad
 Reasoning: The modules had drifted apart because each had its own rules for the same parts.
 Consequences: Replaces the fonts and panel drawing of [D-046](#d-046-the-cockpit-design-is-approved) and [D-049](#d-049-the-v1-design-handoff-is-the-screen-reference); their layouts stay. New stylesheets go inside `@layer base` and use the tokens. Cut corners need a recent Chrome or Edge; Safari shows rounded corners instead.
 
+## D-069: The revision Sheet can be edited inside Academy
+Date: 2026-12-22 · Status: built on Dan's request ("so you can change like google sheets on entelechy aswell") · Source: project chat
+Decision: Academy gets a Sheet view: Dan's revision Sheet as a table, one subject at a time, with Last Reviewed, Difficulty, # of Reviews and Notes editable. Days and progress are worked out. A ✓ on each row sets today's date and adds 1 review. Topics, Refs and the Sheet's layout are changed in Google Sheets only.
+Options considered: A, a table of our own that saves each cell to the Sheet; B, Google's own editor embedded in a frame (Google does not offer one that takes edits this way, and it would not match the app); C, moving difficulty and notes into Entelechy records (works offline, but makes two copies of data that only the Sheet needs).
+Reasoning: The Sheet stays the only home for difficulty and notes, so nothing has to be merged. An edit carries what was on screen, and the Worker refuses it if that cell has changed in the Sheet since.
+Consequences: Widens D-064: "Entelechy writes no other cell" now applies to the automatic sync only; Dan's own edits also reach Difficulty and Notes. Clearing a date here counts as a correction and takes back the ticks it made. Editing needs a connection; offline, the last copy is shown read-only. The table refreshes every minute while open.
+
 ## D-066: Nexus answers faster and speaks first
 Date: 2026-12-22 · Status: built on Dan's request; the timings and defaults below are Claude's choices for Dan to change · Source: Dan (20 December: make Nexus more Jarvis-like, with faster replies, proactive briefings such as "Good morning, you've got Maths at 1:40", and sharper butler wit)
 Decision:

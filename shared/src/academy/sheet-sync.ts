@@ -37,6 +37,15 @@ export interface SyncRow {
   date: string | null | "other";
   /** "# of Reviews": blank counts as 0; null when it is not a plain number. */
   count: number | null;
+  /** The heading above the row, such as "Pure: Proof". */
+  section: string;
+  ref: string;
+  /** Dan's own columns, for the Sheet view. "other": a formula or something else Entelechy won't overwrite. */
+  difficulty: number | null | "other";
+  notes: string | "other";
+  /** Column letters; null when the tab has no such column. */
+  difficultyCol: string | null;
+  notesCol: string | null;
   /** Column letters. `countCol` is null when the tab has no such column. */
   dateCol: string;
   countCol: string | null;
@@ -86,6 +95,8 @@ const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? S
 const CODES: Record<string, RegExp> = { "aqa-7357": /7357/, "edexcel-9fm0": /9FM0/i, "ocr-h446": /H446/i };
 const specOf = (title: string): SubjectSpec | undefined => SUBJECTS.find((s) => CODES[s.id]?.test(title));
 
+export const isDifficulty = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 5;
+
 /** Matching compares many words, so each row's answer is kept while the Worker stays up. */
 const matches = new Map<string, string[]>();
 
@@ -96,22 +107,33 @@ export function readTab(tab: string, cells: readonly (readonly unknown[])[]): Sy
   if (!spec || header === -1) return null;
   const h = cells[header]!.map((c) => text(c).toLowerCase());
   const refCol = h.indexOf("ref"), topicCol = h.indexOf("topic"), dateCol = h.indexOf("last reviewed"), countCol = h.indexOf("# of reviews");
+  const difficultyCol = h.indexOf("difficulty"), notesCol = h.indexOf("notes");
+  const letter = (i: number) => (i === -1 ? null : column(i));
+  let section = "";
   const rows: SyncRow[] = [];
   const used = new Map<string, number>();
   cells.slice(header + 1).forEach((r, i) => {
     const title = text(r[topicCol]);
-    if (!title) return; // section headings have no topic cell
+    if (!title) { // section headings have no topic cell
+      if (refCol !== -1 && text(r[refCol])) section = text(r[refCol]);
+      return;
+    }
     const ref = refCol === -1 ? "" : text(r[refCol]);
     const base = `${spec.id}|${ref}|${plainKey(title)}`;
     const n = (used.get(base) ?? 0) + 1;
     used.set(base, n);
     if (!matches.has(base)) matches.set(base, matchRow(spec, { ref, title }));
     const c = countCol === -1 ? null : r[countCol];
+    const d = difficultyCol === -1 ? "" : r[difficultyCol] ?? "";
+    const note = notesCol === -1 ? "" : r[notesCol] ?? "";
     rows.push({
       key: n === 1 ? base : `${base}|${n}`, tab, line: header + i + 2, title, subject: spec.id, codes: matches.get(base)!,
       date: readDate(r[dateCol]),
       count: c === undefined || c === "" ? 0 : typeof c === "number" ? c : null,
-      dateCol: column(dateCol), countCol: countCol === -1 ? null : column(countCol),
+      dateCol: column(dateCol), countCol: letter(countCol),
+      section, ref, difficultyCol: letter(difficultyCol), notesCol: letter(notesCol),
+      difficulty: d === "" ? null : isDifficulty(d) ? d : "other",
+      notes: typeof note === "string" && !note.startsWith("=") ? note : "other",
     });
   });
   return rows;
@@ -125,7 +147,11 @@ export function planSync(
   rows: readonly SyncRow[],
   ticks: readonly SyncTick[],
   state: SheetState,
-  o: { today: string; linkedAt: number; newId: () => string },
+  o: {
+    today: string; linkedAt: number; newId: () => string;
+    /** Rows whose date Dan has just cleared in Entelechy: a correction, so their ticks go too. */
+    cleared?: readonly string[];
+  },
 ): SyncPlan {
   const plan: SyncPlan = { add: [], remove: [], writes: [], before: { ...state }, after: { ...state } };
   const topicKey = (subject: string, code: string) => `${subject}|${code}`;
@@ -151,6 +177,13 @@ export function planSync(
     const cell = row.date;
     const ours = !!st?.written && cell === st.written;
     let made = st?.ticks ?? [];
+
+    if (cell === null && o.cleared?.includes(row.key)) {
+      const wrong = live.filter((t) => made.includes(t.id) && !datesOn.get(topicKey(t.subject, t.topic))?.has(t.on)).map((t) => t.id);
+      plan.remove.push(...wrong);
+      live = live.filter((t) => !wrong.includes(t.id));
+      made = [];
+    }
 
     // Sheet to Entelechy: the date is new since the last pass, and Entelechy did not write it. A future date is a slip.
     const waiting = cell !== null && cell > o.today;
@@ -199,4 +232,28 @@ export function planSync(
     }
   }
   return plan;
+}
+
+/* ---------- the Sheet view: Dan editing the Sheet inside Entelechy ---------- */
+
+export interface SheetFields { date: string | null; count: number; difficulty: number | null; notes: string }
+/** One edit. `seen` is what was on screen, so an edit never lands on top of a change made in the Sheet meanwhile. */
+export interface SheetEdit { key: string; change: Partial<SheetFields>; seen: Partial<SheetFields> }
+export const NOTES_MAX = 1000;
+
+const valid: { [K in keyof SheetFields]: (v: unknown, today: string) => boolean } = {
+  date: (v, today) => v === null || (typeof v === "string" && /^20\d\d-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v) && v <= today),
+  count: (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 999,
+  difficulty: (v) => v === null || isDifficulty(v),
+  // A note starting with "=" would read back as a formula.
+  notes: (v) => typeof v === "string" && v.length <= NOTES_MAX && !v.startsWith("="),
+};
+
+/** An edit from the app, or null when anything about it is wrong. */
+export function parseEdit(input: unknown, today: string): SheetEdit | null {
+  const e = input as SheetEdit | null;
+  if (typeof e?.key !== "string" || !e.change || typeof e.change !== "object" || !e.seen || typeof e.seen !== "object") return null;
+  const fields = Object.keys(e.change) as (keyof SheetFields)[];
+  if (!fields.length || fields.some((f) => !Object.hasOwn(valid, f) || !valid[f](e.change[f], today) || !(f in e.seen))) return null;
+  return { key: e.key, change: e.change, seen: e.seen };
 }

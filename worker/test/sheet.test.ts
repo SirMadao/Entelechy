@@ -98,6 +98,46 @@ describe("the revision Sheet (D-064)", () => {
     expect(g.calls.filter((c) => c.method === "POST").length).toBe(posts); // nothing echoed back
   });
 
+  it("edits the Sheet from Academy's table: the cell, the tick and nothing else (D-069)", async () => {
+    const { g, json, connect, pulled, row, link } = await setup();
+    await connect();
+    await json("/api/google/sheet/link", { url: link });
+    const table = await json("/api/google/sheet/table");
+    expect(table.rows).toHaveLength(3);
+    expect(table.rows[1]).toEqual({ key: expect.any(String), subject: "aqa-7357", section: "Pure: Algebra", ref: "B", title: "Surds and rationalising denominators", date: null, count: 0, difficulty: 1, notes: "" });
+    const { key } = table.rows[1];
+    const before = structuredClone(g.sheet.tabs);
+    const after = await json("/api/google/sheet/edit", { key, change: { date: "2027-01-10", count: 1 }, seen: { date: null, count: 0 } });
+    expect(after).toMatchObject({ ticked: 1, removed: 0 });
+    expect(after.rows[1]).toMatchObject({ date: "2027-01-10", count: 1 });
+    expect((await pulled()).at(-1)!.body).toMatchObject({ topic: "B2", on: "2027-01-10" });
+    // Undoing it clears the date and takes the tick back.
+    expect(await json("/api/google/sheet/edit", { key, change: { date: null, count: 0 }, seen: { date: "2027-01-10", count: 1 } })).toMatchObject({ removed: 1 });
+    expect(g.sheet.tabs).toEqual(before);
+    await json("/api/google/sheet/edit", { key, change: { difficulty: 4 }, seen: { difficulty: 1 } });
+    await json("/api/google/sheet/edit", { key, change: { notes: "1/2 done" }, seen: { notes: "" } });
+    expect(row(8)).toEqual(["B", "Surds and rationalising denominators", "", "=TODAY()-C8", 4, 0, "=REPT(F8)", "1/2 done"]);
+    expect(g.calls.filter((c) => c.method === "POST" && c.url.includes("sheets.")).map((c) => JSON.parse(c.body).valueInputOption).at(-1)).toBe("RAW");
+  });
+
+  it("refuses an edit when the cell changed in the Sheet, holds a formula or the row has gone", async () => {
+    const { g, call, json, connect, row, link } = await setup();
+    await connect();
+    await json("/api/google/sheet/link", { url: link });
+    const { key } = (await json("/api/google/sheet/table")).rows[0];
+    row(7)[4] = 5;
+    row(7)[5] = "=1+1";
+    const before = structuredClone(g.sheet.tabs);
+    const edit = async (body: unknown) => (await call("/api/google/sheet/edit", body)).status;
+    expect(await edit({ key, change: { difficulty: 1 }, seen: { difficulty: 2 } })).toBe(412);
+    expect(await edit({ key, change: { count: 1 }, seen: { count: 3 } })).toBe(422);
+    expect(await edit({ key: "gone", change: { count: 1 }, seen: { count: 3 } })).toBe(412);
+    expect(await edit({ key, change: { difficulty: 9 }, seen: { difficulty: 5 } })).toBe(400);
+    expect(g.sheet.tabs).toEqual(before);
+    expect((await json("/api/google/sheet")).sheet.problem).toBeNull();
+    expect((await json("/api/google/sheet/table")).rows[0].difficulty).toBe(5); // the lock was let go
+  });
+
   it("does not run two passes at once, and lets go of one that died", async () => {
     const { env, w, json, connect, link } = await setup();
     await connect();

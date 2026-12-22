@@ -116,13 +116,13 @@ main.shell { background: none; }
 .exam-days { font-weight: 500 !important; }
 
 /* ---------- Controls ---------- */
-:where(button, label.button, a.button, .od-action, .chronos2 .pick):where(:not(.link, .group-head, .topic, .badge, .ath-axis, .token, .cross, .more, .g-link, .focus-link, .focus-row, .todo-title, .todo-x, [class^="nx-"], .activity-swatches button)),
+:where(button, label.button, a.button, .od-action, .chronos2 .pick):where(:not(.link, .group-head, .topic, .badge, .ath-axis, .token, .cross, .more, .g-link, .focus-link, .focus-row, .todo-title, .todo-x, [class^="nx-"], .activity-swatches button, .wt-slots button)),
 .shell .panel-head > a:not(.primary), .cockpit a.button, .odyssey .od-action, .athlete-today a.button {
   border: 1px solid var(--line-control); border-radius: var(--cut-small); corner-shape: bevel;
   background: #56e0ff0d; color: var(--text); font-family: var(--font-body); font-weight: 550;
 }
 @media (hover: hover) {
-  :where(button, label.button, a.button, .od-action):where(:not(:disabled, .link, .group-head, .topic, .badge, .ath-axis, .token, .cross, .more, .g-link, .focus-link, .focus-row, .todo-title, .todo-x, [class^="nx-"], .activity-swatches button)):hover,
+  :where(button, label.button, a.button, .od-action):where(:not(:disabled, .link, .group-head, .topic, .badge, .ath-axis, .token, .cross, .more, .g-link, .focus-link, .focus-row, .todo-title, .todo-x, [class^="nx-"], .activity-swatches button, .wt-slots button)):hover,
   .shell .panel-head > a:not(.primary):hover, .cockpit a.button:not(.primary):hover, .odyssey .od-action:hover {
     outline: none; border-color: var(--accent); background: #56e0ff24; color: var(--accent-bright);
   }
@@ -135,11 +135,13 @@ main.shell { background: none; }
 .shell button.primary:disabled { box-shadow: none; }
 .shell button.danger, .shell button.ath-delete { border-color: #7d4550; color: #ffaeb0; background: #ff8a7a0d; }
 
-:is(input, select, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [class^="nx-"], .pick input)) {
+:is(input, select, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [class^="nx-"], .pick input, .sheet-table *)) {
   border: 1px solid var(--line-control); border-radius: var(--cut-small); corner-shape: bevel;
   background-color: var(--field); color: var(--text);
 }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+.shell p a:not([class]) { color: var(--accent); }
 
 /* Tabs and filters: one look, so "where am I" never reads as "do something". */
 .ath nav button, .ath-row > button[aria-pressed], .odyssey nav a, .scope button, .filters button, .subjects button[aria-pressed],
@@ -190,11 +192,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .cockpit .schedule li:last-child { border-bottom: 0; }
 .cockpit .schedule li.live-row { background: linear-gradient(90deg, #56e0ff33, transparent); }
 
-.bar, .od-meter, .od-identity .od-meter, .od-task .od-meter, .cockpit .segments, .cockpit progress, .ath-player progress {
+.bar, .sheet-progress, .od-meter, .od-identity .od-meter, .od-task .od-meter, .cockpit .segments, .cockpit progress, .ath-player progress {
   height: 6px; border-radius: 0; mask-image: none; background: var(--line);
 }
-.bar i, .cockpit .segments i { border-radius: 0; box-shadow: none; }
-.bar i { background: linear-gradient(90deg, #2a9fd6, var(--accent)); }
+.bar i, .sheet-progress i, .cockpit .segments i { border-radius: 0; box-shadow: none; }
+.bar i, .sheet-progress i { background: linear-gradient(90deg, #2a9fd6, var(--accent)); }
 .bar.violet i, .cockpit .weak-row .bar i { background: linear-gradient(90deg, #6f5be0, var(--violet)); }
 /* Gold is XP, everywhere, and nothing else. */
 .od-meter i, .od-identity .od-meter i, .cockpit .segments i { border-radius: 0; background: linear-gradient(90deg, #d9822b, var(--xp)); }
