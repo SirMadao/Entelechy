@@ -46,6 +46,22 @@ Consequences: what this commits us to.
 
 ---
 
+## D-075: Athena is a free-form library for notes, characters, articles and quotes
+Date: 2026-12-22 · Status: built on Dan's request; Dan set points 1, 5 and 6, the rest is Claude's and open to change · Source: Dan ("I just want to make notes on books analyze characters and notes on substack articles. I want to have freedom with it"), ChatGPT's specification and mock-ups · Research: [R13](research/R13-athena.md)
+Decision:
+1. **Four things to write or save:** notes, characters, quotes, and the books and articles they come from. Nothing needs a book, a folder or a title first.
+2. **One place each, joined by links.** An entry can point to a source and a chapter. Folders are optional and one level deep. A source's folder also covers its entries, unless an entry has its own.
+3. **Reading time uses the Sanctuary timer** with a built-in "Reading" activity. It earns the usual focus XP. Saving books, notes or quotes earns none.
+4. **Deleting a book keeps the writing about it.**
+5. **Cockpit's quote is random** each time Cockpit opens, with no preview. It comes from Athena, which replaces the separate quote list (D-020).
+6. **Nexus can save a quote** once Dan confirms it.
+7. **Nexus cannot read Athena.** Notes, characters and quotes are never sent to the AI, unless Dan decides otherwise (Q84).
+8. **Goodreads and MyAnimeList keep the backlog.** Athena holds what Dan is reading and writing about.
+Options considered: a fixed form for every book (more consistent, but Dan asked for freedom); folders inside folders (more places to lose things); a separate reading timer (two kinds of focus time to keep in step).
+Trade-offs: notes are plain text and covers are coloured tiles for now (Q85, Q86). Chapters are numbered straight through, so a book that restarts in each part has to be counted on.
+What would make it wrong: Dan writing long pieces that need headings and formatting, or most notes ending up unfiled and hard to find.
+Consequences: old saved quotes still appear. `quote.create` is read but no longer written.
+
 ## D-074: Nexus reads Dan's planner pages, To Do list included
 Date: 2026-12-22 · Status: built on Dan's request; the details below are Claude's choices for Dan to change · Source: Dan ("Here is what I would upload to nexus you can probably train nexus to read it", with six photos, which are not kept in this repository)
 Decision:

@@ -129,27 +129,27 @@ test("make, edit and delete your own activity", async ({ page }) => {
   await page.clock.install({ time: T });
   await page.goto("/#/chronos");
   await page.getByRole("button", { name: "＋ New activity" }).click();
-  await page.getByLabel("Activity name").fill("Reading");
+  await page.getByLabel("Activity name").fill("Baking");
   await page.getByLabel("Default length in minutes").fill("45");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  const chip = page.getByRole("option", { name: /Reading/ });
+  const chip = page.getByRole("option", { name: /Baking/ });
   await expect(chip).toHaveAttribute("aria-selected", "true");
   await expect(page.getByLabel("Minutes")).toHaveValue("45");
 
   // Rename it from its ••• button.
-  await page.getByRole("button", { name: "Edit or delete Reading" }).click();
-  await expect(page.getByLabel("Activity name")).toHaveValue("Reading");
-  await page.getByLabel("Activity name").fill("Reading club");
+  await page.getByRole("button", { name: "Edit or delete Baking" }).click();
+  await expect(page.getByLabel("Activity name")).toHaveValue("Baking");
+  await page.getByLabel("Activity name").fill("Baking club");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("option", { name: /Reading club/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Baking club/ })).toBeVisible();
 
   // Delete it, undo, then delete for good.
-  await page.getByRole("button", { name: "Edit or delete Reading club" }).click();
+  await page.getByRole("button", { name: "Edit or delete Baking club" }).click();
   await page.getByRole("button", { name: "Delete activity" }).click();
   await expect(chip).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(chip).toBeVisible();
-  await page.getByRole("button", { name: "Edit or delete Reading club" }).click();
+  await page.getByRole("button", { name: "Edit or delete Baking club" }).click();
   await page.getByRole("button", { name: "Delete activity" }).click();
   await page.clock.runFor(8000);
   await saved(page, "activity.delete");

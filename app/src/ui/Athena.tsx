@@ -324,10 +324,13 @@ function FolderPage({ ath, id }: { ath: Ath; id: string }) {
 
 const SHELVES = [["book", "Books"], ["article", "Articles"], ["done", "Finished"]] as const;
 function Library({ ath }: { ath: Ath }) {
-  const [shelf, setShelf] = useState<(typeof SHELVES)[number][0]>("book");
+  const [picked, setShelf] = useState<(typeof SHELVES)[number][0] | null>(null);
   const [editing, setEditing] = useState(false);
   useNamePage("Library");
-  const list = ath.sources.filter((s) => !s.deleted && (shelf === "done" ? s.done : s.type === shelf && !s.done));
+  const on = (id: string) => ath.sources.filter((s) => !s.deleted && (id === "done" ? s.done : s.type === id && !s.done));
+  // Opens on the first shelf with something on it, so a library of articles does not look empty.
+  const shelf = picked ?? SHELVES.find(([id]) => on(id).length)?.[0] ?? "book";
+  const list = on(shelf);
   return <section className="panel">
     <div className="panel-head"><div className="scope kinds" role="group" aria-label="Shelf">{SHELVES.map(([id, label]) => <button key={id} aria-pressed={shelf === id} onClick={() => setShelf(id)}>{label}</button>)}</div>
       {shelf !== "done" && <button onClick={() => setEditing(true)}>{shelf === "book" ? "Add a book" : "Add an article"}</button>}</div>

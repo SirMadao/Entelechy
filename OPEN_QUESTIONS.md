@@ -4,6 +4,13 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 20 (22 December 2026): Athena (D-075)
+
+- **Q86 (P2).** Should notes have bold, italics and headings? *Built as plain text, which exports cleanly and is quickest on a phone.*
+- **Q85 (P2).** Should Athena fetch real book covers? *Built with coloured tiles. Open Library offers covers free, but looking one up tells that site which book it is ([R13](research/R13-athena.md)).*
+- **Q84 (P2).** Should Nexus be able to read Athena's notes, for example to discuss a character? *Built as no: it can only save a quote.*
+- **Q83 (P1).** Should the quotes saved in Euly be brought into Athena? *Not done. They would come in through a file Dan loads, never through this repository.*
+
 ## Round 19 (22 December 2026): weekly routine (D-068)
 
 - **Q82 (P2).** Should passing a skill plan test earn XP (D-072)? *Built without: the sessions already earn focus XP when the timer runs, and Dan marks his own tests.*
@@ -132,7 +139,7 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 - ✅ **Q4 (P0).** What should the first release do brilliantly? → Revision tracking, Cockpit and Chronos ([D-006](DECISIONS.md)), plus the focus timer ([D-012](DECISIONS.md)) and past paper tracking ([D-014](DECISIONS.md)).
 - ◐ **Q5 (P1).** Which areas are core and which can wait a year? → The first release is set. Still open: what follows straight after (Q34).
 - **Q6 (P1).** What does "evolving alongside me throughout my life" mean in practice? Should Entelechy plan for university, career and adult life now, or design for the next two years and migrate later?
-- **Q33 (P1).** What did you like about Ascension? What was wrong with Athena's format, and why didn't you like Forge?
+- ◐ **Q33 (P1).** What did you like about Ascension? What was wrong with Athena's format, and why didn't you like Forge? → Athena: the quote section was nice, but it lacked the other sections. Dan wants free-form notes on books, characters and Substack articles ([D-075](DECISIONS.md)). Ascension and Forge are still open.
 - ⏸ **Q34 (P2).** Should Mission Control and Sanctuary be in the first release? → The timer is in ([D-012](DECISIONS.md)). Mission Control is not in the first release ([D-032](DECISIONS.md)) and does not block research; revisit after 1.1. Whatever is chosen, quests and Mission Control must not become two competing goal systems ([review 001](reviews/001-chatgpt-vision-and-decisions.md)).
 
 ## Daily use
