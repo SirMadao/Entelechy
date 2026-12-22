@@ -60,6 +60,8 @@ export function Bars({ label, rows, stacked }: { label: string; rows: { label: s
 }
 
 const HOUR = 3_600_000;
+/** How much of a chart's height a printed figure needs. */
+const FIGURE_SHARE = 0.14;
 const inHours = (ms: number) => String(Math.round((ms / HOUR) * 100) / 100);
 
 /** One column a day (or a two-hour window), with an optional gold line for the plan. */
@@ -87,7 +89,7 @@ export function WeekColumns({ label, days, plain, legend, training }: {
               <div aria-hidden="true">
                 {!d.future && <i style={{ height: at(d.ms) }} />}
                 {!d.future && <b style={{ bottom: at(d.ms) }}>{inHours(d.ms)}</b>}
-                {!!d.target && <em style={{ bottom: at(d.target) }} data-under={d.target <= d.ms || undefined}><s>{inHours(d.target)}</s></em>}
+                {!!d.target && <em style={{ bottom: at(d.target) }} data-under={d.ms - d.target >= FIGURE_SHARE * top * HOUR || undefined}><s>{inHours(d.target)}</s></em>}
               </div>
               <span aria-hidden="true">{d.name}</span>
               <span className="sr-only">{d.name}: {d.future ? "still to come" : hours(d.ms)}{d.target ? `, ${hours(d.target)} planned` : ""}</span>

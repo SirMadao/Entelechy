@@ -171,7 +171,9 @@
   .obs-plan li:has(.obs-edit) > strong { grid-row: auto; order: -1; }
   .obs table { border-spacing: 3px; }
   .obs table th, .obs-columns li > span, .obs-line li > span:not(.sr-only) { font-size: 12px; }
-  .obs-columns b, .obs-columns em s { font-size: 12px; }
+  .obs-columns li b, .obs-columns em s { font-size: 12px; }
+  .obs-columns li i { left: 8%; right: 8%; }
+  .obs-columns em { left: 2%; right: 2%; }
   .obs-log :is(thead td, tbody th):first-child { width: 5.2em; }
   .obs-log tbody th { font-size: 14px; }
 }
