@@ -1,0 +1,63 @@
+/* Weekly review. Still on purpose: only the shared panel entrance moves (D-071). */
+.review { --rv-gap: var(--space-4); }
+.review .rv-nav { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--rv-gap); }
+.review .rv-nav h2 { min-width: 190px; justify-content: center; font: 600 17px var(--font-mono); letter-spacing: 0; }
+.review .rv-nav h2::before { display: none; }
+.review h3 { margin: var(--space-5) 0 0; font: 13px var(--font-mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
+.review small { display: block; margin-top: var(--space-1); font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+.review .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.rv-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.rv-summary > div + div { padding-left: var(--space-4); border-left: 1px solid var(--line); }
+.rv-summary strong { display: block; margin-top: var(--space-2); font: 700 28px var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.rv-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--rv-gap); align-items: start; }
+.rv-grid > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rv-gap); }
+.rv-grid .panel { margin-bottom: 0; }
+.rv-note { margin: var(--space-3) 0 0; font-size: 14px; }
+.rv-grid ul, .rv-grid ol { list-style: none; margin: 0; padding: 0; }
+
+.rv-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); text-align: center; }
+.rv-bars .mono { font-size: 13px; }
+.rv-bars strong { font-size: 14px; }
+.rv-column { display: flex; flex-direction: column; justify-content: flex-end; height: 120px; margin: var(--space-2) 0; background: var(--field); border-bottom: 1px solid var(--line-control); }
+.rv-column i { display: block; background: var(--accent); }
+.rv-column i.practice, .rv-key i.practice { background: var(--violet); }
+.rv-key { display: flex; align-items: center; gap: var(--space-2); }
+.rv-key i { width: 10px; height: 10px; background: var(--accent); }
+.rv-key i + i, .rv-key i.practice { margin-left: var(--space-3); }
+
+.rv-list { margin-top: var(--space-2) !important; }
+.rv-list li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.rv-list li:last-child { border-bottom: 0; }
+.rv-list .mono { flex: none; }
+.rv-dot { display: inline-block; width: 9px; height: 9px; margin-right: var(--space-2); }
+
+.rv-slipped li + li { margin-top: var(--space-2); }
+.rv-slipped li a { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: var(--space-3); padding: 10px var(--space-3); color: var(--text); text-decoration: none; background: var(--field); border: 1px solid var(--line); border-left: 2px solid var(--xp); overflow-wrap: anywhere; }
+.rv-slipped li a:hover { border-color: var(--accent); }
+.rv-slipped .cap { font-size: 12px; line-height: 20px; }
+.rv-slipped li small { grid-column: 2; }
+
+.rv-marks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.rv-marks li { position: relative; display: grid; justify-items: center; gap: 2px; padding: var(--space-2) 0; border: 1px solid var(--line); background: var(--field); color: var(--text-muted); }
+.rv-marks .cap { font-size: 12px; letter-spacing: 0; }
+.rv-marks b { font: 700 18px var(--font-mono); }
+.rv-marks [data-mark=done] { border-color: var(--accent); color: var(--accent); }
+.rv-marks [data-mark=missed] { border-color: var(--xp); color: var(--xp); }
+.rv-streak { margin: var(--space-3) 0 var(--space-5); }
+.rv-streak .panel-head { margin-bottom: var(--space-2); }
+
+@media (max-width: 930px) {
+  .rv-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rv-summary > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .rv-summary strong { font-size: 22px; }
+  .rv-grid { grid-template-columns: minmax(0, 1fr); }
+  .rv-grid > div { display: contents; }
+  .rv-slipped { order: 1; }
+  .rv-grid [aria-labelledby=rv-training] { order: 2; }
+  .rv-grid [aria-labelledby=rv-streaks] { order: 3; }
+  .rv-marks, .rv-bars { gap: var(--space-1); }
+  .rv-bars .mono { font-size: 11px; }
+  .rv-column { height: 90px; }
+}
