@@ -198,7 +198,7 @@ function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly 
       const s = d.session ? session(d.session) : undefined;
       return <li key={d.dow} data-state={d.state} data-done={d.done}>
         <b>{DAYS[d.dow]}</b>
-        <span>{d.done ? "✓ " : ""}{s ? s.title : d.kind === "football" ? "Football" : "Rest"}</span>
+        <span>{d.done ? "✓ " : ""}{d.kind === "football" ? (s ? "Football, then " + s.title : "Football") : s ? s.title : "Rest"}</span>
         <small>{d.when}{s ? " · "+s.minutes+" min" : ""}</small>
       </li>;
     })}</ol>

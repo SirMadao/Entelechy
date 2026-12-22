@@ -88,22 +88,22 @@ describe("weekPlan", () => {
     expect(weekPlan([], "2027-04-14", "normal", ["2027-04-13"]).next?.id).toBe("aerobic");
   });
 
-  it("suggests nothing on rest and football days, or after today's session", () => {
+  it("suggests nothing on rest days or after today's session, and recovery on Sunday", () => {
     expect(weekPlan([], "2027-04-13", "exam").next).toBeNull();
     const sunday = weekPlan([], "2027-04-18", "normal", ["2027-04-18"]);
-    expect(sunday.next).toBeNull();
-    expect(sunday.days[6]!.done).toBe(true);
+    expect(sunday.next?.id).toBe("recovery");
+    expect(weekPlan([w("2027-04-18", titled("recovery"))], "2027-04-18").next).toBeNull();
     expect(weekPlan([w("2027-04-12", titled("strength-a"))], "2027-04-12").next).toBeNull();
   });
 
   it("keeps one rotation list per mode for older callers", () => {
-    expect(ROTATION.normal).toEqual(["prevention", "upper", "speed", "strength-a", "strength-b", "aerobic"]);
-    expect(ROTATION.exam).toEqual(["prevention", "minimum", "aerobic"]);
+    expect(ROTATION.normal).toEqual(["prevention", "upper", "speed", "strength-a", "strength-b", "aerobic", "recovery"]);
+    expect(ROTATION.exam).toEqual(["prevention", "minimum", "aerobic", "recovery"]);
   });
 });
 
 describe("targetFor", () => {
-  const pushups = session("strength-a")!.exercises.find((e) => e.name === "Push-ups")!;
+  const pushups = session("upper")!.exercises.find((e) => e.name === "Push-ups")!;
   const log = (...sets: WorkoutSet[]) => [w("2027-04-12", "Any", [{ name: "push-ups", sets }])];
 
   it("shows the plan when there is no history", () => {
