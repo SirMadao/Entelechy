@@ -144,7 +144,7 @@ export function NexusSettings(){
     <h2>Nexus</h2>
     <label className="row"><input type="checkbox" role="switch" checked={!!layer} disabled={busy||layer===undefined}
       onChange={()=>run(async()=>{await setLanguageLayer(db,!layer);setLayer(!layer);})}/>Language layer</label>
-    <p className="muted">Core runs locally. When enabled, unmatched commands and weekly summaries can go to Anthropic.</p>
+    <p className="muted">Core runs locally. When enabled, unmatched commands, weekly summaries and any schedule photo you choose can go to Anthropic.</p>
     <VoiceSettings/>
     <BriefingSettings wake={enabled}/>
     <p className="mono cyan">{status===undefined?"Checking spending…":status?spending(status):"Spending unavailable"}</p>
