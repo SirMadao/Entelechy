@@ -141,6 +141,35 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
     expect((await call("/api/nexus/mapping", { method: "POST", cookie, body: { subject: "aqa-7357", component: "P9", paperText: "x" } })).status).toBe(400);
   });
 
+  it("reads a schedule photo, sending only the photo, the date and activity names (D-067)", async () => {
+    const input = { entries: [{ title: "Maths", activity: "", subject: "", day: "monday", start: "09:00", end: "10:00", unsure: false }], note: "" };
+    const { call, cookie, api, holds } = await setup({ api: fakeAnthropic({ content: [{ type: "tool_use", id: "t", name: "read_schedule", input }] }) });
+    const send = (body: unknown) => call("/api/nexus/schedule", { method: "POST", cookie, body });
+    const res = await send({ photoBase64: "/9j/AAAA", activities: ["Gym"], extra: "ignored" });
+    expect(await res.json()).toMatchObject({ schedule: input, costPence: 2, capPence: 200 });
+    expect(api.sent.map((s) => s.url.split("/v1/")[1])).toEqual(["messages/count_tokens", "messages"]);
+    expect(api.sent[1]!.body.messages).toEqual([{ role: "user", content: [
+      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: "/9j/AAAA" } },
+      { type: "text", text: "Today is Thursday 2027-01-14.\nActivity names: Gym" },
+    ] }]);
+    expect(await holds()).toBe(0);
+    expect((await send({ photoBase64: "iVBORw0", activities: [] })).status).toBe(400);
+    expect((await send({ photoBase64: "/9j/AAAA", activities: [{ secret: 1 }] })).status).toBe(400);
+    expect((await send({ photoBase64: "/9j/" + "A".repeat(6_000_000), activities: [] })).status).toBe(413);
+    expect((await call("/api/nexus/schedule", { method: "POST", body: { photoBase64: "/9j/AAAA", activities: [] } })).status).toBe(401);
+    expect(api.sent.length).toBe(2);
+  });
+
+  it("refuses a schedule that was cut off part-way, but still counts its cost, and stops at the cap", async () => {
+    const { call, cookie, env, api } = await setup({ api: fakeAnthropic({ stop_reason: "max_tokens" }) });
+    const send = () => call("/api/nexus/schedule", { method: "POST", cookie, body: { photoBase64: "/9j/AAAA", activities: [] } });
+    expect((await send()).status).toBe(422);
+    expect(await (await call("/api/nexus/status", { cookie })).json()).toMatchObject({ requests: 1, spentPence: 2 });
+    await env.DB.prepare("UPDATE nexus_spend SET spent = ?").bind(capMicroUsd() - 100).run();
+    expect((await send()).status).toBe(402);
+    expect(api.sent.filter((s) => s.url.endsWith("/messages")).length).toBe(1);
+  });
+
   it("writes up the week only from numbers and short names", async () => {
     const { call, cookie, api } = await setup({ api: fakeAnthropic({ content: [{ type: "text", text: "A strong week, Daniel." }] }) });
     const facts = { from: "2027-01-11", to: "2027-01-17", focusMinutes: 240, focusDays: 2, bestDay: null, blocksPlanned: 2, blocksKept: 1, papersLogged: 1, topicsRevised: 2, workouts: 1, morningStretches: 1, nightStretches: 0, xpGained: 330, levelBefore: 4, levelAfter: 5, neglected: ["Vectors"], nextExam: null };

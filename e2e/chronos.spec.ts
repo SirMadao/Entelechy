@@ -35,6 +35,16 @@ async function deleteBlock(page: Page, block: Locator, name: string) {
   }
 }
 
+/** Waits until a record of this kind is on the device: a delete is saved just after its Undo runs out, and a reload sooner would cut it off. */
+const saved = (page: Page, kind: string) => expect.poll(() => page.evaluate((k) => new Promise<number>((resolve, reject) => {
+  const open = indexedDB.open("entelechy");
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const all = open.result.transaction("records").objectStore("records").getAll();
+    all.onsuccess = () => { open.result.close(); resolve((all.result as { kind: string }[]).filter((r) => r.kind === k).length); };
+  };
+}), kind)).toBeGreaterThan(0);
+
 test("plan a block without Google: draft, save, then delete with undo", async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { opened: string[] }).opened = [];
@@ -73,6 +83,7 @@ test("plan a block without Google: draft, save, then delete with undo", async ({
   await deleteBlock(page, block, "Past paper · AQA Maths");
   await expect(block).toHaveCount(0);
   await page.clock.runFor(8000);
+  await saved(page, "block.delete");
   await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
   // Undo goes just before the delete is saved, so wait for the save: a reload in between would lose it.
   await expect.poll(() => savedDeletes(page)).toBe(1);
@@ -141,6 +152,7 @@ test("make, edit and delete your own activity", async ({ page }) => {
   await page.getByRole("button", { name: "Edit or delete Reading club" }).click();
   await page.getByRole("button", { name: "Delete activity" }).click();
   await page.clock.runFor(8000);
+  await saved(page, "activity.delete");
   await page.reload();
   await expect(page.getByRole("option", { name: /Past paper/ })).toBeVisible();
   await expect(chip).toHaveCount(0);

@@ -13,6 +13,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-013 consequence: where revision data lives (Q29) | D-018: moved into Entelechy with a one-off import |
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
 | D-022 (4): no "Today's top three" on Cockpit | [D-065](#d-065-chronos-gets-daily-and-weekly-to-do-lists): Cockpit shows the next three to-dos from the daily list; nothing has to be ranked or picked |
+| D-063: the ordered rotation and the Hybrid stretch presets | [D-070](#d-070-athletes-routines-and-sessions-are-fitted-to-dans-week): sessions pinned to weekdays; one recommended morning and night routine |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
 | D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
@@ -26,6 +27,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057 (3) and D-017/R5: the language layer uses Claude Haiku 5.5 | [D-059](#d-059-nexus-uses-claude-sonnet-55): Claude Sonnet 5.5, for quality |
 | D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
+| D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
@@ -49,6 +51,12 @@ Options considered: follow the calendar strictly, so week 5 shows in week 5 what
 Reasoning: Dan's plan says to carry work forward and never double up. Following the calendar would skip work he has not learnt; to-dos would pile up.
 Consequences: New records `track.set` (a whole track, latest wins) and `track.result`. A plan can finish later than its last week, which matters near exams: from the end of March the hobbies should shrink. Passing earns no XP yet ([Q82](OPEN_QUESTIONS.md)). Extends [D-068](#d-068-chronos-keeps-a-weekly-routine-as-a-template).
 
+## D-070: Athlete's routines and sessions are fitted to Dan's week
+Date: 2026-12-22 · Status: approved (Dan: "delete all the stretches and workouts in athlete rn. Then add the ones u reccomend and like what day i should do them") · Source: Dan in the project chat; details are Claude's recommendation from [R11](research/R11-hybrid-athlete.md)
+Decision: One recommended whole-body morning routine (7:35, moving) and one whole-body night routine (14:45, slow holds, including quads, at Dan's ask) replace the Original, Athlete and Hybrid presets and the starter routines; routines saved before 19:00 on 22 December 2026 are ignored. Sessions are pinned to Dan's own routine: Mon injury prevention, Tue upper body, Wed speed (all 06:05, 20 min), Thu Strength A and Fri Strength B (06:05–07:00, 50 min), Sat easy run after work, Sun football; Monday football at 15:45 stays. Exam weeks: Mon prevention, Thu minimum dose, Sat easy run. Two new sessions (Football armour, Upper body); speed trimmed to 20 min; intervals moved to the holidays.
+Reasoning: Dan asked for one set of recommendations with days. His routine gives 20 minutes on Monday to Wednesday and about 55 on Thursday and Friday. Two football sessions already supply the hard running, so legs-hard and legs-easy days alternate, speed follows two legs-easy days, and Saturday stays easy before Sunday football. The slots match the weekly routine panel in Chronos (D-068).
+Consequences: Supersedes D-063's rotation and Hybrid presets. Past logs, streaks and XP are untouched. Dan can still edit either routine; "Recommended" reloads it. Speed is only blocked after legs-hard sessions (strength, speed, intervals, minimum dose, matches), not after upper body or prevention.
+
 ## D-069: The revision Sheet can be edited inside Academy
 Date: 2026-12-22 · Status: built on Dan's request ("so you can change like google sheets on entelechy aswell") · Source: project chat
 Decision: Academy gets a Sheet view: Dan's revision Sheet as a table, one subject at a time, with Last Reviewed, Difficulty, # of Reviews and Notes editable. Days and progress are worked out. A ✓ on each row sets today's date and adds 1 review. Topics, Refs and the Sheet's layout are changed in Google Sheets only.
@@ -62,6 +70,17 @@ Decision: Under the day view, Chronos has a Weekly routine panel with one list o
 Options considered: a template Dan copies when he wants (used); blocks that repeat for ever; repeating Google events.
 Reasoning: copying keeps odd weeks and holidays free of blocks to delete, and planned blocks stay the only thing that counts for "plan kept" XP. The week itself follows [R12](research/R12-weekly-routine.md).
 Consequences: New record `template.day` (a whole weekday, latest wins). Devices must have this version before they can read it. Editing the template does not change blocks already copied. Whether it should fill by itself is [Q81](OPEN_QUESTIONS.md).
+
+## D-067: Nexus reads photos of schedules into Chronos
+Date: 2026-12-22 · Status: built on Dan's request; the details below are Claude's choices for Dan to change · Source: Dan ("is it possible for nexus to have a camera function and then I can take like a picture of my schedule and it puts it in chronos")
+Decision:
+1. **A photo button in Nexus.** On the iPhone it offers the camera or the photo library; on the PC it takes a file or a pasted screenshot.
+2. **Dan checks before anything is saved.** Every entry read is a row whose name, day and times can be corrected or dropped. Guesses, missing days and clashes with Chronos or Google are marked. One press adds them all, and one press undoes them.
+3. **New names become new activities.** This widens D-057, where Nexus could only add blocks for existing activities. It happens only as part of a confirmed photo. A row already in Chronos is skipped, so the same photo twice adds nothing.
+4. **What is sent.** The photo, today's date and Chronos's activity names go to Anthropic. The photo is redrawn on the device first, which removes its hidden location and time, and Entelechy does not keep it. The language layer switch and the £2 cap (D-021) apply.
+Options considered: reading text on the device (free and private, but it returns loose words, and a timetable's meaning is in its grid) or the same AI model Nexus already uses (understands the grid, costs a few pence a photo). Saving straight to Chronos was rejected because one misread digit would put a wrong shift in the calendar.
+What would make it wrong: poor accuracy on Dan's real timetable or handwriting, which has not been tried yet.
+Consequences: a photo can show other people's names, such as on a staff rota, and those are sent too; cropping first avoids it. Weekdays without dates go on their next date only. Repeating a timetable every week is not built.
 
 ## D-066: Nexus answers faster and speaks first
 Date: 2026-12-22 · Status: built on Dan's request; the timings and defaults below are Claude's choices for Dan to change · Source: Dan (20 December: make Nexus more Jarvis-like, with faster replies, proactive briefings such as "Good morning, you've got Maths at 1:40", and sharper butler wit)
@@ -94,7 +113,7 @@ Reasoning: Dan still records revision in the Sheet every day, so the one-off imp
 Consequences: Partly supersedes D-018 (2). Google sign-in now also asks for `auth/spreadsheets`, which covers every Sheet in the account; Google's narrower `drive.file` needs its file picker, so it is a later option. Entelechy only opens the Sheet Dan links. Chronos still works if that box is left unticked. A pass runs after ticks sync, when Academy opens, and about once a minute while a device is open, so the Sheet is not read while Entelechy is closed. The Sheets API is free, and its limit of 60 reads a minute is far above this. Rules: shared/src/academy/sheet-sync.ts; Worker: worker/src/sheet.ts.
 
 ## D-063: Athlete gets a hybrid training plan and hybrid stretch presets
-Date: 2026-12-19 · Status: built on Dan's request; session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
+Date: 2026-12-19 · Status: built on Dan's request; rotation and Hybrid presets superseded by [D-070](#d-070-athletes-routines-and-sessions-are-fitted-to-dans-week) · Session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
 Decision: Six home sessions (Strength A, Speed and power, Strength B, Engine intervals, Easy aerobic run, Minimum dose) in a weekly rotation (normal: five sessions plus football; exam weeks: two minimum-dose sessions and an easy run). The Workouts tab suggests the next undone session, never speed the day after a match or hard session, and fills the workout form with each exercise's sets, cue and a double-progression target from last numbers. Hybrid morning (dynamic, 8 min) and night (static, 12 min) stretch presets join Original and Athlete.
 Reasoning: concurrent strength and endurance work is compatible when hard sessions are spread out; Nordics and Copenhagens are the best-evidenced injury prevention in football; speed needs fresh legs; static holds suit the evening. A rotation rather than fixed weekdays because Dan's football days are not known yet (Q78).
 Consequences: shared/src/plans.ts; no new records (a workout's title links it to its session); XP unchanged (D-055). The plan mode (normal or exam weeks) is kept per device.

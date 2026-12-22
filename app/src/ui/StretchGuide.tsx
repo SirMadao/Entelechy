@@ -3,30 +3,6 @@ import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import type { Move, StretchKind } from "../../../shared/src/athlete";
 import "./StretchGuide.css";
 
-function pair(name:string, first="left") {
-  return [first, first==="left"?"right":"left"].map(side=>name+" "+side);
-}
-function timed(names:string[], seconds=30):Move[] {
-  return names.map(name=>({name,seconds}));
-}
-export const original = {
-  morning: [...timed(["Warm-up"],60), ...timed(["Child's pose","Seal",...pair("Child's pose"),...pair("Pigeon","right"),
-    ...pair("Couch stretch","right"),...pair("Criss-cross and reach"),"Frog stretch",...pair("Quad stretch"),
-    "Seated hamstring stretch",...pair("Wide-leg hamstring","right"),"Downward dog","Sit on heels",
-    ...pair("Calf stretch"),"Sit on heels with raise","Sit on toes (start with 10–15s)"])],
-  night: timed([...pair("Seated hamstring","right"),...pair("Seated split","right"),...pair("Seated split, hands overhead"),
-    ...pair("Seated side opener"),...pair("Runner's lunge"),...pair("Hip flexor stretch"),...pair("Kneeling quad stretch"),
-    ...pair("Resting pigeon"),...pair("Calf stretch"),...pair("Knee to chest"),"Groin stretch",...pair("Thread the needle"),...pair("Spine twists")])
-};
-
-// General movement before sport-specific activation. See the training notes in the editor.
-export const athlete = {
-  morning: [...timed(["Easy walk"],180),...timed(["Brisk march"],120),...timed([...pair("Ankle rocks"),...pair("Leg swings"),
-    "Hip circles","Side steps","Reverse lunges","Calf raises","High knee march","Lateral shuffle",...pair("Ankle rocks"),...pair("Leg swings"),"Side steps","Calf raises","High knee march","Lateral shuffle"])],
-  night: [...timed(["Easy walk"],300),...timed([...pair("Calf stretch"),...pair("Quad stretch"),...pair("Hip flexor stretch"),
-    ...pair("Lying hamstring"),...pair("Figure-four stretch"),"Butterfly","Child's pose",...pair("Knee to chest"),...pair("Lying twist"),"Seated forward fold","Legs up the wall"])]
-};
-
 // Each drawing uses the same 160 x 112 stage. Coordinates mark head, fixed
 // segments and the moving limb or spine at each end of its motion.
 type Pose = [string,number,number,string,string,string?,string?];

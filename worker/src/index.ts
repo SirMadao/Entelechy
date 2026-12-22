@@ -5,7 +5,7 @@
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
-import { command, commandStream, mapping, NexusError, nexusStatus, summary } from "./nexus";
+import { command, commandStream, mapping, NexusError, nexusStatus, schedule, summary } from "./nexus";
 import { linkSheet, sheetStatus, sheetTable, syncSheet, syncSheetQuietly, touchesSheet, unlinkSheet } from "./sheet";
 import { pull, push } from "./sync";
 import { addDays, londonInstant } from "../../shared/src/chronos";
@@ -114,6 +114,7 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
       }
       if (path === "/api/nexus/summary" && method === "POST") return json(await summary(env, await body(request), now, f));
       if (path === "/api/nexus/mapping" && method === "POST") return json(await mapping(env, await body(request), now, f));
+      if (path === "/api/nexus/schedule" && method === "POST") return json(await schedule(env, await body(request), now, f));
     } catch (err) {
       if (err instanceof NexusError) return json({ error: err.message, ...err.extra }, err.status);
       if (err instanceof GoogleError) return json({ error: err.message }, err.status);

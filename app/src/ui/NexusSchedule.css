@@ -1,0 +1,24 @@
+/* The camera button and the rows read from a photo (D-067). Colours come from the tokens. */
+.nx .nx-photo {display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--target)}
+.nx .nx-photo svg {flex:none;margin:0}
+.nx-schedule {width:100%;box-sizing:border-box;text-align:left}
+.nx-schedule ul {list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}
+.nx-schedule li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2);padding-top:var(--space-2);border-top:1px solid var(--line)}
+.nx-schedule li[data-skip=true] {opacity:.6}
+.nx-schedule li[data-problem=true] {border-top-color:var(--xp)}
+.nx-schedule li small {grid-column:1/-1;color:var(--xp)}
+.nx-schedule input {min-width:0;width:100%;box-sizing:border-box;min-height:var(--target);font-size:16px}
+.nx-schedule li > button {min-width:var(--target)}
+.nx-s-when {grid-column:1/-1;display:grid;grid-template-columns:2.6em minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:var(--space-2);align-items:center}
+.nx-s-after {display:flex;align-items:center;gap:var(--space-3)}
+@media(max-width:540px){
+  .nx-s-when {grid-template-columns:2.6em minmax(0,1fr) minmax(0,1fr)}
+  .nx-s-when input[type=date] {grid-column:2/-1}
+  .nx-s-when input[type=time]:nth-of-type(2) {grid-column:2}
+}
+/* The app styles every input, which would show this one: the button opens it. */
+.nx input[type=file] {display:none}
+.nx-schedule li:first-child {padding-top:0;border-top:0}
+/* Room for the rows: the core steps back while they are checked. */
+.nx .nx-inner:has(.nx-schedule) .nx-orb {width:min(44vw,22dvh)}
+.nx-inner:focus {outline:none}
