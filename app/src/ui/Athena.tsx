@@ -1,6 +1,6 @@
 /**
  * Athena: Dan's library of books, articles, notes, characters and quotes
- * (D-074, research/R13). Which page is open is in the address
+ * (D-075, research/R13). Which page is open is in the address
  * (#/athena?book=…), so Back works and other modules can link straight in.
  */
 import { liveQuery } from "dexie";
@@ -248,7 +248,7 @@ function Home({ ath }: { ath: Ath }) {
   return <>
     <Search value={query} onChange={setQuery} label="Search titles, notes and quotes" />
     {query.trim() ? <Results ath={ath} query={query} /> : <>
-      {now ? <section className="panel reading">
+      {now ? <section className="panel lib-reading">
         <div className="now-reading">
           <h2>Pick up where you left it</h2>
           <h3><a href={hrefs.book(now.id)}>{now.title}</a></h3>
@@ -270,7 +270,7 @@ function Home({ ath }: { ath: Ath }) {
         <p>Add a book or a link and your notes, characters and quotes will gather around it. You can also just write.</p>
         <div className="acts"><button className="primary" onClick={() => ath.add({ kind: "book" })}>Add a book</button><button onClick={() => ath.add({ kind: "link" })}>Add a link</button><a className="button" href={hrefs.newNote("note")}>Just write</a></div>
       </section>}
-      <div className="lower">
+      <div className="lib-lower">
         <Recent ath={ath} title="Recent writing" entries={ath.entries} empty="Notes, characters and quotes you save show up here." />
         <div>
           <Folders ath={ath} />

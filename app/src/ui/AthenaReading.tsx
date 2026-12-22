@@ -33,7 +33,7 @@ export function ReadingPage({ ath }: { ath: Ath }) {
       </section>}
     <section className="panel"><h2>Past sessions</h2>
       {!ath.rows.length ? <p className="muted">Finished reading sessions show up here.</p> : <>
-        <table className="past"><thead><tr><th>Date</th><th>Reading</th><th>Duration</th></tr></thead><tbody>
+        <table className="lib-past"><thead><tr><th>Date</th><th>Reading</th><th>Duration</th></tr></thead><tbody>
           {ath.rows.slice(0, shown).map((r) => {
             const s = ath.sources.find((x) => x.id === r.source);
             return <tr key={r.id}><td>{dayName(r.at)}</td><td>{s ? s.deleted ? s.title : <a href={hrefs.book(s.id)}>{s.title}</a> : "Reading"}{r.chapter ? ` · ${chapterLabel(r.chapter)}` : ""}</td>
