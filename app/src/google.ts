@@ -1,4 +1,4 @@
-/** The app's side of the Google Calendar connection (D-052). Calls go through our Worker. */
+/** The app's side of the Google connection: Calendar (D-052) and the revision Sheet (D-064). Calls go through our Worker. */
 export interface GoogleStatus { configured: boolean; connected: boolean; account: string | null }
 export interface CalEvent {
   calendarId: string; id: string; title: string; start: number; end: number; allDay: boolean; blockId: string | null;
@@ -14,8 +14,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const googleStatus = () => api<GoogleStatus>("/api/google/status");
-export async function connectGoogle(): Promise<void> {
-  const { url } = await api<{ url: string }>("/api/google/connect", { method: "POST" });
+export async function connectGoogle(back: "chronos" | "academy" = "chronos"): Promise<void> {
+  const { url } = await api<{ url: string }>("/api/google/connect", { method: "POST", body: JSON.stringify({ back }) });
   location.assign(url);
 }
 export const disconnectGoogle = () => api<{ ok: true }>("/api/google/disconnect", { method: "POST" });
@@ -32,6 +32,7 @@ export const CONNECT_RESULT: Record<string, string> = {
   expired: "That sign-in link expired. Press Connect Google again.",
   failed: "Google sign-in failed. Try again.",
   "no-calendar": "Google did not give calendar access. Connect again and tick the calendar box.",
+  "no-sheets": "Google did not give access to Sheets. Sign in again and tick the Google Sheets box.",
   "not-set-up": "Google is not set up on the server yet.",
 };
 export const updateEvent = (e: ({ calendarId: string; eventId: string } | { blockId: string }) & { start: number; end: number; title?: string }) =>
@@ -39,3 +40,13 @@ export const updateEvent = (e: ({ calendarId: string; eventId: string } | { bloc
 export interface MirrorResult { connected: boolean; added: number; updated: number; deleted: number; pending: number; failed: { blockId: string; problem: string }[] }
 /** Asks the Worker to bring Google Calendar in line with the synced blocks (D-052). Push first. */
 export const mirrorGoogle = () => api<MirrorResult>("/api/google/mirror", { method: "POST" });
+
+export interface SheetStatus {
+  configured: boolean; connected: boolean; allowed: boolean;
+  sheet: { title: string; url: string; lastOk: number | null; problem: string | null; skipped: string[] } | null;
+}
+export interface SheetResult { ran: boolean; ticked: number; removed: number; written: number }
+export const sheetStatus = () => api<SheetStatus>("/api/google/sheet");
+export const linkSheet = (url: string) => api<SheetResult>("/api/google/sheet/link", { method: "POST", body: JSON.stringify({ url }) });
+export const syncSheet = () => api<SheetResult>("/api/google/sheet/sync", { method: "POST" });
+export const unlinkSheet = () => api<{ ok: true }>("/api/google/sheet/unlink", { method: "POST" });

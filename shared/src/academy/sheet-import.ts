@@ -188,6 +188,17 @@ const OVERRIDES: Record<string, Record<string, string[]>> = {
 export const plainKey = (text: string) =>
   text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim();
 
+/** Each topic's word stems, worked out once per subject: the Worker matches a whole Sheet at a time. */
+const stemCache = new WeakMap<SubjectSpec, { code: string; own: Set<string> }[]>();
+function topicStems(spec: SubjectSpec) {
+  let list = stemCache.get(spec);
+  if (!list) {
+    list = spec.topics.map(([code, title, extra]) => ({ code, own: new Set(stems(`${title} ${extra ?? ""}`)) }));
+    stemCache.set(spec, list);
+  }
+  return list;
+}
+
 /**
  * The spec topics a Sheet row is about: an exact code wins, then a known
  * override; otherwise the topics sharing the most words, with a nudge
@@ -203,8 +214,7 @@ export function matchRow(spec: SubjectSpec, row: Pick<SheetRow, "ref" | "title">
   // A Ref this subject does not have means the row belongs to another
   // subject (or a stray table): never guess a topic for it.
   if (row.ref && !section) return [];
-  const scored = spec.topics.map(([code, title, extra]) => {
-    const own = new Set(stems(`${title} ${extra ?? ""}`));
+  const scored = topicStems(spec).map(({ code, own }) => {
     let shared = 0;
     for (const w of words) if (own.has(w)) shared++;
     const bonus = section && sectionOf(spec, code) === section ? 0.5 : 0;

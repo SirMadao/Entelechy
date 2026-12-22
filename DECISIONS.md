@@ -26,6 +26,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057 (3) and D-017/R5: the language layer uses Claude Haiku 5.5 | [D-059](#d-059-nexus-uses-claude-sonnet-55): Claude Sonnet 5.5, for quality |
 | D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
+| D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -47,6 +48,17 @@ Decision: Chronos has a list for each day and one for each week, in tabs beside 
 Options considered: XP of 5 each up to five a day (used); none; 10 each up to five a day. Rollover by writing a new record each day, or worked out on screen (used: no records to clash between devices).
 Reasoning: at most 25 XP a day keeps focus the main source ([D-026](#d-026-xp-keeps-rewarding-effort-the-core-must-be-useful-without-xp-or-nexus)), and the daily limit means splitting work into tiny to-dos gains little. The case against any XP is that a tick is not proof of effort.
 Consequences: New records `todo.create`, `todo.edit`, `todo.tick` and `todo.delete`; blocks may carry `title` and `todoId`. Logic in shared/src/todos.ts, storage in app/src/db/todos.ts. A planned to-do's title is a block title, so Nexus's context includes it for today and tomorrow, as for any block; the lists themselves are not sent. Nexus cannot add or read to-dos yet.
+
+## D-064: Academy and the revision Sheet sync both ways
+Date: 2026-12-22 · Status: approved in principle by Dan (21 December, "yh for tmrw" to a live two-way sync); the rules below are Claude's and are open to change · Source: project chat
+Decision: The Worker keeps Academy's revision ticks and Dan's revision Google Sheet in step.
+1. A new "Last Reviewed" date in the Sheet ticks that row's topics on that day. A new tick in Entelechy sets "Last Reviewed" on the topic's rows and adds 1 to "# of Reviews", as Dan does by hand. Undoing the tick puts both cells back. Entelechy writes no other cell.
+2. The later date wins. Clearing a cell removes no tick, future dates wait, and cells holding a formula or a note are left alone.
+3. A date corrected to an earlier day takes back the ticks the wrong date made.
+4. Changes are carried across, not states. A Sheet row can cover several topics and a topic several rows, so a date on one row is never copied to another row through a shared topic. Ticks from the old import are not sent back.
+Options considered: A, the Worker syncs through the Google sign-in it already holds; B, an Apps Script inside the Sheet (no new Google permission, but a second codebase and a key kept in the Sheet); C, keep importing CSV files by hand.
+Reasoning: Dan still records revision in the Sheet every day, so the one-off import was out of date within a week. A reuses the sign-in, encryption and background passes built for Chronos.
+Consequences: Partly supersedes D-018 (2). Google sign-in now also asks for `auth/spreadsheets`, which covers every Sheet in the account; Google's narrower `drive.file` needs its file picker, so it is a later option. Entelechy only opens the Sheet Dan links. Chronos still works if that box is left unticked. A pass runs after ticks sync, when Academy opens, and about once a minute while a device is open, so the Sheet is not read while Entelechy is closed. The Sheets API is free, and its limit of 60 reads a minute is far above this. Rules: shared/src/academy/sheet-sync.ts; Worker: worker/src/sheet.ts.
 
 ## D-063: Athlete gets a hybrid training plan and hybrid stretch presets
 Date: 2026-12-19 · Status: built on Dan's request; session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")

@@ -6,6 +6,7 @@ import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
 import { command, mapping, NexusError, nexusStatus, summary } from "./nexus";
+import { linkSheet, sheetStatus, syncSheet, syncSheetQuietly, touchesSheet, unlinkSheet } from "./sheet";
 import { pull, push } from "./sync";
 import { addDays, londonInstant } from "../../shared/src/chronos";
 import { dayKey } from "../../shared/src/day";
@@ -75,9 +76,12 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
     const list = (input as { records?: unknown })?.records;
     const kinds = Array.isArray(list) ? list.map((r) => String((r as { kind?: unknown })?.kind ?? "")) : [];
     if (result.accepted.length && touchesCalendar(kinds)) later(mirrorQuietly(env, now, f));
+    if (result.accepted.length && touchesSheet(kinds)) later(syncSheetQuietly(env, now, f, true)); // D-064
     return json(result);
   }
   if (path === "/api/sync/pull" && method === "GET") {
+    // An open device pulls every minute, which is when the revision Sheet is checked for changes (D-064).
+    later(syncSheetQuietly(env, now, f));
     return json(await pull(env.DB, Number(url.searchParams.get("after") ?? 0), Number(url.searchParams.get("limit") ?? 500)));
   }
   if (path === "/api/devices" && method === "GET") return json({ devices: await listDevices(env.DB) });
@@ -118,7 +122,14 @@ async function calendarAhead(env: Env, now: number, f: typeof fetch) {
 async function google(path: string, method: string, request: Request, url: URL, env: Env, deviceId: string, now: number, f: typeof fetch): Promise<Response> {
   if (path === "/api/google/status" && method === "GET") return json(await status(env));
   if (!configured(env)) return json({ error: "Google is not set up on the server" }, 503);
-  if (path === "/api/google/connect" && method === "POST") return json({ url: await beginConnect(env, url.origin, deviceId, now) });
+  if (path === "/api/google/connect" && method === "POST") {
+    const back = ((await body(request)) as { back?: unknown } | null)?.back === "academy" ? "academy" : "chronos";
+    return json({ url: await beginConnect(env, url.origin, deviceId, now, back) });
+  }
+  if (path === "/api/google/sheet" && method === "GET") return json(await sheetStatus(env));
+  if (path === "/api/google/sheet/link" && method === "POST") return json(await linkSheet(env, await body(request), now, f));
+  if (path === "/api/google/sheet/sync" && method === "POST") return json(await syncSheet(env, now, f, true));
+  if (path === "/api/google/sheet/unlink" && method === "POST") { await unlinkSheet(env); return json({ ok: true }); }
   if (path === "/api/google/disconnect" && method === "POST") { await disconnect(env, f); return json({ ok: true }); }
   if (path === "/api/google/events" && method === "GET") {
     const from = Number(url.searchParams.get("from"));
