@@ -6,6 +6,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 ## Round 19 (22 December 2026): weekly routine (D-068)
 
+- **Q82 (P2).** Should passing a skill plan test earn XP (D-072)? *Built without: the sessions already earn focus XP when the timer runs, and Dan marks his own tests.*
 - **Q81 (P2).** Should Chronos fill each week from the routine by itself? *Built as a button for now, so holidays and odd weeks do not fill Google Calendar with blocks Dan has to delete.*
 
 ## Round 18 (22 December 2026): to-do lists (D-065)

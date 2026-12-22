@@ -19,6 +19,7 @@ import {
   isStatOf, MAX_BOARD_NAME, MAX_MATCH_GOALS, MAX_MATCH_MIN, MAX_NOTE, MAX_OPPONENT, MAX_POSITION, MAX_RECOVERY_NOTE, MAX_RESULT_VALUE, MAX_TEST_NAME,
   MAX_TOKEN_LABEL, MAX_TOKENS, SECTIONS, SIDES, UNITS, type BoardBody, type MatchBody, type RecoveryBody, type ResultBody, type Section, type TestBody,
 } from "./sport";
+import { MAX_STEPS, trackProblem, type TrackBody, type TrackResultBody } from "./tracks";
 import { slotsProblem, type Slot, type TemplateDayBody } from "./week-template";
 import { MAX_TODO_TITLE, TODO_LISTS, type TodoBody } from "./todos";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
@@ -93,6 +94,10 @@ export interface RecordBodies {
   "todo.delete": Record<string, never>;
   /** One weekday of the weekly routine: every slot again, latest wins per day (D-068). `ref` is the record's own ID. */
   "template.day": TemplateDayBody;
+  /** A skill plan track (D-072): the whole track again, latest wins. `ref` is the track ID. */
+  "track.set": TrackBody;
+  /** Dan passed a step's test, or took a pass back. Latest per step wins. `ref` is the track ID. */
+  "track.result": TrackResultBody;
   /** Dan's own activity for Chronos (R10). `ref` is the activity ID. */
   "activity.create": ActivityBody;
   /** A changed activity: the whole activity again, latest wins. */
@@ -180,6 +185,8 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "todo.tick",
   "todo.delete",
   "template.day",
+  "track.set",
+  "track.result",
   "activity.create",
   "activity.edit",
   "activity.delete",
@@ -413,6 +420,16 @@ export function validateRecord(input: unknown): Validation {
       if (!(TODO_LISTS as readonly unknown[]).includes(body.list)) return { ok: false, problem: "bad list" };
       if (!isDay(body.on)) return { ok: false, problem: "bad day" };
       if (body.list === "week" && new Date(`${body.on}T12:00:00Z`).getUTCDay() !== 1) return { ok: false, problem: "bad week" };
+      break;
+    }
+    case "track.set": {
+      const problem = trackProblem(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "track.result": {
+      if (!onlyKeys(body, ["step", "passed"])) return { ok: false, problem: "unexpected field" };
+      if (!isInt(body.step, 0, MAX_STEPS - 1) || typeof body.passed !== "boolean") return { ok: false, problem: "bad result" };
       break;
     }
     case "template.day": {

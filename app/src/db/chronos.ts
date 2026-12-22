@@ -57,5 +57,6 @@ export async function importWeek(db: EntelechyDb, text: string, now = Date.now()
   const acts = await loadActivities(db);
   const days = resolveWeek(file, acts.active, acts.all);
   for (const d of days) await saveTemplateDay(db, d.dow, d.slots, now);
+  for (const t of file.tracks) await write(db, "track.set", t.id, t.body, { now });
   return days.length;
 }

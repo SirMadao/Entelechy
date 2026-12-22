@@ -19,7 +19,7 @@ Dan asked for a weekly routine built for A\*A\*A\*, piano, electronics and chess
 - Study blocks are 35 to 60 minutes of exam questions from memory, except one timed paper a week, marked straight afterwards.
 - Breaks between study blocks are 15 to 20 minutes. Dan wants chess there: two minutes off screen, then puzzles, not blitz.
 - Lunch revision happens on the two days Dan chose; the other lunches are off.
-- Piano is short and nearly daily; electronics and serious chess get fewer, longer sessions.
+- New piano and electronics material comes in two sessions a week each, as in Dan's 12-week plan, with optional short piano play on other days. Serious chess gets one longer slot.
 - Two evenings a week have no work at all, and nothing is scheduled after the night stretch.
 
 ## What would make this wrong

@@ -30,6 +30,7 @@ import { Icon } from "./Icon";
 import { listName, TODO_DRAG, TodoLists } from "./Todos";
 import { dowOf, planDay, type Slot } from "../../../shared/src/week-template";
 import { WeekTemplate } from "./WeekTemplate";
+import { SkillPlan } from "./SkillPlan";
 
 const SUBJECT_KEY = "chronos.subject";
 const TAB_KEY = "chronos.tab";
@@ -631,6 +632,7 @@ export function Chronos() {
       </div>
 
       <WeekTemplate day={day} today={today} now={now} acts={acts} planDays={planRoutine} changed={refresh} notify={notify} />
+      <SkillPlan today={today} blocks={blocks} fail={fail} />
 
       <div className="toast" role="status">
         {toast && <>{toast.message}{toast.undo && <button onClick={toast.undo}>Undo</button>}<button className="toast-close" aria-label="Close notice" onClick={() => setToast(null)}>×</button></>}

@@ -8,7 +8,9 @@
  * lives in records and loads from a file; it is never written in this code.
  */
 import { addDays, BLOCK_SUBJECTS, londonInstant, MAX_ACTIVITY_NAME, mondayOf, parseClock, showClock, type Activity, type ActivityBody, type BlockBody } from "./chronos";
+import { isId } from "./ids";
 import type { EntRecord } from "./records";
+import { trackProblem, type TrackBody } from "./tracks";
 
 export const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 export const MAX_SLOTS = 60;
@@ -119,6 +121,8 @@ export interface WeekFile {
   /** Activities to make if no activity has that name. */
   activities: ActivityBody[];
   days: { dow: number; slots: FileSlot[] }[];
+  /** A skill plan (D-072), if the file has one. IDs come with it, so loading it again keeps what is passed. */
+  tracks: { id: string; body: TrackBody }[];
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -154,7 +158,15 @@ export function parseWeekFile(text: string): WeekFile {
     if (problem) throw new Error(`${DAY_NAMES[dow]}: ${problem}`);
     return { dow, slots };
   });
-  return { activities, days };
+  if (raw.tracks !== undefined && !Array.isArray(raw.tracks)) throw new Error("The routine file has a bad skill plan.");
+  const tracks = ((raw.tracks ?? []) as unknown[]).map((t) => {
+    if (!isObject(t) || !isId(t.id)) throw new Error("The routine file has a bad skill plan.");
+    const { id, ...body } = t;
+    const wrong = trackProblem(body);
+    if (wrong) throw new Error(`The skill plan has a mistake in ${typeof t.name === "string" ? t.name : "a track"}: ${wrong}.`);
+    return { id: id as string, body: body as unknown as TrackBody };
+  });
+  return { activities, days, tracks };
 }
 
 /** The activities a file needs that this device does not have. */
