@@ -17,6 +17,7 @@ import { explain, rank, type TopicRow } from "../../../shared/src/academy/rankin
 import { showLabel } from "../../../shared/src/academy/search";
 import { AcademyOverview } from "./AcademyOverview";
 import { MapPaper } from "./MapPaper";
+import { SheetTable } from "./SheetTable";
 import { SUBJECTS, subject, topicTitle, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
 import type { MistakeType, SatCondition } from "../../../shared/src/records";
@@ -45,14 +46,14 @@ export function Academy() {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [mode, setMode] = useState<"marks" | "map" | "edit" | "sit">("marks");
   const [loaded, setLoaded] = useState(false);
-  const [view, setView] = useState<"overview" | "papers">("overview");
+  const [view, setView] = useState<"overview" | "papers" | "sheet">("overview");
   const [subjectId, setSubjectId] = useState<string>(SUBJECTS[0]!.id);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => setData(await loadAcademy(db)), []);
   useEffect(() => {
     void (async () => {
-      const [d, sel, v, sub] = await Promise.all([loadAcademy(db), getMeta<string>(db, SELECTED), getMeta<"overview" | "papers">(db, VIEW), getMeta<string>(db, SUBJECT)]);
+      const [d, sel, v, sub] = await Promise.all([loadAcademy(db), getMeta<string>(db, SELECTED), getMeta<"overview" | "papers" | "sheet">(db, VIEW), getMeta<string>(db, SUBJECT)]);
       if (v) setView(v);
       if (sub && subject(sub)) setSubjectId(sub);
       setData(d);
@@ -112,7 +113,7 @@ export function Academy() {
   const total = paper && attempt ? attemptTotal(paper, attempt) : null;
   const showMarks = paper && mode === "marks";
 
-  const showView = (v: "overview" | "papers") => { setView(v); void setMeta(db, VIEW, v); };
+  const showView = (v: "overview" | "papers" | "sheet") => { setView(v); void setMeta(db, VIEW, v); };
   if (view === "overview") {
     return (
       <AcademyOverview
@@ -120,9 +121,14 @@ export function Academy() {
         subjectId={subjectId}
         onSubject={(id) => { setSubjectId(id); void setMeta(db, SUBJECT, id); }}
         onPapers={() => showView("papers")}
+        onSheet={() => showView("sheet")}
         refresh={refresh}
       />
     );
+  }
+
+  if (view === "sheet") {
+    return <SheetTable subjectId={subjectId} onSubject={(id) => { setSubjectId(id); void setMeta(db, SUBJECT, id); }} onBack={() => showView("overview")} />;
   }
 
   if (mode === "map" && spec) {

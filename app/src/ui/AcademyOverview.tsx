@@ -26,11 +26,12 @@ const FILTERS: { id: Filter; label: string }[] = [
 const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh }: {
+export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet, refresh }: {
   data: AcademyData;
   subjectId: string;
   onSubject: (id: string) => void;
   onPapers: () => void;
+  onSheet: () => void;
   refresh: () => Promise<void>;
 }) {
   const spec = subjectById(subjectId) ?? SUBJECTS[0]!;
@@ -95,7 +96,8 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
               <i className="dot" style={{ background: COLOURS[s.id] }} />{s.name}
             </button>
           ))}
-          <button className="primary end" onClick={onPapers}>Past papers →</button>
+          <button className="end" onClick={onSheet}>Sheet →</button>
+          <button className="primary" onClick={onPapers}>Past papers →</button>
         </div>
       </section>
 
