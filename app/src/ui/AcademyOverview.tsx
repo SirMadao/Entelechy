@@ -14,6 +14,7 @@ import { SUBJECTS, sectionOf, subject as subjectById, topicInStrand, topicOnComp
 import { dayKey } from "../../../shared/src/day";
 import { setExamDate, tickTopic, untick, type AcademyData } from "../db/academy";
 import { db, sync } from "../state";
+import { SheetPanel } from "./SheetPanel";
 
 const COLOURS: Record<string, string> = { "aqa-7357": "#ff9aa8", "edexcel-9fm0": "#af9bff", "ocr-h446": "#9be37a" };
 const STATUS_TEXT: Record<TopicStatus, string> = { never: "Never revised", recent: "Recent", ok: "Revised", stale: "Stale", overdue: "Overdue" };
@@ -129,6 +130,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, refresh 
           </ol>
         </section>
         <ExamPapers spec={spec} exams={exams} today={today} refresh={refresh} />
+        <SheetPanel />
         </div>
         <div className="overview-stack">
         <section className="panel" aria-labelledby="sum-title">
