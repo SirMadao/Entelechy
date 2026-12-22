@@ -13,7 +13,8 @@ test("HUD responds to module changes and system motion settings",async({page})=>
   await page.getByRole("button",{name:"Pause",exact:true}).click();
   await expect(lamp).not.toHaveCSS("animation-name","hud-live");
   await page.emulateMedia({reducedMotion:"reduce"});
-  expect(await page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toBe("none");
+  // The page hears about the new setting on its next frame, so wait for it.
+  await expect.poll(()=>page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toBe("none");
   await expect(page.locator(".dial .hud-second")).toHaveCSS("animation-name","none");
   await page.goto("/#/odyssey");
   await expect(page.locator(".module-transition")).toBeHidden();
