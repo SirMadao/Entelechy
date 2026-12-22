@@ -1,0 +1,42 @@
+/* Academy's Sheet view (D-069). In the base layer so the shared look wins. */
+@layer base {
+  .sheet-status { display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); align-items:baseline; }
+  .sheet-table { width:100%; border-collapse:collapse; font-size:14px; }
+  .sheet-table thead th { position:sticky; top:0; z-index:2; background:var(--panel-top); color:var(--text-muted); font:12px var(--font-mono); text-align:left; padding:var(--space-2); }
+  .sheet-table td, .sheet-table tbody th { padding:var(--space-1) var(--space-2); border-bottom:1px solid var(--line); vertical-align:middle; }
+  .sheet-table tbody th { text-align:left; font-weight:400; }
+  .sheet-table .sheet-section th { background:var(--strip); color:var(--accent-bright); font-weight:600; padding:var(--space-2); }
+  .sheet-ref { color:var(--text-muted); font-family:var(--font-mono); }
+  .sheet-table :is(input,select,textarea) { width:100%; min-height:34px; padding:4px 6px; font:inherit; color:var(--text); background:transparent; border:1px solid transparent; border-radius:var(--radius); }
+  .sheet-table :is(input,select,textarea):not(:disabled):hover { border-color:var(--line-control); }
+  .sheet-table :is(input,select,textarea):focus-visible { border-color:var(--accent); background:var(--field); }
+  .sheet-table option { background:var(--panel); }
+  .sheet-table textarea { display:block; resize:none; field-sizing:content; }
+  .sheet-table input[type=number] { width:64px; }
+  .sheet-date { white-space:nowrap; }
+  .sheet-table .sheet-date input { width:136px; }
+  .sheet-date[data-age] { background:color-mix(in srgb, var(--violet) var(--age), transparent); }
+  .sheet-date[data-age="1"] { --age:8%; } .sheet-date[data-age="2"] { --age:18%; } .sheet-date[data-age="3"] { --age:28%; } .sheet-date[data-age="4"] { --age:40%; }
+  .sheet-table .sheet-difficulty select { width:72px; }
+  .sheet-difficulty[data-level] { box-shadow:inset 3px 0 var(--level); background:color-mix(in srgb, var(--level) 20%, transparent); }
+  .sheet-difficulty[data-level="1"] { --level:#6fcf6a; } .sheet-difficulty[data-level="2"] { --level:#a9d99a; } .sheet-difficulty[data-level="3"] { --level:var(--xp); }
+  .sheet-difficulty[data-level="4"] { --level:#ff9f5a; } .sheet-difficulty[data-level="5"] { --level:var(--danger); }
+  .sheet-progress { display:block; width:90px; height:8px; background:var(--field); border:1px solid var(--line); }
+  .sheet-progress i { display:block; height:100%; background:var(--accent); }
+  .sheet-notes { min-width:180px; width:30%; }
+  .sheet-table .sheet-notes textarea { border-color:var(--line); }
+
+  /* Phone: each row becomes a small card, so nothing scrolls sideways. */
+  @media (max-width:900px) {
+    .sheet-table, .sheet-table tbody { display:block; }
+    .sheet-table thead { display:none; }
+    .sheet-table tr { display:grid; grid-template-columns:1fr 1fr 1fr; gap:var(--space-1) var(--space-2); padding:var(--space-3) 0; border-bottom:1px solid var(--line); }
+    .sheet-table .sheet-section { display:block; padding:0; }
+    .sheet-table .sheet-section th { display:block; }
+    .sheet-table td, .sheet-table tbody th { border:0; padding:var(--space-1); }
+    .sheet-table tr:not(.sheet-section) th, .sheet-table .sheet-date, .sheet-table .sheet-notes { grid-column:1/-1; width:auto; }
+    .sheet-ref, .sheet-table .sheet-bar { display:none; }
+    .sheet-table td[data-label]::before { content:attr(data-label); display:block; color:var(--text-muted); font:12px var(--font-mono); }
+    .sheet-table :is(input,select,textarea) { min-height:var(--target); font-size:16px; border-color:var(--line); }
+  }
+}
