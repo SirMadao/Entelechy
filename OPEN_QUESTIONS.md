@@ -6,7 +6,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 
 ## Round 17 (19 December 2026): hybrid training plan (D-063)
 
-- **Q78 (P2).** Which days are football training and matches, and is there a pull-up bar at home? *Recommend telling Claude the usual week so the rotation in [R11](research/R11-hybrid-athlete.md) can be pinned to weekdays (strength the day after a match is fine, speed is not); until then it runs as an ordered list.*
+- ◐ **Q78 (P2).** Which days are football training and matches, and is there a pull-up bar at home? *Partly answered by [D-065](DECISIONS.md): the week is pinned to Dan's calendar (football Sunday). Still open: any midweek football training, and the pull-up bar (if none, Strength B swaps pull-ups for an extra set of rows).*
 
 ## Round 16 (17 December 2026): Nexus (D-057)
 

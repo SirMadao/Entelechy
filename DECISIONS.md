@@ -41,6 +41,12 @@ Consequences: what this commits us to.
 
 ---
 
+## D-065: Athlete's routines and sessions are fitted to Dan's week
+Date: 2026-12-22 · Status: approved (Dan: "delete all the stretches and workouts in athlete rn. Then add the ones u reccomend and like what day i should do them") · Source: Dan in the project chat; details are Claude's recommendation from [R11](research/R11-hybrid-athlete.md)
+Decision: One recommended morning routine (6:25, moving) and one night routine (9:30, slow holds) replace the Original, Athlete and Hybrid presets and the starter routines; routines saved before 19:00 on 22 December 2026 are ignored. The sessions are pinned to weekdays around college, Saturday work and Sunday football: Mon Strength A after college, Tue easy run, Wed speed, Thu Strength B, Fri intervals, all at 07:20, Sat rest, Sun football (exam weeks: Mon and Fri minimum dose, Wed easy run). Strength B, speed and the easy run are trimmed to fit before college.
+Reasoning: Dan asked for one set of recommendations with days; his calendar shows 07:20 is the only regular training slot on college days. Hard and easy days alternate, speed follows the easy day, and nothing hard sits before football.
+Consequences: Supersedes D-063's rotation and Hybrid presets. Past logs, streaks and XP are untouched. Dan can still edit either routine; "Recommended" reloads it.
+
 ## D-064: Academy and the revision Sheet sync both ways
 Date: 2026-12-22 · Status: approved in principle by Dan (21 December, "yh for tmrw" to a live two-way sync); the rules below are Claude's and are open to change · Source: project chat
 Decision: The Worker keeps Academy's revision ticks and Dan's revision Google Sheet in step.
@@ -53,7 +59,7 @@ Reasoning: Dan still records revision in the Sheet every day, so the one-off imp
 Consequences: Partly supersedes D-018 (2). Google sign-in now also asks for `auth/spreadsheets`, which covers every Sheet in the account; Google's narrower `drive.file` needs its file picker, so it is a later option. Entelechy only opens the Sheet Dan links. Chronos still works if that box is left unticked. A pass runs after ticks sync, when Academy opens, and about once a minute while a device is open, so the Sheet is not read while Entelechy is closed. The Sheets API is free, and its limit of 60 reads a minute is far above this. Rules: shared/src/academy/sheet-sync.ts; Worker: worker/src/sheet.ts.
 
 ## D-063: Athlete gets a hybrid training plan and hybrid stretch presets
-Date: 2026-12-19 · Status: built on Dan's request; session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
+Date: 2026-12-19 · Status: built on Dan's request; rotation and Hybrid presets superseded by [D-065](#d-065-athletes-routines-and-sessions-are-fitted-to-dans-week) · Session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
 Decision: Six home sessions (Strength A, Speed and power, Strength B, Engine intervals, Easy aerobic run, Minimum dose) in a weekly rotation (normal: five sessions plus football; exam weeks: two minimum-dose sessions and an easy run). The Workouts tab suggests the next undone session, never speed the day after a match or hard session, and fills the workout form with each exercise's sets, cue and a double-progression target from last numbers. Hybrid morning (dynamic, 8 min) and night (static, 12 min) stretch presets join Original and Athlete.
 Reasoning: concurrent strength and endurance work is compatible when hard sessions are spread out; Nordics and Copenhagens are the best-evidenced injury prevention in football; speed needs fresh legs; static holds suit the evening. A rotation rather than fixed weekdays because Dan's football days are not known yet (Q78).
 Consequences: shared/src/plans.ts; no new records (a workout's title links it to its session); XP unchanged (D-055). The plan mode (normal or exam weeks) is kept per device.

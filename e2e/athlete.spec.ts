@@ -123,13 +123,15 @@ test("Football season, recovery and saving a formation", async ({page:p}) => {
   await fits(p);
 });
 
-test("Stretch presets and remembered custom guide",async ({page:p})=>{
+test("Recommended routines and remembered custom guide",async ({page:p})=>{
+  await expect(p.locator(".ath")).toContainText("Recommended · 11 moves");
   for(const i of [1,0]){
     await button(p,"Edit routine").nth(i).click();
-    await button(p,i?"Original · 12:30":"Original · 12:00").click();
-    await expect(p.getByRole("dialog")).toContainText(i?"25 moves · 12:30":"23 moves · 12:00");
-    await button(p,"Athlete · 14:00").click();
-    await expect(p.getByRole("dialog")).toContainText("moves · 14:00");
+    await expect(p.getByRole("button",{name:/^(Original|Athlete|Hybrid) ·/})).toHaveCount(0);
+    await p.getByLabel("Move 1",{exact:true}).fill("Changed");
+    await button(p,i?"Recommended · 9:30":"Recommended · 6:25").click();
+    await expect(p.getByRole("dialog")).toContainText(i?"13 moves · 9:30":"11 moves · 6:25");
+    await expect(p.getByLabel("Move 1",{exact:true})).toHaveValue(i?"Hip flexor stretch left":"Cat-cow");
     if(i){await button(p,"Cancel").click();continue;}
     const name=p.getByLabel("Move 1",{exact:true});
     await name.fill("cat cow");
@@ -148,6 +150,9 @@ test("Stretch presets and remembered custom guide",async ({page:p})=>{
 
 test("Live stretch arc freezes on pause and the head moves independently",async ({page:p})=>{
   await p.emulateMedia({reducedMotion:"no-preference"});
+  await button(p,"Edit routine").first().click();
+  await p.getByLabel("Move 1",{exact:true}).fill("Neck rolls");
+  await save(p);
   await button(p,"Start morning").click();
   await expect(p.locator(".pose-head animateTransform")).toHaveCount(1);
   const arc=p.locator(".dial-arc");
@@ -189,17 +194,19 @@ test("Filter and reorder a routine",async({page:p})=>{
 test("Start a hybrid plan session with targets and tick it off the week",async({page:p})=>{
   await button(p,"Workouts").click();
   const plan=p.locator(".ath-plan");
-  await expect(plan).toContainText("Hybrid plan");
+  await expect(plan).toContainText("Your week");
+  await expect(plan.locator(".ath-week li")).toHaveCount(7);
+  await expect(plan.locator(".ath-week li").nth(5)).toContainText("Rest");
+  await expect(plan.locator(".ath-week li").nth(6)).toContainText("Football");
   await plan.locator("summary").click();
-  await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).last().click();
+  await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).click();
   const dialog=p.getByRole("dialog",{name:"Log workout"});
   await expect(dialog.getByLabel("Workout name")).toHaveValue("Strength A · legs and push");
   await expect(dialog).toContainText("3 × 8–20 reps");
   await dialog.locator("fieldset").filter({has:p.locator("input[value='Push-ups']")}).getByLabel("Reps").first().fill("15");
   await save(p);
-  await expect(plan.locator(".ath-week span").first()).toHaveAttribute("data-done","true");
-  await expect(plan).toContainText("Today's session is done");
-  await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).last().click();
+  await expect(plan.locator(".ath-week li").first()).toHaveAttribute("data-done","true");
+  await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).click();
   await expect(p.getByRole("dialog")).toContainText("aim 3 full sets");
   await fits(p);
 });
