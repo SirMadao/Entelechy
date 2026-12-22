@@ -8,11 +8,26 @@
   will-change:opacity;
   animation:module-fade 640ms both;overflow:hidden;
 }
+/* Two doors shut over the old module, name the new one, then slide apart. */
 .module-transition {
-  --delay:40ms;
-  --identify:320ms;
-  animation-duration:480ms;
+  --delay:0ms;
+  --identify:260ms;
+  background:none;
+  animation:module-hold 560ms both;
+  will-change:auto;
 }
+.module-door {
+  position:absolute;inset:0 50% 0 0;will-change:transform;
+  background:linear-gradient(90deg,transparent 70%,#51deff14),var(--bg);
+  border-right:var(--thin) solid var(--accent);
+  animation:module-door 310ms 250ms cubic-bezier(.62,0,.2,1) both;
+  --open:-102%;
+}
+.module-door::after {
+  content:"";position:absolute;inset:0 0 0 auto;width:var(--space-4);opacity:.5;
+  background:repeating-linear-gradient(0deg,var(--line-panel) 0 var(--space-2),transparent var(--space-2) var(--space-5));
+}
+.module-door + .module-door {inset:0 0 0 50%;scale:-1 1;--open:-102%}
 .module-transition::before {
   max-width:calc(20 * var(--target));
   max-height:calc(14 * var(--target));
@@ -55,6 +70,8 @@
   background:linear-gradient(90deg,transparent 28%,var(--accent) 46%,var(--accent-bright) 50%,var(--accent) 51%,transparent 59%);
   animation:module-glint var(--identify) var(--delay) both;
 }
+@keyframes module-hold {from,to{opacity:1}}
+@keyframes module-door {to{transform:translateX(var(--open))}}
 @keyframes module-fade {0%,75%{opacity:1}100%{opacity:0}}
 @keyframes module-grid {0%,100%{opacity:0}25%,75%{opacity:.24}}
 @keyframes module-ring {0%{transform:scale(1.14) rotate(-24deg);opacity:0}30%,72%{opacity:.76}100%{transform:rotate(8deg);opacity:0}}

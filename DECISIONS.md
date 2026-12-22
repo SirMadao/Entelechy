@@ -34,6 +34,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 Template:
 
 ```
+
 ## D-000: Title
 Date: YYYY-MM-DD · Status: approved | superseded by D-xxx
 Decision: what was decided.
@@ -43,6 +44,19 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-071: The current look stays, with a robotic layer of motion on top
+Date: 2026-12-22 · Status: approved (Dan, on seeing the pictures: "yh it can go live")
+
+Decision:
+1. **The V1 HUD look stays.** A full redraw was shown to Dan the same day and turned down: "I like the old one better but I like how clean this design looks". Only movement, small machine details and shared finishes are added, all in `app/src/styles/machine.css`.
+2. **What moves.** The dial has iris blades and a gold hand for the seconds. The level badge, Sanctuary dial and Odyssey emblem have clamps that turn, settle and hold. Two doors open between modules, then panels lock into place.
+3. **One finish.** Page titles use the same lettering in every module, and tabs share one style.
+4. **Smooth by rule.** Movement uses transform and opacity only, nothing flickers or steps, and everything rests off screen, in the background and under Nexus. Reduce Motion still turns it all off.
+
+Options considered: the full redraw (cleaner, but no longer the app Dan likes); leaving the look alone and only speeding it up (does not answer "more futuristic and robotic").
+
+Consequences: extends [D-049](#d-049-the-v1-design-handoff-is-the-screen-reference). New screens keep the V1 panels and get this layer without extra work.
 
 ## D-072: Chronos shows a week-by-week skill plan
 Date: 2026-12-22 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan sent a 12-week piano, electronics and chess plan written with ChatGPT

@@ -1,7 +1,7 @@
 import { AddPractice, DailyWords } from "./CockpitExtras";
 import { loadPractice } from "../db/practice";
 import { PRACTICE_ACTIVITY, type PracticeItem } from "../../../shared/src/practice";
-import { InstrumentLayer, ReactorSweep } from "./ReactorSweep";
+import { InstrumentLayer, ReactorSweep, SecondHand, ServoIris, ServoJaws } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import { NexusBrief } from "./NexusBrief";
 import "./DayRecap.css";
@@ -110,6 +110,8 @@ const Reactor = memo(function Reactor() {
       <InstrumentLayer motion="spin reverse coil-layer">
         <circle className="coils" cx="100" cy="100" r="63" pathLength="20" strokeWidth="8" strokeDasharray=".81 .19" />
       </InstrumentLayer>
+      <ServoIris />
+      <SecondHand />
       <InstrumentLayer motion="reactor-core">
         <defs>
           <radialGradient id="core">
@@ -139,6 +141,7 @@ const LevelBadge = memo(function LevelBadge({ level, fraction }: { level: number
     <button type="button" className="badge link" aria-label={`Illuminate level ${level} badge`}
       data-lit={lit} onClick={() => setPulse(n => n + 1)}>
       <InstrumentRim />
+      <ServoJaws radius={56} />
       <svg viewBox="0 0 200 200" fill="none">
         <circle cx="100" cy="100" r="68" stroke="var(--line)" strokeWidth="11" />
         <circle className="level-arc" cx="100" cy="100" r="68" transform="rotate(-90 100 100)"
@@ -376,9 +379,9 @@ export function Cockpit() {
             <LevelBadge level={level.level} fraction={fraction} />
             <div className="grow">
               <div className="xp-line"><span className="xp-value gold" data-testid="xp"><Count value={level.into}/></span><span className="mono">/ {level.cost.toLocaleString("en-GB")} XP</span></div>
-              <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
+              <div className="charge" style={{ "--at": fraction } as React.CSSProperties}><div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
                 <i style={{ width: `${fraction * 100}%` }} />
-              </div>
+              </div><span className="charge-tip" aria-hidden="true" /></div>
               <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests} · Athlete ${xpParts.athlete} · to-dos ${xpParts.todos}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>

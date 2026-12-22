@@ -6,6 +6,7 @@ import { Icon, type IconName } from "./Icon";
 
 export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undefined}){
   const previous=useRef(name);
+  const arriving=useRef<ReturnType<typeof setTimeout>>(undefined);
   const [shown,setShown]=useState("");
   useLayoutEffect(()=>{
     delete document.documentElement.dataset.switching;
@@ -13,6 +14,11 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
     previous.current=name;
     if(location.hash.startsWith("#/nexus")) { setShown(""); return; }
     setShown(name);
+    // The new screen's entrance waits for the doors (--gate in machine.css).
+    const root=document.documentElement;
+    root.dataset.arriving="true";
+    clearTimeout(arriving.current);
+    arriving.current=setTimeout(()=>{delete root.dataset.arriving;},1000);
     // The reduced-motion stylesheet hides the nameplate. Only fade the destination.
     const fade = reducedMotion() && !document.hidden
       ? document.querySelector("main.shell")?.animate(
@@ -29,8 +35,9 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
   },[name]);
   return shown ? <div key={shown} aria-hidden="true" className="module-transition"
     onAnimationEnd={event=>{
-      if(event.target===event.currentTarget && event.animationName==="module-fade")setShown("");
+      if(event.target===event.currentTarget && event.animationName==="module-hold")setShown("");
     }}>
+    <i className="module-door"/><i className="module-door"/>
     <svg className="module-reticle" viewBox="0 0 360 360" fill="none" stroke="currentColor">
       <circle cx="180" cy="180" r="167" strokeDasharray="1 5" strokeWidth="5" opacity=".55"/>
       <circle cx="180" cy="180" r="156" strokeOpacity=".35"/>

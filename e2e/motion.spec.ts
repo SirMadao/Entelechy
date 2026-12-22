@@ -31,7 +31,7 @@ test("Effects keep running when Windows turns animation effects off, unless this
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/#/cockpit");
   await expect(page.locator(".badge .spin").first()).toHaveCSS("animation-name","spin");
-  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","hud-drift");
+  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","packet-down");
   await page.goto("/#/device");
   const follow=page.getByRole("switch",{name:"Follow system Reduce Motion"});
   await expect(follow).not.toBeChecked();
@@ -40,7 +40,7 @@ test("Effects keep running when Windows turns animation effects off, unless this
   await page.reload();
   await expect(follow).toBeChecked();
   await follow.uncheck();
-  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","hud-drift");
+  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","packet-down");
 });
 
 test("Frame rate counter can be shown on this device", async ({page})=>{

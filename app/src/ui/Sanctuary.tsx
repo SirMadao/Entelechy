@@ -1,4 +1,4 @@
-import { InstrumentLayer, ReactorSweep } from "./ReactorSweep";
+import { InstrumentLayer, ReactorSweep, ServoJaws } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import "./Sanctuary.css";
 import { liveQuery } from "dexie";
@@ -62,6 +62,7 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
       <InstrumentLayer size={460} motion="spin">
           <circle stroke="var(--accent)" cx="230" cy="230" r="190" strokeWidth="3" pathLength="100" strokeDasharray="4 21" />
       </InstrumentLayer>
+      <ServoJaws radius={173} size={460} width={5} />
       <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="164" strokeWidth="4" fill="var(--bg)" />
         <circle className="arc" cx="230" cy="230" r="164" pathLength="100" stroke="var(--accent)" strokeWidth="4"
