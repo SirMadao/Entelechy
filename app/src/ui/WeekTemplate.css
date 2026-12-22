@@ -1,20 +1,42 @@
 /* The weekly routine under Chronos's day view (D-068). */
 .chronos2 .week-template input[type=file] {display:none}
 .chronos2 .week-template {margin-top:var(--space-4)}
-.wt-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1);margin-top:var(--space-3)}
-.wt-days button {min-width:0;min-height:var(--target);padding:0;color:var(--text-muted)}
-.wt-days [aria-selected=true] {color:var(--accent-bright);border-color:var(--accent);background:var(--strip)}
+/* The week map: each day tab carries a small picture of its day. */
+.wt-map {display:grid;grid-template-columns:22px minmax(0,1fr);gap:var(--space-1);margin-top:var(--space-3)}
+.wt-hours {position:relative;margin:var(--target) 0 9px;font:12px/1 var(--font-mono);color:var(--text-muted)}
+.wt-hours span {position:absolute;left:0;transform:translateY(-50%)}
+.wt-map:not(:has(.wt-rail)) {grid-template-columns:minmax(0,1fr)}
+.wt-map:not(:has(.wt-rail)) .wt-hours {display:none}
+.wt-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+.shell .wt-days button {display:block;min-width:0;height:auto;min-height:var(--target);padding:0 var(--space-2) var(--space-2);color:var(--text-muted)}
+.wt-days button>span:first-child {display:grid;place-items:center;height:calc(var(--target) - 1px)}
+.wt-days .wt-today {color:var(--xp)}
+.wt-rail {display:block;position:relative;height:190px}
+.wt-rail i {position:absolute;left:0;right:0;min-height:2px;background:var(--line);opacity:.4}
+.wt-rail i.plans {background:var(--tone);opacity:.75}
+.wt-days [aria-selected=true] .wt-rail i.plans {opacity:1}
+.wt-legend {display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin:var(--space-3) 0 0;padding:0;list-style:none;font-size:14px}
+.wt-legend li::before {content:"";display:inline-block;width:10px;height:10px;margin-right:var(--space-2);background:var(--tone)}
+.wt-legend span {font-family:var(--font-mono);font-size:13px;color:var(--text-muted)}
 .wt-problem {margin:var(--space-3) 0 0;padding:var(--space-2) var(--space-3);border:1px solid #965765;background:#2a1219;color:#ffd0d3}
-.wt-sum {margin:var(--space-3) 0 0;color:var(--text-muted)}
-.wt-slots {list-style:none;margin:var(--space-3) 0;padding:0;columns:2;column-gap:var(--space-4)}
-.wt-slots li {break-inside:avoid;margin-bottom:var(--space-1);border-left:3px solid var(--line)}
-.wt-slots li.plans {border-left-color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,transparent)}
+.wt-dayhead {display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--space-3);margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line)}
+.week-template h3 {margin:0;font-size:20px}
+.wt-sum {margin:var(--space-1) 0 0;color:var(--text-muted)}
+.wt-parts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);align-items:start;margin-top:var(--space-3)}
+.wt-parts h4 {margin:0 0 var(--space-2);font-size:15px;font-weight:550;color:var(--text-muted)}
+.wt-slots {list-style:none;margin:0;padding:0}
+.wt-slots li {margin-bottom:var(--space-1);border-left:3px solid var(--line)}
+.wt-slots li.plans {border-left-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent)}
 .wt-slots li.wt-current {outline:1px solid var(--accent)}
-.shell .wt-slots button {display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--space-2);align-items:start;justify-content:stretch;width:100%;height:auto;min-height:var(--target);padding:10px var(--space-3);border:0;background:none;box-shadow:none;color:var(--text);text-align:left;font-weight:400}
-.wt-slots time {font:13px/1.5 var(--font-mono);color:var(--text-muted)}
+.shell .wt-slots button {display:block;width:100%;height:auto;min-height:var(--target);padding:var(--space-2) var(--space-3);border:0;background:none;box-shadow:none;color:var(--text);text-align:left;font-weight:400}
+.wt-slots time {display:block;font:13px/1.5 var(--font-mono);color:var(--text-muted)}
 .wt-slots li.plans time {color:var(--tone)}
+.wt-slots em {margin-left:var(--space-2);font-style:normal;color:var(--accent-bright)}
 .wt-slots b {display:block;font-weight:550;line-height:1.4;overflow-wrap:anywhere}
+.wt-slots li:not(.plans) b {font-weight:400}
 .wt-slots small {display:block;margin-top:2px;color:var(--text-muted);font-size:13px;line-height:1.4}
+.wt-send {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-4);align-items:center;margin-top:var(--space-4);padding:var(--space-4);border:1px solid var(--line-panel);background:var(--field)}
+.wt-send p {max-width:62ch;margin:var(--space-1) 0 0;color:var(--text-muted);font-size:14px;line-height:1.5}
 .wt-form {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);margin:var(--space-3) 0;padding:var(--space-3);border:1px solid var(--accent);background:var(--field)}
 .wt-form label {display:grid;gap:var(--space-1);min-width:0;font-size:14px;color:var(--text-muted)}
 .wt-form :is(input,select) {width:100%;min-width:0}
@@ -22,7 +44,11 @@
 .wt-actions {display:flex;flex-wrap:wrap;gap:var(--space-2)}
 
 @media (max-width: 930px) {
-  .wt-slots {columns:1}
+  .wt-parts,.wt-send {grid-template-columns:minmax(0,1fr)}
   .wt-form {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .week-template>.wt-actions button {flex:1 1 100%}
+  .shell .wt-days button {padding-inline:var(--space-1)}
+  .wt-rail {height:150px}
+  .shell .wt-slots button {display:grid;grid-template-columns:100px minmax(0,1fr);gap:var(--space-2);align-items:start;justify-content:stretch}
+  .wt-slots em {display:block;margin:0}
+  .wt-send .wt-actions button {flex:1 1 100%}
 }
