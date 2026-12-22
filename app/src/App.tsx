@@ -15,6 +15,7 @@ import { DevicesPanel } from "./ui/DevicesPanel";
 import { MotionPanel } from "./ui/MotionPanel";
 import { watchAlerts } from "./alerts";
 import { watchRounds } from "./ui/rounds";
+import { Review } from "./ui/Review";
 import { Sanctuary } from "./ui/Sanctuary";
 import { Shell, useRoute } from "./ui/Shell";
 import { PairPanel, SyncFooter } from "./ui/SyncPanel";
@@ -56,6 +57,7 @@ export function App() {
       {route === "cockpit" && <Cockpit />}
       {route === "academy" && <Academy />}
       {route === "chronos" && <Chronos />}
+      {route === "review" && <Review />}
       </ErrorBoundary>
       <ErrorBoundary quiet={route !== "odyssey"}><Odyssey visible={route === "odyssey"} /></ErrorBoundary>
     </Shell>

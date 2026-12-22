@@ -1,3 +1,4 @@
+import { savedMode, saveMode } from "../planMode";
 import "./Training.css";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -179,13 +180,11 @@ function WorkoutEditor({ workout, log, close, plan }: { workout:Workout | null; 
 }
 
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const MODE_KEY = "entelechy.athlete.plan";
-const savedMode = (): PlanMode => { try { return localStorage.getItem(MODE_KEY) === "exam" ? "exam" : "normal"; } catch { return "normal"; } };
 
 function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly Match[]; start:(s:Session)=>void }) {
   const [mode, setMode] = useState<PlanMode>(savedMode);
   const week = weekPlan(log.workouts, today(), mode, matches.map(m => dayKey(m.at)));
-  const pick = (m: PlanMode) => { setMode(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* device only */ } };
+  const pick = (m: PlanMode) => { setMode(m); saveMode(m); };
   return <section className="panel ath-plan">
     <div className="panel-head"><h2>Your week</h2>
       <div className="ath-row" role="group" aria-label="Plan mode">
