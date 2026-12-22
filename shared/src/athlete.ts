@@ -38,58 +38,68 @@ export interface Routine extends RoutineBody {
 }
 
 /**
- * The recommended routines (D-070, R11), the same every day and covering the
- * whole body: 7:35 of moving mobility in the morning, which also starts the
- * warm-up for 06:05 training, and 14:45 of slow holds at night, neck to
- * calves, for flexibility and recovery. Every move has a guide drawing.
+ * The recommended routines (D-073, R11), the same every day and covering the
+ * whole body: 10 minutes in the morning, mostly moving with short 30 s holds
+ * (it also starts the warm-up for 06:05 training), and 15 minutes of longer
+ * holds at night, neck to calves, for flexibility and recovery. Both keep the
+ * best of Dan's own lists (couch, frog, criss-cross, pigeon, seated splits).
+ * Every move has a guide drawing.
  */
 export const DEFAULT_ROUTINES: Record<StretchKind, readonly Move[]> = {
   morning: [
     { name: "Neck rolls", seconds: 30 },
     { name: "Shoulder rolls", seconds: 30 },
-    { name: "Cat-cow", seconds: 45 },
+    { name: "Cat-cow", seconds: 40 },
     { name: "World's greatest stretch left", seconds: 40 },
     { name: "World's greatest stretch right", seconds: 40 },
-    { name: "Ankle rocks left", seconds: 30 },
-    { name: "Ankle rocks right", seconds: 30 },
     { name: "Leg swings left", seconds: 30 },
     { name: "Leg swings right", seconds: 30 },
     { name: "Hip circles", seconds: 30 },
-    { name: "Reverse lunges", seconds: 40 },
+    { name: "Ankle rocks left", seconds: 30 },
+    { name: "Ankle rocks right", seconds: 30 },
+    { name: "Couch stretch left", seconds: 30 },
+    { name: "Couch stretch right", seconds: 30 },
+    { name: "Frog stretch", seconds: 30 },
+    { name: "Criss-cross and reach left", seconds: 30 },
+    { name: "Criss-cross and reach right", seconds: 30 },
     { name: "Downward dog", seconds: 40 },
+    { name: "Reverse lunges", seconds: 40 },
     { name: "High knee march", seconds: 40 },
   ],
   night: [
-    { name: "Neck rolls", seconds: 45 },
+    { name: "Neck rolls", seconds: 30 },
     { name: "Calf stretch left", seconds: 30 },
     { name: "Calf stretch right", seconds: 30 },
     { name: "Hip flexor stretch left", seconds: 45 },
     { name: "Hip flexor stretch right", seconds: 45 },
     { name: "Kneeling quad stretch left", seconds: 45 },
     { name: "Kneeling quad stretch right", seconds: 45 },
+    { name: "Resting pigeon left", seconds: 45 },
+    { name: "Resting pigeon right", seconds: 45 },
     { name: "Child's pose", seconds: 45 },
     { name: "Child's pose left", seconds: 30 },
     { name: "Child's pose right", seconds: 30 },
     { name: "Seal", seconds: 30 },
     { name: "Thread the needle left", seconds: 30 },
     { name: "Thread the needle right", seconds: 30 },
+    { name: "Seated hamstring left", seconds: 45 },
+    { name: "Seated hamstring right", seconds: 45 },
+    { name: "Seated split", seconds: 45 },
+    { name: "Seated side opener left", seconds: 30 },
+    { name: "Seated side opener right", seconds: 30 },
     { name: "Butterfly", seconds: 45 },
-    { name: "Lying twist left", seconds: 45 },
-    { name: "Lying twist right", seconds: 45 },
-    { name: "Lying hamstring left", seconds: 45 },
-    { name: "Lying hamstring right", seconds: 45 },
-    { name: "Figure-four stretch left", seconds: 45 },
-    { name: "Figure-four stretch right", seconds: 45 },
-    { name: "Legs up the wall", seconds: 90 },
+    { name: "Lying twist left", seconds: 30 },
+    { name: "Lying twist right", seconds: 30 },
+    { name: "Legs up the wall", seconds: 45 },
   ],
 };
 
 /**
  * D-070: Dan asked to clear every earlier routine and start from the
- * recommended ones. Routines saved before this moment (London 19:00, 22
- * December 2026) are ignored; anything saved after it counts as his own.
+ * recommended ones. Routines saved before this moment (London 23:00, 22
+ * December 2026, D-073) are ignored; anything saved after it counts as his own.
  */
-export const ROUTINES_RESET_AT = Date.UTC(2026, 11, 22, 19, 0);
+export const ROUTINES_RESET_AT = Date.UTC(2026, 11, 22, 23, 0);
 
 const later = (a: { at: number; id: string }, b: { at: number; id: string }) => a.at > b.at || (a.at === b.at && a.id > b.id);
 

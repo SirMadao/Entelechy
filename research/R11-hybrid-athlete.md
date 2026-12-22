@@ -1,6 +1,6 @@
 # R11: Training and stretching for a hybrid athlete who is also a student
 
-Date: 2026-12-19, revised 2026-12-22 · Author: Claude · Feeds: [D-063](../DECISIONS.md), [D-070](../DECISIONS.md) · Built in `shared/src/plans.ts` and `shared/src/athlete.ts`
+Date: 2026-12-19, revised 2026-12-22 · Author: Claude · Feeds: [D-063](../DECISIONS.md), [D-070](../DECISIONS.md), [D-073](../DECISIONS.md) · Built in `shared/src/plans.ts` and `shared/src/athlete.ts`
 
 Dan asked for workout and stretch routines for "peak performance as a hybrid athlete / student". He plays football, logs athletics times, has no gym (D-054) and sits A-levels in May and June 2027. This note says what the evidence supports and how Entelechy turns it into routines. It is not medical advice: anything that hurts sharply, or pain that lasts, is for a physio.
 
@@ -57,6 +57,19 @@ Legs-hard and legs-easy days alternate. Speed comes after two days that spare th
 - Night, 14:45, slow holds of 30 to 45 s for the whole body (Dan asked for full-body flexibility and recovery): neck, calves, hip flexors, quads, child's pose with side reaches (lats), seal (abs and spine), thread the needle (upper back), butterfly, lying twist, lying hamstring, figure-four, and legs up the wall to wind down for sleep. It fits the 15-minute night slot.
 
 Every move has a guide drawing. Routines saved before 19:00 on 22 December are cleared, as Dan asked. Past stretches, workouts, streaks and XP stay.
+
+## Revision of 22 December evening (D-073)
+
+Dan asked for a workout for each day aimed at muscle, strength and injury prevention (knees, hips, adductors), a recovery routine on Sunday, and 10 to 15 minute stretches. He trains at home with resistance bands and a foam roller and has no injuries.
+
+- **Volume.** Each muscle group is trained twice a week, about 10 hard sets a week, every set 1 to 2 reps short of failure. That builds muscle as well as gym training, provided the reps climb or the exercise gets harder (backpack, feet raised, single leg, stronger band).
+- **Mon, Football armour (20 min):** Nordics, Copenhagen plank, Cossack squats, banded lateral walks, tibialis raises, dead bugs.
+- **Tue, Upper body A (20 min):** push-ups, door pull-ups, pike push-ups, band pull-aparts.
+- **Wed, Speed and power (20 min):** pogo jumps, broad jumps, lateral bounds, 20 m accelerations.
+- **Thu, Legs (50 min):** Bulgarian split squats, single-leg RDL, hip thrusts, step-ups, reverse Nordics (quads and knee tendons), Nordics, single-leg calf raises, wall sit.
+- **Fri, Upper body B (50 min):** pull-ups, push-ups, inverted rows, dips, pike push-ups, Copenhagen plank, side plank, banded face pulls.
+- **Sat:** easy run. **Sun:** football at 10:15, then a 25-minute recovery at 16:00: foam roll calves, quads, hamstrings, adductors, glutes and upper back; banded hamstring stretch; 90/90 hip switches; box breathing.
+- **Stretches.** Morning is 10 minutes, mostly moving, with Dan's couch, frog and criss-cross stretches held for 30 s. Night is 15 minutes of 30 to 45 s holds, adding Dan's resting pigeon, seated hamstring, seated split and side opener. Fifteen minutes in the morning would cut into 06:05 training; long holds belong at night.
 
 ## Open
 
