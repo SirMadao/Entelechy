@@ -9,6 +9,8 @@
  * calendar (D-038).
  */
 export const SCOPE = "https://www.googleapis.com/auth/calendar";
+/** For the revision Sheet (D-064). Dan can untick it; Chronos still works without it. */
+export const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
@@ -49,17 +51,17 @@ export async function unseal(secret: string, sealed: string): Promise<string> {
 /* ---------- connecting ---------- */
 
 /** A Google sign-in address for a paired device, with a one-time state. */
-export async function beginConnect(env: GoogleEnv, origin: string, deviceId: string, now: number): Promise<string> {
+export async function beginConnect(env: GoogleEnv, origin: string, deviceId: string, now: number, back: "chronos" | "academy" = "chronos"): Promise<string> {
   const state = b64(crypto.getRandomValues(new Uint8Array(24))).replace(/[+/=]/g, "");
   await env.DB.batch([
     env.DB.prepare("DELETE FROM google_states WHERE created_at < ?").bind(now - STATE_TTL),
-    env.DB.prepare("INSERT INTO google_states (state, device_id, created_at) VALUES (?, ?, ?)").bind(state, deviceId, now),
+    env.DB.prepare("INSERT INTO google_states (state, device_id, created_at, back) VALUES (?, ?, ?, ?)").bind(state, deviceId, now, back),
   ]);
   const q = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID!,
     redirect_uri: redirectUri(origin),
     response_type: "code",
-    scope: SCOPE,
+    scope: `${SCOPE} ${SHEETS_SCOPE}`,
     access_type: "offline",
     prompt: "consent", // always return a refresh token
     include_granted_scopes: "true",
@@ -70,9 +72,9 @@ export async function beginConnect(env: GoogleEnv, origin: string, deviceId: str
 
 /** Google's reply after sign-in. Returns where to send the browser. */
 export async function finishConnect(env: GoogleEnv, url: URL, now: number, f: Fetch = fetch): Promise<string> {
-  const done = (result: string) => `${url.origin}/#/chronos?google=${result}`;
   const state = url.searchParams.get("state") ?? "";
-  const row = await env.DB.prepare("SELECT created_at FROM google_states WHERE state = ?").bind(state).first<{ created_at: number }>();
+  const row = await env.DB.prepare("SELECT created_at, back FROM google_states WHERE state = ?").bind(state).first<{ created_at: number; back: string | null }>();
+  const done = (result: string) => `${url.origin}/#/${row?.back === "academy" ? "academy" : "chronos"}?google=${result}`;
   await env.DB.prepare("DELETE FROM google_states WHERE state = ?").bind(state).run();
   if (!row || now - row.created_at > STATE_TTL) return done("expired");
   const code = url.searchParams.get("code");
@@ -87,15 +89,16 @@ export async function finishConnect(env: GoogleEnv, url: URL, now: number, f: Fe
   if (!res.ok) return done("failed");
   const tokens = (await res.json()) as { refresh_token?: string; access_token?: string; expires_in?: number; scope?: string };
   if (!tokens.refresh_token || !tokens.access_token) return done("failed");
-  if (!(tokens.scope ?? "").split(" ").includes(SCOPE)) return done("no-calendar");
+  const scopes = (tokens.scope ?? "").split(" ");
+  if (!scopes.includes(SCOPE)) return done("no-calendar");
   cache = { token: tokens.access_token, until: now + ((tokens.expires_in ?? 3600) - 120) * 1000 };
   const primary = await f(`${API}/calendars/primary`, { headers: { authorization: `Bearer ${tokens.access_token}` } });
   const account = primary.ok ? ((await primary.json()) as { id?: string }).id ?? null : null;
   await env.DB.prepare(
-    `INSERT INTO google_auth (id, refresh_enc, account, calendar_id, connected_at) VALUES (1, ?, ?, NULL, ?)
-     ON CONFLICT (id) DO UPDATE SET refresh_enc = excluded.refresh_enc, account = excluded.account, connected_at = excluded.connected_at`,
-  ).bind(await seal(env.GOOGLE_CLIENT_SECRET!, tokens.refresh_token), account, now).run();
-  return done("connected");
+    `INSERT INTO google_auth (id, refresh_enc, account, calendar_id, connected_at, scopes) VALUES (1, ?, ?, NULL, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET scopes = excluded.scopes, refresh_enc = excluded.refresh_enc, account = excluded.account, connected_at = excluded.connected_at`,
+  ).bind(await seal(env.GOOGLE_CLIENT_SECRET!, tokens.refresh_token), account, now, scopes.join(" ")).run();
+  return done(row.back === "academy" && !scopes.includes(SHEETS_SCOPE) ? "no-sheets" : "connected");
 }
 
 export async function status(env: GoogleEnv) {
@@ -163,8 +166,9 @@ async function accessToken(env: GoogleEnv, now: number, f: Fetch): Promise<strin
   return t.access_token;
 }
 
+/** Calls Google with the stored sign-in. `path` is a Calendar path, or a full address for another Google API. */
 export async function call(env: GoogleEnv, now: number, f: Fetch, path: string, init: RequestInit = {}): Promise<Response> {
-  const go = async () => f(`${API}${path}`, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${await accessToken(env, now, f)}` } });
+  const go = async () => f(path.startsWith("https://") ? path : `${API}${path}`, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${await accessToken(env, now, f)}` } });
   let res = await go();
   if (res.status === 401) { cache = null; res = await go(); }
   return res;
@@ -194,15 +198,15 @@ interface GEvent {
 }
 
 /** Turns a failed Google answer into a message Dan can act on. */
-export async function googleProblem(res: Response): Promise<GoogleError> {
+export async function googleProblem(res: Response, api: "Calendar" | "Sheets" = "Calendar"): Promise<GoogleError> {
   const data = (await res.json().catch(() => ({}))) as { error?: { message?: string; errors?: { reason?: string }[]; details?: { reason?: string }[] } };
   const reasons = [...(data.error?.errors ?? []), ...(data.error?.details ?? [])].map((e) => e.reason ?? "");
   const message = data.error?.message ?? "";
   if (reasons.some((r) => /accessNotConfigured|SERVICE_DISABLED/i.test(r)) || /has not been used|is disabled/i.test(message))
-    return new GoogleError(502, "The Google Calendar API is turned off in your Google Cloud project. Turn it on (APIs & Services → Library → Google Calendar API → Enable), wait a minute, then reload.");
+    return new GoogleError(502, `The Google ${api} API is turned off in your Google Cloud project. Turn it on (APIs & Services → Library → Google ${api} API → Enable), wait a minute, then reload.`);
   if (res.status === 403 && /insufficient/i.test(message + reasons.join(" ")))
-    return new GoogleError(409, "Google did not give Entelechy calendar access. Disconnect, connect again and tick the calendar box.");
-  return new GoogleError(502, `Google Calendar refused (${res.status})${message ? `: ${message}` : ""}`);
+    return new GoogleError(409, `Google did not give Entelechy ${api === "Sheets" ? "access to Sheets. Sign in again and tick the Google Sheets box" : "calendar access. Disconnect, connect again and tick the calendar box"}.`);
+  return new GoogleError(502, `Google ${api} refused (${res.status})${message ? `: ${message}` : ""}`);
 }
 
 interface ListedCalendar { id: string; selected?: boolean; hidden?: boolean; deleted?: boolean; primary?: boolean }

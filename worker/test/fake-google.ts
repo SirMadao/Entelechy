@@ -1,4 +1,4 @@
-import { SCOPE } from "../src/google";
+import { SCOPE, SHEETS_SCOPE } from "../src/google";
 
 /** A pretend Google: records calls and answers like the real APIs. */
 export function fakeGoogle() {
@@ -14,6 +14,9 @@ export function fakeGoogle() {
   /** Event IDs Google refuses to add, as it might for one bad event. */
   const refuse = new Set<string>();
   let refreshError: string | null = null;
+  let scope = `${SCOPE} ${SHEETS_SCOPE}`;
+  /** One spreadsheet, tab name to raw cells. Writes parse ISO dates into serial numbers, as Google does. */
+  const sheet = { id: "sheet-id-0123456789abcdef", tabs: {} as Record<string, unknown[][]>, down: false };
   const f = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input);
     const method = init.method ?? "GET";
@@ -22,11 +25,28 @@ export function fakeGoogle() {
     const ok = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
     if (url === "https://oauth2.googleapis.com/token") {
       const p = new URLSearchParams(body);
-      if (p.get("grant_type") === "authorization_code") return ok({ access_token: "a1", refresh_token: "r1", expires_in: 3600, scope: SCOPE });
+      if (p.get("grant_type") === "authorization_code") return ok({ access_token: "a1", refresh_token: "r1", expires_in: 3600, scope });
       if (refreshError) return ok({ error: refreshError }, 401);
       return refreshOk ? ok({ access_token: "a2", expires_in: 3600 }) : ok({ error: "invalid_grant" }, 400);
     }
     if (url.startsWith("https://oauth2.googleapis.com/revoke")) return ok({});
+    if (url.startsWith("https://sheets.googleapis.com/v4/spreadsheets/")) {
+      const u = new URL(url);
+      if (!u.pathname.includes(sheet.id)) return ok({ error: { code: 404, message: "Requested entity was not found." } }, 404);
+      if (method === "POST") {
+        if (sheet.down) return ok({ error: { code: 503, message: "Backend Error" } }, 503);
+        for (const { range, values } of JSON.parse(body).data as { range: string; values: unknown[][] }[]) {
+          const [, tab, col, line] = /^'(.+)'!([A-Z])(\d+)$/.exec(range)!;
+          const v = values[0]![0];
+          sheet.tabs[tab!.replace(/''/g, "'")]![Number(line) - 1]![col!.charCodeAt(0) - 65] =
+            typeof v === "string" && /^\d{4}-/.test(v) ? Date.parse(v) / 86_400_000 + 25569 : v;
+        }
+        return ok({});
+      }
+      if (u.pathname.endsWith("/values:batchGet"))
+        return ok({ valueRanges: u.searchParams.getAll("ranges").map((r) => ({ range: r, values: sheet.tabs[/^'(.+)'!/.exec(r)![1]!.replace(/''/g, "'")] })) });
+      return ok({ properties: { title: "Revision" }, sheets: Object.keys(sheet.tabs).map((title) => ({ properties: { title, sheetType: "GRID" } })) });
+    }
     if (down && url.startsWith("https://www.googleapis.com/")) return ok({ error: { code: 503, message: "Backend Error" } }, 503);
     if (url.endsWith("/calendars/primary")) return ok({ id: "dan@example.com" });
     if (url.includes("/users/me/calendarList")) return calendarApiOff ? ok({ error: { code: 403, message: "Google Calendar API has not been used in project 1 before or it is disabled.", errors: [{ reason: "accessNotConfigured" }] } }, 403)
@@ -68,5 +88,5 @@ export function fakeGoogle() {
     }
     return ok({ error: "unexpected " + url }, 500);
   }) as typeof fetch;
-  return { f, calls, events, gone, failRefresh: () => { refreshOk = false; }, turnApiOff: () => { calendarApiOff = true; }, setDown: (v: boolean) => { down = v; }, refuse, setRefreshError: (e: string | null) => { refreshError = e; } };
+  return { f, sheet, setScope: (s: string) => { scope = s; }, calls, events, gone, failRefresh: () => { refreshOk = false; }, turnApiOff: () => { calendarApiOff = true; }, setDown: (v: boolean) => { down = v; }, refuse, setRefreshError: (e: string | null) => { refreshError = e; } };
 }
