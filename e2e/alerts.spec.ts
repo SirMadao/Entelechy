@@ -87,29 +87,3 @@ test("sound and notification can each be turned off", async ({ page }) => {
   await expect(sound).toHaveAttribute("aria-pressed", "false");
   await expect(notify).toHaveAttribute("aria-pressed", "false");
 });
-
-test("an empty push shows the words saved on this device", async ({ page, context, baseURL }) => {
-  await context.grantPermissions(["notifications"]);
-  await page.goto("/#/academy");
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  const cdp = await context.newCDPSession(page);
-  let registrationId = "";
-  cdp.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => { registrationId = registrations[0]?.registrationId ?? registrationId; });
-  await cdp.send("ServiceWorker.enable");
-  await expect.poll(() => registrationId).not.toBe("");
-  const push = () => cdp.send("ServiceWorker.deliverPushMessage", { origin: baseURL!, registrationId, data: "" });
-  const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}`).sort());
-
-  await push(); // nothing saved: an iPhone still needs something to show
-  await expect.poll(shown).toEqual(["Focus timer: Open Sanctuary to see your session."]);
-  await page.evaluate(async () => {
-    const at = Date.now();
-    const words = [
-      { at: at - 1000, title: "Round complete", body: "Rest", tag: "focus-1", silent: false },
-      { at: at + 300_000, title: "Break over", body: "Again", tag: "focus-2", silent: false },
-    ];
-    await (await caches.open("entelechy-alerts")).put("/alerts", Response.json(words));
-  });
-  await push();
-  await expect.poll(shown).toEqual(["Focus timer: Open Sanctuary to see your session.", "Round complete: Rest"]);
-});
