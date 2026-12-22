@@ -1,6 +1,6 @@
 /*
  * The deck: the one place that says what a surface, heading, button, tab, row,
- * meter and entrance look like in every module (D-068). The older component
+ * meter and entrance look like in every module (D-071). The older component
  * sheets sit in @layer base, so these plain selectors win over them; those
  * sheets now only lay their own screens out.
  *
@@ -143,17 +143,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 
 /* Tabs and filters: one look, so "where am I" never reads as "do something". */
 .ath nav button, .ath-row > button[aria-pressed], .odyssey nav a, .scope button, .filters button, .subjects button[aria-pressed],
-.presets button, .mode-switch button, .library-tabs button, .sanctuary-grid .mode-switch button {
+.presets button, .mode-switch button, .library-tabs button, .wt-days button, .sanctuary-grid .mode-switch button {
   border: 0; border-bottom: 2px solid var(--line); border-radius: 0; box-shadow: none;
   background: none; color: var(--text-muted); font: 500 15px var(--font-display);
 }
-:is(.ath nav button, .ath-row > button, .odyssey nav a, .scope button, .filters button, .subjects button, .presets button, .mode-switch button, .library-tabs button):is([aria-pressed="true"], [aria-selected="true"], [aria-current]),
+:is(.ath nav button, .ath-row > button, .odyssey nav a, .scope button, .filters button, .subjects button, .presets button, .mode-switch button, .library-tabs button, .wt-days button):is([aria-pressed="true"], [aria-selected="true"], [aria-current]),
 .sanctuary-grid .mode-switch button[aria-pressed="true"] {
   border-bottom-color: var(--accent); color: var(--text); box-shadow: none;
   background: linear-gradient(0deg, #56e0ff33, transparent 85%);
 }
 @media (hover: hover) {
-  .shell :is(.ath nav button, .ath-row > button[aria-pressed], .odyssey nav a, .scope button, .filters button, .subjects button[aria-pressed], .presets button, .mode-switch button, .library-tabs button):hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]) {
+  .shell :is(.ath nav button, .ath-row > button[aria-pressed], .odyssey nav a, .scope button, .filters button, .subjects button[aria-pressed], .presets button, .mode-switch button, .library-tabs button, .wt-days button):hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]) {
     border-color: var(--line-control); color: var(--text); background: #56e0ff0d; box-shadow: none;
   }
 }

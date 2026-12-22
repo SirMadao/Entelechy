@@ -27,7 +27,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
-| D-046 and D-049: the fonts and corner-bracket panels | [D-068](#d-068-one-futuristic-look-across-every-module): Oxanium and cut-corner panels across every module |
+| D-046 and D-049: the fonts and corner-bracket panels | [D-071](#d-071-one-futuristic-look-across-every-module): Oxanium and cut-corner panels across every module |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -43,7 +43,7 @@ Consequences: what this commits us to.
 
 ---
 
-## D-068: One futuristic look across every module
+## D-071: One futuristic look across every module
 Date: 2026-12-22 · Status: requested by Dan; the details below are Claude's and take effect if Dan merges the pull request · Source: Dan ("revamp the entire app and make it way more futuristic and cooler. I want it to be consistent"; "make the animations smooth and make them better")
 
 Decision: (1) One stylesheet, app/src/styles/deck.css, defines panels, headings, buttons, tabs, rows, meters and entrances for every module. The older component sheets sit in a CSS cascade layer beneath it and only lay out their own screens. (2) One typeface for headings, labels and figures, Oxanium, with Inter for reading text; Orbitron and IBM Plex Mono are removed. (3) Cyan means "you can act here", gold means XP and "now", green means focus done. (4) Panels have cut corners and one lit edge. (5) Changing module closes two plates over the old screen and parts them on the new one, while its panels rise. (6) The Cockpit opens on a day ring: today's plan and focus drawn around 24 hours, with the time left in the current block. (7) Moving effects change only transform and opacity.
