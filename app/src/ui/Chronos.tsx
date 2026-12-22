@@ -23,7 +23,7 @@ import { getMeta, setMeta } from "../db/write";
 import {
   CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, mirrorGoogle, updateEvent, type CalEvent, type GoogleStatus,
 } from "../google";
-import { db, sync, useNow } from "../state";
+import { db, onNewRecords, sync, useNow } from "../state";
 import { deleteTodo, loadTodos } from "../db/todos";
 import { TODO_BLOCK_MIN, type Todo, type TodoList } from "../../../shared/src/todos";
 import { Icon } from "./Icon";
@@ -33,12 +33,15 @@ const SUBJECT_KEY = "chronos.subject";
 const TAB_KEY = "chronos.tab";
 type Tab = "activities" | TodoList;
 const UNDO_MS = 7000;
+/** Google changes on its own, so an open day is read again this often, and on coming back to the app. */
+const GOOGLE_EVERY_MS = 5 * 60_000;
 const GOOGLE_TONE = "#abbcff";
 const needsSubject = (a: Activity) => a.kind === "revision" || a.kind === "paper";
 const KIND_TEXT: Record<ActivityKind, string> = { revision: "Revision (asks for a subject)", paper: "Past paper (asks for a subject)", practice: "Practice", other: "Other" };
 
 const dayTitle = (day: string, short: boolean) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: short ? "short" : "long", day: "numeric", month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
+const wholeDays = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 const clockToMin = (s: string) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim());
   return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -101,7 +104,9 @@ export function Chronos() {
   const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
-  const [gEvents, setGEvents] = useState<CalEvent[]>([]);
+  // Kept with the day they are for, so one day's events never show on another.
+  const [fromGoogle, setFromGoogle] = useState<{ day: string; events: CalEvent[] } | null>(null);
+  const gEvents = useMemo(() => (fromGoogle?.day === day ? fromGoogle.events : []), [fromGoogle, day]);
   const [gError, setGError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [phone, setPhone] = useState(() => matchMedia("(max-width: 930px)").matches);
@@ -128,7 +133,7 @@ export function Chronos() {
     void getMeta<string>(db, SUBJECT_KEY).then((s) => s && setSubject(s));
     void getMeta<Tab>(db, TAB_KEY).then((t) => t && setTab(t));
   }, [refresh]);
-  useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
+  useEffect(() => onNewRecords(() => void refresh()), [refresh]);
 
   /* ---------- notices and undo ---------- */
 
@@ -139,7 +144,7 @@ export function Chronos() {
     if (!cur) return;
     pending.current = null;
     clearTimeout(cur.timer);
-    try { await cur.p.run(); } catch (err) { setToast({ message: err instanceof Error ? err.message : String(err) }); }
+    try { await cur.p.run(); } catch (err) { cur.p.undo(); setToast({ message: err instanceof Error ? err.message : String(err) }); }
   }, []);
   /** Hides something at once and really deletes it only when Undo is no longer offered. */
   const later = (p: Pending) => {
@@ -158,6 +163,12 @@ export function Chronos() {
     });
   };
   useEffect(() => () => { void flush(); }, [flush]);
+  // Leaving the app finishes a waiting delete: a phone may close it before Undo runs out.
+  useEffect(() => {
+    const left = () => { if (document.hidden && pending.current) { void flush(); setToast(null); } };
+    document.addEventListener("visibilitychange", left);
+    return () => document.removeEventListener("visibilitychange", left);
+  }, [flush]);
   // Every notice goes after a few seconds, including "Draft deleted · Undo" (Dan saw it stay forever).
   // A pending delete has its own timer in `later`, which still runs if the notice goes first.
   useEffect(() => {
@@ -178,18 +189,39 @@ export function Chronos() {
     }
     googleStatus().then(setGoogle, () => setGoogle(null));
   }, []);
+  const shownDay = useRef(day);
+  shownDay.current = day;
+  const asked = useRef(0);
   const loadGoogle = useCallback(async () => {
-    if (!connected) { setGEvents([]); setGError(null); return; }
+    const ask = ++asked.current;
+    if (!connected) { setFromGoogle(null); setGError(null); return; }
+    const d = shownDay.current;
     try {
-      setGEvents(await listEvents(londonInstant(day, 0), londonInstant(addDays(day, 1), 0)));
+      const events = await listEvents(londonInstant(d, 0), londonInstant(addDays(d, 1), 0));
+      // A slow answer must not replace a newer one, such as the next day's.
+      if (ask !== asked.current) return;
+      setFromGoogle({ day: d, events });
       setGError(null);
     } catch (err) {
+      if (ask !== asked.current) return;
       // Kept on screen (not a passing notice) so a Google problem is never silent.
       setGError(err instanceof Error ? err.message : String(err));
       googleStatus().then(setGoogle, () => undefined);
     }
-  }, [connected, day]);
-  useEffect(() => { void loadGoogle(); }, [loadGoogle]);
+  }, [connected]);
+  useEffect(() => { void loadGoogle(); }, [loadGoogle, day]);
+  useEffect(() => {
+    if (!connected) return;
+    let last = Date.now();
+    const again = () => {
+      if (document.hidden || Date.now() - last < GOOGLE_EVERY_MS) return;
+      last = Date.now();
+      void loadGoogle();
+    };
+    const timer = setInterval(again, GOOGLE_EVERY_MS);
+    document.addEventListener("visibilitychange", again);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", again); };
+  }, [connected, loadGoogle]);
 
   /** Syncs block changes, then has the Worker bring Google Calendar in line. */
   const toGoogle = useCallback(async (): Promise<string | null> => {
@@ -247,12 +279,20 @@ export function Chronos() {
     : null;
   const selectedAct = selected?.block ? activity(selected.block.activityId, acts.all) : selected?.type === "draft" && draft ? activity(draft.activityId, acts.all) : undefined;
 
+  // The day view cuts something that runs past midnight; the form works on the whole of it.
+  const real = selected?.block ?? selected?.event;
+  const crossing = real && (real.start < dayStart || real.end > dayEnd) ? real : null;
+  const startDay = crossing ? dayKey(crossing.start) : day;
+  const formStart = crossing ? minuteOfDay(crossing.start) : selected?.from;
+  const formMins = crossing ? wholeDays(startDay, dayKey(crossing.end)) * 1440 + minuteOfDay(crossing.end) - minuteOfDay(crossing.start)
+    : selected ? selected.to - selected.from : undefined;
+
   // The form shows the selection's time and length.
   useEffect(() => {
-    if (selected) { setWhenText(showClock(selected.from)); setMinsText(String(selected.to - selected.from)); }
+    if (formStart !== undefined) { setWhenText(showClock(formStart)); setMinsText(String(formMins)); }
     else { setWhenText(""); setMinsText(String(tool.defaultMin)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected?.key, selected?.from, selected?.to, tool.id]);
+  }, [selected?.key, formStart, formMins, tool.id]);
 
   /* ---------- scrolling ---------- */
 
@@ -266,6 +306,14 @@ export function Chronos() {
     scrollTo(day === today ? Math.max(0, minuteOfDay(Date.now()) - 60) : 8 * 60);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);
+  // Left open past midnight, "today" moves on with the clock, unless something is being planned.
+  const wasToday = useRef(today);
+  useEffect(() => {
+    const before = wasToday.current;
+    wasToday.current = today;
+    if (before !== today && day === before && !draft && !selection) setDay(today);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today]);
   const goDay = (d: string) => { if (!d) return; setDay(d); setDraft(null); setSelection(null); };
   useEffect(() => {
     if (typedStart === null) return;
@@ -309,15 +357,22 @@ export function Chronos() {
   const blockBody = (a: Activity, start: number, min: number, subj: string | null, todo?: { id: string; title: string }): BlockBody => ({
     activityId: a.id,
     subject: needsSubject(a) ? subj ?? subject : null,
-    start: londonInstant(day, start),
-    end: londonInstant(day, start + min),
+    start: londonInstant(startDay, start),
+    end: londonInstant(startDay, start + min),
     ...(todo ? { title: todo.title, todoId: todo.id } : {}),
   });
 
+  /** One press at a time: a double click must not save two blocks. */
+  const saving = useRef(false);
   const commit = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try { await save(); } finally { saving.current = false; }
+  };
+  const save = async () => {
     const start = clockToMin(whenText);
     const min = Number(minsText);
-    if (start === null || !Number.isInteger(min) || min < MIN_ACTIVITY_MINUTES || start + min > 1440) { notify("Choose at least 1 minute within the day."); return; }
+    if (start === null || !Number.isInteger(min) || min < MIN_ACTIVITY_MINUTES || (!crossing && start + min > 1440)) { notify("Choose at least 1 minute within the day."); return; }
     if (!selected) { makeDraft(start); setDraft((d) => (d ? { ...d, min } : d)); return; }
 
     if (selected.type === "draft") {
@@ -329,6 +384,7 @@ export function Chronos() {
       setDraft(null);
       setSelection({ type: "block", id });
       await refresh();
+      saving.current = false; // saved: Google can take its time without blocking the next one
       if (connected) {
         const problem = await toGoogle();
         notify(problem ? `${title} is on your plan. Google will get it on the next sync (${problem}).` : `${title} saved to Google Calendar.`);
@@ -344,6 +400,7 @@ export function Chronos() {
       const body = blockBody(a, start, min, b.subject, b.todoId && b.title ? { id: b.todoId, title: b.title } : undefined);
       await editBlock(db, b.id, body);
       await refresh();
+      saving.current = false;
       if (connected) {
         const problem = await toGoogle();
         notify(problem ? `Block saved. Google will catch up on the next sync (${problem}).` : "Block saved to Google Calendar.");
@@ -356,7 +413,7 @@ export function Chronos() {
     if (selected.type === "google" && selected.event) {
       const e = selected.event;
       try {
-        await updateEvent({ calendarId: e.calendarId, eventId: e.id, start: londonInstant(day, start), end: londonInstant(day, start + min) });
+        await updateEvent({ calendarId: e.calendarId, eventId: e.id, start: londonInstant(startDay, start), end: londonInstant(startDay, start + min) });
         await loadGoogle();
         notify("Google event updated.");
       } catch (err) { fail(err); }
@@ -530,6 +587,7 @@ export function Chronos() {
                 if (Number.isInteger(n) && n >= MIN_ACTIVITY_MINUTES && selected?.type === "draft") setDraft((d) => (d ? { ...d, min: Math.min(n, 1440 - d.start) } : d));
               }} /></label>
             </div>
+            {startDay !== day && <p className="hint" data-testid="starts-on">Starts on {dayTitle(startDay, true)}.</p>}
             <div className="save-destination" data-testid="save-destination">
               {selected?.type === "google" ? "Updates Google Calendar" : connected
                 ? "Saves to Entelechy and syncs to Google Calendar" : "Saves to Entelechy only"}
@@ -589,7 +647,7 @@ export function Chronos() {
           <div className="foot">
             <span className="hint">Europe / London　·　15-minute start slots</span>
             <span className="row">
-              {connected && <button className="link" onClick={async () => { await disconnectGoogle(); setGoogle(await googleStatus()); setGEvents([]); notify("Google disconnected."); }}>Disconnect Google</button>}
+              {connected && <button className="link" onClick={async () => { await disconnectGoogle(); setGoogle(await googleStatus()); setFromGoogle(null); notify("Google disconnected."); }}>Disconnect Google</button>}
               <button onClick={jumpToNow}>Jump to now</button>
             </span>
           </div>

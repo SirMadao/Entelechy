@@ -23,7 +23,8 @@ export const listEvents = async (from: number, to: number) => (await api<{ event
 export const addEvent = (e: { blockId: string; title: string; start: number; end: number }) =>
   api<{ calendarId: string; id: string }>("/api/google/events", { method: "POST", body: JSON.stringify(e) });
 export const deleteEvent = (e: { calendarId: string; eventId: string } | { blockId: string }) =>
-  api<{ ok: true }>("/api/google/events/delete", { method: "POST", body: JSON.stringify(e) });
+  // keepalive: a delete still goes out if Entelechy is closed as it is sent.
+  api<{ ok: true }>("/api/google/events/delete", { method: "POST", keepalive: true, body: JSON.stringify(e) });
 
 /** Words for the result Google's sign-in sends back in the address. */
 export const CONNECT_RESULT: Record<string, string> = {
