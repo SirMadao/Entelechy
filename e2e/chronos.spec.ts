@@ -13,6 +13,17 @@ async function clickAt(page: Page, hours: number) {
   await page.mouse.click(box.x + box.width - 10, box.y + box.height * (hours / 24) + 2);
 }
 
+/** How many block deletes this device has saved. */
+const savedDeletes = (page: Page) => page.evaluate(() => new Promise<number>((resolve, reject) => {
+  const open = indexedDB.open("entelechy");
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const all = open.result.transaction("records").objectStore("records").getAll();
+    all.onerror = () => reject(all.error);
+    all.onsuccess = () => { open.result.close(); resolve(all.result.filter((r: { kind: string }) => r.kind === "block.delete").length); };
+  };
+}));
+
 /** Deletes with the block's own × on desktop; the phone hides it, so select and use Delete. */
 async function deleteBlock(page: Page, block: Locator, name: string) {
   if (await page.locator(".chronos2 .cross").first().isVisible()) {
@@ -63,6 +74,8 @@ test("plan a block without Google: draft, save, then delete with undo", async ({
   await expect(block).toHaveCount(0);
   await page.clock.runFor(8000);
   await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  // Undo goes just before the delete is saved, so wait for the save: a reload in between would lose it.
+  await expect.poll(() => savedDeletes(page)).toBe(1);
   await page.reload();
   await expect(page.getByTestId("day")).toHaveText(WED);
   await expect(block).toHaveCount(0);
