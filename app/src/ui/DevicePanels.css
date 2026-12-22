@@ -1,4 +1,3 @@
-@layer base {
 .shell :is(.attention,.devices) h2 {
   font:700 13px/1.5 var(--font-mono); text-transform:uppercase; letter-spacing:2px; color:var(--xp);
 }
@@ -21,5 +20,4 @@
   .shell :is(.attention-list,.device-list) li > span:first-child { flex:auto; }
   .shell :is(.attention-list,.device-list) .row { flex-wrap:wrap; }
   .shell :is(.attention-list,.device-list) button { flex:auto; white-space:normal; }
-}
 }

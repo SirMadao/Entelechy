@@ -1,4 +1,3 @@
-@layer base {
 .activity-picker, .active-activity { display: block; text-align: center; margin: 10px auto; max-width: 100%; overflow-wrap: anywhere; }
 .activity-picker button { max-width: 100%; white-space: normal; }
 .active-activity, .practice-launch, .activity-picker button[aria-pressed=true] { color: var(--accent); }
@@ -6,4 +5,3 @@
 .activity-picker [aria-pressed=true] { background:var(--strip); border-color:var(--accent); }
 .practice-launch { text-decoration:none; display:inline-flex; align-items:center; min-height:44px; }
 .practice-launch:hover { text-decoration:underline; }
-}

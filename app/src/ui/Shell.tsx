@@ -5,14 +5,13 @@ import { Nexus } from "./Nexus";
 import { NexusBriefing } from "./NexusBriefing";
 import "./Navigation.css";
 /**
- * The app frame from the V1 design: title, clock and module navigation,
+ * The app frame from the V1 design: title, breadcrumb and module navigation,
  * which folds into a Modules menu on narrow screens. Routing is by URL hash
  * so the app works offline from one cached page.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ModuleTransition } from "./ModuleTransition";
 import { Icon, type IconName } from "./Icon";
-import { useNow } from "../state";
 
 export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "device" | "odyssey" | "athlete";
 
@@ -117,39 +116,50 @@ function Groups({ route, onPick }: { route: Route; onPick?: () => void }) {
   );
 }
 
-const TOP_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
-const TOP_TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-
-/** The date and time on every screen but the Cockpit, which has its own clock. */
-function TopClock() {
-  const now = useNow(10_000);
-  return <div className="top-clock">{TOP_DATE.format(now)}<strong>{TOP_TIME.format(now)}</strong></div>;
+/** Corner brackets that glide to the open module's link. */
+function NavLock({ route }: { route: Route }) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const lock = ref.current!, nav = lock.parentElement!;
+    const place = () => {
+      const link = nav.querySelector<HTMLElement>("a[aria-current]");
+      lock.toggleAttribute("data-on", !!link);
+      if (!link) return;
+      lock.style.height = `${link.offsetHeight}px`;
+      lock.style.transform = `translateY(${link.offsetTop}px)`;
+    };
+    place();
+    // Opening or closing a group moves the links.
+    const size = new ResizeObserver(place);
+    size.observe(nav);
+    return () => size.disconnect();
+  }, [route]);
+  return <i className="nav-lock" ref={ref} aria-hidden="true" />;
 }
 
 export function Shell({ route, children, footer }: { route: Route; children: ReactNode; footer: ReactNode }) {
   const menu = useRef<HTMLDialogElement>(null);
   const close = () => menu.current?.close();
-  const module = MODULES.find((m) => m.route === route);
   return (
     <div className="frame">
       <Atmosphere />
       <FrameCounter />
-      <ModuleTransition name={CRUMBS[route]} icon={module?.icon} />
+      <ModuleTransition name={CRUMBS[route]} icon={MODULES.find(m=>m.route===route)?.icon} />
       <aside className="side-nav">
         <a className="brand" href="#/cockpit"><img src="/logo.svg" alt="" width="34" height="34" />Entelechy</a>
         <nav aria-label="Modules">
+          <NavLock route={route} />
           <Groups route={route} />
         </nav>
         <a className="device-link" href="#/device" aria-current={route === "device" ? "page" : undefined}>Device and data</a>
       </aside>
       <main className="shell">
         <header className="top">
-          <div className="top-title" key={route}>
-            {module && <Icon name={module.icon} />}
-            <h1>{TITLES[route]}</h1>
+          <div>
+            <div className="crumb">{GROUP_OF[route]}　/　{CRUMBS[route]}</div>
+            <h1 key={route}>{TITLES[route]}</h1>
           </div>
           <div className="top-tools">
-            {route !== "cockpit" && <TopClock />}
             <Nexus />
             <NexusBriefing />
             <button aria-label="Modules" className="cyan menu-button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">

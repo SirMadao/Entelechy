@@ -9,7 +9,7 @@ import { daysBetween } from "../../../shared/src/academy/revision";
 import { loadAthlete } from "../db/athlete";
 import { paperName } from "../../../shared/src/academy/papers";
 import { liveQuery } from "dexie";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SUBJECTS } from "../../../shared/src/academy/subjects";
 import {
   FRESH_UNLOCK_MS, freshUnlocks, loggedAt, progression, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
@@ -94,46 +94,62 @@ function Crest() {
   </svg>;
 }
 
+/** The emblem's plates are separate drawings, so each can turn without repainting the rest. */
+function Plate({ className, children }: { className?: string; children: ReactNode }) {
+  return <svg viewBox="-104 -104 208 208" className={className} fill="none" stroke="currentColor">{children}</svg>;
+}
+
 function ProfileCrest() {
-  return <svg viewBox="-104 -104 208 208" aria-hidden="true" className="profile-crest" fill="none" stroke="currentColor">
-    <defs>
-      <radialGradient id="crest-core">
-        <stop stopColor="#143651" /><stop offset=".75" stopColor="#081521" /><stop offset="1" stopColor="#030b12" />
-      </radialGradient>
-      <linearGradient id="crest-metal" x2="0" y2="1">
-        <stop stopColor="#fff0ab" /><stop offset=".46" stopColor="#ffbe43" /><stop offset="1" stopColor="#e28a27" />
-      </linearGradient>
-    </defs>
-    <circle r="99" fill="url(#crest-core)" stroke="#385060" />
-    <circle r="96" stroke="#263b47" strokeWidth="5" />
-    <g className="od-orbit">
+  return <div aria-hidden="true" className="profile-crest">
+    <Plate>
+      <defs>
+        <radialGradient id="crest-core">
+          <stop stopColor="#143651" /><stop offset=".75" stopColor="#081521" /><stop offset="1" stopColor="#030b12" />
+        </radialGradient>
+      </defs>
+      <circle r="99" fill="url(#crest-core)" stroke="#385060" />
+      <circle r="96" stroke="#263b47" strokeWidth="5" />
+      <circle r="87" pathLength="360" strokeWidth="3" strokeDasharray=".7 2.3" opacity=".8" />
+      <circle r="74" strokeOpacity=".38" />
+    </Plate>
+    <Plate className="od-orbit">
       <circle r="96" pathLength="360" strokeWidth="4" strokeDasharray="21 3 2 3 2 14" />
       <circle r="91" pathLength="360" strokeWidth="1" strokeDasharray="54 4 24 8" />
-    </g>
-    <circle r="87" pathLength="360" strokeWidth="3" strokeDasharray=".7 2.3" opacity=".8" />
-    <g className="od-counter">
+    </Plate>
+    <Plate className="od-counter">
       <circle r="82" pathLength="360" strokeDasharray="12 4 52 4" strokeWidth="1.5" />
       <circle r="78" pathLength="360" strokeDasharray="14 76" strokeWidth="3" stroke="#ffe9ab" />
-    </g>
-    {[0,90,180,270].map(a => <path key={a} transform={"rotate(" + a + ")"} d="M-4 -91H4L0 -84Z M0 -81V-71" fill="currentColor" />)}
-    <circle r="74" strokeOpacity=".38" />
-    <path d="M0 -64L55 -32V32L0 64L-55 32V-32Z" stroke="url(#crest-metal)" strokeWidth="2.2" />
-    <path d="M0 -56L48 -28V28L0 56L-48 28V-28Z" fill="#0b2032" strokeWidth="2.4" />
-    <path d="M0 -44L11 -11L35 0L11 11L0 44L-11 11L-35 0L-11 -11Z M0 -30V30L7 7L24 0L7 -7Z"
-      fillRule="evenodd" fill="url(#crest-metal)" stroke="none" />
-    <path d="M0 -42L-10 -10L-33 0H0Z" fill="#ffe09a" stroke="none" />
-  </svg>;
+    </Plate>
+    <Plate className="crest-claws">
+      {[0,90,180,270].map(a => <path key={a} transform={"rotate(" + a + ")"} d="M-4 -91H4L0 -84Z M0 -81V-71 M-13 -69.5Q0 -72.5 13 -69.5" fill="currentColor" />)}
+    </Plate>
+    <Plate className="crest-hex">
+      <defs>
+        <linearGradient id="crest-metal" x2="0" y2="1">
+          <stop stopColor="#fff0ab" /><stop offset=".46" stopColor="#ffbe43" /><stop offset="1" stopColor="#e28a27" />
+        </linearGradient>
+      </defs>
+      <path d="M0 -64L55 -32V32L0 64L-55 32V-32Z" stroke="url(#crest-metal)" strokeWidth="2.2" />
+      <path d="M0 -56L48 -28V28L0 56L-48 28V-28Z" fill="#0b2032" strokeWidth="2.4" />
+      <path d="M0 -44L11 -11L35 0L11 11L0 44L-11 11L-35 0L-11 -11Z M0 -30V30L7 7L24 0L7 -7Z"
+        fillRule="evenodd" fill="url(#crest-metal)" stroke="none" />
+      <path d="M0 -42L-10 -10L-33 0H0Z" fill="#ffe09a" stroke="none" />
+    </Plate>
+  </div>;
 }
 
 function Profile({ prog }: { prog: Progression }) {
   const { level, into, cost } = prog.level;
   return <section className="panel od-profile">
+    <i className="od-scan" aria-hidden="true" />
     <h2>Your profile</h2>
     <div className="od-identity">
       <ProfileCrest />
       <div><strong>Level {level}</strong>
         <div role="meter" aria-label="Level progress" aria-valuenow={into} aria-valuemin={0} aria-valuemax={cost}>
-          <Meter have={into} need={cost} />
+          <div className="charge" style={{ "--at": Math.min(1, into / cost) } as CSSProperties}>
+            <Meter have={into} need={cost} /><span className="charge-tip" />
+          </div>
         </div>
         <b><Count value={into}/> / {cost.toLocaleString("en-GB")} XP</b>
         <div>{(cost - into).toLocaleString("en-GB")} XP to level {level + 1}</div>

@@ -1,5 +1,5 @@
 import { monitorMotion } from "./motionBudget";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import "./HudEffects.css";
 import { reducedMotion } from "../motion";
 
@@ -18,7 +18,7 @@ export function Count({value}:{value:number}) {
     let frame=0;
     const began=performance.now();
     const draw=(at:number)=>{
-      const t=Math.max(0,Math.min(1,(at-began)/460));
+      const t=Math.max(0,Math.min(1,(at-began)/900));
       if(t===1 || reduced() || document.hidden || el.closest("[data-sleep]")){el.removeAttribute("data-count");return;}
       el.dataset.count=Math.round(value-(value-start)*(1-t)**3).toLocaleString("en-GB");
       frame=requestAnimationFrame(draw);
@@ -28,6 +28,9 @@ export function Count({value}:{value:number}) {
   },[value]);
   return <span className="hud-number" ref={ref}><span>{value.toLocaleString("en-GB")}</span></span>;
 }
+
+/** Grid lines the background's light packets run along: down, across, down... */
+const PACKETS=[7,4,16,9,24,14];
 
 export function Atmosphere(){
   useEffect(monitorMotion, []);
@@ -72,5 +75,7 @@ export function Atmosphere(){
       document.documentElement.removeEventListener("pointerleave",leave);
     };
   },[]);
-  return <div className="hud-sky" aria-hidden="true"><i/><b className="hud-beam" ref={beam}/></div>;
+  return <div className="hud-sky" aria-hidden="true"><b className="hud-beam" ref={beam}/>
+    {PACKETS.map((col,n)=><i key={n} style={{"--col":col,"--n":n} as CSSProperties}/>)}
+  </div>;
 }

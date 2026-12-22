@@ -120,6 +120,5 @@ test("module navigation works on desktop and through the Modules menu", async ({
     await page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Academy" }).click();
   }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Academy");
-  // The module list marks where you are; on a phone it is folded away.
-  if (!(await menu.isVisible())) await expect(page.getByRole("navigation", { name: "Modules" }).getByRole("link", { name: "Academy" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Knowledge　/　Academy")).toBeVisible({ visible: !(await menu.isVisible()) });
 });

@@ -1,4 +1,3 @@
-@layer base {
 .ath :is(.ath-routine,.ath-plan,.ath-history) .panel-head {
   padding-bottom:var(--space-3);
   border-bottom:var(--radius) solid var(--line);
@@ -28,4 +27,3 @@
 .ath .ath-week span[data-done=true] {background:var(--strip)}
 .ath .ath-history article>div:not(.ath-row) {padding-block:var(--space-2);border-bottom:var(--radius) solid var(--line)}
 .ath .ath-history .muted {padding:var(--space-4);background:var(--field);border-inline-start:var(--space-1) solid var(--line-panel)}
-}

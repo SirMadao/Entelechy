@@ -11,11 +11,13 @@ export function stageMotion(){
     for(const e of entries){
       if(!e.isIntersecting || !e.target.isConnected)continue;
       view.unobserve(e.target);
+      // On a new screen the rows arrive with their panel.
+      if(document.documentElement.dataset.arriving)continue;
       // Stagger only the first six siblings. Avoid scanning the entire
       // topic list for each row when scrolling deep into Academy.
       let i=0, sibling=e.target.previousElementSibling;
       while(sibling && i<6){i++;sibling=sibling.previousElementSibling;}
-      track(play(e.target,[{opacity:.15,transform:"translateY(6px)"},{opacity:1,transform:"none"}],
+      track(play(e.target,[{opacity:0,transform:"translateX(-12px)"},{opacity:1,transform:"none"}],
         timing.enter,i*timing.stagger));
     }
   });

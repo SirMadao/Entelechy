@@ -27,7 +27,6 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
-| D-046 and D-049: the fonts and corner-bracket panels | [D-071](#d-071-one-futuristic-look-across-every-module): Oxanium and cut-corner panels across every module |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -43,13 +42,18 @@ Consequences: what this commits us to.
 
 ---
 
-## D-071: One futuristic look across every module
-Date: 2026-12-22 · Status: requested by Dan; the details below are Claude's and take effect if Dan merges the pull request · Source: Dan ("revamp the entire app and make it way more futuristic and cooler. I want it to be consistent"; "make the animations smooth and make them better")
+## D-071: The current look stays, with a robotic layer of motion on top
+Date: 2026-12-22 · Status: asked for by Dan; the details are Claude's and wait for Dan's yes on the pictures
 
-Decision: (1) One stylesheet, app/src/styles/deck.css, defines panels, headings, buttons, tabs, rows, meters and entrances for every module. The older component sheets sit in a CSS cascade layer beneath it and only lay out their own screens. (2) One typeface for headings, labels and figures, Oxanium, with Inter for reading text; Orbitron and IBM Plex Mono are removed. (3) Cyan means "you can act here", gold means XP and "now", green means focus done. (4) Panels have cut corners and one lit edge. (5) Changing module closes two plates over the old screen and parts them on the new one, while its panels rise. (6) The Cockpit opens on a day ring: today's plan and focus drawn around 24 hours, with the time left in the current block. (7) Moving effects change only transform and opacity.
-Options considered: polishing each module's own styles (keeps the drift that made them inconsistent); a new layout for every screen (more risk to working features, and Dan prefers Euly's sidebar and Cockpit structure).
-Reasoning: The modules had drifted apart because each had its own rules for the same parts.
-Consequences: Replaces the fonts and panel drawing of [D-046](#d-046-the-cockpit-design-is-approved) and [D-049](#d-049-the-v1-design-handoff-is-the-screen-reference); their layouts stay. New stylesheets go inside `@layer base` and use the tokens. Cut corners need a recent Chrome or Edge; Safari shows rounded corners instead.
+Decision:
+1. **The V1 HUD look stays.** A full redraw was shown to Dan the same day and turned down: "I like the old one better but I like how clean this design looks". Only movement, small machine details and shared finishes are added, all in `app/src/styles/machine.css`.
+2. **What moves.** The dial has iris blades and a gold hand for the seconds. The level badge, Sanctuary dial and Odyssey emblem have clamps that turn, settle and hold. Two doors open between modules, then panels lock into place.
+3. **One finish.** Page titles use the same lettering in every module, and tabs share one style.
+4. **Smooth by rule.** Movement uses transform and opacity only, nothing flickers or steps, and everything rests off screen, in the background and under Nexus. Reduce Motion still turns it all off.
+
+Options considered: the full redraw (cleaner, but no longer the app Dan likes); leaving the look alone and only speeding it up (does not answer "more futuristic and robotic").
+
+Consequences: extends [D-049](#d-049-the-v1-design-handoff-is-the-screen-reference). New screens keep the V1 panels and get this layer without extra work.
 
 ## D-069: The revision Sheet can be edited inside Academy
 Date: 2026-12-22 · Status: built on Dan's request ("so you can change like google sheets on entelechy aswell") · Source: project chat

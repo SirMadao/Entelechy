@@ -1,4 +1,3 @@
-@layer base {
 dialog.menu a[aria-current="page"], dialog.menu .group a[aria-current="page"] {
   display:flex; align-items:center; background:var(--strip); color:var(--accent-bright);
   border-left:2px solid var(--accent); min-height:44px; padding-left:12px;
@@ -47,5 +46,4 @@ dialog.menu a[aria-current="page"]::after {
   .shell .overview :is(button.link,button.tick) {min-width:var(--target);min-height:var(--target)}
   .shell a[download] {display:inline-flex;align-items:center;min-height:var(--target)}
   .shell .topic-list li {grid-template-columns:calc(var(--target) + var(--space-2)) minmax(0,1fr) var(--target)}
-}
 }

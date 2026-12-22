@@ -1,4 +1,3 @@
-@layer base {
 .odyssey { min-width: 0; overflow-wrap: anywhere; }
 .odyssey fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .odyssey nav { display: flex; gap: 6px; margin-bottom: 18px; }
@@ -226,4 +225,3 @@
   background:var(--field); border-radius:var(--radius);
 }
 .odyssey .od-action:is(:hover,:focus-visible,:active) { border-color:var(--accent); box-shadow:0 0 12px #51deff30; }
-}

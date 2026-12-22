@@ -1,32 +1,27 @@
 /*
- * Design tokens. Every screen uses these variables, never raw colours.
- * One interactive colour (accent), one reward colour (xp), one "kept" colour
- * (done). Violet marks work lost or imported, danger marks deletion.
+ * Design tokens from the V1 design handoff (D-049, design/v1/) and the
+ * approved Cockpit (D-046). Screens use these variables, never raw colours.
  */
 :root {
-  --bg: #03070f;
-  --panel-top: #0f2136;
-  --panel: #081220;
-  --plate: #091525e6; /* panels: slightly see-through, so the pointer light shows */
-  --well: #02060dcc; /* rows, tracks and fields set into a panel */
-  --field: #07111e;
-  --line: #17324a;
-  --line-panel: #1d4560;
-  --line-control: #35627f;
-  --strip: #0e2b40;
-  --accent: #56e0ff;
-  --accent-bright: #d6fbff;
+  --bg: #050b14;
+  --panel-top: #0e2031;
+  --panel: #0a1523;
+  --field: #0b1726;
+  --line: #214962;
+  --line-panel: #28708b;
+  --line-control: #6298b7;
+  --strip: #102b40;
+  --accent: #51deff;
+  --accent-bright: #ceffff;
   --xp: #ffc15a;
-  --violet: #a993ff;
-  --done: #5ee0a8;
-  --text: #eef6fd;
-  --text-muted: #a9c3d8;
+  --violet: #af9bff;
+  --text: #edf3fa;
+  --text-muted: #c2d8ea;
   --danger: #ff8a7a;
 
-  /* Oxanium's figures share one width, so clocks do not shift as they tick. */
-  --font-display: "Oxanium Variable", "Oxanium", "Segoe UI", system-ui, sans-serif;
-  --font-mono: var(--font-display);
+  --font-display: "Orbitron Variable", "Orbitron", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -37,10 +32,7 @@
   --radius: 1px;
   --target: 44px; /* minimum touch target */
 
-  /* Cut corners: top right and bottom left, on everything with an edge. */
-  --cut: 3px 18px;
-  --cut-small: 2px 10px;
-  --ease-out: cubic-bezier(.16, 1, .3, 1);
-
   color-scheme: dark;
 }
+
+:where(:root[data-motion="reduced"]) *, :where(:root[data-motion="reduced"]) *::before, :where(:root[data-motion="reduced"]) *::after { animation: none !important; transition-duration: 0.01ms !important; }

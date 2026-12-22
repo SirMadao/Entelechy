@@ -1,4 +1,3 @@
-@layer base {
 .sanctuary-grid {
   display:grid;
   grid-template-columns:minmax(0,2fr) minmax(315px,1fr);
@@ -81,4 +80,3 @@
 .sanctuary-grid .dial .spin:not(.reverse) {animation-duration:22s}
 :root:not([data-motion=reduced]) .finish-wave {position:absolute;inset:14%;pointer-events:none;background:radial-gradient(circle,transparent 40%,#63efffaa 44%,transparent 48%);opacity:0;animation:session-finish .58s}
 @keyframes session-finish {from{transform:scale(.35);opacity:1}to{transform:scale(1.15);opacity:0}}
-}
