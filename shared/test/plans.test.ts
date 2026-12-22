@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MAX_EXERCISE_NAME, MAX_MOVE_NAME, MAX_SETS, MOVE_SECONDS, type Workout, type WorkoutSet } from "../src/athlete";
 import { londonInstant } from "../src/chronos";
-import { HYBRID_STRETCHES, ROTATION, SESSIONS, session, targetFor, weekPlan } from "../src/plans";
+import { DEFAULT_ROUTINES, ROUTINES_RESET_AT, foldRoutines } from "../src/athlete";
+import { newId } from "../src/ids";
+import { ROTATION, SCHEDULE, SESSIONS, session, targetFor, weekPlan } from "../src/plans";
 import { BUILT_IN_TESTS } from "../src/sport";
 
 // Wednesday 14 April 2027, London.
@@ -32,45 +34,71 @@ describe("sessions", () => {
     }
   });
 
-  it("stretch presets are valid routines", () => {
-    for (const moves of Object.values(HYBRID_STRETCHES)) {
+  it("recommended routines are valid and replace routines saved before the reset", () => {
+    for (const moves of Object.values(DEFAULT_ROUTINES)) {
       for (const m of moves) {
         expect(m.name.length).toBeLessThanOrEqual(MAX_MOVE_NAME);
         expect(m.seconds).toBeGreaterThanOrEqual(MOVE_SECONDS.min);
         expect(m.seconds).toBeLessThanOrEqual(MOVE_SECONDS.max);
       }
     }
+    const set = (createdAt: number) => ({ id: newId(createdAt), kind: "routine.set" as const, ref: newId(createdAt), deviceId: "d", createdAt, body: { kind: "morning" as const, moves: [{ name: "Old", seconds: 30 }] } });
+    expect(foldRoutines([set(ROUTINES_RESET_AT - 1)]).morning).toMatchObject({ custom: false, moves: DEFAULT_ROUTINES.morning });
+    expect(foldRoutines([set(ROUTINES_RESET_AT + 1)]).morning.custom).toBe(true);
+  });
+
+  it("every weekday has one plan and no hard session sits the day before football", () => {
+    for (const days of Object.values(SCHEDULE)) {
+      expect(days.map((d) => d.dow)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      expect(days[6]!.kind).toBe("football");
+      const saturday = days[5]!.session ? session(days[5]!.session)! : null;
+      expect(saturday === null || ["aerobic", "prevention", "upper"].includes(saturday.focus)).toBe(true);
+    }
   });
 });
 
 describe("weekPlan", () => {
-  const today = "2027-04-14";
+  // Monday 12, Tuesday 13, Wednesday 14 April 2027.
+  it("gives today's session by weekday and when to do it", () => {
+    const mon = weekPlan([], "2027-04-12");
+    expect(mon.next?.id).toBe("prevention");
+    expect(mon.reason).toMatch(/06:05/);
+    expect(weekPlan([], "2027-04-15").next?.id).toBe("strength-a");
+    expect(weekPlan([], "2027-04-16").next?.id).toBe("strength-b");
+    expect(weekPlan([], "2027-04-17").next?.id).toBe("aerobic");
+    expect(weekPlan([], "2027-04-12", "exam").next?.id).toBe("prevention");
+    expect(weekPlan([], "2027-04-15", "exam").next?.id).toBe("minimum");
+  });
 
-  it("suggests the first open session and ticks off ones logged this week by title", () => {
-    const plan = weekPlan([w("2027-04-12", titled("strength-a")), w("2027-04-05", titled("speed"))], today);
-    expect(plan.slots.map((s) => s.done)).toEqual([true, false, false, false, false]);
+  it("marks sessions done when logged any day this week and names missed ones", () => {
+    const plan = weekPlan([w("2027-04-12", titled("prevention"))], "2027-04-14");
+    expect(plan.days.map((d) => d.state)).toEqual(["done", "missed", "today", "later", "later", "later", "later"]);
     expect(plan.next?.id).toBe("speed");
+    expect(plan.reason).toMatch(/Missed Upper body/);
+    const swapped = weekPlan([w("2027-04-13", titled("speed"))], "2027-04-14");
+    expect(swapped.next).toBeNull();
+    expect(swapped.reason).toMatch(/already done/);
   });
 
-  it("holds speed back the day after a hard session or a match", () => {
-    const afterStrength = weekPlan([w("2027-04-13", titled("strength-a"))], today);
+  it("lets speed follow upper body, but swaps it for an easy run after a legs-hard session or a match", () => {
+    expect(weekPlan([w("2027-04-13", titled("upper"))], "2027-04-14").next?.id).toBe("speed");
+    const afterStrength = weekPlan([w("2027-04-13", titled("strength-b"))], "2027-04-14");
     expect(afterStrength.next?.id).toBe("aerobic");
-    expect(afterStrength.reason).toMatch(/fresh legs/);
-    const afterMatch = weekPlan([w("2027-04-12", titled("strength-a"))], today, "normal", ["2027-04-13"]);
-    expect(afterMatch.next?.id).toBe("aerobic");
+    expect(afterStrength.reason).toMatch(/speed tomorrow/);
+    expect(weekPlan([], "2027-04-14", "normal", ["2027-04-13"]).next?.id).toBe("aerobic");
   });
 
-  it("suggests nothing on a match day, after today's session, or once the week is done", () => {
-    expect(weekPlan([], today, "normal", [today]).next).toBeNull();
-    expect(weekPlan([w(today, titled("aerobic"))], today).next).toBeNull();
-    const done = weekPlan([w("2027-04-12", titled("minimum")), w("2027-04-12", titled("aerobic")), w("2027-04-13", titled("minimum"))], today, "exam");
-    expect(done.slots.every((s) => s.done)).toBe(true);
-    expect(done.next).toBeNull();
+  it("suggests nothing on rest and football days, or after today's session", () => {
+    expect(weekPlan([], "2027-04-13", "exam").next).toBeNull();
+    const sunday = weekPlan([], "2027-04-18", "normal", ["2027-04-18"]);
+    expect(sunday.next).toBeNull();
+    expect(sunday.days[6]!.done).toBe(true);
+    expect(weekPlan([w("2027-04-12", titled("strength-a"))], "2027-04-12").next).toBeNull();
   });
 
-  it("counts one workout for one slot when a session appears twice", () => {
-    const plan = weekPlan([w("2027-04-12", titled("minimum"))], today, "exam");
-    expect(plan.slots.map((s) => s.done)).toEqual([true, false, false]);
+  it("keeps one rotation list per mode for older callers", () => {
+    expect(ROTATION.normal).toEqual(["prevention", "upper", "speed", "strength-a", "strength-b", "aerobic"]);
+    expect(ROTATION.exam).toEqual(["prevention", "minimum", "aerobic"]);
   });
 });
 
