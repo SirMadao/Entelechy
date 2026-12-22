@@ -1,3 +1,4 @@
+@layer base {
 .ath .ath-player {padding:24px 14px}
 .ath-player > strong {font-size:clamp(20px,3vw,30px); display:block; margin:12px auto}
 .stretch-stage {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:24px; margin:16px auto}
@@ -37,4 +38,5 @@
 @media(max-width:740px){
   .stretch-stage .pose {padding:5px}
   .stretch-stage .pose svg {height:124px}
+}
 }

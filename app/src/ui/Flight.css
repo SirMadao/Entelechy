@@ -1,3 +1,4 @@
+@layer base {
 .flight {position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:#010407;isolation:isolate;overflow:hidden;animation:lift-off 1.48s both;pointer-events:auto}
 .flight::before {content:"";position:absolute;inset:0;background:linear-gradient(#3edbff1a 1px,transparent 1px),linear-gradient(90deg,#3edbff1a 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(ellipse,#000,transparent 70%);animation:grid-wake 1.25s both}
 .flight strong {position:relative;font:700 clamp(18px,4.6vw,58px) var(--font-display);letter-spacing:.38em;padding-left:.38em;color:#ebfcff;background:#020b13;padding-block:14px}
@@ -35,3 +36,4 @@
 .shell .od-task .od-stat {letter-spacing:.04em}
 
 :root[data-motion=reduced] .module-transition {display:none!important}
+}

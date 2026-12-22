@@ -1,3 +1,4 @@
+@layer base {
 .cockpit .lday { min-width:0; }
 .cockpit .lday .panel-head { margin-bottom:0; }
 .cockpit .lday .mono { color:var(--text-muted); font-size:14px; }
@@ -16,4 +17,5 @@
   .day-strip { width:calc(100% * var(--day-hours) / 3); }
   .cockpit .lday .panel-head { gap:4px; }
   .cockpit .lday .mono { order:1; width:100%; font-size:12px; }
+}
 }

@@ -1,24 +1,8 @@
+@layer base {
 .frame .shell .panel {
   padding: var(--panel-inset);
-  --entry: 0ms;
-}
-.frame .shell .panel h2 {
-  font: 700 13px/1.45 var(--font-mono);
-  letter-spacing: .13em;
-  color: var(--xp);
-  text-transform: uppercase;
 }
 .frame .shell :is(time,.mono,.hud-number,.cap) {font-family:var(--font-mono);font-variant-numeric:tabular-nums}
-.frame .shell .panel:hover {border-color:var(--accent)}
-.frame .shell .panel:nth-child(4n+2){--entry:40ms}
-.frame .shell .panel:nth-child(4n+3){--entry:80ms}
-.frame .shell .panel:nth-child(4n){--entry:120ms}
-.frame .hud-sky::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#91faff08 0 1px,transparent 1px 4px)}
-:root:not([data-motion=reduced]) .frame .shell .panel::before {animation:bracket-lock 180ms var(--entry) backwards}
-:root:not([data-motion=reduced]) .frame .shell .panel {animation:frame-online 200ms calc(var(--entry) + 40ms) backwards}
-:root:not([data-motion=reduced]) .frame .shell .panel > :is(header,h2:not(.ath h2),.panel-head,figure,p,.days) {animation:frame-online 240ms calc(var(--entry) + 80ms) backwards}
-@keyframes bracket-lock {from{transform:scale(.98);opacity:0}}
-@keyframes frame-online {from{opacity:.36}}
 
 /* Panel navigation keeps the same shape and contrast after a visit. */
 .frame .shell .panel-head {flex-wrap:wrap;row-gap:var(--space-2)}
@@ -45,3 +29,4 @@
 }
 .frame .shell .panel-head > a:focus-visible {outline-color:var(--accent)}
 .frame .shell :is(.chip,.block):focus-visible {outline-offset:calc(-2 * var(--radius))}
+}

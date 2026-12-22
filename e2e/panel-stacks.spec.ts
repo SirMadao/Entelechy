@@ -22,8 +22,11 @@ test("Academy and Odyssey stack the shorter column independently",async({page})=
     const panel=(selector:string)=>page.locator(selector).first().locator("xpath=ancestor::section[1]");
     await expect(panel(second)).toBeVisible();
     if(page.viewportSize()!.width>1100){
-      const a=(await panel(first).boundingBox())!,b=(await panel(second).boundingBox())!;
-      expect(b.y-a.y-a.height).toBeLessThan(32);
+      // Retry while the panels are still rising into place.
+      await expect(async()=>{
+        const a=(await panel(first).boundingBox())!,b=(await panel(second).boundingBox())!;
+        expect(b.y-a.y-a.height).toBeLessThan(32);
+      }).toPass({timeout:5000});
     }
     if(route==="odyssey")await expect(panel(second).getByText("Open Academy →")).toHaveClass(/od-action/);
   }

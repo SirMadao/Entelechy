@@ -1,3 +1,4 @@
+@layer base {
 .ath, .ath-grid, .ath-radar, .ath-fields {
   display:grid;
   gap:16px;
@@ -115,3 +116,4 @@
 .ath-week span {border:1px solid var(--line); padding:4px 8px; font-size:13px}
 .ath-week span[data-done="true"] {border-color:var(--accent); color:var(--accent)}
 .ath-target b {color:var(--accent); font:600 13px var(--font-mono); margin:0}
+}

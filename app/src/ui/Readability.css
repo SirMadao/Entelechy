@@ -1,3 +1,4 @@
+@layer base {
 .overview .next li {
   padding:var(--space-3) var(--space-4);
   margin-block:var(--space-2);
@@ -29,3 +30,4 @@
 .chronos2 .legend {flex-wrap:wrap;row-gap:var(--space-2);padding-bottom:var(--space-3)}
 .chronos2 .selection .save-destination {line-height:1.5;color:var(--accent-bright);padding-block:var(--space-2)}
 .chronos2 .inputs small {color:var(--text-muted);font-weight:600}
+}

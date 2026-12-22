@@ -1,3 +1,4 @@
+@layer base {
 .shell .parts thead th,.shell .topic-list h3,.shell .ath-tests .panel-head {position:sticky;top:0;z-index:2;background:var(--panel)}
 .shell .topic-list h3 {padding:8px;letter-spacing:.05em}
 .shell :is(.ath-item,.od-task,.topic-list li,.chronos2 .block):hover {box-shadow:inset 2px 0 var(--accent),inset 0 0 24px #28dfff14}
@@ -14,3 +15,4 @@
 @keyframes score-lock {from{transform:rotate(-155deg);opacity:.2}to{transform:rotate(-90deg)}}
 @keyframes snap-slot {from{transform:translateY(-5px)}66%{transform:translateY(2px)}}
 @keyframes due-pulse {to{opacity:.74}}
+}

@@ -3,12 +3,12 @@ import { createRoot } from "react-dom/client";
 import "./motion";
 import { App } from "./App";
 import { keepUpToDate } from "./update";
-import "@fontsource-variable/orbitron";
+import "@fontsource-variable/oxanium";
 import "@fontsource-variable/inter";
-import "@fontsource/ibm-plex-mono/400.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/motion.css";
+import "./styles/deck.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

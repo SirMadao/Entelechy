@@ -1,3 +1,4 @@
+@layer base {
 .cockpit .week .day {padding-bottom:56px}
 .cockpit .week .day i {left:24%;width:52%;bottom:4px;transform-origin:bottom;background:linear-gradient(var(--accent),#165976);box-shadow:none}
 .cockpit .week .today i {box-shadow:0 0 12px #51deff99;min-height:2px}
@@ -60,4 +61,5 @@
 .frame:has(.cockpit) :is(input,textarea,[contenteditable]:not([contenteditable="false"])) {
   -webkit-user-select:text;
   user-select:text;
+}
 }

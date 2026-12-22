@@ -1,3 +1,4 @@
+@layer base {
 .mapping .touch-topic, .mapping .touch-save { display:none; }
 @media (max-width:760px) {
   .mapping .map-row { grid-template-columns:repeat(3,minmax(0,1fr)) 44px; gap:8px; padding:8px 4px; }
@@ -11,4 +12,5 @@
   .mapping .touch-save { display:inline-flex; }
   .mapping [aria-labelledby="unmapped-title"] .primary { display:none; }
   .mapping .map-row { scroll-margin-bottom:80px; }
+}
 }

@@ -49,10 +49,10 @@ function mondayOf(day: string): string {
 // The clock ticks every second. Keep the three date formatters between renders.
 const dateFormat = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC", ...options });
-const weekdayFormat = dateFormat({ weekday: "short" });
+const weekdayFormat = dateFormat({ weekday: "long", month: "long" });
 const examFormat = dateFormat({ year: "numeric" });
 const weekFormat = dateFormat({});
-const longDate = (day: string) => weekdayFormat.format(new Date(`${day}T12:00:00Z`)).toUpperCase();
+const longDate = (day: string) => weekdayFormat.format(new Date(`${day}T12:00:00Z`));
 const examDate = (day: string) => examFormat.format(new Date(`${day}T12:00:00Z`));
 
 interface Plan { key: string; title: string; from: number; to: number; tone: string; google: boolean }
@@ -88,38 +88,45 @@ function InstrumentRim() {
   );
 }
 
-const Reactor = memo(function Reactor() {
+interface RingArc { from: number; to: number; tone: string }
+
+/** An arc of the day, midnight at the top. `from` and `to` are fractions of 24 hours. */
+function DayArc({ r, arc, width }: { r: number; arc: RingArc; width: number }) {
+  // A short gap keeps back-to-back blocks apart; a very short block still shows.
+  const length = Math.max(0.006, arc.to - arc.from - 0.004);
+  return <circle cx="100" cy="100" r={r} pathLength="1" stroke={arc.tone} strokeWidth={width}
+    strokeDasharray={`${length} 1`} transform={`rotate(${arc.from * 360 - 90} 100 100)`} />;
+}
+
+/**
+ * The day as an instrument: planned blocks on the outer track, focus done on
+ * the inner one, and a gold hand at the time now. `plan` and `focus` are JSON
+ * so the ring only redraws when the day changes, not on every clock tick.
+ */
+const DayRing = memo(function DayRing({ plan, focus, now, big, small }: { plan: string; focus: string; now: number; big: string; small: string }) {
   return (
     <div className="reactor" aria-hidden="true">
       <InstrumentLayer>
-        <circle cx="100" cy="100" r="98" fill="var(--bg)" stroke="none" />
+        <circle cx="100" cy="100" r="98" fill="#02060dcc" opacity=".9" />
+        <circle cx="100" cy="100" r="86" strokeWidth="9" opacity=".12" />
+        <circle cx="100" cy="100" r="77" strokeWidth="4" opacity=".1" />
+        {Array.from({ length: 24 }, (_, h) => (
+          <path key={h} d={h % 6 ? "M100 3v3" : "M100 3v5"} strokeWidth={h % 6 ? 0.8 : 1.8} opacity={h % 6 ? 0.55 : 1} transform={`rotate(${h * 15} 100 100)`} />
+        ))}
+        {(JSON.parse(plan) as RingArc[]).map((arc, i) => <DayArc key={i} r={86} width={9} arc={arc} />)}
+        {(JSON.parse(focus) as RingArc[]).map((arc, i) => <DayArc key={i} r={77} width={4} arc={arc} />)}
+        <g transform={`rotate(${now * 360} 100 100)`} stroke="var(--xp)">
+          <path d="M100 7v21" strokeWidth="2" /><path d="M96 2h8l-4 7z" fill="var(--xp)" stroke="none" />
+        </g>
       </InstrumentLayer>
-      <InstrumentRim />
-      <ReactorSweep centre={100} radius={83} />
-      <InstrumentLayer>
-        <circle cx="100" cy="100" r="76" opacity=".3" />
-        <circle cx="100" cy="100" r="63" strokeWidth="8" opacity=".34" />
-        <circle cx="100" cy="100" r="57" opacity=".4" />
-        <circle cx="100" cy="100" r="37" strokeWidth="3" opacity=".14" />
+      <ReactorSweep centre={100} radius={70} />
+      <InstrumentLayer motion="spin reverse coil-layer">
+        <circle cx="100" cy="100" r="66" pathLength="20" strokeWidth="6" strokeDasharray=".81 .19" opacity=".55" />
       </InstrumentLayer>
       <InstrumentLayer motion="spin rotor">
-        <circle cx="100" cy="100" r="72" pathLength="100" strokeDasharray="10 2 2 1 9 1" strokeWidth="2" />
+        <circle cx="100" cy="100" r="58" pathLength="100" strokeDasharray="22 3 2 6" strokeWidth="1.2" opacity=".8" />
       </InstrumentLayer>
-      <InstrumentLayer motion="spin reverse coil-layer">
-        <circle className="coils" cx="100" cy="100" r="63" pathLength="20" strokeWidth="8" strokeDasharray=".81 .19" />
-      </InstrumentLayer>
-      <InstrumentLayer motion="reactor-core">
-        <defs>
-          <radialGradient id="core">
-            <stop stopColor="var(--accent-bright)" />
-            <stop offset=".09" stopColor="var(--accent)" />
-            <stop offset=".22" stopColor="var(--accent)" stopOpacity=".35" />
-            <stop offset=".85" stopColor="var(--accent)" stopOpacity=".04" />
-            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="100" cy="100" r="39" stroke="none" fill="url(#core)" />
-      </InstrumentLayer>
+      <div className="day-ring-read"><strong>{big}</strong><span>{small}</span></div>
     </div>
   );
 });
@@ -331,6 +338,13 @@ export function Cockpit() {
   }
   const nextPlan = plan.find(p => p.to > now);
   const upcoming = plan.find(p => p.from > now);
+  const livePlan = plan.find(p => p.from <= now && now < p.to);
+  const ringEdge = livePlan?.to ?? upcoming?.from ?? null;
+  const ringArcs = (spans: { from: number; to: number; tone: string }[]) => JSON.stringify(spans.map((sp) => ({
+    from: (Math.max(sp.from, winFrom) - winFrom) / (winTo - winFrom), to: (Math.min(sp.to, winTo) - winFrom) / (winTo - winFrom), tone: sp.tone,
+  })));
+  const ringPlan = ringArcs(planLane.map((p) => ({ from: p.from, to: p.to, tone: p.tone })));
+  const ringFocus = ringArcs(focusLane.map((sp) => ({ from: Math.min(sp.from, minute), to: Math.min(sp.to, Math.max(minute, sp.from)), tone: "var(--done)" })));
   const elapsed = plan.filter(p => p.to <= now);
   const lastPlan = elapsed[elapsed.length - 1];
   const recapMs = lastPlan ? focusLane.reduce((ms, span) =>
@@ -344,11 +358,17 @@ export function Cockpit() {
       <div className="cards top3">
         <section className="panel now-card" aria-labelledby="now-title">
           <div>
-            <h2 id="now-title">Now</h2>
-            <div className="mono date-line"><Icon name="chronos" />{longDate(today)}</div>
+            <h2 id="now-title" className="date-line">{longDate(today)}</h2>
             <div className="clock" data-testid="clock">{clockNow}</div>
+            <p className="now-next">{livePlan
+              ? <>Now, until {showClock(minuteOfDay(livePlan.to))}<strong>{livePlan.title}</strong></>
+              : upcoming
+                ? <>Next, at {showClock(minuteOfDay(upcoming.from))}<strong>{upcoming.title}</strong></>
+                : <>Nothing else planned today</>}</p>
           </div>
-          <Reactor />
+          <DayRing plan={ringPlan} focus={ringFocus} now={(minute - winFrom) / (winTo - winFrom)}
+            big={ringEdge === null ? "Clear" : duration(Math.ceil((ringEdge - minute) / 60_000) * 60_000)}
+            small={livePlan ? "left" : upcoming ? "until next" : "ahead"} />
         </section>
 
         <section className="panel level" aria-labelledby="lvl-title">
