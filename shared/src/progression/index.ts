@@ -4,6 +4,7 @@
  */
 import type { AttemptView, PaperView } from "../academy/papers";
 import type { ExamDate } from "../academy/revision";
+import type { Todo } from "../todos";
 import { levelFor, type Level, type XpBlock, type XpGain } from "../xp";
 import { achievementStatuses, type AchievementStatus } from "./achievements";
 import { buildFacts, type AthleteEvent, type ProgSession } from "./facts";
@@ -26,6 +27,8 @@ export interface ProgressionInput {
   exams: readonly ExamDate[];
   /** Athlete's workouts and stretches (`athleteEvents`); null leaves Athlete out, so its quests are not offered. */
   athlete?: readonly AthleteEvent[] | null;
+  /** Chronos to-dos (`foldTodos`), which earn a little XP when ticked (D-065). */
+  todos?: readonly Todo[];
   /** The title Dan chose (`foldWorn`), or null. */
   worn: string | null;
   now: number;

@@ -14,7 +14,7 @@ import "./Draft.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ACTIVITIES, activity, ACTIVITY_KINDS, addDays, BLOCK_SUBJECTS, blocksOnDay, blockTitle, londonInstant,
-  MAX_ACTIVITY_NAME, minuteOfDay, showClock, type Activity, type ActivityBody, type ActivityKind, type ActivityList, type BlockBody, type BlockView,
+  MAX_ACTIVITY_NAME, minuteOfDay, showClock, TODO_ACTIVITY, type Activity, type ActivityBody, type ActivityKind, type ActivityList, type BlockBody, type BlockView,
 } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { newId } from "../../../shared/src/ids";
@@ -24,9 +24,14 @@ import {
   CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, mirrorGoogle, updateEvent, type CalEvent, type GoogleStatus,
 } from "../google";
 import { db, sync, useNow } from "../state";
+import { deleteTodo, loadTodos } from "../db/todos";
+import { TODO_BLOCK_MIN, type Todo, type TodoList } from "../../../shared/src/todos";
 import { Icon } from "./Icon";
+import { listName, TODO_DRAG, TodoLists } from "./Todos";
 
 const SUBJECT_KEY = "chronos.subject";
+const TAB_KEY = "chronos.tab";
+type Tab = "activities" | TodoList;
 const UNDO_MS = 7000;
 const GOOGLE_TONE = "#abbcff";
 const needsSubject = (a: Activity) => a.kind === "revision" || a.kind === "paper";
@@ -51,7 +56,7 @@ interface Item {
   event?: CalEvent;
 }
 type Selection = { type: "draft" } | { type: "block"; id: string } | { type: "google"; key: string } | null;
-interface Draft { activityId: string; start: number; min: number }
+interface Draft { activityId: string; start: number; min: number; todo?: { id: string; title: string } }
 interface Pending { message: string; run: () => Promise<void>; undo: () => void }
 
 /** Side-by-side lanes for items that overlap, as in the design. */
@@ -84,6 +89,8 @@ export function Chronos() {
   const [day, setDay] = useState(today);
   const [blocks, setBlocks] = useState<BlockView[]>([]);
   const [acts, setActs] = useState<ActivityList>({ active: [...ACTIVITIES], all: [...ACTIVITIES] });
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [tab, setTab] = useState<Tab>("activities");
   const [toolId, setToolId] = useState<string>(ACTIVITIES[0]!.id);
   const [subject, setSubject] = useState<string>(BLOCK_SUBJECTS[0]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -114,10 +121,12 @@ export function Chronos() {
   const refresh = useCallback(async () => {
     setBlocks(await loadBlocks(db));
     setActs(await loadActivities(db));
+    setTodos(await loadTodos(db));
   }, []);
   useEffect(() => {
     void refresh();
     void getMeta<string>(db, SUBJECT_KEY).then((s) => s && setSubject(s));
+    void getMeta<Tab>(db, TAB_KEY).then((t) => t && setTab(t));
   }, [refresh]);
   useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
 
@@ -223,7 +232,7 @@ export function Chronos() {
     }
     if (draft) {
       const a = activity(draft.activityId, acts.all) ?? tool;
-      list.push({ key: "draft", type: "draft", name: a.name, tone: a.colour, from: draft.start, to: Math.min(1440, draft.start + draft.min) });
+      list.push({ key: "draft", type: "draft", name: draft.todo?.title ?? a.name, tone: a.colour, from: draft.start, to: Math.min(1440, draft.start + draft.min) });
     }
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -277,23 +286,32 @@ export function Chronos() {
     setDraft({ activityId: a.id, start, min: Math.max(MIN_ACTIVITY_MINUTES, Math.min(a.defaultMin, 1440 - start)) });
     setSelection({ type: "draft" });
   };
+  const draftTodo = (start: number, t: { id: string; title: string }, min = TODO_BLOCK_MIN) => {
+    setDraft({ activityId: TODO_ACTIVITY.id, start, min: Math.min(min, 1440 - start), todo: { id: t.id, title: t.title } });
+    setSelection({ type: "draft" });
+  };
+  /** A tap on an empty slot moves a to-do that is being planned; otherwise it drafts the chosen activity. */
+  const tapSlot = (start: number) => (draft?.todo ? draftTodo(start, draft.todo, draft.min) : makeDraft(start));
   const slotAt = (clientY: number) => {
     const r = axis.current!.getBoundingClientRect();
     return Math.max(0, Math.min(1425, Math.floor(((clientY - r.top) / r.height) * 96) * 15));
   };
-  const pickTool = (a: Activity) => {
+  const startOnScreen = () => {
     const el = scroller.current;
     const hourOnScreen = el && axis.current ? Math.round((el.scrollTop / axis.current.offsetHeight) * 24) + 1 : 16;
-    makeDraft(draft?.start ?? Math.min(23, hourOnScreen) * 60, a);
+    return draft?.start ?? Math.min(23, hourOnScreen) * 60;
   };
+  const pickTool = (a: Activity) => makeDraft(startOnScreen(), a);
+  const pickTab = (t: Tab) => { setTab(t); void setMeta(db, TAB_KEY, t); };
 
   /* ---------- saving and deleting ---------- */
 
-  const blockBody = (a: Activity, start: number, min: number, subj: string | null): BlockBody => ({
+  const blockBody = (a: Activity, start: number, min: number, subj: string | null, todo?: { id: string; title: string }): BlockBody => ({
     activityId: a.id,
     subject: needsSubject(a) ? subj ?? subject : null,
     start: londonInstant(day, start),
     end: londonInstant(day, start + min),
+    ...(todo ? { title: todo.title, todoId: todo.id } : {}),
   });
 
   const commit = async () => {
@@ -304,7 +322,7 @@ export function Chronos() {
 
     if (selected.type === "draft") {
       const a = selectedAct ?? tool;
-      const body = blockBody(a, start, min, null);
+      const body = blockBody(a, start, min, null, draft?.todo);
       const id = newId();
       const title = blockTitle(body, acts.all);
       await createBlock(db, id, body);
@@ -323,7 +341,7 @@ export function Chronos() {
     if (selected.type === "block" && selected.block) {
       const b = selected.block;
       const a = activity(b.activityId, acts.all) ?? tool;
-      const body = blockBody(a, start, min, b.subject);
+      const body = blockBody(a, start, min, b.subject, b.todoId && b.title ? { id: b.todoId, title: b.title } : undefined);
       await editBlock(db, b.id, body);
       await refresh();
       if (connected) {
@@ -384,6 +402,16 @@ export function Chronos() {
     }
   };
 
+  const removeTodo = (t: Todo) => {
+    const key = `t:${t.id}`;
+    hide(key);
+    later({
+      message: "To-do deleted",
+      undo: () => unhide(key),
+      run: async () => { await deleteTodo(db, t.id); await refresh(); unhide(key); sync.soon(); },
+    });
+  };
+
   const saveActivity = async (id: string | null, body: ActivityBody) => {
     if (id) await editActivity(db, id, body);
     const made = id ?? (await createActivity(db, body));
@@ -442,7 +470,16 @@ export function Chronos() {
       <div className="planner">
         <div className="rail">
           <section className="panel library" aria-labelledby="acts-title">
-            <h2 id="acts-title" className="panel-title">Activities</h2>
+            <h2 id="acts-title" className="panel-title">{tab === "activities" ? "Activities" : "To-dos"}</h2>
+            <div className="library-tabs" role="tablist" aria-label="Activities and to-dos">
+              {(["activities", "day", "week"] as const).map((t) => (
+                <button key={t} role="tab" aria-selected={tab === t} onClick={() => pickTab(t)}>{t === "activities" ? "Activities" : listName(t, day, today)}</button>
+              ))}
+            </div>
+            {tab !== "activities" ? (
+              <TodoLists list={tab} day={day} today={today} todos={todos.filter((t) => !hidden.has(`t:${t.id}`))} blocks={blocks}
+                changed={refresh} fail={fail} onPlan={(t) => draftTodo(startOnScreen(), t)} onDelete={removeTodo} onDragEnd={() => setCursor(null)} />
+            ) : <>
             <ul className="chips" role="listbox" aria-label="Activities">
               {visibleActs.map((a) => (
                 <li key={a.id} role="option" aria-selected={a.id === tool.id} tabIndex={0} draggable className={a.id === tool.id ? "chip sel" : "chip"}
@@ -461,6 +498,7 @@ export function Chronos() {
             </ul>
             <button className="new" onClick={() => setEditor({ id: null })}>＋ New activity</button>
             <p className="hint">{!items.length && !allDay.length && !gError && <strong>No timed blocks shown. </strong>}Drag an activity onto the day or select a time slot.</p>
+            </>}
           </section>
 
           <section className="panel selection" aria-labelledby="sel-title">
@@ -513,13 +551,15 @@ export function Chronos() {
           {allDay.length > 0 && <p className="allday">All day: {allDay.map((e) => e.title).join(", ")}</p>}
           <div className="scroll" ref={scroller} tabIndex={0} aria-label="Full day, midnight to midnight" data-testid="day-scroll">
             <div className="axis" ref={axis} data-testid="track"
-              onClick={(e) => { if (e.target === e.currentTarget) makeDraft(slotAt(e.clientY)); }}
+              onClick={(e) => { if (e.target === e.currentTarget) tapSlot(slotAt(e.clientY)); }}
               onDragOver={(e) => { e.preventDefault(); setCursor(slotAt(e.clientY)); }}
               onDragLeave={() => setCursor(null)}
               onDrop={(e) => {
                 e.preventDefault();
                 const a = activity(e.dataTransfer.getData("text/x-entelechy-activity"), acts.active);
+                const todo = todos.find((t) => t.id === e.dataTransfer.getData(TODO_DRAG));
                 if (a) makeDraft(slotAt(e.clientY), a);
+                else if (todo) draftTodo(slotAt(e.clientY), todo);
                 setCursor(null);
               }}>
               {Array.from({ length: 25 }, (_, i) => <time key={i} className="tick" style={{ top: `${(100 * i) / 24}%` }}>{showClock(i * 60)}</time>)}

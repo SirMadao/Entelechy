@@ -18,6 +18,7 @@ import {
 import { liveSession, levelCost } from "../../../shared/src/xp";
 import { loadAcademy } from "../db/academy";
 import { loadBlocks, loadActivities } from "../db/chronos";
+import { loadTodos } from "../db/todos";
 import { acceptQuest, dropQuest, loadProgressionChoices, wearTitle } from "../db/progression";
 import { currentSession, loadSessions } from "../db/timer";
 import { getMeta } from "../db/write";
@@ -27,12 +28,12 @@ import { Loading } from "./Shell";
 import "../styles/odyssey.css";
 
 async function readData() {
-  const [{ sessions }, academy, blocks, choices, athlete, activities, me] = await Promise.all([
-    loadSessions(db), loadAcademy(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db), loadActivities(db), getMeta<string>(db, "deviceId"),
+  const [{ sessions }, academy, blocks, choices, athlete, activities, todos, me] = await Promise.all([
+    loadSessions(db), loadAcademy(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db), loadActivities(db), loadTodos(db), getMeta<string>(db, "deviceId"),
   ]);
   const finished = sessions.filter(s => !s.discarded && s.state === "finished");
   // Read-only here: this runs inside a live query, which may not write (deviceId() can).
-  return { sessions, me: me ?? null, finished, academy, blocks, choices, athlete, activities };
+  return { sessions, me: me ?? null, finished, academy, blocks, choices, athlete, activities, todos };
 }
 type Data = Awaited<ReturnType<typeof readData>>;
 
@@ -43,7 +44,7 @@ function calculate(data: Data, now: number) {
   const live = open && liveSession(open, now);
   return progression({
     sessions: live ? [...finished, live] : finished, papers: academy.papers,
-    attempts: academy.attempts, exams: academy.exams, blocks, athlete: data.athlete.events, ...choices, now,
+    attempts: academy.attempts, exams: academy.exams, blocks, athlete: data.athlete.events, todos: data.todos, ...choices, now,
   });
 }
 
@@ -156,7 +157,7 @@ function activityNames(data: Data, prog: Progression) {
       return id && activity(id, data.activities.all)?.name || "Sanctuary";
     }
     if (g.source === "quest") return quests.get(g.ref) ?? "Quest bonus";
-    return { plan: "Plan kept", paper: "Academy paper", athlete: "Athlete" }[g.source];
+    return { plan: "Plan kept", paper: "Academy paper", athlete: "Athlete", todo: "To-do" }[g.source];
   };
 }
 
@@ -237,7 +238,7 @@ function Board({ prog, now, save, data }: { prog: Progression; now: number; save
   const gains = prog.ledger.filter(g => dayKey(g.at) === today);
   const sources = new Map<Gain["source"], number>();
   for (const g of gains) sources.set(g.source, (sources.get(g.source) ?? 0) + g.xp);
-  const names = { focus: "Sanctuary focus", plan: "Plans kept", quest: "Quest rewards", athlete: "Athlete", paper: "Academy papers" };
+  const names = { focus: "Sanctuary focus", plan: "Plans kept", quest: "Quest rewards", athlete: "Athlete", todo: "To-dos", paper: "Academy papers" };
   const total = gains.reduce((sum, g) => sum + g.xp, 0);
   return <>
     <Profile prog={prog} />
