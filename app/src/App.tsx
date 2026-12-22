@@ -14,14 +14,15 @@ import { DataPanel } from "./ui/DataPanel";
 import { DevicesPanel } from "./ui/DevicesPanel";
 import { MotionPanel } from "./ui/MotionPanel";
 import { watchRounds } from "./ui/rounds";
-import { Review } from "./ui/Review";
 import { Sanctuary } from "./ui/Sanctuary";
-import { Shell, useRoute } from "./ui/Shell";
+import { Loading, Shell, useRoute } from "./ui/Shell";
 import { PairPanel, SyncFooter } from "./ui/SyncPanel";
 
 const athlete = () => import("./ui/Athlete");
 const Athlete = lazy(() => loadModule(athlete));
-/** Fetch Athlete soon after opening, so it also opens offline and after an update replaces its file. */
+const observatory = () => import("./ui/Observatory");
+const Observatory = lazy(() => loadModule(observatory));
+/** Fetch these soon after opening, so they also open offline and after an update replaces their files. */
 const PRELOAD_MS = 4000;
 
 export function App() {
@@ -29,7 +30,7 @@ export function App() {
   useEffect(watchRounds, []);
   useEffect(() => sync.start(), []);
   useEffect(() => {
-    const timer = setTimeout(() => void athlete().catch(() => undefined), PRELOAD_MS);
+    const timer = setTimeout(() => { for (const load of [athlete, observatory]) void load().catch(() => undefined); }, PRELOAD_MS);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
@@ -55,7 +56,7 @@ export function App() {
       {route === "cockpit" && <Cockpit />}
       {route === "academy" && <Academy />}
       {route === "chronos" && <Chronos />}
-      {route === "review" && <Review />}
+      {route === "observatory" && <Suspense fallback={<Loading />}><Observatory /></Suspense>}
       </ErrorBoundary>
       <ErrorBoundary quiet={route !== "odyssey"}><Odyssey visible={route === "odyssey"} /></ErrorBoundary>
     </Shell>

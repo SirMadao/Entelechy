@@ -1,8 +1,5 @@
 /* Weekly review. Still on purpose: only the shared panel entrance moves (D-071). */
 .review { --rv-gap: var(--space-4); }
-.review .rv-nav { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--rv-gap); }
-.review .rv-nav h2 { min-width: 190px; justify-content: center; font: 600 17px var(--font-mono); letter-spacing: 0; }
-.review .rv-nav h2::before { display: none; }
 .review h3 { margin: var(--space-5) 0 0; font: 13px var(--font-mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-muted); }
 .review small { display: block; margin-top: var(--space-1); font-size: 13px; line-height: 1.4; color: var(--text-muted); }
 .review .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
