@@ -3,10 +3,11 @@
  * are in shared/src/academy/sheet-sync.ts; this file does the reading and writing.
  *
  * A pass runs after a device pushes revision ticks, about once a minute while
- * a device is open and syncing, and when Academy asks. Entelechy writes only
- * the "Last Reviewed" and "# of Reviews" cells of topic rows, nothing else.
+ * a device is open and syncing, and when Academy asks. A pass writes only the
+ * "Last Reviewed" and "# of Reviews" cells of topic rows. Dan's own edits in the
+ * Sheet view (D-069) also reach "Difficulty" and "Notes". Nothing else is written.
  */
-import { planSync, readTab, SHEET_DEVICE, type CellWrite, type SheetState, type SyncRow, type SyncTick } from "../../shared/src/academy/sheet-sync";
+import { parseEdit, planSync, readTab, SHEET_DEVICE, type CellWrite, type SheetEdit, type SheetFields, type SheetState, type SyncRow, type SyncTick } from "../../shared/src/academy/sheet-sync";
 import { foldTicks } from "../../shared/src/academy/revision";
 import { dayKey } from "../../shared/src/day";
 import { newId } from "../../shared/src/ids";
@@ -65,16 +66,38 @@ async function readSheet(env: GoogleEnv, now: number, f: typeof fetch, id: strin
   return { title: meta.properties.title, rows: read.flat(), tabs: read.length };
 }
 
+async function send(env: GoogleEnv, now: number, f: typeof fetch, id: string, valueInputOption: "RAW" | "USER_ENTERED", data: { range: string; values: unknown[][] }[]): Promise<void> {
+  if (!data.length) return;
+  const res = await call(env, now, f, `${API}/${id}/values:batchUpdate`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ valueInputOption, data }),
+  });
+  if (!res.ok) throw await googleProblem(res, "Sheets");
+}
+
 async function writeCells(env: GoogleEnv, now: number, f: typeof fetch, id: string, writes: CellWrite[]): Promise<void> {
   const data = writes.flatMap((w) => [
     // An ISO date typed in is read as a date in every locale, and the cell keeps its own format.
     { range: `${quoted(w.tab)}!${w.dateCol}${w.line}`, values: [[w.date ?? ""]] },
     ...(w.countCol && w.count !== null ? [{ range: `${quoted(w.tab)}!${w.countCol}${w.line}`, values: [[w.count]] }] : []),
   ]);
-  const res = await call(env, now, f, `${API}/${id}/values:batchUpdate`, {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ valueInputOption: "USER_ENTERED", data }),
-  });
-  if (!res.ok) throw await googleProblem(res, "Sheets");
+  await send(env, now, f, id, "USER_ENTERED", data);
+}
+
+/** Writes Dan's edit if the row still says what he saw, and brings `rows` up to date with it. */
+async function applyEdit(env: GoogleEnv, now: number, f: typeof fetch, id: string, rows: SyncRow[], edit: SheetEdit): Promise<void> {
+  const row = rows.find((r) => r.key === edit.key);
+  if (!row) throw new GoogleError(412, "That row is no longer in the Sheet.");
+  const cols: Record<keyof SheetFields, string | null> = { date: row.dateCol, count: row.countCol, difficulty: row.difficultyCol, notes: row.notesCol };
+  const fields = Object.keys(edit.change) as (keyof SheetFields)[];
+  for (const k of fields) {
+    if (!cols[k] || row[k] === "other" || row[k] === null && k === "count") throw new GoogleError(422, "That cell holds a formula or something else Entelechy won't overwrite. Change it in Google Sheets.");
+    if (row[k] !== edit.seen[k]) throw new GoogleError(412, "That cell was changed in the Sheet a moment ago, so your edit was not saved. The latest is shown now.");
+  }
+  const cell = (k: keyof SheetFields) => ({ range: `${quoted(row.tab)}!${cols[k]}${row.line}`, values: [[edit.change[k] ?? ""]] });
+  await send(env, now, f, id, "USER_ENTERED", fields.filter((k) => k !== "notes").map(cell));
+  // RAW keeps a note such as "1/2" as typed, rather than turning it into a date.
+  await send(env, now, f, id, "RAW", fields.filter((k) => k === "notes").map(cell));
+  Object.assign(row, edit.change);
 }
 
 async function loadTicks(db: D1Database): Promise<SyncTick[]> {
@@ -102,7 +125,7 @@ function insertRecords(db: D1Database, records: EntRecord[], now: number): D1Pre
 }
 
 /** One pass. `soon` skips the wait between passes. Does nothing when no Sheet is linked or a pass is already running. */
-export async function syncSheet(env: GoogleEnv, now: number, f: typeof fetch = fetch, soon = false): Promise<SheetResult> {
+export async function syncSheet(env: GoogleEnv, now: number, f: typeof fetch = fetch, soon = false, edit?: SheetEdit, table?: (rows: SyncRow[]) => void): Promise<SheetResult> {
   const result: SheetResult = { ran: false, ticked: 0, removed: 0, written: 0 };
   if (!configured(env)) return result;
   const claim = await env.DB.prepare("UPDATE google_sheet SET started_at = ?, busy_until = ? WHERE id = 1 AND busy_until < ? AND started_at <= ?")
@@ -114,7 +137,10 @@ export async function syncSheet(env: GoogleEnv, now: number, f: typeof fetch = f
     if (!allows(await signIn(env))) throw new GoogleError(409, "Google needs you to sign in again and tick the Google Sheets box.");
     const { title, rows, tabs } = await readSheet(env, now, f, link.spreadsheet_id);
     if (!tabs) throw new GoogleError(422, "No subject tab was found: each needs its specification code (7357, 9FM0 or H446) at the top and Topic and Last Reviewed columns.");
-    const plan = planSync(rows, await loadTicks(env.DB), JSON.parse(link.state) as SheetState, { today: dayKey(now), linkedAt: link.linked_at, newId: () => newId(now) });
+    table?.(rows);
+    if (edit) await applyEdit(env, now, f, link.spreadsheet_id, rows, edit);
+    const cleared = edit?.change.date === null ? [edit.key] : [];
+    const plan = planSync(rows, await loadTicks(env.DB), JSON.parse(link.state) as SheetState, { today: dayKey(now), linkedAt: link.linked_at, newId: () => newId(now), cleared });
 
     const record = (kind: string, ref: string, body: unknown) => ({ id: newId(now), kind, ref, deviceId: SHEET_DEVICE, createdAt: now, body }) as EntRecord;
     const records = [
@@ -131,6 +157,11 @@ export async function syncSheet(env: GoogleEnv, now: number, f: typeof fetch = f
     if (plan.writes.length) {
       await writeCells(env, now, f, link.spreadsheet_id, plan.writes);
       await save(plan.after).run();
+      for (const w of plan.writes) {
+        const r = rows.find((x) => x.key === w.key)!;
+        r.date = w.date;
+        if (w.count !== null) r.count = w.count;
+      }
       result.written = plan.writes.length;
     }
     const skipped = rows.filter((r) => !r.codes.length || r.date === "other").map((r) => `${r.tab}, row ${r.line}: ${r.title}`);
@@ -138,9 +169,35 @@ export async function syncSheet(env: GoogleEnv, now: number, f: typeof fetch = f
       .bind(now, title, JSON.stringify(skipped), link.linked_at).run();
     return result;
   } catch (err) {
-    await env.DB.prepare("UPDATE google_sheet SET busy_until = 0, problem = ? WHERE id = 1").bind(err instanceof GoogleError ? err.message : "The last sync failed. It will try again.").run();
+    // An edit that could not be made is told to the screen that made it; the sync itself is fine.
+    if (err instanceof GoogleError && edit && (err.status === 412 || err.status === 422)) await env.DB.prepare("UPDATE google_sheet SET busy_until = 0 WHERE id = 1").run();
+    else await env.DB.prepare("UPDATE google_sheet SET busy_until = 0, problem = ? WHERE id = 1").bind(err instanceof GoogleError ? err.message : "The last sync failed. It will try again.").run();
     throw err;
   }
+}
+
+export type TableRow = Pick<SyncRow, "key" | "subject" | "section" | "ref" | "title" | "date" | "count" | "difficulty" | "notes">;
+export interface SheetTable { rows: TableRow[]; url: string; ticked: number; removed: number }
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The Sheet as a table for Academy, after a sync pass and, when given one, an edit (D-069). */
+export async function sheetTable(env: GoogleEnv, now: number, f: typeof fetch = fetch, input?: unknown): Promise<SheetTable> {
+  const edit = input === undefined ? undefined : parseEdit(input, dayKey(now));
+  if (edit === null) throw new GoogleError(400, "That is not something this cell can hold.");
+  const link = await linked(env);
+  if (!link) throw new GoogleError(404, "No Sheet is linked yet.");
+  // A minute's pass may be running. It takes a second or two, so wait for it rather than turn Dan away.
+  for (let i = 0; i < 12; i++) {
+    let rows: SyncRow[] = [];
+    const r = await syncSheet(env, now + i * 500, f, true, edit, (all) => { rows = all; });
+    if (r.ran) return {
+      rows: rows.map(({ key, subject, section, ref, title, date, count, difficulty, notes }) => ({ key, subject, section, ref, title, date, count, difficulty, notes })),
+      url: `https://docs.google.com/spreadsheets/d/${link.spreadsheet_id}/edit`, ticked: r.ticked, removed: r.removed,
+    };
+    await pause(500);
+  }
+  throw new GoogleError(503, "The Sheet is busy syncing. Try again in a moment.");
 }
 
 /** Links a Sheet by its address and runs the first pass. */
