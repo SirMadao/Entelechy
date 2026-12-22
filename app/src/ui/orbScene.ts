@@ -1,6 +1,7 @@
 import { bloom } from "./NexusBloom";
 
-export type Signal={phase:string; calm:boolean; level:number; data:Uint8Array};
+/** `run` goes up each time Nexus opens, which replays the ignition flash. */
+export type Signal={phase:string; calm:boolean; run:number; level:number; data:Uint8Array};
 export type SceneStart={surface:OffscreenCanvas; glow:OffscreenCanvas; signal:Signal};
 
 const tau = 2 * Math.PI;
@@ -54,12 +55,23 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
   if(!c)throw new Error("Canvas unavailable");
   let signal=initial, frame=0, last=0, angle=0, pulse=0, speed=.24;
   const bands=new Float32Array(initial.data.length);
-  const began=performance.now();
+  let began=performance.now();
+  // A slow graphics chip gets a smaller canvas rather than fewer frames.
+  let late=0, drawn=0;
   let fx:ReturnType<typeof bloom>;
   function draw(ms:number){
       const {calm,phase,level,data}=signal;
       if(!calm)frame=requestAnimationFrame(draw);
-      if(!calm && last && ms-last<14)return;
+      // Caps very fast screens near 60-80 frames a second. 14 ms made 75 and 144 Hz screens skip unevenly.
+      if(!calm && last && ms-last<10)return;
+      if(!calm && last){
+        drawn++;
+        if(ms-last>25)late++;
+        if(drawn===60){
+          if(late>24 && el.width>320)el.width=el.height=Math.round(el.width*.75);
+          drawn=late=0;
+        }
+      }
       const dt=Math.min(.12,Math.max(0,(ms-last)/1000));
       last=ms;
       const listening=!calm && phase==="Listening";
@@ -149,6 +161,11 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
     }
 
   draw(began);
+  // The renderer outlives many openings, so it has to survive the GPU being reset (sleep, driver update).
+  const lost=(e:Event)=>{e.preventDefault();fx=undefined;};
+  const restored=()=>{fx=bloom(glow);if(signal.calm)draw(performance.now());};
+  glow.addEventListener("webglcontextlost",lost);
+  glow.addEventListener("webglcontextrestored",restored);
   const warm=requestAnimationFrame(()=>{
     fx=bloom(glow);
     if(signal.calm)draw(performance.now());
@@ -157,9 +174,10 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
     update(next:Signal){
       const changed=signal.calm!==next.calm;
       if(next.phase!==signal.phase) bands.fill(0);
+      if(next.run!==signal.run){began=performance.now();drawn=late=0;}
       signal=next;
-      if(changed){cancelAnimationFrame(frame);draw(performance.now());}
+      if(changed){cancelAnimationFrame(frame);last=0;draw(performance.now());}
     },
-    dispose(){cancelAnimationFrame(warm);cancelAnimationFrame(frame);fx?.dispose();}
+    dispose(){glow.removeEventListener("webglcontextlost",lost);glow.removeEventListener("webglcontextrestored",restored);cancelAnimationFrame(warm);cancelAnimationFrame(frame);fx?.dispose();}
   };
 }
