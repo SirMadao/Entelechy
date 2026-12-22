@@ -28,11 +28,16 @@ import { deleteTodo, loadTodos } from "../db/todos";
 import { TODO_BLOCK_MIN, type Todo, type TodoList } from "../../../shared/src/todos";
 import { Icon } from "./Icon";
 import { listName, TODO_DRAG, TodoLists } from "./Todos";
+import { dowOf, planDay, type Slot } from "../../../shared/src/week-template";
+import { WeekTemplate } from "./WeekTemplate";
+import { SkillPlan } from "./SkillPlan";
 
 const SUBJECT_KEY = "chronos.subject";
 const TAB_KEY = "chronos.tab";
 type Tab = "activities" | TodoList;
 const UNDO_MS = 7000;
+/** The Worker sends 20 changes to Google a pass; a whole week of routine blocks needs a few. */
+const MIRROR_PASSES = 6;
 /** Google changes on its own, so an open day is read again this often, and on coming back to the app. */
 const GOOGLE_EVERY_MS = 5 * 60_000;
 const GOOGLE_TONE = "#abbcff";
@@ -228,7 +233,8 @@ export function Chronos() {
   const toGoogle = useCallback(async (): Promise<string | null> => {
     await sync.now();
     try {
-      const r = await mirrorGoogle();
+      let r = await mirrorGoogle();
+      for (let i = 1; i < MIRROR_PASSES && r.pending > 0 && !r.failed?.length; i++) r = await mirrorGoogle();
       await loadGoogle();
       // The other blocks went through; say which ones Google refused (review 006, S3).
       const failed = r.failed ?? [];
@@ -460,6 +466,35 @@ export function Chronos() {
     }
   };
 
+  /** Copies the weekly routine onto real days (D-068), around what is already there. */
+  const planRoutine = async (days: string[], template: Slot[][]) => {
+    const from = londonInstant(days[0]!, 0);
+    const to = londonInstant(addDays(days[days.length - 1]!, 1), 0);
+    const mine = (await loadBlocks(db)).filter((b) => !b.deleted);
+    // Google's copies of deleted blocks are about to go, so only events that are not Entelechy's count as busy.
+    const events = connected ? (await listEvents(from, to)).filter((e) => !e.allDay && !e.blockId) : [];
+    const made: string[] = [];
+    let clashes = 0;
+    for (const d of days) {
+      const plan = planDay(template[dowOf(d)]!, d, [...mine, ...events], Date.now());
+      clashes += plan.clashes;
+      for (const body of plan.blocks) { const id = newId(); await createBlock(db, id, body); made.push(id); }
+    }
+    await refresh();
+    const left = clashes ? ` ${clashes} left out because something is already there.` : "";
+    if (!made.length) { notify(clashes ? `Nothing added.${left}` : "Nothing left to add: those slots have passed."); return; }
+    const message = `${made.length} ${made.length === 1 ? "block" : "blocks"} added from your routine.${left}`;
+    setToast({
+      message,
+      undo: () => {
+        setToast(null);
+        void (async () => { for (const id of made) await deleteBlock(db, id); await refresh(); if (connected) await toGoogle(); else sync.soon(); })().catch(fail);
+      },
+    });
+    if (connected) void toGoogle().then((problem) => { if (problem) setGError((e) => e ?? problem); });
+    else sync.soon();
+  };
+
   const removeTodo = (t: Todo) => {
     const key = `t:${t.id}`;
     hide(key);
@@ -654,6 +689,9 @@ export function Chronos() {
           </div>
         </section>
       </div>
+
+      <WeekTemplate day={day} today={today} now={now} acts={acts} planDays={planRoutine} changed={refresh} notify={notify} />
+      <SkillPlan today={today} blocks={blocks} fail={fail} />
 
       <div className="toast" role="status">
         {toast && <>{toast.message}{toast.undo && <button onClick={toast.undo}>Undo</button>}<button className="toast-close" aria-label="Close notice" onClick={() => setToast(null)}>×</button></>}

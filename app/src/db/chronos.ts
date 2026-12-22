@@ -1,5 +1,6 @@
 /** Chronos storage: planned blocks and Dan's own activities (R10, D-050). */
 import { foldActivities, foldBlocks, type ActivityBody, type ActivityList, type BlockBody, type BlockView } from "../../../shared/src/chronos";
+import { foldTemplate, missingActivities, parseWeekFile, resolveWeek, type Slot } from "../../../shared/src/week-template";
 import { newId } from "../../../shared/src/ids";
 import type { EntelechyDb } from "./db";
 import { write } from "./write";
@@ -39,3 +40,23 @@ export async function editActivity(db: EntelechyDb, id: string, body: ActivityBo
   await write(db, "activity.edit", id, body, { now });
 }
 
+
+export async function loadTemplate(db: EntelechyDb): Promise<Slot[][]> {
+  return foldTemplate(await db.records.where("kind").equals("template.day").toArray());
+}
+
+/** Saves one weekday of the weekly routine (D-068). */
+export async function saveTemplateDay(db: EntelechyDb, dow: number, slots: Slot[], now = Date.now()): Promise<void> {
+  await write(db, "template.day", newId(now), { dow, slots }, { now });
+}
+
+/** Loads a routine file: makes the activities it needs, then saves its days. Days not in the file stay as they were. */
+export async function importWeek(db: EntelechyDb, text: string, now = Date.now()): Promise<number> {
+  const file = parseWeekFile(text);
+  for (const a of missingActivities(file, (await loadActivities(db)).all)) await createActivity(db, a, now);
+  const acts = await loadActivities(db);
+  const days = resolveWeek(file, acts.active, acts.all);
+  for (const d of days) await saveTemplateDay(db, d.dow, d.slots, now);
+  for (const t of file.tracks) await write(db, "track.set", t.id, t.body, { now });
+  return days.length;
+}
