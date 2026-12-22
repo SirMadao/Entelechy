@@ -175,7 +175,7 @@ export function Academy() {
   return (
     <div className="academy">
       <section className="strip" aria-label="Past paper">
-        <button className="link" onClick={() => showView("overview")}>← Overview</button>
+        <button className="back" onClick={() => showView("overview")}>← Overview</button>
         <h2>Past paper</h2>
         <select aria-label="Paper" value={paper?.id ?? NEW} onChange={(e) => choose(e.target.value)}>
           {papers.map((p) => <option key={p.id} value={p.id}>{paperName(p)}</option>)}

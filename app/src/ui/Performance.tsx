@@ -98,7 +98,7 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
       <p>Best results in the last 90 days</p>
       {axis.from.map(x=><div key={x.test.id} className="ath-item">{x.test.name}<b>{value(x.test,x.result)} · {x.score}/100</b></div>)}
       {!axis.from.length && <p>No recent results for this axis.</p>}
-      <button className="link" onClick={()=>select(undefined)}>All scores</button>
+      <button className="back" onClick={()=>select(undefined)}>All scores</button>
     </> : <><h2>Overall score</h2>
       <strong className="ath-number">{current.overall ?? "—"}</strong> / 100
       <p>{current.filled} of 5 axes measured · Only recent results count.</p>
