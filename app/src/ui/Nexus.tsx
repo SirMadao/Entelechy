@@ -8,6 +8,8 @@ import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../..
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
+import { noteAsked } from "../nexus/briefing";
+import { readyCalendar } from "../nexus/calendar";
 import { canSpeak, listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
 import { Mic, Orb as OrbView } from "./NexusOrb";
 import { Source } from "./NexusSource";
@@ -134,16 +136,26 @@ export function Nexus() {
     reset();
     const id=session.current;
     setError(""); setInput(""); setPhase("Thinking");
+    const spoken=voice&&canSpeak();
+    // Sentences are spoken in turn as they arrive, without waiting for the whole reply.
+    let speech=Promise.resolve();
+    let begun=false;
+    function sayNext(sentence:string){
+      if(!spoken||session.current!==id) return;
+      begun=true;
+      setPhase("Speaking");
+      speech=speech.then(()=>session.current===id?speak(sentence):undefined).catch(()=>{});
+    }
     try {
-      const [answer,records]=await Promise.all([askNexus(db,said),db.records.toArray()]);
+      const [answer,records]=await Promise.all([askNexus(db,said,Date.now(),sayNext),db.records.toArray()]);
+      void noteAsked(db,said).catch(()=>{});
       if(session.current!==id) return;
-      const spoken=voice&&canSpeak();
       setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now()),spoken}]);
       if(spoken){
-        setPhase("Speaking");
-        await speak(answer.reply).catch(()=>{});
+        if(!begun) sayNext(answer.reply);
+        await speech;
         // A conversation: once Nexus has finished speaking, listen for the reply straight away.
-        if(session.current===id) return void talk(FOLLOW_UP_TRIES);
+        if(session.current===id && !answer.end) return void talk(FOLLOW_UP_TRIES);
       }
     } catch {
       if(session.current===id){setError("I couldn’t process that, sir. Please try again.");setInput(said);}
@@ -151,6 +163,8 @@ export function Nexus() {
   }
   function show(said="",voice=false){
     setOpen(true);
+    // Fetched while Dan is still talking, so the answer never waits on Google.
+    readyCalendar();
     if(said) void ask(said,voice);
   }
   /**
