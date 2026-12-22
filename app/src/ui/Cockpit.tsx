@@ -1,7 +1,7 @@
 import { AddPractice, DailyWords } from "./CockpitExtras";
 import { loadPractice } from "../db/practice";
 import { PRACTICE_ACTIVITY, type PracticeItem } from "../../../shared/src/practice";
-import { InstrumentLayer, ReactorSweep, SecondHand, ServoIris, ServoJaws } from "./ReactorSweep";
+import { InstrumentLayer, ReactorSweep, SecondHand, ServoJaws, Vortex } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import { NexusBrief } from "./NexusBrief";
 import "./DayRecap.css";
@@ -109,7 +109,6 @@ const Reactor = memo(function Reactor() {
         <circle cx="100" cy="100" r="76" opacity=".3" />
         <circle cx="100" cy="100" r="63" strokeWidth="8" opacity=".34" />
         <circle cx="100" cy="100" r="57" opacity=".4" />
-        <circle cx="100" cy="100" r="37" strokeWidth="3" opacity=".14" />
       </InstrumentLayer>
       <InstrumentLayer motion="spin scale-ring">
         <ScaleRing />
@@ -120,7 +119,7 @@ const Reactor = memo(function Reactor() {
         <circle className="coils" cx="100" cy="100" r="63" pathLength="20" strokeWidth="8" strokeDasharray=".81 .19" />
       </InstrumentLayer>
       <ReactorSweep centre={100} radius={83} />
-      <ServoIris />
+      <Vortex />
       <SecondHand />
     </div>
   );

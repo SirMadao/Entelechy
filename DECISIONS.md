@@ -50,7 +50,7 @@ Date: 2026-12-22 · Status: approved (Dan, on seeing the pictures: "yh it can go
 
 Decision:
 1. **The V1 HUD look stays.** A full redraw was shown to Dan the same day and turned down: "I like the old one better but I like how clean this design looks". Only movement, small machine details and shared finishes are added, all in `app/src/styles/machine.css`.
-2. **What moves.** The dial has iris blades and a gold hand for the seconds. The level badge, Sanctuary dial and Odyssey emblem have clamps that turn, settle and hold. Two doors open between modules, then panels lock into place.
+2. **What moves.** The dial has a turning spiral at its centre (Dan asked for it in place of the first version's iris blades, 2026-12-22) and a gold hand for the seconds. The level badge, Sanctuary dial and Odyssey emblem have clamps that turn, settle and hold. Two doors open between modules, then panels lock into place.
 3. **One finish.** Page titles use the same lettering in every module, and tabs share one style.
 4. **Smooth by rule.** Movement uses transform and opacity only, nothing flickers or steps, and everything rests off screen, in the background and under Nexus. Screens also come to rest: only the Cockpit dial, the Odyssey emblem and a running timer keep moving, because one small endless effect makes the whole window redraw (Dan, the same evening: "animations r kinda laggy"). A device that drops frames on two module changes in a row gets a lighter mode until the app is reopened. Reduce Motion still turns it all off.
 
