@@ -16,8 +16,10 @@ export const NEXUS_PROVIDER = "Anthropic";
  * Claude Sonnet 5.5's price per million tokens, checked on 18 December 2026.
  * It has no long-prompt price step (Haiku 5.5 had one at 100,000 tokens), so
  * the factor is 1; the fields stay so a future model with a step can set them.
+ * Caching the fixed part of the prompt costs 1.25 times the input price to
+ * store and 0.05 times to read back within five minutes (D-066).
  */
-export const PRICE = { input: 2, output: 10, longPromptTokens: 100_000, longPromptFactor: 1 } as const;
+export const PRICE = { input: 2, output: 10, longPromptTokens: 100_000, longPromptFactor: 1, cacheWrite: 1.25, cacheRead: 0.05 } as const;
 
 /** Pounds per dollar used for the cap. The real rate is lower (about 0.75–0.8), so this overstates spending. */
 export const GBP_PER_USD = 0.85;
@@ -27,13 +29,18 @@ export const CAP_PENCE = 200;
 export interface Usage {
   input_tokens: number;
   output_tokens: number;
+  /** Counted separately from input_tokens by Anthropic. */
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
 }
 
 /** Cost of one request in micro-dollars, rounded up. */
 export function costMicroUsd(u: Usage): number {
-  const factor = u.input_tokens > PRICE.longPromptTokens ? PRICE.longPromptFactor : 1;
+  const written = u.cache_creation_input_tokens ?? 0;
+  const read = u.cache_read_input_tokens ?? 0;
+  const factor = u.input_tokens + written + read > PRICE.longPromptTokens ? PRICE.longPromptFactor : 1;
   // $X per million tokens is X micro-dollars per token.
-  return Math.ceil((u.input_tokens * PRICE.input + u.output_tokens * PRICE.output) * factor);
+  return Math.ceil(((u.input_tokens + written * PRICE.cacheWrite + read * PRICE.cacheRead) * PRICE.input + u.output_tokens * PRICE.output) * factor);
 }
 
 /** The cap in micro-dollars. */

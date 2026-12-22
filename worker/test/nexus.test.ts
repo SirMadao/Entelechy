@@ -76,8 +76,13 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
     expect(api.sent[0]!.url).toBe("https://api.anthropic.com/v1/messages");
     expect(body.model).toBe("claude-sonnet-5-5");
     expect(body.messages).toEqual([{ role: "user", content: "log some push-ups please" }]);
-    expect(String(body.system)).toContain("Today is 2027-01-14");
-    expect(String(body.system)).toContain("Google Calendar: not connected");
+    const system = body.system as { text: string; cache_control?: unknown }[];
+    // The part that never changes comes first and is cached; today's facts come after it.
+    expect(system.map((s) => !!s.cache_control)).toEqual([true, false]);
+    expect(system[0]!.text).not.toContain("2027");
+    expect(body.thinking).toEqual({ type: "between_tools" });
+    expect(system[1]!.text).toContain("Today is 2027-01-14");
+    expect(system[1]!.text).toContain("Google Calendar: not connected");
     expect((body.tools as { name: string }[]).map((t) => t.name)).toContain("plan_block");
     expect(await holds()).toBe(0);
     expect(await (await call("/api/nexus/status", { cookie })).json()).toMatchObject({ configured: true, requests: 1, spentPence: 2 });
@@ -142,5 +147,63 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
     expect(await (await call("/api/nexus/summary", { method: "POST", cookie, body: { facts } })).json()).toMatchObject({ text: "A strong week, Daniel." });
     expect((await call("/api/nexus/summary", { method: "POST", cookie, body: { facts: { ...facts, mood: "low" } } })).status).toBe(400);
     expect(api.sent.length).toBe(1);
+  });
+
+  /** Anthropic's streamed answer: words first, then a tool call. `cut` drops the connection after the words. */
+  function streaming(opts: { cut?: boolean } = {}) {
+    const events: Record<string, unknown>[] = [
+      { type: "message_start", message: { id: "m", type: "message", role: "assistant", model: "claude-sonnet-5-5", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1000, cache_read_input_tokens: 2000, cache_creation_input_tokens: 0, output_tokens: 1 } } },
+      { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Three sets, " } },
+      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "ready to confirm, sir." } },
+      { type: "content_block_stop", index: 0 },
+      ...(opts.cut ? [] : [
+        { type: "content_block_start", index: 1, content_block: { type: "tool_use", id: "t", name: "log_stretch", input: {} } },
+        { type: "content_block_delta", index: 1, delta: { type: "input_json_delta", partial_json: '{"kind":"night"}' } },
+        { type: "content_block_stop", index: 1 },
+        { type: "message_delta", delta: { stop_reason: "tool_use", stop_sequence: null }, usage: { output_tokens: 100 } },
+        { type: "message_stop" },
+      ]),
+    ];
+    const sent: Sent[] = [];
+    const f = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push({ url: String(input instanceof Request ? input.url : input), body: JSON.parse(String(init?.body)) as Record<string, unknown> });
+      return new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
+    }) as typeof fetch;
+    return { f, sent };
+  }
+  const lines = async (res: Response) => (await res.text()).trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+
+  it("streams the words before the tool calls, then the same answer as an ordinary request", async () => {
+    const { call, cookie, holds, env } = await setup({ api: streaming() });
+    const res = await call("/api/nexus/command", { method: "POST", cookie, body: { said: "night stretch please", context: nexusContext([], NOW), stream: true } });
+    const got = await lines(res);
+    expect(got.slice(0, 3)).toEqual([{ text: "Three sets, " }, { text: "ready to confirm, sir." }, { textEnd: true }]);
+    expect(got[3]!.done).toMatchObject({ reply: "Three sets, ready to confirm, sir.", tools: [{ name: "log_stretch", input: { kind: "night" } }] });
+    expect(await holds()).toBe(0);
+    // 1,000 fresh tokens at $2, 2,000 cached at a twentieth of that, 100 out at $10.
+    expect((await env.DB.prepare("SELECT spent FROM nexus_spend").first<{ spent: number }>())!.spent).toBe(2000 + 200 + 1000);
+  });
+
+  it("counts a reply that was cut off at the most it could have cost", async () => {
+    const { call, cookie, holds, env } = await setup({ api: streaming({ cut: true }) });
+    const got = await lines(await call("/api/nexus/command", { method: "POST", cookie, body: { said: "night stretch please", context: nexusContext([], NOW), stream: true } }));
+    expect(got.at(-1)!.error).toBeTruthy();
+    expect(await holds()).toBe(0);
+    expect((await env.DB.prepare("SELECT spent FROM nexus_spend").first<{ spent: number }>())!.spent).toBeGreaterThan(20_000);
+  });
+
+  it("reports the £2 cap in a streamed answer too", async () => {
+    const { call, cookie, env, api } = await setup();
+    await env.DB.prepare("INSERT INTO nexus_spend (month, spent, requests) VALUES ('2027-01', ?, 99)").bind(capMicroUsd() - 100).run();
+    const got = await lines(await call("/api/nexus/command", { method: "POST", cookie, body: { said: "hello there", context: nexusContext([], NOW), stream: true } }));
+    expect(got).toEqual([expect.objectContaining({ status: 402, capPence: 200 })]);
+    expect(api.sent).toEqual([]);
+  });
+
+  it("gives a paired device its calendar, and says when Google is not connected", async () => {
+    const { call, cookie } = await setup();
+    expect((await call("/api/nexus/calendar")).status).toBe(401);
+    expect(await (await call("/api/nexus/calendar", { cookie })).json()).toEqual({ events: null });
   });
 });

@@ -79,23 +79,35 @@ function client(env: NexusEnv, f: typeof fetch): Anthropic {
   return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: f, maxRetries: 1, timeout: 60_000 });
 }
 
-/** A generous estimate of a prompt's tokens from its length (about 3 characters a token, plus the tools). */
-const estimate = (...texts: string[]) => Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 3) + 2500;
+/** A generous estimate of a prompt's tokens from its length (about 3 characters a token, plus the tools and the extra for caching them). */
+const estimate = (...texts: string[]) => Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 3) + 3200;
 
-async function run(env: NexusEnv, now: number, f: typeof fetch, params: Anthropic.MessageCreateParamsNonStreaming, inputTokens: number) {
+/** Hears the reply as it is written, so it can be spoken before the tool calls are finished. */
+export interface Live { text(delta: string): void; textEnd(): void }
+
+async function run(env: NexusEnv, now: number, f: typeof fetch, params: Anthropic.MessageCreateParamsNonStreaming, inputTokens: number, live?: Live) {
   const api = client(env, f);
   const month = spendMonth(dayKey(now));
   const id = newId(now);
-  if (!(await hold(env.DB, id, month, worstCaseMicroUsd(inputTokens, params.max_tokens), now))) {
+  const most = worstCaseMicroUsd(inputTokens, params.max_tokens);
+  if (!(await hold(env.DB, id, month, most, now))) {
     const s = await spending(env.DB, now);
     throw new NexusError("Nexus has reached this month's £2 limit", 402, { spentPence: s.spentPence, capPence: s.capPence });
   }
   let actual: number | null = null;
+  let begun = false;
   try {
-    const message = await api.messages.create(params);
+    const message = live
+      ? await api.messages.stream(params)
+        .on("text", (delta) => { begun = true; live.text(delta); })
+        .on("contentBlock", (b) => { if (b.type === "text") live.textEnd(); })
+        .finalMessage()
+      : await api.messages.create(params);
     actual = costMicroUsd(message.usage);
     return { message, costMicroUsd: actual };
   } catch (err) {
+    // A reply cut off part-way is still billed, but the bill never arrives: count the most it could be.
+    if (begun) actual = most;
     if (err instanceof Anthropic.AuthenticationError) throw new NexusError("The Anthropic API key was refused; check the ANTHROPIC_API_KEY secret", 502);
     if (err instanceof Anthropic.RateLimitError) throw new NexusError("Anthropic is busy; try again in a minute", 503);
     if (err instanceof Anthropic.APIError) throw new NexusError(`Anthropic error ${err.status ?? ""}`.trim(), 502);
@@ -121,24 +133,52 @@ async function result(env: NexusEnv, now: number, extra: Record<string, unknown>
 export type CalendarReader = () => Promise<readonly CalendarItem[] | null>;
 
 /** What Dan said, with the allowlisted context and his Google events: a reply and proposed tool calls. */
-export async function command(env: NexusEnv, input: unknown, now: number, f: typeof fetch, calendar: CalendarReader = async () => null) {
+export async function command(env: NexusEnv, input: unknown, now: number, f: typeof fetch, calendar: CalendarReader = async () => null, live?: Live) {
   const b = (input ?? {}) as { said?: unknown; context?: unknown };
   const said = typeof b.said === "string" ? b.said.trim() : "";
   if (!said || said.length > MAX_SAID) throw new NexusError("say something shorter", 400);
   const context = checkContext(b.context);
   if (!context) throw new NexusError("context refused", 400);
   const events = await calendar().catch(() => "failed" as const);
-  const system = `${NEXUS_SYSTEM}\n\nContext:\n${renderContext(context)}\n${renderCalendar(events, now)}`;
+  const facts = `Context:\n${renderContext(context)}\n${renderCalendar(events, now)}`;
   const { message, costMicroUsd: cost } = await run(env, now, f, {
     model: NEXUS_MODEL,
     max_tokens: 2000,
     output_config: { effort: "low" },
-    system,
+    // No thinking before the reply: Dan is waiting to hear it, and these are short, well-specified asks (D-066).
+    thinking: { type: "between_tools" },
+    // The tools and instructions never change, so they are cached; what changes every time comes after.
+    system: [
+      { type: "text", text: NEXUS_SYSTEM, cache_control: { type: "ephemeral" } },
+      { type: "text", text: facts },
+    ],
     tools: NEXUS_TOOLS as unknown as Anthropic.Tool[],
     messages: [{ role: "user", content: said }],
-  }, estimate(system, said));
+  }, estimate(NEXUS_SYSTEM, facts, said), live);
   if (message.stop_reason === "refusal") return result(env, now, { reply: "I'm afraid that one is outside what I can help with, sir.", tools: [] }, cost);
   return result(env, now, { reply: textOf(message), tools: toolsOf(message, NEXUS_TOOL_NAMES) }, cost);
+}
+
+/**
+ * The same as `command`, sent as it is written: one JSON object a line.
+ * `{text}` is the next piece of the reply, `{textEnd}` says the words are
+ * finished (tool calls may still be coming), then `{done}` carries exactly
+ * what `command` returns, or `{error, status}` says why not.
+ */
+export function commandStream(env: NexusEnv, input: unknown, now: number, f: typeof fetch, calendar: CalendarReader, later: (work: Promise<unknown>) => void): Response {
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = writable.getWriter();
+  const encoder = new TextEncoder();
+  // If Dan closes Nexus mid-reply the writes fail, but the request still finishes and is counted.
+  const line = (o: unknown) => void writer.write(encoder.encode(`${JSON.stringify(o)}\n`)).catch(() => undefined);
+  const work = command(env, input, now, f, calendar, { text: (text) => line({ text }), textEnd: () => line({ textEnd: true }) })
+    .then((done) => line({ done }), (err: unknown) => {
+      if (!(err instanceof NexusError)) console.error(err);
+      line(err instanceof NexusError ? { error: err.message, status: err.status, ...err.extra } : { error: "server error", status: 500 });
+    })
+    .then(() => writer.close().catch(() => undefined));
+  later(work);
+  return new Response(readable, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });
 }
 
 /** The week's figures written up in Nexus's voice. */

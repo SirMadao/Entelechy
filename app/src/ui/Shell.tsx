@@ -2,6 +2,7 @@ import "./Aether.css";
 import { FrameCounter } from "./FrameCounter";
 import { Atmosphere } from "./HudEffects";
 import { Nexus } from "./Nexus";
+import { NexusBriefing } from "./NexusBriefing";
 import "./Navigation.css";
 /**
  * The app frame from the V1 design: title, breadcrumb and module navigation,
@@ -138,6 +139,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
           </div>
           <div className="top-tools">
             <Nexus />
+            <NexusBriefing />
             <button aria-label="Modules" className="cyan menu-button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
               <Icon name="menu" />
               Modules
