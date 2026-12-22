@@ -4,7 +4,7 @@ import "./Sanctuary.css";
 import { liveQuery } from "dexie";
 import { ROUND, type Round } from "./rounds";
 import { ActivityEditor } from "./Chronos";
-import { addDays, londonInstant, type Activity } from "../../../shared/src/chronos";
+import { addDays, londonInstant, minuteOfDay, type Activity } from "../../../shared/src/chronos";
 import { createActivity, editActivity, deleteActivity } from "../db/chronos";
 import { parsePlannedLength } from "../../../shared/src/timer";
 import "./TimerLength.css";
@@ -24,8 +24,8 @@ import {
   confirmSession, finishSession, LAST_SEEN, loadSessions, pauseSession, resumeSession, startSession, trimSession, type SessionView,
 } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
-import { db, sync, useNow } from "../state";
-import { atTimeOnDayOf, duration, timeOfDay } from "./format";
+import { db, onNewRecords, sync, useNow } from "../state";
+import { duration, stoppedAt, timeOfDay } from "./format";
 
 const PLAN = "sanctuary.plannedMin";
 /** XP per focused minute (D-023). The full XP ledger arrives with the progression rules (R6a). */
@@ -170,7 +170,7 @@ export function Sanctuary() {
   }, [me]);
 
   // Pick up sessions arriving from the other device.
-  useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
+  useEffect(() => onNewRecords(() => void refresh()), [refresh]);
 
   /** Runs a change. `fn` gets the moment of the click, taken before any waiting, so events carry the time Dan pressed. */
   const act = async (fn: (at: number) => Promise<unknown>) => {
@@ -186,7 +186,8 @@ export function Sanctuary() {
   };
 
   const finished = sessions.filter((s) => s.state === "finished" && !s.discarded);
-  const today = dayKey(now);
+  // Sanctuary's day runs from 04:00 to 04:00, so before then it is still yesterday's.
+  const today = minuteOfDay(now) < 240 ? addDays(dayKey(now), -1) : dayKey(now);
   const openFocus = open ? focusMs(open.events, now) : 0;
   const from = londonInstant(today, 240);
   const until = londonInstant(addDays(today, 1), 240);
@@ -276,8 +277,10 @@ export function Sanctuary() {
             <button className="primary" onClick={() => act(() => confirmSession(db, longCheck.id))}>Keep it all</button>
             <input aria-label="Stopped at (HH:MM)" placeholder="17:30" value={trimTo} onChange={(e) => setTrimTo(e.target.value)} inputMode="numeric" className="stop-clock" />
             <button onClick={() => act(async () => {
-              const end = atTimeOnDayOf(longCheck.events[0]!.at, trimTo);
-              if (end === null) throw new Error("Type the time as HH:MM");
+              const began = longCheck.events[0]!.at;
+              const ended = longCheck.events[longCheck.events.length - 1]!.at;
+              const end = stoppedAt(began, ended, trimTo);
+              if (end === null) throw new Error(`Type a time between ${timeOfDay(began)} and ${timeOfDay(ended)}, such as 17:30`);
               await trimSession(db, longCheck.id, end);
               await confirmSession(db, longCheck.id);
               setTrimTo("");

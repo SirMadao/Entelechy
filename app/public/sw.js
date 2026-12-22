@@ -2,12 +2,23 @@
 // - /api/ and /version.json are never cached: sync must reach the server or
 //   fail, and the version check must see the newest build.
 // - Page loads try the network first, then fall back to the last saved copy.
+// - The page's own scripts and styles are saved on install, so one visit is
+//   enough to open offline.
 // - Other files (scripts, styles, icons; their names change with each build)
 //   are served from the cache and refreshed in the background.
-const CACHE = "entelechy-app-v3";
+const CACHE = "entelechy-app-v4";
+
+/** Saves the page and the scripts and styles it names. */
+async function savePage(cache) {
+  const res = await fetch("/", { cache: "no-store" });
+  if (!res.ok) throw new Error(`page ${res.status}`);
+  const files = [...(await res.clone().text()).matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  await cache.addAll(files);
+  await cache.put("/", res);
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png?v=2", "/icon-192.png?v=2", "/icon-512.png?v=2", "/logo.svg", "/favicon.svg?v=2", "/favicon.ico?v=2"])));
+  event.waitUntil(caches.open(CACHE).then((c) => Promise.all([savePage(c), c.addAll(["/manifest.webmanifest", "/icon-180.png?v=2", "/icon-192.png?v=2", "/icon-512.png?v=2", "/logo.svg", "/favicon.svg?v=2", "/favicon.ico?v=2"])])));
   self.skipWaiting();
 });
 
@@ -39,6 +50,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     caches.match(req).then((cached) => {
       const fresh = fetch(req).then((res) => {
+        // A file from an older build is gone; the server answers with the page instead. Never keep or run that.
+        if (url.pathname.startsWith("/assets/") && res.headers.get("content-type")?.includes("text/html")) return new Response("Not found", { status: 404 });
         if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));

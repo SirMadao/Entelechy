@@ -26,6 +26,19 @@ describe("focus XP", () => {
     expect(xp.get("b")).toBe(19); // only the 19.1 minutes after "a" ends are its own
     expect(totalXp([session("a", T, 60)])).toBe(60);
   });
+  it("finds kept plans the same way in a full year as in a single day", () => {
+    const DAY = 86_400_000;
+    const sessions = [], blocks = [], want: string[] = [];
+    for (let d = 0; d < 365; d++) {
+      const at = T + d * DAY;
+      sessions.push(session(`a${d}`, at, 25), session(`b${d}`, at + 30 * 60_000, d % 2 ? 30 : 10));
+      blocks.push({ id: `k${d}`, start: at, end: at + 60 * 60_000 });
+      if (d % 2) want.push(`k${d}`); // 55 of 60 minutes; the other days fill only 35
+    }
+    expect(plansKept([...sessions].reverse(), [...blocks].reverse())).toEqual(want);
+    const plans = xpLedger(sessions, new Map(), [], blocks).filter((g) => g.source === "plan");
+    expect(plans.map((g) => g.at)).toEqual(want.map((id) => T + Number(id.slice(1)) * DAY + 60 * 60_000));
+  });
   it("holds back a session over 3 hours until it is confirmed", () => {
     expect(totalXp([session("long", T, 200)])).toBe(0);
     expect(totalXp([session("long", T, 200, true)])).toBe(200);

@@ -45,7 +45,7 @@ export async function languageLayerOn(db: EntelechyDb): Promise<boolean> {
 }
 export const setLanguageLayer = (db: EntelechyDb, on: boolean) => setMeta(db, LANGUAGE_LAYER, on);
 
-async function api<T>(path: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
+export async function api<T>(path: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
   try {
     const res = await fetch(path, { credentials: "same-origin", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
     const data = (await res.json().catch(() => ({}))) as T & { error?: string };
@@ -127,7 +127,7 @@ export async function weeklyReview(db: EntelechyDb, facts: WeekFacts): Promise<{
   return { lines, written: r.data.text, source: { where: "sent", provider: r.data.source.provider, model: r.data.source.model, costPence: r.data.costPence, spentPence: r.data.spentPence, capPence: r.data.capPence } };
 }
 
-async function base64(file: Blob): Promise<string> {
+export async function base64(file: Blob): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

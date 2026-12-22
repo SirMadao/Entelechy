@@ -1,7 +1,12 @@
 /**
- * Training plans for a hybrid athlete who is also a student (D-063,
- * research/R11-hybrid-athlete.md). Sessions are templates for the workout log:
- * starting one fills the workout form with its exercises, and each exercise
+ * Training plans for a hybrid athlete who is also a student (D-063, D-070,
+ * research/R11-hybrid-athlete.md). D-070 pins the sessions to Dan's week:
+ * college 09:00 to 16:00 (Monday ends 13:30), work on Saturday, football on
+ * Sunday afternoon. Dan's own routine (screenshots, 22 December) wakes at
+ * 05:45 with training at 06:05: 20 minutes Monday to Wednesday, about 55 on
+ * Thursday and Friday when lessons start late, a run after Saturday work.
+ *
+ * Sessions are templates for the workout log: starting one fills the workout form with its exercises, and each exercise
  * shows a target worked out from Dan's last numbers (double progression).
  * Nothing new is stored: a workout logged from a session carries the
  * session's title, which is how the week's rotation knows what is done.
@@ -11,7 +16,7 @@
  */
 import { addDays } from "./chronos";
 import { dayKey } from "./day";
-import { lastNumbers, type Move, type StretchKind, type Workout, type WorkoutSet } from "./athlete";
+import { lastNumbers, type Workout, type WorkoutSet } from "./athlete";
 
 export type Progress = "reps" | "hold" | "sets" | "none";
 
@@ -36,7 +41,8 @@ export interface PlanExercise {
   harder?: string;
 }
 
-export type Focus = "strength" | "speed" | "engine" | "aerobic" | "minimum";
+/** "upper" and "prevention" leave the legs fresh, so speed may follow them. */
+export type Focus = "strength" | "upper" | "prevention" | "speed" | "engine" | "aerobic" | "minimum";
 
 export interface Session {
   id: string;
@@ -54,60 +60,84 @@ const PREVENTION_WHY = "Nordics and Copenhagens are the two best-evidenced injur
 
 export const SESSIONS: readonly Session[] = [
   {
-    id: "strength-a", title: "Strength A · legs and push", focus: "strength", minutes: 40,
-    why: "Single-leg strength and pushing power, plus the hamstring and groin work that keeps sprinters and footballers playing. " + PREVENTION_WHY,
-    warmUp: "5 min: easy jog or skipping, then 10 leg swings each way, 10 reverse lunges, 10 push-ups at half effort.",
+    id: "strength-a", title: "Strength A · legs and push", focus: "strength", minutes: 50,
+    why: "Single-leg strength, glutes and pushing power: the base for sprinting, jumping and holding off defenders.",
+    warmUp: "Your morning stretch, then 3 min skipping, 10 reverse lunges and 10 push-ups at half effort. Pair exercises 1+2, 3+4 and 5+6, resting between pairs.",
     exercises: [
       { name: "Bulgarian split squats", sets: 3, reps: [8, 12], perSide: true, rest: 90, progress: "reps", cue: "Rear foot on a chair. Lower under control until the back knee nearly touches.", harder: "Wear a loaded backpack or take 3 seconds to lower." },
       { name: "Push-ups", sets: 3, reps: [8, 20], rest: 90, progress: "reps", cue: "Body in one line, chest to a fist's height off the floor.", harder: "Raise your feet on a chair." },
       { name: "Single-leg Romanian deadlift", sets: 3, reps: [8, 12], perSide: true, rest: 60, progress: "reps", cue: "Hinge at the hip with a soft knee. Hips stay square.", harder: "Hold a loaded backpack." },
       { name: "Pike push-ups", sets: 3, reps: [6, 12], rest: 90, progress: "reps", cue: "Hips high, lower the head between the hands.", harder: "Raise your feet on a chair." },
+      { name: "Hip thrusts", sets: 3, reps: [10, 15], rest: 60, progress: "reps", cue: "Shoulders on the sofa, drive the hips up and squeeze for a second at the top.", harder: "Do them on one leg." },
       { name: "Nordic hamstring curls", sets: 2, reps: [3, 6], rest: 120, progress: "reps", cue: "Feet anchored under a sofa. Lower as slowly as you can, catch yourself with your hands.", harder: "Pause halfway down for 2 seconds." },
-      { name: "Copenhagen plank", sets: 2, seconds: [15, 30], perSide: true, rest: 60, progress: "hold", cue: "Top leg on a chair, hips lifted in a straight line. Start with the knee on the chair.", harder: "Move the chair to the ankle instead of the knee." },
     ],
   },
   {
-    id: "speed", title: "Speed and power", focus: "speed", minutes: 35,
+    id: "prevention", title: "Football armour · injury prevention", focus: "prevention", minutes: 20,
+    why: PREVENTION_WHY + " Light enough for the morning after football.",
+    warmUp: "Your morning stretch is the warm-up. Pair exercises 1+2, 3+4 and 5+6.",
+    exercises: [
+      { name: "Nordic hamstring curls", sets: 2, reps: [3, 6], rest: 60, progress: "reps", cue: "Feet anchored under a sofa. Lower as slowly as you can, catch yourself with your hands.", harder: "Pause halfway down for 2 seconds." },
+      { name: "Copenhagen plank", sets: 2, seconds: [15, 30], perSide: true, rest: 45, progress: "hold", cue: "Top leg on a chair, hips lifted in a straight line. Start with the knee on the chair.", harder: "Move the chair to the ankle instead of the knee." },
+      { name: "Single-leg calf raises", sets: 2, reps: [12, 20], perSide: true, rest: 45, progress: "reps", cue: "On a step, full range: heel below the step to tiptoe.", harder: "Hold a loaded backpack." },
+      { name: "Tibialis raises", sets: 2, reps: [15, 25], rest: 45, progress: "reps", cue: "Back against a wall, heels forward, lift your toes as high as you can.", harder: "Step the heels further from the wall." },
+      { name: "Side plank", sets: 2, seconds: [30, 45], perSide: true, rest: 30, progress: "hold", cue: "Hips high, body in one line.", harder: "Lift the top leg." },
+      { name: "Dead bugs", sets: 2, reps: [8, 12], rest: 30, progress: "reps", cue: "Lower back pressed down, opposite arm and leg reach out slowly.", harder: "Hold the far position for 2 seconds." },
+    ],
+  },
+  {
+    id: "upper", title: "Upper body · push and pull", focus: "upper", minutes: 20,
+    why: "Upper-body strength for shielding the ball and for sprint arm drive, without tiring the legs before speed day.",
+    warmUp: "Your morning stretch, then 10 arm circles each way and 10 push-ups at half effort. Pair exercises 1+2 and 3+4.",
+    exercises: [
+      { name: "Push-ups", sets: 3, reps: [8, 20], rest: 60, progress: "reps", cue: "Body in one line, chest to a fist's height off the floor.", harder: "Raise your feet on a chair." },
+      { name: "Inverted rows", sets: 3, reps: [8, 15], rest: 60, progress: "reps", cue: "Under a sturdy table, body straight, pull the chest to the edge.", harder: "Raise your feet on a chair." },
+      { name: "Pike push-ups", sets: 2, reps: [6, 12], rest: 60, progress: "reps", cue: "Hips high, lower the head between the hands.", harder: "Raise your feet on a chair." },
+      { name: "Pull-ups", sets: 2, reps: [3, 10], rest: 60, progress: "reps", cue: "On a door: a solid interior door, open and wedged with a doorstop on both sides so it cannot swing, a folded towel over the top edge, hands near the hinge side. Full hang to chin over the top. If the door creaks or moves, stop and do rows instead.", harder: "Take 3 seconds to lower." },
+    ],
+  },
+  {
+    id: "speed", title: "Speed and power", focus: "speed", minutes: 20,
     why: "Speed is trained fresh and with full rest. Done tired it turns into conditioning and teaches you to run slowly.",
-    warmUp: "10 min: easy jog, then A-skips, high knees, butt kicks and 3 build-up runs at 60, 75 and 90%.",
+    warmUp: "Your morning stretch, then 3 min easy jog, A-skips, high knees and 3 build-up runs at 60, 75 and 90%. Never sprint cold at 6 am. Flat, lit ground only.",
     exercises: [
-      { name: "Pogo jumps", sets: 3, reps: [15, 20], rest: 60, progress: "reps", cue: "Stiff ankles, quick contacts, barely bend the knees." },
-      { name: "Broad jumps", sets: 4, reps: [3, 3], rest: 90, progress: "none", cue: "Swing the arms, jump far, stick the landing for 2 seconds." },
-      { name: "Lateral bounds", sets: 3, reps: [4, 6], perSide: true, rest: 60, progress: "reps", cue: "Push sideways off one leg, land on the other and hold." },
-      { name: "Acceleration sprints 20 m", sets: 6, reps: [1, 1], rest: 90, progress: "none", cue: "Start from a split stance. Walk back to recover: every rep at full speed." },
-      { name: "Flying sprints 20 m", sets: 4, reps: [1, 1], rest: 150, progress: "none", cue: "Build up over 20 m, then sprint 20 m flat out. Stop if a rep feels slower." },
+      { name: "Pogo jumps", sets: 2, reps: [15, 20], rest: 45, progress: "reps", cue: "Stiff ankles, quick contacts, barely bend the knees." },
+      { name: "Broad jumps", sets: 3, reps: [3, 3], rest: 60, progress: "none", cue: "Swing the arms, jump far, stick the landing for 2 seconds." },
+      { name: "Lateral bounds", sets: 2, reps: [4, 6], perSide: true, rest: 45, progress: "reps", cue: "Push sideways off one leg, land on the other and hold." },
+      { name: "Acceleration sprints 20 m", sets: 5, reps: [1, 1], rest: 75, progress: "none", cue: "Start from a split stance. Walk back to recover: every rep at full speed. Stop if a rep feels slower." },
     ],
   },
   {
-    id: "strength-b", title: "Strength B · pull and posterior chain", focus: "strength", minutes: 40,
-    why: "Pulling balances all the pushing, and strong glutes, calves and Achilles carry sprinting and change of direction.",
-    warmUp: "5 min: easy jog or skipping, then 10 glute bridges, 10 cossack shifts, 5 slow inverted rows.",
+    id: "strength-b", title: "Strength B · pull, hips, knees and ankles", focus: "strength", minutes: 50,
+    why: "Pulling balances all the pushing, and strong glutes, knees, calves and Achilles carry sprinting and change of direction.",
+    warmUp: "Your morning stretch, then 10 glute bridges and 5 slow inverted rows. Pair exercises 1+2, 3+4, 5+6 and 7+8.",
     exercises: [
-      { name: "Pull-ups", sets: 3, reps: [3, 10], rest: 120, progress: "reps", cue: "Full hang to chin over the bar. No bar? Skip and do an extra set of rows.", harder: "Take 3 seconds to lower." },
+      { name: "Pull-ups", sets: 3, reps: [3, 10], rest: 120, progress: "reps", cue: "On a door: a solid interior door, open and wedged with a doorstop on both sides so it cannot swing, a folded towel over the top edge, hands near the hinge side. Full hang to chin over the top. If the door creaks or moves, stop and do rows instead.", harder: "Take 3 seconds to lower." },
       { name: "Inverted rows", sets: 3, reps: [8, 15], rest: 90, progress: "reps", cue: "Under a sturdy table, body straight, pull the chest to the edge.", harder: "Raise your feet on a chair." },
       { name: "Single-leg glute bridges", sets: 3, reps: [10, 15], perSide: true, rest: 60, progress: "reps", cue: "Drive through the heel and hold the top for a second.", harder: "Shoulders on the sofa, pause 3 seconds at the top." },
       { name: "Dips", sets: 3, reps: [5, 12], rest: 90, progress: "reps", cue: "Between two sturdy chairs, shoulders down, elbows back.", harder: "Take 3 seconds to lower." },
       { name: "Single-leg calf raises", sets: 3, reps: [12, 20], perSide: true, rest: 60, progress: "reps", cue: "On a step, full range: heel below the step to tiptoe.", harder: "Hold a loaded backpack." },
-      { name: "Cossack squats", sets: 2, reps: [6, 10], perSide: true, rest: 60, progress: "reps", cue: "Wide stance, sit into one hip with the other leg straight." },
-      { name: "Side plank", sets: 2, seconds: [30, 45], perSide: true, rest: 45, progress: "hold", cue: "Hips high, body in one line.", harder: "Lift the top leg." },
+      { name: "Wall sit", sets: 2, seconds: [30, 60], rest: 60, progress: "hold", cue: "Thighs level, back flat on the wall: strong knees for landing and tackling.", harder: "Lift one heel, or hold a loaded backpack." },
+      { name: "Single-leg balance reach", sets: 2, reps: [6, 10], perSide: true, rest: 30, progress: "reps", cue: "Stand on one leg, reach the other foot forward, side and back without touching down.", harder: "Do it with your eyes closed." },
+      { name: "Cossack squats", sets: 2, reps: [6, 10], perSide: true, rest: 45, progress: "reps", cue: "Wide stance, sit into one hip with the other leg straight. Hips and groin mobility under load." },
     ],
   },
   {
-    id: "engine", title: "Engine · intervals", focus: "engine", minutes: 30,
-    why: "Repeated hard efforts are what football asks for. Short intervals build the engine without long sessions.",
-    warmUp: "10 min easy jog with 3 build-up runs.",
+    id: "engine", title: "Engine · intervals", focus: "engine", minutes: 25,
+    why: "Repeated hard efforts are what football asks for. Your two football sessions already give you this in term time, so use it in the holidays or in place of a missed football week.",
+    warmUp: "Your morning stretch, then 5 min easy jog with 3 build-up runs.",
     exercises: [
       { name: "Hard intervals 60 s", sets: 6, maxSets: 10, seconds: [60, 60], rest: 60, progress: "sets", cue: "Hard but even: the last rep as fast as the first. Walk or jog the 60 s between.", harder: "Make the efforts 90 s with 60 s between." },
-      { name: "Easy cool-down jog", sets: 1, seconds: [300, 600], rest: 0, progress: "none", cue: "Truly easy, then night stretches." },
+      { name: "Easy cool-down jog", sets: 1, seconds: [180, 300], rest: 0, progress: "none", cue: "Truly easy." },
     ],
   },
   {
-    id: "aerobic", title: "Easy aerobic run", focus: "aerobic", minutes: 35,
+    id: "aerobic", title: "Easy aerobic run", focus: "aerobic", minutes: 30,
     why: "Most endurance training should feel easy. It builds the base that lets you recover between sprints and between sessions.",
-    warmUp: "Start walking for 2 minutes, then settle into the run.",
+    warmUp: "After work: walk for 2 minutes, then settle into the run.",
     exercises: [
-      { name: "Easy run", sets: 1, seconds: [1200, 2700], rest: 0, progress: "hold", cue: "Conversation pace: you could talk in full sentences. Slow down if not.", harder: "Add 5 minutes a week, no more than 10% at a time." },
-      { name: "Strides", sets: 4, reps: [1, 1], rest: 60, progress: "none", cue: "80 m smooth and fast, not a sprint. Walk back." },
+      { name: "Easy run", sets: 1, seconds: [1200, 2100], rest: 0, progress: "hold", cue: "Conversation pace: you could talk in full sentences. Slow down if not. Football is tomorrow, so keep it easy.", harder: "Add 5 minutes, up to 45, or a second easy run in the holidays." },
+      { name: "Strides", sets: 4, reps: [1, 1], rest: 45, progress: "none", cue: "80 m smooth and fast, not a sprint. Walk back." },
     ],
   },
   {
@@ -130,64 +160,117 @@ export const session = (id: string) => SESSIONS.find((s) => s.id === id);
 
 export type PlanMode = "normal" | "exam";
 
+/** One day of Dan's week: a session at a time, football, or rest. `dow` is 0 for Monday. */
+export interface PlanDay {
+  dow: number;
+  kind: "session" | "football" | "rest";
+  session?: string;
+  /** When in the day, in plain words. */
+  when: string;
+  note: string;
+}
+
+const day = (dow: number, kind: PlanDay["kind"], when: string, note: string, session?: string): PlanDay => ({ dow, kind, when, note, ...(session ? { session } : {}) });
+
 /**
- * The order sessions come round in a week (Monday to Sunday), around football.
- * Normal: two strength, one speed, one intervals and one easy run.
- * Exam weeks: two minimum-dose sessions and one easy run.
+ * Dan's week (D-070), from his own routine (22 December) and Google
+ * Calendar: up at 05:45, morning stretch at 05:50 and training at 06:05,
+ * college from 09:00 (11:45 on Thursday, 13:40 on Friday), work on Saturday,
+ * football on Monday at 15:45 and Sunday at 10:15. Legs-hard and legs-easy
+ * days alternate, speed comes after two legs-easy days, and Saturday stays
+ * easy before Sunday football. Football Indoor Mastery stays straight after
+ * each morning session.
  */
-export const ROTATION: Record<PlanMode, readonly string[]> = {
-  normal: ["strength-a", "speed", "aerobic", "strength-b", "engine"],
-  exam: ["minimum", "aerobic", "minimum"],
+export const SCHEDULE: Record<PlanMode, readonly PlanDay[]> = {
+  normal: [
+    day(0, "session", "06:05–06:25", "Light after Sunday's football. Your football session is at 15:45.", "prevention"),
+    day(1, "session", "06:05–06:25", "Upper body only, so your legs are fresh for speed tomorrow.", "upper"),
+    day(2, "session", "06:05–06:25", "Fresh legs: sprint after your morning stretch.", "speed"),
+    day(3, "session", "06:05–07:00", "Lessons start at 11:45, so this is a long one.", "strength-a"),
+    day(4, "session", "06:05–07:00", "Lessons start at 13:40: pull, hips, knees and ankles.", "strength-b"),
+    day(5, "session", "15:45, after work", "Easy only: football is tomorrow.", "aerobic"),
+    day(6, "football", "Football 10:15", "Your football session. Log it as a match, night stretch after."),
+  ],
+  exam: [
+    day(0, "session", "06:05–06:25", "Keeps the injury-prevention work going.", "prevention"),
+    day(1, "rest", "Revision", "Rest. Morning and night stretches still count."),
+    day(2, "rest", "Revision", "Rest."),
+    day(3, "session", "06:05–06:25", "A 20-minute strength top-up.", "minimum"),
+    day(4, "rest", "Revision", "Rest."),
+    day(5, "session", "15:45, after work", "A run clears your head before a study day.", "aerobic"),
+    day(6, "football", "Football 10:15", "Optional in exam weeks. Skip it the day before an exam."),
+  ],
 };
 
+/** For tests and older callers: the sessions of a week in order. */
+export const ROTATION: Record<PlanMode, readonly string[]> = {
+  normal: SCHEDULE.normal.flatMap((d) => (d.session ? [d.session] : [])),
+  exam: SCHEDULE.exam.flatMap((d) => (d.session ? [d.session] : [])),
+};
+
+/** Sessions that tire the legs: speed never follows one. */
 const HARD: ReadonlySet<Focus> = new Set(["strength", "speed", "engine", "minimum"]);
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** The session a logged workout came from, by title, or undefined. */
 export const sessionOf = (w: Pick<Workout, "title">) => SESSIONS.find((s) => sameTitle(s.title, w.title));
 
-function mondayOf(day: string): string {
-  const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
-  return addDays(day, -dow);
-}
+const dowOf = (d: string) => (new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7;
+
+export type SlotState = "done" | "missed" | "today" | "later";
 
 export interface WeekPlan {
   mode: PlanMode;
-  /** Each session in the week's rotation with whether it is done this week; a session can appear twice. */
+  /** Monday to Sunday. A session counts as done if it was logged any day this week, so swaps are fine. */
+  days: (PlanDay & { session?: string; state: SlotState; done: boolean })[];
+  /** The sessions of the week with whether each is done; kept for the Cockpit and tests. */
   slots: { session: Session; done: boolean }[];
-  /** The suggested session for today, or null once the week is done or today should be rest. */
+  /** Today's session, or null on a rest day, a football day, or once it is done. */
   next: Session | null;
   /** Why `next` is what it is, in plain words. */
   reason: string;
 }
 
 /**
- * This week's plan and today's suggestion. `matchDays` are London days with a
- * football match (from the match log). Speed is never suggested the day after
- * a match or a hard session, since it needs fresh legs; on a match day nothing
- * is suggested.
+ * This week's plan and today's session. `matchDays` are London days with a
+ * football match (from the match log). Speed is moved to tomorrow if
+ * yesterday was a match or a hard session, since sprints need fresh legs.
  */
 export function weekPlan(workouts: readonly Workout[], today: string, mode: PlanMode = "normal", matchDays: readonly string[] = []): WeekPlan {
-  const monday = mondayOf(today);
-  const thisWeek = workouts.filter((w) => { const d = dayKey(w.at); return d >= monday && d <= today; });
+  const monday = addDays(today, -dowOf(today));
+  const sunday = addDays(monday, 6);
+  const thisWeek = workouts.filter((w) => { const d = dayKey(w.at); return d >= monday && d <= sunday; });
   const used = new Set<string>();
-  const slots = ROTATION[mode].map((id) => {
-    const s = session(id)!;
-    const hit = thisWeek.find((w) => !used.has(w.id) && sameTitle(w.title, s.title));
-    if (hit) used.add(hit.id);
-    return { session: s, done: !!hit };
+  const todayDow = dowOf(today);
+  const days = SCHEDULE[mode].map((d) => {
+    let done = false;
+    if (d.session) {
+      const s = session(d.session)!;
+      const hit = thisWeek.find((w) => !used.has(w.id) && sameTitle(w.title, s.title));
+      if (hit) { used.add(hit.id); done = true; }
+    } else if (d.kind === "football") {
+      done = matchDays.includes(addDays(monday, d.dow));
+    }
+    const state: SlotState = done ? "done" : d.dow < todayDow ? (d.kind === "rest" ? "done" : "missed") : d.dow === todayDow ? "today" : "later";
+    return { ...d, state, done };
   });
-  const base = { mode, slots };
-  if (matchDays.includes(today)) return { ...base, next: null, reason: "Match day: that is today's session." };
+  const slots = days.filter((d) => d.session).map((d) => ({ session: session(d.session!)!, done: d.done }));
+  const base = { mode, days, slots };
+  const plan = days[todayDow]!;
+  const missed = days.filter((d) => d.state === "missed" && d.session).map((d) => session(d.session!)!.title);
+  const catchUp = missed.length ? ` Missed ${missed.join(" and ")}: swap it in on a free morning, or let it go.` : "";
+  if (matchDays.includes(today) || plan.kind === "football") return { ...base, next: null, reason: "Football today: that is the session. Night stretch after." };
   if (thisWeek.some((w) => dayKey(w.at) === today && sessionOf(w))) return { ...base, next: null, reason: "Today's session is done. Recover well." };
+  if (plan.kind === "rest" || !plan.session) return { ...base, next: null, reason: `${plan.note}${catchUp}` };
+  const s = session(plan.session)!;
+  if (plan.done) return { ...base, next: null, reason: `${s.title} is already done this week.${catchUp}` };
   const yesterday = addDays(today, -1);
   const hardYesterday = matchDays.includes(yesterday) || workouts.some((w) => dayKey(w.at) === yesterday && HARD.has(sessionOf(w)?.focus ?? "aerobic"));
-  const open = slots.filter((s) => !s.done).map((s) => s.session);
-  if (!open.length) return { ...base, next: null, reason: "Every session this week is done. Rest or play." };
-  const pick = hardYesterday ? open.find((s) => s.focus !== "speed") ?? null : open[0]!;
-  if (!pick) return { ...base, next: null, reason: "Speed needs fresh legs: rest today and sprint tomorrow." };
-  const reason = hardYesterday && pick !== open[0] ? `Yesterday was hard, so ${open[0]!.title.toLowerCase()} waits for fresh legs.` : "Next in this week's rotation.";
-  return { ...base, next: pick, reason };
+  if (s.focus === "speed" && hardYesterday) {
+    const easy = session("aerobic")!;
+    return { ...base, next: easy, reason: "Yesterday was hard, so run easy today and do speed tomorrow." };
+  }
+  return { ...base, next: s, reason: `${plan.when}. ${plan.note}${catchUp}` };
 }
 
 /* ---------- targets (double progression) ---------- */
@@ -237,42 +320,3 @@ export function targetFor(ex: PlanExercise, workouts: readonly Workout[], before
   const aim = done.length < ex.sets ? `${ex.sets} full sets` : `${Math.min(top, weakest + step)}${unit} on every set`;
   return { sets: ex.sets, text: `${plan(ex)} · last ${done.join("/")} · aim ${aim}${rest}`, levelUp };
 }
-
-/* ---------- stretch presets ---------- */
-
-/**
- * Hybrid stretch presets (R11): dynamic mobility in the morning, since long
- * static holds before sprinting can blunt speed; slow static holds and
- * breathing at night, aimed at the hips, hamstrings, calves and groin that
- * running and football load.
- */
-export const HYBRID_STRETCHES: Record<StretchKind, readonly Move[]> = {
-  morning: [
-    { name: "Cat-cow", seconds: 45 },
-    { name: "World's greatest stretch left", seconds: 40 },
-    { name: "World's greatest stretch right", seconds: 40 },
-    { name: "Ankle rocks left", seconds: 30 },
-    { name: "Ankle rocks right", seconds: 30 },
-    { name: "Leg swings left", seconds: 30 },
-    { name: "Leg swings right", seconds: 30 },
-    { name: "Hip circles", seconds: 40 },
-    { name: "Reverse lunges", seconds: 45 },
-    { name: "Calf raises", seconds: 40 },
-    { name: "Downward dog", seconds: 40 },
-    { name: "High knee march", seconds: 40 },
-  ],
-  night: [
-    { name: "Hip flexor stretch left", seconds: 60 },
-    { name: "Hip flexor stretch right", seconds: 60 },
-    { name: "Lying hamstring left", seconds: 60 },
-    { name: "Lying hamstring right", seconds: 60 },
-    { name: "Calf stretch left", seconds: 45 },
-    { name: "Calf stretch right", seconds: 45 },
-    { name: "Butterfly", seconds: 60 },
-    { name: "Figure-four stretch left", seconds: 60 },
-    { name: "Figure-four stretch right", seconds: 60 },
-    { name: "Thread the needle left", seconds: 45 },
-    { name: "Thread the needle right", seconds: 45 },
-    { name: "Legs up the wall", seconds: 120 },
-  ],
-};

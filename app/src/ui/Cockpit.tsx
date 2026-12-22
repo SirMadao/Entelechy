@@ -22,7 +22,7 @@ import { activity, addDays, blocksOnDay, blockTitle, londonInstant, minuteOfDay,
 import { dayKey } from "../../../shared/src/day";
 import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
 import { progression } from "../../../shared/src/progression";
-import { liveSession, levelFor, xpBetween, xpLedger, xpTotals } from "../../../shared/src/xp";
+import { liveSession, levelFor, xpBetween, xpTotals } from "../../../shared/src/xp";
 import { AthleteToday } from "./AthleteToday";
 import { loadAthlete, type AthleteData } from "../db/athlete";
 import { loadAcademy, type AcademyData } from "../db/academy";
@@ -34,11 +34,13 @@ import { loadProgressionChoices, type ProgressionChoices } from "../db/progressi
 import { currentSession, finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { googleStatus, listEvents, type CalEvent } from "../google";
-import { db, sync } from "../state";
+import { db, onNewRecords, sync } from "../state";
 import { clock, duration } from "./format";
 import { Icon } from "./Icon";
 import { Loading } from "./Shell";
 
+/** How long Google events are shown before they are read again. */
+const GOOGLE_EVERY_MS = 5 * 60_000;
 const DAY_LETTERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Monday of the London week holding `day`. */
@@ -190,14 +192,18 @@ export function Cockpit() {
   const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
-    setSessions((await loadSessions(db)).sessions);
-    setBlocks(await loadBlocks(db));
-    setActs(await loadActivities(db));
-    setAcademy(await loadAcademy(db));
-    setItems(await loadPractice(db));
-    setChoices(await loadProgressionChoices(db));
-    setAthlete(await loadAthlete(db));
-    setTodos(await loadTodos(db));
+    // Read together and shown together: XP, quests and titles are worked out once, not after each read.
+    const [timer, blocks, acts, academy, items, choices, athlete, todos] = await Promise.all([
+      loadSessions(db), loadBlocks(db), loadActivities(db), loadAcademy(db), loadPractice(db), loadProgressionChoices(db), loadAthlete(db), loadTodos(db),
+    ]);
+    setSessions(timer.sessions);
+    setBlocks(blocks);
+    setActs(acts);
+    setAcademy(academy);
+    setItems(items);
+    setChoices(choices);
+    setAthlete(athlete);
+    setTodos(todos);
   }, []);
   useEffect(() => {
     void (async () => {
@@ -210,16 +216,24 @@ export function Cockpit() {
       setLoaded(true);
     })();
   }, [refresh]);
-  useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
+  useEffect(() => onNewRecords(() => void refresh()), [refresh]);
   useEffect(() => {
     let live = true;
-    void (async () => {
+    let last = 0;
+    const load = async () => {
+      last = Date.now();
       try {
         const g = await googleStatus();
-        if (g.connected && live) setEvents(await listEvents(londonInstant(today, 0), londonInstant(addDays(today, 1), 0)));
-      } catch { /* Chronos shows Google problems; the Cockpit just leaves them out. */ }
-    })();
-    return () => { live = false; };
+        const found = g.connected ? await listEvents(londonInstant(today, 0), londonInstant(addDays(today, 1), 0)) : [];
+        if (live) setEvents(found);
+      } catch { /* Chronos shows Google problems; the Cockpit keeps what it last read. */ }
+    };
+    void load();
+    // The Cockpit is often left open all day: read again when Dan comes back to it, and every so often.
+    const again = () => { if (!document.hidden && Date.now() - last >= GOOGLE_EVERY_MS) void load(); };
+    const timer = setInterval(again, GOOGLE_EVERY_MS);
+    document.addEventListener("visibilitychange", again);
+    return () => { live = false; clearInterval(timer); document.removeEventListener("visibilitychange", again); };
   }, [today]);
 
   /* ---------- focus and XP ---------- */
@@ -251,7 +265,7 @@ export function Cockpit() {
   // Quest, Athlete and to-do gains (D-054, D-055, D-065) on top of focus, papers and plans.
   const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest" || g.source === "athlete" || g.source === "todo"), [prog]);
   const xpParts = useMemo(() => xpTotals(...xpInputs, questXp), [xpInputs, questXp]);
-  const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs, questXp), londonInstant(today, 0)), [xpInputs, questXp, today]);
+  const xpToday = useMemo(() => xpBetween(prog.ledger, londonInstant(today, 0)), [prog, today]);
   const xp = xpParts.total;
   const level = levelFor(xp);
   const fraction = level.into / level.cost;

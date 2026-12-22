@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { newId } from "../../shared/src/ids";
-import { acknowledgeBroken, keepBoth, keepSession, loadAttention } from "../src/db/attention";
+import { acknowledgeBroken, findOverlaps, keepBoth, keepSession, loadAttention } from "../src/db/attention";
 import { openDb, type EntelechyDb } from "../src/db/db";
 import { currentSession, finishSession, loadSessions, OTHER_DEVICE_LIVE_MS, startSession } from "../src/db/timer";
 import { deviceId } from "../src/db/write";
@@ -48,6 +48,17 @@ describe("needs attention (review 006, M3)", () => {
 
     await keepBoth(db, mine, theirs);
     expect((await loadAttention(db)).count).toBe(0);
+  });
+
+  it("finds an overlap whatever order the sessions come in, past ones that don't touch it", async () => {
+    const db = fresh();
+    const mine = await startSession(db, { now: T0 });
+    await finishSession(db, mine, T0 + 200 * MIN);
+    await remoteSession(db, T0 + 300 * MIN, T0 + 330 * MIN);
+    await remoteSession(db, T0 + 10 * MIN, T0 + 20 * MIN);
+    await remoteSession(db, T0 + 180 * MIN, T0 + 240 * MIN);
+    const { sessions } = await loadSessions(db);
+    expect(findOverlaps([...sessions].reverse()).map((o) => o.ms)).toEqual([10 * MIN, 20 * MIN]);
   });
 
   it("keeping one session discards the other", async () => {

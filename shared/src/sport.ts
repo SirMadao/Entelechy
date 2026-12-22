@@ -479,10 +479,11 @@ export function seasonOf(day: string): { from: string; to: string; label: string
 export function formatValue(value: number, unit: Unit): string {
   if (unit !== "s") return unit === "count" ? String(value) : `${value} ${unit}`;
   if (value < 60) return value.toFixed(2);
-  const m = Math.floor(value / 60);
-  const s = value - m * 60;
-  const whole = Number.isInteger(Math.round(s * 10) / 10) && Number.isInteger(value);
-  return `${m}:${whole ? String(Math.round(s)).padStart(2, "0") : s.toFixed(1).padStart(4, "0")}`;
+  // Round before splitting, so 119.97 is "2:00.0" and never "1:60.0".
+  const tenths = Math.round(value * 10);
+  const m = Math.floor(tenths / 600);
+  const s = (tenths - m * 600) / 10;
+  return `${m}:${Number.isInteger(value) ? String(s).padStart(2, "0") : s.toFixed(1).padStart(4, "0")}`;
 }
 
 /** What earns XP (D-057): every match, and every entered test result (workout-log results already earn as workouts). */

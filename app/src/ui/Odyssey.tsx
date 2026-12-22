@@ -5,7 +5,7 @@ import "./Awards.css";
 import { Insignia } from "./Insignia";
 import { activity } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
-import { daysBetween } from "../../../shared/src/academy/revision";
+import { daysBetween, daysText } from "../../../shared/src/academy/revision";
 import { loadAthlete } from "../db/athlete";
 import { paperName } from "../../../shared/src/academy/papers";
 import { liveQuery } from "dexie";
@@ -239,7 +239,7 @@ function Milestones({ prog, data, now }: { prog: Progression; data: Data; now: n
       <section className="panel"><div className="panel-head"><h2>Exam bosses</h2><a className="od-action" href="#/academy">Open Academy →</a></div>
         {!exams.length && <p>No upcoming exam dates.</p>}
         {exams.map(e => <div className="od-line" key={e.subject + e.component}><div>{SUBJECTS.find(s => s.id === e.subject)?.name} · {e.component}<br />
-          <span>{daysBetween(today,e.day!)} days · {date(Date.parse(e.day!))} {e.session}</span></div></div>)}
+          <span>{daysText(daysBetween(today,e.day!))} · {date(Date.parse(e.day!))} {e.session}</span></div></div>)}
       </section>
       </div>
     </div>
@@ -315,7 +315,7 @@ function matchesAward(item: TitleStatus | AchievementStatus, filter: string) {
 function QuestLink({ quest }: { quest: QuestStatus }) {
   if (["papers", "mistakes", "weakspot", "subjects"].includes(quest.kind)) return <a className="od-action" href="#/academy">Open Academy →</a>;
   if (quest.kind === "plans") return <a className="od-action" href="#/chronos">Open Chronos →</a>;
-  if (["workout", "morning", "night"].includes(quest.kind)) return null;
+  if (["workout", "morning", "night", "match", "test"].includes(quest.kind)) return <a className="od-action" href="#/athlete">Open Athlete →</a>;
   const practice = quest.kind === "chess" || quest.kind === "piano";
   return <a className="od-action" href={practice ? "#/sanctuary?activity=" + encodeURIComponent(PRACTICE_ACTIVITY[quest.kind as "chess" | "piano"]) : "#/sanctuary"}>Open Sanctuary →</a>;
 }

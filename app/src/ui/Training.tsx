@@ -1,7 +1,7 @@
 import "./Training.css";
 import { useEffect, useRef, useState } from "react";
 import {
-  STRETCH_KINDS, routineAt, routineSeconds, streak, lastNumbers, exerciseNames,
+  DEFAULT_ROUTINES, STRETCH_KINDS, routineAt, routineSeconds, streak, lastNumbers, exerciseNames,
   type Move, type StretchKind, type Workout, type WorkoutSet,
 } from "../../../shared/src/athlete";
 import { db, sync } from "../state";
@@ -10,10 +10,10 @@ import {
 } from "../db/athlete";
 import { Form, Remove, field, Num, Day, optional, stamp, today, dated } from "./SportForm";
 
-import { athlete, original, preference, choice, Dial, Picker } from "./StretchGuide";
+import { preference, choice, Dial, Picker } from "./StretchGuide";
 import { dayKey } from "../../../shared/src/day";
 import type { Match } from "../../../shared/src/sport";
-import { HYBRID_STRETCHES, SESSIONS, targetFor, weekPlan, type PlanMode, type Session } from "../../../shared/src/plans";
+import { SESSIONS, session, targetFor, weekPlan, type PlanMode, type Session } from "../../../shared/src/plans";
 
 const clock = (s: number) => Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
 
@@ -83,7 +83,7 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
       return <section className="panel ath-routine" key={k}>
         <div className="panel-head"><h2>{k} stretches</h2><em>{days.doneNow ? "✓ Done today" : "+10 XP"}</em></div>
         <strong className="ath-number">{clock(routineSeconds(routine.moves))}</strong>
-        <p>{routine.custom?"Custom":"Starter"} · {routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
+        <p>{routine.custom?"Custom":"Recommended"} · {routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
         <div className="ath-row"><button className="primary" onClick={() => play({ kind:k,moves:routine.moves })}>Start {k}</button>
           <button onClick={() => { setGuides({}); edit(k); setMoves(routine.moves); }}>Edit routine</button>
           {!days.doneNow && <button onClick={async () => {
@@ -103,11 +103,9 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
         }
       } catch { setError("Routine saved. This device could not save guide choices."); }
     }}>
-      <p>Load a preset to replace this draft. Save to keep it.</p>
+      <p>Recommended loads the routine Entelechy suggests for your day. Save to keep it.</p>
       <div className="ath-row">
-        <button type="button" onClick={()=>setMoves(original[kind])}>Original · {clock(routineSeconds(original[kind]))}</button>
-        <button type="button" onClick={()=>setMoves(athlete[kind])}>Athlete · 14:00</button>
-        <button type="button" onClick={()=>setMoves([...HYBRID_STRETCHES[kind]])}>Hybrid · {clock(routineSeconds(HYBRID_STRETCHES[kind]))}</button>
+        <button type="button" onClick={()=>setMoves([...DEFAULT_ROUTINES[kind]])}>Recommended · {clock(routineSeconds(DEFAULT_ROUTINES[kind]))}</button>
       </div>
       <p>{moves.length} moves · {clock(routineSeconds(moves))}. Guide choices apply to this name on this device.</p>
       <p>Keep movements comfortable. Stop if painful. Allow space for moving drills.</p>
@@ -180,6 +178,7 @@ function WorkoutEditor({ workout, log, close, plan }: { workout:Workout | null; 
   </Form>;
 }
 
+const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const MODE_KEY = "entelechy.athlete.plan";
 const savedMode = (): PlanMode => { try { return localStorage.getItem(MODE_KEY) === "exam" ? "exam" : "normal"; } catch { return "normal"; } };
 
@@ -188,18 +187,25 @@ function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly 
   const week = weekPlan(log.workouts, today(), mode, matches.map(m => dayKey(m.at)));
   const pick = (m: PlanMode) => { setMode(m); try { localStorage.setItem(MODE_KEY, m); } catch { /* device only */ } };
   return <section className="panel ath-plan">
-    <div className="panel-head"><h2>Hybrid plan · this week</h2>
+    <div className="panel-head"><h2>Your week</h2>
       <div className="ath-row" role="group" aria-label="Plan mode">
         <button aria-pressed={mode==="normal"} onClick={() => pick("normal")}>Normal</button>
         <button aria-pressed={mode==="exam"} onClick={() => pick("exam")}>Exam weeks</button>
       </div></div>
     <p className="plan-brief">{week.next ? <>Today · <strong>{week.next.title}</strong> · {week.next.minutes} min. {week.reason}</> : week.reason}</p>
     {week.next && <button className="primary" onClick={() => start(week.next!)}>Start {week.next.title}</button>}
-    <div className="ath-week">{week.slots.map((s,i) => <span key={i} data-done={s.done}><b aria-hidden="true">{String(i+1).padStart(2,"0")}</b>{s.done ? "✓ " : ""}{s.session.title}</span>)}</div>
+    <ol className="ath-week">{week.days.map(d => {
+      const s = d.session ? session(d.session) : undefined;
+      return <li key={d.dow} data-state={d.state} data-done={d.done}>
+        <b>{DAYS[d.dow]}</b>
+        <span>{d.done ? "✓ " : ""}{s ? s.title : d.kind === "football" ? "Football" : "Rest"}</span>
+        <small>{d.when}{s ? " · "+s.minutes+" min" : ""}</small>
+      </li>;
+    })}</ol>
     <details><summary>All sessions</summary>
       {SESSIONS.map(s => <div className="ath-row ath-item" key={s.id}><span><strong>{s.title}</strong> · {s.minutes} min<br/><span className="muted">{s.why}</span></span>
         <button aria-label={"Start "+s.title} onClick={() => start(s)}>Start</button></div>)}
-      <p className="muted">Football matches count as a hard day. Stop any exercise that hurts; soreness the next day is normal, sharp pain is not.</p>
+      <p className="muted">Morning stretch every day (it starts the warm-up on 07:20 days), night stretch before bed. Football counts as a hard day. Stop any exercise that hurts; soreness the next day is normal, sharp pain is not.</p>
     </details>
   </section>;
 }
