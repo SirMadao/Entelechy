@@ -29,3 +29,31 @@ export function monitorMotion(){
     document.querySelectorAll("[data-sleep]").forEach(el=>el.removeAttribute("data-sleep"));
   };
 }
+
+const SLOW_FRAME_MS = 24;
+let slowChanges = 0;
+
+/**
+ * Times the frames of one module change. Two slow changes in a row mean this
+ * device can't keep up, so <html data-lite> rests the instruments and swaps the
+ * doors for a plain cover until the app is reopened (see machine.css).
+ */
+export function watchFrames(){
+  const root = document.documentElement;
+  if("lite" in root.dataset) return () => {};
+  const gaps:number[] = [];
+  let last = performance.now(), frame = 0;
+  const began = last;
+  const tick = () => {
+    const now = performance.now();
+    gaps.push(now-last);
+    last = now;
+    if(now-began < 700){ frame=requestAnimationFrame(tick); return; }
+    if(document.hidden) return;
+    const typical = gaps.sort((a,b)=>a-b)[gaps.length>>1]!;
+    slowChanges = typical > SLOW_FRAME_MS ? slowChanges+1 : 0;
+    if(slowChanges >= 2) root.dataset.lite="";
+  };
+  frame=requestAnimationFrame(tick);
+  return ()=>cancelAnimationFrame(frame);
+}

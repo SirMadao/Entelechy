@@ -31,10 +31,20 @@ export function ReactorSweep({centre, radius}: {centre:number; radius:number}) {
   </InstrumentLayer>;
 }
 
-/** Eight iris blades, like a camera's. They turn and close together. */
+/** The glowing core and eight iris blades, like a camera's. They turn and close together. */
 export function ServoIris() {
   const at = (r: number, deg: number) => `${100 + r * Math.sin(deg * Math.PI / 180)} ${100 - r * Math.cos(deg * Math.PI / 180)}`;
   return <InstrumentLayer motion="servo-iris">
+    <defs>
+      <radialGradient id="core">
+        <stop stopColor="var(--accent-bright)" />
+        <stop offset=".09" stopColor="var(--accent)" />
+        <stop offset=".22" stopColor="var(--accent)" stopOpacity=".35" />
+        <stop offset=".85" stopColor="var(--accent)" stopOpacity=".04" />
+        <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <circle cx="100" cy="100" r="39" stroke="none" fill="url(#core)" />
     {Array.from({length:8}, (_, i) => <path key={i} opacity=".6" strokeWidth="1.2"
       d={`M${at(54, i * 45)}L${at(29, i * 45 + 58)}L${at(33, i * 45 + 92)}`} fill="#51deff0c" />)}
   </InstrumentLayer>;

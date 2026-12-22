@@ -1,5 +1,5 @@
 import { monitorMotion } from "./motionBudget";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import "./HudEffects.css";
 import { reducedMotion } from "../motion";
 
@@ -29,9 +29,6 @@ export function Count({value}:{value:number}) {
   return <span className="hud-number" ref={ref}><span>{value.toLocaleString("en-GB")}</span></span>;
 }
 
-/** Grid lines the background's light packets run along: down, across, down... */
-const PACKETS=[7,4,16,9,24,14];
-
 export function Atmosphere(){
   useEffect(monitorMotion, []);
   useEffect(()=>{
@@ -51,31 +48,5 @@ export function Atmosphere(){
     document.addEventListener("click",hit,true);
     return ()=>document.removeEventListener("click",hit,true);
   },[]);
-  // The light follows the mouse on its own layer: one transform per frame at most.
-  const beam=useRef<HTMLElement>(null);
-  useEffect(()=>{
-    if(!matchMedia("(hover: hover) and (pointer: fine)").matches)return;
-    let frame=0, x=0, y=0;
-    function move(e:PointerEvent){
-      x=e.clientX; y=e.clientY;
-      frame||=requestAnimationFrame(()=>{
-        frame=0;
-        const el=beam.current;
-        if(!el)return;
-        el.toggleAttribute("data-on",!reduced());
-        if(!reduced())el.style.transform=`translate3d(${x}px,${y}px,0)`;
-      });
-    }
-    const leave=()=>beam.current?.removeAttribute("data-on");
-    window.addEventListener("pointermove",move,{passive:true});
-    document.documentElement.addEventListener("pointerleave",leave);
-    return ()=>{
-      cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove",move);
-      document.documentElement.removeEventListener("pointerleave",leave);
-    };
-  },[]);
-  return <div className="hud-sky" aria-hidden="true"><b className="hud-beam" ref={beam}/>
-    {PACKETS.map((col,n)=><i key={n} style={{"--col":col,"--n":n} as CSSProperties}/>)}
-  </div>;
+  return <div className="hud-sky" aria-hidden="true"/>;
 }

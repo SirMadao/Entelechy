@@ -73,7 +73,7 @@
 .subject-chips span {overflow-wrap:anywhere}
 .subject-chips .mono {grid-column:2}
 #subjects .subject-chips button[aria-pressed=true] {border-color:var(--accent);background:#10354a;box-shadow:inset 3px 0 var(--accent)}
-.sanctuary-grid .focus[data-running=true] .dial-light {filter:drop-shadow(0 0 5px #36ddff)}
+.sanctuary-grid .focus[data-running=true] .dial-light g {filter:drop-shadow(0 0 5px #36ddff)}
 :root:not([data-motion=reduced]) .sanctuary-grid .focus[data-running=true]+.focus-side:not(:hover,:focus-within){opacity:.76}
 .sanctuary-grid .focus-side {transition:opacity .32s}
 .sanctuary-grid .dial .spin.reverse {animation-duration:38s}

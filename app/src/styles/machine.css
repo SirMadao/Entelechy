@@ -30,23 +30,6 @@ h1, .display, .num, .big-num, .stats strong, .holo { font-family: var(--font-mon
   mask-image: linear-gradient(270deg, #000, transparent);
 }
 
-/* ---------- Background ---------- */
-.hud-beam {
-  position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; opacity: 0;
-  background: radial-gradient(closest-side, #3fc6ff2b, #3f7bff0f 55%, transparent); transition: opacity .4s;
-}
-.hud-beam[data-on] { opacity: 1; will-change: transform; }
-
-/* Packets of light that run along the background grid's own 56px lines. */
-.hud-sky i {
-  position: absolute; left: calc(var(--col) * 56px - 4px); top: -140px; width: 1px; height: 140px; opacity: 0;
-  background: linear-gradient(transparent, #51deff99 92%, #e6ffff);
-}
-.hud-sky i:nth-of-type(even) {
-  left: -200px; top: calc(var(--col) * 56px - 4px); width: 200px; height: 1px;
-  background: linear-gradient(90deg, transparent, #51deff80 92%, #e6ffff);
-}
-
 /* ---------- Navigation: a bracket that glides to the open module ---------- */
 .side-nav > nav { position: relative; }
 .nav-lock {
@@ -57,10 +40,8 @@ h1, .display, .num, .big-num, .stats strong, .holo { font-family: var(--font-mon
   background-repeat: no-repeat; background-size: 10px 1px, 1px 10px;
 }
 .nav-lock[data-on] { opacity: 1; }
-.side-nav { overflow-x: hidden; }
-.side-nav > nav::before, .side-nav > nav::after { content: ""; position: absolute; left: -12px; top: 0; width: 1px; height: 100%; pointer-events: none; }
+.side-nav > nav::before { content: ""; position: absolute; left: -12px; top: 0; width: 1px; height: 100%; pointer-events: none; }
 .side-nav > nav::before { background: linear-gradient(transparent, var(--line-panel) 12% 88%, transparent); }
-.side-nav > nav::after { width: 2px; opacity: 0; background: linear-gradient(transparent 80%, var(--accent) 97%, var(--accent-bright)); }
 
 /* ---------- Panels: the brackets gain a side latch and a row of rivets ---------- */
 .frame .shell .panel::before {
@@ -99,6 +80,7 @@ h1, .display, .num, .big-num, .stats strong, .holo { font-family: var(--font-mon
 }
 
 /* ---------- Profile emblem: stacked plates, each on its own layer ---------- */
+.profile-crest .od-orbit { filter: none; }
 div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 .profile-crest > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .od-profile { overflow: clip; overflow-clip-margin: 2px; }
@@ -119,10 +101,15 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   & .shell .charge-tip { animation: machine-charge 900ms calc(var(--gate) + 160ms) var(--glide) backwards; }
   & .cockpit .week .day i { animation: week-rise 600ms calc(var(--gate) + 160ms) var(--glide) backwards; }
 
-  & .hud-sky i { animation: packet-down 9s calc(var(--n) * -2.3s) linear infinite; }
-  & .hud-sky i:nth-of-type(even) { animation-name: packet-across; animation-duration: 13s; }
-  & .side-nav > nav::after { animation: machine-rail 6s linear infinite; }
-  & .cockpit .ss-icon::after { animation: servo-turn 9s infinite; }
+  /* Lights that cross the screen run once when a module opens, then rest.
+     Each one, however small, makes the whole window redraw while it moves. */
+  & .top::after { filter: none; animation: scan 3.4s linear 1 both; }
+  &[data-arriving] .top::after { animation-name: scan-hold; }
+  & .shell .panel:not(.primary)::after { animation-iteration-count: 1; }
+  & .cockpit .segments i::after, & .od-identity .od-meter i::before { animation-iteration-count: 2; }
+  & .topic-list .status.overdue { animation: none; }
+  & .habit .lit { animation-iteration-count: 6; }
+  & .cockpit .ss-icon::after { animation: servo-turn 6s 1; }
 
   & .nav-lock { transition: transform .42s var(--glide), opacity .2s; }
 
@@ -130,29 +117,46 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   & .reactor :is(.servo-iris, .servo-jaws), & .badge .servo-jaws { transform-box: view-box; transform-origin: center; }
   & .reactor .servo-iris { animation: servo-iris 16s infinite; }
   & .reactor .servo-jaws { animation: servo-turn 12s infinite; }
-  & .badge .servo-jaws { animation: servo-turn 14s infinite reverse; }
+  /* The badge wakes when you point at it. */
+  & .badge .spin { animation-play-state: paused; animation-duration: 14s; }
+  & .badge:is(:hover, :focus-visible, [data-lit="true"]) .spin { animation-play-state: running; }
+  & .badge .servo-jaws { animation: servo-turn 7s 2 reverse; }
   & .servo-hand { transform-origin: center; animation: hud-tick 60s linear infinite; }
-  & .shell .charge-tip::after { animation: machine-beacon 1.8s ease-in-out infinite alternate; }
 
   /* Emblem */
   & .od-identity .od-crest { animation: none; }
-  & .profile-crest .crest-claws { animation: servo-turn 13s infinite; }
+  & .profile-crest .od-orbit { animation: od-spin 24s linear 1; }
+  & .profile-crest .od-counter { animation: od-spin 24s linear 1 reverse; }
+  & .profile-crest .crest-claws { animation: servo-turn 7s 2; }
   & .profile-crest .crest-hex { animation: crest-turn 9s ease-in-out infinite; }
-  & .od-scan { animation: machine-scan 9s 1.2s linear infinite; }
+  & .od-scan { animation: machine-scan 7s .8s linear 1 both; }
 
-  /* The sanctuary dial's jaws only work while the timer runs. */
+  /* The Sanctuary dial sweeps once and rests. Starting the timer powers it up;
+     after the first turn only the sweep keeps going, for hours if need be. */
   & .dial .servo-jaws { transform-origin: center; }
-  & .focus[data-running=true] .servo-jaws { animation: servo-turn 12s infinite; }
+  & .shell .dial .hud-second { animation-iteration-count: 1; }
+  & .dial .spin.reverse { animation-duration: 24s; animation-iteration-count: 1; animation-play-state: paused; }
+  & .focus[data-running=true] .hud-second { animation-iteration-count: infinite; }
+  & .focus[data-running=true] .dial .spin.reverse { animation-play-state: running; }
+  & .focus[data-running=true] .servo-jaws { animation: servo-turn 8s 3; }
+  & .shell .focus[data-running=true] .dial-light { animation-iteration-count: 6; }
 
   /* Controls: a main button's brackets breathe out, then clamp on press. */
   & .shell .primary:not(.panel)::before { transition: transform .22s var(--servo); }
   & .shell .primary:not(.panel):hover::before { transform: scale(1.03, 1.12); }
   & .shell .primary:not(.panel):active::before { transform: scale(.97, .86); transition-duration: .06s; }
   & .shell input[type=checkbox]:checked { animation: machine-stamp .34s var(--glide); }
-  & .cockpit .now-mark::after, & .chronos2 .now::before { animation: machine-ping 2.6s ease-out infinite; }
+  & .cockpit .now-mark::after { animation: machine-ping 2.6s ease-out 3; }
 }
 .cockpit .now-mark::after {
   content: ""; position: absolute; top: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--xp); opacity: 0;
+}
+
+/* This device dropped frames on two module changes in a row (motionBudget.ts). */
+:root[data-lite]:not([data-motion=reduced]) {
+  & .frame :is(.instrument-layer, .servo-hand, .profile-crest > svg, .reactor-core, .dial-light, .ath-layer) { animation-play-state: paused; will-change: auto; }
+  & .frame .shell .panel, & .shell .top::after, & .frame .shell .panel::after, & .od-scan { animation: none; }
+  & .module-reticle, & .module-lock::before, & .module-lock::after { display: none; }
 }
 
 /* Everything an instrument moves is a painted layer, so nothing repaints. */
@@ -161,11 +165,8 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 @keyframes machine-panel { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes machine-slide { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes machine-charge { from { transform: none; opacity: 0; } }
-@keyframes machine-beacon { from { opacity: .35; } to { opacity: 1; } }
+@keyframes scan-hold { from, to { transform: none; } }
 @keyframes machine-scan { 0% { transform: translateX(-100%); opacity: 0; } 6%, 46% { opacity: 1; } 55%, 100% { transform: translateX(340%); opacity: 0; } }
-@keyframes machine-rail { 0% { transform: translateY(-100%); opacity: 1; } 70% { transform: translateY(10%); opacity: 1; } 78%, 100% { transform: translateY(10%); opacity: 0; } }
-@keyframes packet-down { 0% { transform: none; opacity: 1; } 55% { opacity: 1; } 62%, 100% { transform: translateY(calc(100vh + 160px)); opacity: 0; } }
-@keyframes packet-across { 0% { transform: none; opacity: 1; } 55% { opacity: 1; } 62%, 100% { transform: translateX(calc(100vw + 220px)); opacity: 0; } }
 @keyframes machine-stamp { from { transform: scale(1.35); } }
 @keyframes machine-ping { from { transform: scale(1); opacity: .9; } 60%, to { transform: scale(2.8); opacity: 0; } }
 /* A servo: ease away, run past by a hair, settle, hold. A quarter turn looks the same as none. */

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import "./ModuleTransition.css";
 import { reducedMotion } from "../motion";
-import { motion } from "./motionBudget";
+import { motion, watchFrames } from "./motionBudget";
 import { Icon, type IconName } from "./Icon";
 
 export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undefined}){
@@ -19,6 +19,7 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
     root.dataset.arriving="true";
     clearTimeout(arriving.current);
     arriving.current=setTimeout(()=>{delete root.dataset.arriving;},1000);
+    const unwatch=reducedMotion() ? undefined : watchFrames();
     // The reduced-motion stylesheet hides the nameplate. Only fade the destination.
     const fade = reducedMotion() && !document.hidden
       ? document.querySelector("main.shell")?.animate(
@@ -30,6 +31,7 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
       ? motion.quick * 3 : motion.enter * 5);
     return ()=>{
       fade?.cancel();
+      unwatch?.();
       clearTimeout(timer);
     };
   },[name]);

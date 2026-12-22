@@ -13,7 +13,7 @@ test("HUD responds to module changes and system motion settings",async({page})=>
   await page.getByRole("button",{name:"Pause",exact:true}).click();
   await expect(lamp).not.toHaveCSS("animation-name","hud-live");
   await page.emulateMedia({reducedMotion:"reduce"});
-  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","none");
+  expect(await page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toBe("none");
   await expect(page.locator(".dial .hud-second")).toHaveCSS("animation-name","none");
   await page.goto("/#/odyssey");
   await expect(page.locator(".module-transition")).toBeHidden();
