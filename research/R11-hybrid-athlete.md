@@ -60,5 +60,5 @@ Every move has a guide drawing. Routines saved before 19:00 on 22 December are c
 
 ## Open
 
-- Answered: no pull-up bar, so pull-ups are done on a door (wedged, padded, hinge side), with rows as the backup (Q78).
+- Answered: no pull-up bar, so pull-ups are done on an open door (wedged on both sides, padded, hinge side), with rows as the backup (Q78).
 - A pre-match warm-up (FIFA 11+ part 1) would need a third routine kind beside morning and night.

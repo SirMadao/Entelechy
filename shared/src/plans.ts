@@ -93,7 +93,7 @@ export const SESSIONS: readonly Session[] = [
       { name: "Push-ups", sets: 3, reps: [8, 20], rest: 60, progress: "reps", cue: "Body in one line, chest to a fist's height off the floor.", harder: "Raise your feet on a chair." },
       { name: "Inverted rows", sets: 3, reps: [8, 15], rest: 60, progress: "reps", cue: "Under a sturdy table, body straight, pull the chest to the edge.", harder: "Raise your feet on a chair." },
       { name: "Pike push-ups", sets: 2, reps: [6, 12], rest: 60, progress: "reps", cue: "Hips high, lower the head between the hands.", harder: "Raise your feet on a chair." },
-      { name: "Pull-ups", sets: 2, reps: [3, 10], rest: 60, progress: "reps", cue: "On a door: a solid interior door, wedged shut with a doorstop, a folded towel over the top edge, hands near the hinge side. Full hang to chin over the top. If the door creaks or moves, stop and do rows instead.", harder: "Take 3 seconds to lower." },
+      { name: "Pull-ups", sets: 2, reps: [3, 10], rest: 60, progress: "reps", cue: "On a door: a solid interior door, open and wedged with a doorstop on both sides so it cannot swing, a folded towel over the top edge, hands near the hinge side. Full hang to chin over the top. If the door creaks or moves, stop and do rows instead.", harder: "Take 3 seconds to lower." },
     ],
   },
   {
@@ -112,7 +112,7 @@ export const SESSIONS: readonly Session[] = [
     why: "Pulling balances all the pushing, and strong glutes, knees, calves and Achilles carry sprinting and change of direction.",
     warmUp: "Your morning stretch, then 10 glute bridges and 5 slow inverted rows. Pair exercises 1+2, 3+4, 5+6 and 7+8.",
     exercises: [
-      { name: "Pull-ups", sets: 3, reps: [3, 10], rest: 120, progress: "reps", cue: "On a door: a solid interior door, wedged shut with a doorstop, a folded towel over the top edge, hands near the hinge side. Full hang to chin over the top. If the door creaks or moves, stop and do rows instead.", harder: "Take 3 seconds to lower." },
+      { name: "Pull-ups", sets: 3, reps: [3, 10], rest: 120, progress: "reps", cue: "On a door: a solid interior door, open and wedged with a doorstop on both sides so it cannot swing, a folded towel over the top edge, hands near the hinge side. Full hang to chin over the top. If the door creaks or moves, stop and do rows instead.", harder: "Take 3 seconds to lower." },
       { name: "Inverted rows", sets: 3, reps: [8, 15], rest: 90, progress: "reps", cue: "Under a sturdy table, body straight, pull the chest to the edge.", harder: "Raise your feet on a chair." },
       { name: "Single-leg glute bridges", sets: 3, reps: [10, 15], perSide: true, rest: 60, progress: "reps", cue: "Drive through the heel and hold the top for a second.", harder: "Shoulders on the sofa, pause 3 seconds at the top." },
       { name: "Dips", sets: 3, reps: [5, 12], rest: 90, progress: "reps", cue: "Between two sturdy chairs, shoulders down, elbows back.", harder: "Take 3 seconds to lower." },
