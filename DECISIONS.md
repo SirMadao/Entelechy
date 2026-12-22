@@ -12,6 +12,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-011 and D-012 consequences: XP sources open (Q32) | [D-018](#d-018-xp-sources-and-revision-data) |
 | D-013 consequence: where revision data lives (Q29) | D-018: moved into Entelechy with a one-off import |
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
+| D-022 (4): no "Today's top three" on Cockpit | [D-065](#d-065-chronos-gets-daily-and-weekly-to-do-lists): Cockpit shows the next three to-dos from the daily list; nothing has to be ranked or picked |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
 | D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
@@ -40,6 +41,13 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-065: Chronos gets daily and weekly to-do lists
+Date: 2026-12-22 · Status: built on Dan's request; the XP amounts are provisional, picked by Claude while Dan was away ([Q79](OPEN_QUESTIONS.md)) · Source: Dan asked for daily and weekly to-dos in Chronos on 18 December and gave the go-ahead for 22 December; the details are Claude's proposal from the same day
+Decision: Chronos has a list for each day and one for each week, in tabs beside the activities. A to-do is dragged onto the day view, or planned with a button (touch screens cannot drag), and becomes a 30-minute block with the to-do's own title, which goes to Google Calendar like any other block. Unfinished daily to-dos show on today, marked "carried". Weekly lists start fresh on Monday; whatever was left is offered to carry or drop. Cockpit shows the next three to-dos and both counts. Ticking one earns 5 XP, for the first five a day; unticking or deleting takes it back ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).
+Options considered: XP of 5 each up to five a day (used); none; 10 each up to five a day. Rollover by writing a new record each day, or worked out on screen (used: no records to clash between devices).
+Reasoning: at most 25 XP a day keeps focus the main source ([D-026](#d-026-xp-keeps-rewarding-effort-the-core-must-be-useful-without-xp-or-nexus)), and the daily limit means splitting work into tiny to-dos gains little. The case against any XP is that a tick is not proof of effort.
+Consequences: New records `todo.create`, `todo.edit`, `todo.tick` and `todo.delete`; blocks may carry `title` and `todoId`. Logic in shared/src/todos.ts, storage in app/src/db/todos.ts. A planned to-do's title is a block title, so Nexus's context includes it for today and tomorrow, as for any block; the lists themselves are not sent. Nexus cannot add or read to-dos yet.
 
 ## D-064: Academy and the revision Sheet sync both ways
 Date: 2026-12-22 · Status: approved in principle by Dan (21 December, "yh for tmrw" to a live two-way sync); the rules below are Claude's and are open to change · Source: project chat

@@ -1,0 +1,35 @@
+/* To-do lists beside Chronos's day view, and the Cockpit panel (D-065). */
+.library-tabs {display:flex;gap:var(--space-1);margin-top:var(--space-3)}
+.library-tabs button {flex:1;min-width:0;min-height:36px;padding:0 var(--space-1);font-size:14px;white-space:nowrap;color:var(--text-muted)}
+.library-tabs [aria-selected=true] {color:var(--accent-bright);border-color:var(--accent);background:var(--strip)}
+
+.todos {margin-top:var(--space-3)}
+.todo-add {display:flex;gap:var(--space-2)}
+.todo-add input {flex:1;min-width:0}
+:is(.todos,.todos-today) ul {list-style:none;margin:var(--space-3) 0;padding:0;display:grid;gap:var(--space-2)}
+:is(.todos,.todos-today) li {display:flex;align-items:center;gap:var(--space-2);min-width:0;min-height:var(--target);padding:0 var(--space-2);border:1px solid var(--line);background:var(--field)}
+.todos li[draggable=true] {cursor:grab}
+.todos li.done .todo-title {color:var(--text-muted);text-decoration:line-through}
+:is(.todos,.todos-today) .todo-check {flex:none;width:24px;height:24px;min-height:24px;padding:0;border-color:var(--line-control);line-height:1}
+.todo-check[aria-checked=true] {color:var(--accent);border-color:var(--accent);background:var(--strip)}
+:is(.todos,.todos-today) .todo-title {flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;line-height:1.3}
+.todos button.todo-title {display:block;padding:var(--space-2) 0;min-height:0;height:auto;border:0;background:none;box-shadow:none;color:var(--text);font-weight:400;cursor:text}
+.todo-title small {margin-left:var(--space-2);color:var(--xp);font:12px var(--font-mono)}
+.todos li time {font:13px var(--font-mono);color:var(--accent)}
+.todos .todo-x {flex:none;width:28px;min-height:28px;height:28px;padding:0;border:0;background:none;color:var(--text-muted);font-size:18px}
+.todo-left {margin-top:var(--space-3);padding:var(--space-3);border:1px solid var(--xp)}
+.todo-left ul {margin-bottom:0;max-height:140px;overflow:auto}
+.todo-left-head {display:flex;justify-content:space-between}
+.shell .chronos2 .todos .todo-foot {display:block;margin:0}
+
+/* The rail keeps the day view's height: a long list scrolls inside its panel. */
+@media (min-width: 931px) {
+  .chronos2 .rail .library {flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  .chronos2 .rail .selection {flex:1 0 auto}
+  .chronos2 .rail .chips {max-height:226px}
+}
+
+@media (max-width: 930px) {
+  .library-tabs button {min-height:var(--target)}
+  :is(.todos,.todos-today) .todo-check,.shell .todos :is(.todo-x,button.link) {min-width:36px;height:36px;min-height:36px}
+}
