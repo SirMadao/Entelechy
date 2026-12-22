@@ -4,7 +4,11 @@ import {createPracticeItem} from "../db/practice";
 import { MAX_PRACTICE_MIN, MIN_PRACTICE_MIN } from "../../../shared/src/practice";
 import "./CockpitExtras.css";
 
+/** Longer passages appear at once: a span per letter would be slow, and slow to read. */
+const TYPED_LETTERS=400;
+
 export function DailyWords({text}:{text:string}){
+  if(text.length>TYPED_LETTERS) return <blockquote>“{text}”</blockquote>;
   return <blockquote aria-label={text}>“{Array.from(text).map((c,i)=>
     <span key={i} style={{animationDelay:i* Math.min(22,1400/text.length)+"ms"}}>{c}</span>)}”</blockquote>;
 }

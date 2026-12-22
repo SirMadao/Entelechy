@@ -1,7 +1,6 @@
 /**
- * Practice list (chess and piano, D-022) and Dan's own quotes for Transmission
- * (D-020). Both are kept as records (R10, D-050); what Cockpit shows each day
- * is worked out here, never stored.
+ * Practice list (chess and piano, D-022), kept as records (R10, D-050); what
+ * Cockpit shows each day is worked out here, never stored. Quotes are in athena.ts.
  */
 import { ACTIVITIES } from "./chronos";
 import type { EntRecord } from "./records";
@@ -19,9 +18,8 @@ export const MAX_QUOTE_AUTHOR = 60;
 export interface PracticeBody { domain: PracticeDomain; title: string; minutes: number }
 export interface PracticeItem extends PracticeBody { id: string; createdAt: number }
 
-/** A quote; `author` is empty for Dan's own words. */
+/** A quote as first planned (D-020). Athena's entries replaced it (D-074) and still read any saved this way. */
 export interface QuoteBody { text: string; author: string }
-export interface Quote extends QuoteBody { id: string; createdAt: number }
 
 /** The built-in Chronos/Sanctuary activity for each domain, so focus sessions show when Dan last practised. */
 export const PRACTICE_ACTIVITY: Record<PracticeDomain, string> = {
@@ -50,32 +48,11 @@ export function foldPractice(records: readonly EntRecord[]): PracticeItem[] {
     .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
 }
 
-/** Quotes, oldest first; deleted ones left out. */
-export function foldQuotes(records: readonly EntRecord[]): Quote[] {
-  const deleted = new Set(records.filter((r) => r.kind === "quote.delete").map((r) => r.ref));
-  const out = new Map<string, Quote>();
-  for (const r of records) {
-    if (r.kind !== "quote.create" || deleted.has(r.ref)) continue;
-    const prev = out.get(r.ref);
-    if (!prev || r.createdAt < prev.createdAt) out.set(r.ref, { id: r.ref, createdAt: r.createdAt, ...(r.body as QuoteBody) });
-  }
-  return [...out.values()].sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
-}
-
 /** Days since 1 Jan 1970 for a London day "YYYY-MM-DD": the same number on every device. */
 const dayNumber = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
 
 /** Shown by Transmission until Dan has added quotes of his own. Not a record. */
-export const PLACEHOLDER_QUOTE: Quote = { id: "placeholder", createdAt: 0, text: "The art of becoming.", author: "Entelechy" };
-
-/**
- * Transmission's quote for a London day: steps through the list one a day, so
- * every device shows the same one. With no quotes yet, the placeholder.
- */
-export function quoteOfDay(quotes: readonly Quote[], day: string): Quote {
-  if (quotes.length === 0) return PLACEHOLDER_QUOTE;
-  return quotes[((dayNumber(day) % quotes.length) + quotes.length) % quotes.length]!;
-}
+export const PLACEHOLDER_QUOTE: QuoteBody = { text: "The art of becoming.", author: "Entelechy" };
 
 /** A focus session as the practice panel sees it. */
 export interface PracticeSession { activityId: string | null; events: readonly { at: number }[]; discarded?: boolean }

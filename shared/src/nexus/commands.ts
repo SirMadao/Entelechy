@@ -12,7 +12,7 @@ import { dayKey } from "../day";
 import { searchTopics } from "../academy/search";
 import { SUBJECTS, type SubjectSpec } from "../academy/subjects";
 import type { Exercise, StretchKind } from "../athlete";
-import { checkAction, exerciseName, findActivity, loggedAt, resolveClock, resolveDay, type NexusAction, type NexusWorld } from "./actions";
+import { checkAction, exerciseName, findActivity, loggedAt, quoteAction, resolveClock, resolveDay, type NexusAction, type NexusWorld } from "./actions";
 
 /** What Nexus proposes in answer to one thing Dan said. */
 export interface NexusPlan {
@@ -54,12 +54,29 @@ export function tidy(said: string): string {
 export function parseCommand(said: string, world: NexusWorld): NexusPlan | null {
   const text = tidy(said);
   if (!text) return null;
-  return stretch(text, world) ?? block(text, world) ?? revision(text, world) ?? workout(text, world);
+  return quote(said, world) ?? stretch(text, world) ?? block(text, world) ?? revision(text, world) ?? workout(text, world);
 }
 
 /** Says what Core understands, for when the language layer is off, offline or over the cap. */
 export const CORE_HINT =
   'Without the language layer I can still take short commands, sir: "log 3 sets of 15 push-ups", "morning stretch done", "put revision at 4pm tomorrow" or "revised integration by parts".';
+
+/* ---------- quotes for Athena ---------- */
+
+const SAVE_QUOTE = /^\s*(?:(?:hey|okay|ok|yoo?|please)[,\s]+)*(?:nexus[,:]?\s+)?(?:(?:please|can you|could you)\s+)*(?:save|add|keep|remember)\s+(?:(?:this|that|the|a|my|new)\s+)*quote\b(?:\s+to\s+athena\b)?[\s:,.–—-]*/i;
+/** " by Marcus Aurelius" or " — Marcus Aurelius" at the end. After "by", only words written as a name count, so "dyed by the thoughts" stays whole. */
+const SAID_BY = /^([\s\S]+?)[,.\s]*(?:\s[–—-]\s*(\S[^–—\n]{0,80})|\s(?:by|from)\s+(\p{Lu}[\p{L}'’.-]*(?:\s+(?:(?:of|the|de|van|von|da|and)\s+)*\p{Lu}[\p{L}'’.-]*){0,5}))[.\s]*$/u;
+const unquote = (s: string) => s.trim().replace(/^["“'‘]+|["”'’]+$/g, "").trim();
+
+/** Works on Dan's exact words, not the tidied ones: a quote keeps its capitals and numbers. */
+function quote(said: string, world: NexusWorld): NexusPlan | null {
+  const m = SAVE_QUOTE.exec(said);
+  if (!m) return null;
+  const rest = said.slice(m[0].length).trim();
+  if (!rest) return { actions: [], reply: 'Say it in one go, sir: "save this quote", then the words, then who said it.' };
+  const by = SAID_BY.exec(rest);
+  return one(quoteAction(unquote(by?.[1] ?? rest), by ? (by[2] ?? by[3])! : ""), world, "The quote is ready to confirm, sir. It will go to Athena.");
+}
 
 /* ---------- stretches ---------- */
 

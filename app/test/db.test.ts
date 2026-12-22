@@ -129,19 +129,37 @@ describe("timer presses in the same millisecond", () => {
   });
 });
 
-describe("practice list and quotes", async () => {
-  const { addQuote, createPracticeItem, deletePracticeItem, deleteQuote, editPracticeItem, loadPractice, loadQuotes } = await import("../src/db/practice");
-  it("adds, edits and removes practice items and quotes, each queued for sync", async () => {
+describe("practice list", async () => {
+  const { createPracticeItem, deletePracticeItem, editPracticeItem, loadPractice } = await import("../src/db/practice");
+  it("adds, edits and removes practice items, each queued for sync", async () => {
     const db = fresh();
     const id = await createPracticeItem(db, { domain: "chess", title: " Rook endgames ", minutes: 30 }, T0);
     await editPracticeItem(db, id, { domain: "chess", title: "Rook endgames", minutes: 45 }, T0 + MIN);
     expect((await loadPractice(db)).map((i) => [i.title, i.minutes])).toEqual([["Rook endgames", 45]]);
     await deletePracticeItem(db, id, T0 + 2 * MIN);
     expect(await loadPractice(db)).toEqual([]);
-    const q = await addQuote(db, { text: "The art of becoming.", author: "" }, T0);
-    expect((await loadQuotes(db)).map((x) => x.text)).toEqual(["The art of becoming."]);
-    await deleteQuote(db, q, T0 + MIN);
-    expect(await loadQuotes(db)).toEqual([]);
-    expect(await pending(db)).toHaveLength(5);
+    expect(await pending(db)).toHaveLength(3);
+  });
+});
+
+describe("Athena", async () => {
+  const { EMPTY_ENTRY, loadAthena, markReached, remove, saveEntry, saveSource, startReading } = await import("../src/db/athena");
+  it("reads a book through the shared timer and keeps the writing when the book goes", async () => {
+    const db = fresh();
+    const id = await saveSource(db, { type: "book", title: " The Salt Archive ", author: "", url: "", chapters: 24, folder: null });
+    const note = await saveEntry(db, { ...EMPTY_ENTRY, text: "Mira burns the map.", source: id, chapter: 11 });
+    const session = await startReading(db, (await loadAthena(db)).sources[0]!);
+    await expect(startReading(db, (await loadAthena(db)).sources[0]!)).rejects.toThrow("already open");
+    await finishSession(db, session, Date.now() + 20 * MIN);
+    await new Promise((r) => setTimeout(r, 2));
+    await markReached(db, session, id, { chapter: 12, done: false });
+    const read = await loadAthena(db);
+    expect(read.sources[0]).toMatchObject({ title: "The Salt Archive", chapter: 12 });
+    expect(read.reading.get(session)).toEqual({ source: id, chapter: 12 });
+    expect((await loadSessions(db)).broken).toEqual([]);
+    await remove(db, "source", id);
+    const after = await loadAthena(db);
+    expect(after.sources[0]!.deleted).toBe(true);
+    expect(after.entries.map((e) => e.id)).toEqual([note]);
   });
 });
