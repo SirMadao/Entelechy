@@ -42,6 +42,18 @@ Consequences: what this commits us to.
 
 ---
 
+## D-066: Nexus answers faster and speaks first
+Date: 2026-12-22 · Status: built on Dan's request; the timings and defaults below are Claude's choices for Dan to change · Source: Dan (20 December: make Nexus more Jarvis-like, with faster replies, proactive briefings such as "Good morning, you've got Maths at 1:40", and sharper butler wit)
+Decision:
+1. **Answers on the device.** Core now answers common questions itself (today, tomorrow and the next few days, what's next, next exam, what to revise, the time, thanks, "that's all"), using Dan's records and his Google events. These are free and use none of the £2 cap.
+2. **AI replies are streamed.** Nexus speaks each sentence as it is written instead of waiting for the whole answer. The model no longer thinks before a command reply (`between_tools`), and the fixed part of the prompt is cached. Google events are fetched when Nexus opens and kept for a minute in the Worker's memory.
+3. **Briefings.** While Entelechy is open, Nexus gives the day once (first opening between 05:00 and 17:00), a heads-up ten minutes before something starts, and a look at tomorrow (20:00 to 22:30). Nothing is said when there is nothing to report. No AI is used.
+4. **Voice.** The prompt asks for deadpan understatement, at most one aside after the answer, and none when Dan sounds stressed, hurt or rushed.
+Options considered: for speed, a smaller model (Dan chose Sonnet for quality, D-059) or these changes on the same model. For briefings, AI-written text (more varied, but it costs money, needs a connection and adds a wait) or lines worked out on the device.
+Reasoning: most of what Dan asks by voice is about his day, which the device already knows.
+What would make it wrong: turning thinking off could make the model worse at requests with several parts. If so, remove the `thinking` line in worker/src/nexus.ts.
+Consequences: Heads-ups are separate from the two nudges a day (R5, D-017), because they report Dan's own plans rather than suggest anything. Each device chooses Read aloud, Show only or Off. The default is aloud where "Hey Nexus" is on and silent elsewhere. A web app cannot speak while it is closed, so briefings need Entelechy open and on screen. The cap now counts cached tokens, and a reply cut off part-way is counted at the most it could have cost.
+
 ## D-065: Chronos gets daily and weekly to-do lists
 Date: 2026-12-22 · Status: built on Dan's request; the XP amounts are provisional, picked by Claude while Dan was away ([Q79](OPEN_QUESTIONS.md)) · Source: Dan asked for daily and weekly to-dos in Chronos on 18 December and gave the go-ahead for 22 December; the details are Claude's proposal from the same day
 Decision: Chronos has a list for each day and one for each week, in tabs beside the activities. A to-do is dragged onto the day view, or planned with a button (touch screens cannot drag), and becomes a 30-minute block with the to-do's own title, which goes to Google Calendar like any other block. Unfinished daily to-dos show on today, marked "carried". Weekly lists start fresh on Monday; whatever was left is offered to carry or drop. Cockpit shows the next three to-dos and both counts. Ticking one earns 5 XP, for the first five a day; unticking or deleting takes it back ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).

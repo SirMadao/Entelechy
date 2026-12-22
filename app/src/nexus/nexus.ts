@@ -11,10 +11,12 @@
 import { newId } from "../../../shared/src/ids";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
-  ACTION_KINDS, actionsFromTools, checkAction, CORE_HINT, mappingFromTool, MAX_PDF_BYTES, nexusContext, nexusWorld, parseCommand,
-  weeklySummary, type MappingDraft, type NexusAction, type NexusPlan, type ToolCall, type WeekFacts,
+  ACTION_KINDS, actionsFromTools, answerQuestion, checkAction, CORE_HINT, dayFacts, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseQuestion,
+  weeklySummary, type MappingDraft, type NexusAction, type NexusPlan, type WeekFacts,
 } from "../../../shared/src/nexus";
 import type { EntelechyDb } from "../db/db";
+import { calendarNow } from "./calendar";
+import { askStream } from "./stream";
 import { getMeta, setMeta, write } from "../db/write";
 
 /** Where an answer came from, shown on every reply (R5: "always visible"). */
@@ -58,21 +60,27 @@ export async function nexusStatus(): Promise<NexusStatus | null> {
   return r.ok ? r.data : null;
 }
 
-/** Asks Nexus. Never saves anything: pass the actions Dan confirms to `applyActions`. */
-export async function askNexus(db: EntelechyDb, said: string, now = Date.now()): Promise<NexusAnswer> {
+/**
+ * Asks Nexus. Never saves anything: pass the actions Dan confirms to `applyActions`.
+ * `onSentence` hears each sentence of an AI reply as soon as it is written, so
+ * Nexus can start speaking before the whole answer is in.
+ */
+export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), onSentence?: (sentence: string) => void): Promise<NexusAnswer> {
   const records = await db.records.toArray();
   const world = nexusWorld(records, now);
   const core = parseCommand(said, world);
   if (core) return { ...core, source: { where: "device" }, problems: [] };
+  const question = parseQuestion(said, now);
+  if (question) {
+    const facts = dayFacts(records, needsCalendar(question) ? await calendarNow() : null, now);
+    return { ...answerQuestion(question, facts), source: { where: "device" }, problems: [] };
+  }
 
   const device = (reply: string): NexusAnswer => ({ actions: [], reply, source: { where: "device" }, problems: [] });
   if (!said.trim()) return device("I didn't catch that, sir.");
   if (!(await languageLayerOn(db))) return device(`The language layer is off. ${CORE_HINT}`);
 
-  const r = await api<{ reply: string; tools: ToolCall[]; source: { provider: string; model: string }; costPence: number; spentPence: number; capPence: number }>(
-    "/api/nexus/command",
-    { method: "POST", body: JSON.stringify({ said: said.trim().slice(0, 1000), context: nexusContext(records, now) }) },
-  );
+  const r = await askStream({ said: said.trim().slice(0, 1000), context: nexusContext(records, now) }, onSentence);
   if (!r.ok) {
     const why = r.status === 402 ? "This month's £2 limit is reached, so I'm on Core until the 1st." : r.status === 0 ? "I can't reach the server right now." : r.error;
     return device(`${why} ${CORE_HINT}`);

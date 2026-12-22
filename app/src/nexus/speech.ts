@@ -162,6 +162,12 @@ export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boo
         else interim += r[0]!.transcript;
       }
       opts.onHeard?.((finalText + interim).trim());
+      // Desktop browsers take a moment to close the microphone after the last word is settled; don't wait
+      // for it. iPhones do wait: a reply spoken while the microphone is still open comes out quietly.
+      if (!cancelled && !/iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent ?? "") && finalText.trim() && !interim && e.results[e.results.length - 1]?.isFinal) {
+        resolve(finalText.trim());
+        try { rec.stop(); } catch { /* already stopping */ }
+      }
     };
     rec.onerror = (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return; // onend resolves with what there is

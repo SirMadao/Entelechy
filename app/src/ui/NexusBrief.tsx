@@ -80,7 +80,7 @@ export function NexusBrief({day}:{day:string}){
     if(due) void reviewFor(day).then(r=>{if(live)setReview(r);}).catch(()=>{if(live)setFailed(true);});
     async function check(){
       const [next]=await loadNudges(db);
-      if(live && next && !document.hidden && !document.querySelector("dialog[open]")) setNudge(next);
+      if(live && next && !document.hidden && !document.querySelector("dialog[open],.nx-briefing")) setNudge(next);
     }
     const poll=()=>void check().catch(()=>{ /* Optional while the database is unavailable. */ });
     poll();
