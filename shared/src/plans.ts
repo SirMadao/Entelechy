@@ -2,8 +2,11 @@
  * Training plans for a hybrid athlete who is also a student (D-063, D-066,
  * research/R11-hybrid-athlete.md). D-066 pins the sessions to Dan's week:
  * college 09:00 to 16:00 (Monday ends 13:30), work on Saturday, football on
- * Sunday morning, so most sessions sit at 07:20 before college. Sessions are templates for the workout log:
- * starting one fills the workout form with its exercises, and each exercise
+ * Sunday afternoon. Dan's own routine (screenshots, 22 December) wakes at
+ * 05:45 with training at 06:05: 20 minutes Monday to Wednesday, about 55 on
+ * Thursday and Friday when lessons start late, a run after Saturday work.
+ *
+ * Sessions are templates for the workout log: starting one fills the workout form with its exercises, and each exercise
  * shows a target worked out from Dan's last numbers (double progression).
  * Nothing new is stored: a workout logged from a session carries the
  * session's title, which is how the week's rotation knows what is done.
@@ -38,7 +41,8 @@ export interface PlanExercise {
   harder?: string;
 }
 
-export type Focus = "strength" | "speed" | "engine" | "aerobic" | "minimum";
+/** "upper" and "prevention" leave the legs fresh, so speed may follow them. */
+export type Focus = "strength" | "upper" | "prevention" | "speed" | "engine" | "aerobic" | "minimum";
 
 export interface Session {
   id: string;
@@ -56,58 +60,83 @@ const PREVENTION_WHY = "Nordics and Copenhagens are the two best-evidenced injur
 
 export const SESSIONS: readonly Session[] = [
   {
-    id: "strength-a", title: "Strength A · legs and push", focus: "strength", minutes: 40,
-    why: "Single-leg strength and pushing power, plus the hamstring and groin work that keeps sprinters and footballers playing. " + PREVENTION_WHY,
+    id: "strength-a", title: "Strength A · legs and push", focus: "strength", minutes: 50,
+    why: "Single-leg strength, glutes and pushing power: the base for sprinting, jumping and holding off defenders.",
     warmUp: "Your morning stretch, then 3 min skipping, 10 reverse lunges and 10 push-ups at half effort. Pair exercises 1+2, 3+4 and 5+6, resting between pairs.",
     exercises: [
       { name: "Bulgarian split squats", sets: 3, reps: [8, 12], perSide: true, rest: 90, progress: "reps", cue: "Rear foot on a chair. Lower under control until the back knee nearly touches.", harder: "Wear a loaded backpack or take 3 seconds to lower." },
       { name: "Push-ups", sets: 3, reps: [8, 20], rest: 90, progress: "reps", cue: "Body in one line, chest to a fist's height off the floor.", harder: "Raise your feet on a chair." },
       { name: "Single-leg Romanian deadlift", sets: 3, reps: [8, 12], perSide: true, rest: 60, progress: "reps", cue: "Hinge at the hip with a soft knee. Hips stay square.", harder: "Hold a loaded backpack." },
       { name: "Pike push-ups", sets: 3, reps: [6, 12], rest: 90, progress: "reps", cue: "Hips high, lower the head between the hands.", harder: "Raise your feet on a chair." },
+      { name: "Hip thrusts", sets: 3, reps: [10, 15], rest: 60, progress: "reps", cue: "Shoulders on the sofa, drive the hips up and squeeze for a second at the top.", harder: "Do them on one leg." },
       { name: "Nordic hamstring curls", sets: 2, reps: [3, 6], rest: 120, progress: "reps", cue: "Feet anchored under a sofa. Lower as slowly as you can, catch yourself with your hands.", harder: "Pause halfway down for 2 seconds." },
-      { name: "Copenhagen plank", sets: 2, seconds: [15, 30], perSide: true, rest: 60, progress: "hold", cue: "Top leg on a chair, hips lifted in a straight line. Start with the knee on the chair.", harder: "Move the chair to the ankle instead of the knee." },
     ],
   },
   {
-    id: "speed", title: "Speed and power", focus: "speed", minutes: 35,
-    why: "Speed is trained fresh and with full rest. Done tired it turns into conditioning and teaches you to run slowly.",
-    warmUp: "Your morning stretch, then 5 min easy jog, A-skips, high knees and 3 build-up runs at 60, 75 and 90%. Never sprint cold at 7 am.",
+    id: "prevention", title: "Football armour · injury prevention", focus: "prevention", minutes: 20,
+    why: PREVENTION_WHY + " Light enough for the morning after football.",
+    warmUp: "Your morning stretch is the warm-up. Pair exercises 1+2, 3+4 and 5+6.",
     exercises: [
-      { name: "Pogo jumps", sets: 3, reps: [15, 20], rest: 60, progress: "reps", cue: "Stiff ankles, quick contacts, barely bend the knees." },
-      { name: "Broad jumps", sets: 4, reps: [3, 3], rest: 90, progress: "none", cue: "Swing the arms, jump far, stick the landing for 2 seconds." },
-      { name: "Lateral bounds", sets: 3, reps: [4, 6], perSide: true, rest: 60, progress: "reps", cue: "Push sideways off one leg, land on the other and hold." },
-      { name: "Acceleration sprints 20 m", sets: 6, reps: [1, 1], rest: 90, progress: "none", cue: "Start from a split stance. Walk back to recover: every rep at full speed." },
-      { name: "Flying sprints 20 m", sets: 3, reps: [1, 1], rest: 150, progress: "none", cue: "Build up over 20 m, then sprint 20 m flat out. Stop if a rep feels slower." },
+      { name: "Nordic hamstring curls", sets: 2, reps: [3, 6], rest: 60, progress: "reps", cue: "Feet anchored under a sofa. Lower as slowly as you can, catch yourself with your hands.", harder: "Pause halfway down for 2 seconds." },
+      { name: "Copenhagen plank", sets: 2, seconds: [15, 30], perSide: true, rest: 45, progress: "hold", cue: "Top leg on a chair, hips lifted in a straight line. Start with the knee on the chair.", harder: "Move the chair to the ankle instead of the knee." },
+      { name: "Single-leg calf raises", sets: 2, reps: [12, 20], perSide: true, rest: 45, progress: "reps", cue: "On a step, full range: heel below the step to tiptoe.", harder: "Hold a loaded backpack." },
+      { name: "Tibialis raises", sets: 2, reps: [15, 25], rest: 45, progress: "reps", cue: "Back against a wall, heels forward, lift your toes as high as you can.", harder: "Step the heels further from the wall." },
+      { name: "Side plank", sets: 2, seconds: [30, 45], perSide: true, rest: 30, progress: "hold", cue: "Hips high, body in one line.", harder: "Lift the top leg." },
+      { name: "Dead bugs", sets: 2, reps: [8, 12], rest: 30, progress: "reps", cue: "Lower back pressed down, opposite arm and leg reach out slowly.", harder: "Hold the far position for 2 seconds." },
     ],
   },
   {
-    id: "strength-b", title: "Strength B · pull and posterior chain", focus: "strength", minutes: 35,
-    why: "Pulling balances all the pushing, and strong glutes, calves and Achilles carry sprinting and change of direction.",
-    warmUp: "Your morning stretch, then 10 glute bridges and 5 slow inverted rows. Pair exercises 1+2, 3+4 and 5+6 to finish before college.",
+    id: "upper", title: "Upper body · push and pull", focus: "upper", minutes: 20,
+    why: "Upper-body strength for shielding the ball and for sprint arm drive, without tiring the legs before speed day.",
+    warmUp: "Your morning stretch, then 10 arm circles each way and 10 push-ups at half effort. Pair exercises 1+2 and 3+4.",
+    exercises: [
+      { name: "Push-ups", sets: 3, reps: [8, 20], rest: 60, progress: "reps", cue: "Body in one line, chest to a fist's height off the floor.", harder: "Raise your feet on a chair." },
+      { name: "Inverted rows", sets: 3, reps: [8, 15], rest: 60, progress: "reps", cue: "Under a sturdy table, body straight, pull the chest to the edge.", harder: "Raise your feet on a chair." },
+      { name: "Pike push-ups", sets: 2, reps: [6, 12], rest: 60, progress: "reps", cue: "Hips high, lower the head between the hands.", harder: "Raise your feet on a chair." },
+      { name: "Pull-ups", sets: 2, reps: [3, 10], rest: 60, progress: "reps", cue: "Full hang to chin over the bar. No bar? Do another set of rows.", harder: "Take 3 seconds to lower." },
+    ],
+  },
+  {
+    id: "speed", title: "Speed and power", focus: "speed", minutes: 20,
+    why: "Speed is trained fresh and with full rest. Done tired it turns into conditioning and teaches you to run slowly.",
+    warmUp: "Your morning stretch, then 3 min easy jog, A-skips, high knees and 3 build-up runs at 60, 75 and 90%. Never sprint cold at 6 am. Flat, lit ground only.",
+    exercises: [
+      { name: "Pogo jumps", sets: 2, reps: [15, 20], rest: 45, progress: "reps", cue: "Stiff ankles, quick contacts, barely bend the knees." },
+      { name: "Broad jumps", sets: 3, reps: [3, 3], rest: 60, progress: "none", cue: "Swing the arms, jump far, stick the landing for 2 seconds." },
+      { name: "Lateral bounds", sets: 2, reps: [4, 6], perSide: true, rest: 45, progress: "reps", cue: "Push sideways off one leg, land on the other and hold." },
+      { name: "Acceleration sprints 20 m", sets: 5, reps: [1, 1], rest: 75, progress: "none", cue: "Start from a split stance. Walk back to recover: every rep at full speed. Stop if a rep feels slower." },
+    ],
+  },
+  {
+    id: "strength-b", title: "Strength B · pull, hips, knees and ankles", focus: "strength", minutes: 50,
+    why: "Pulling balances all the pushing, and strong glutes, knees, calves and Achilles carry sprinting and change of direction.",
+    warmUp: "Your morning stretch, then 10 glute bridges and 5 slow inverted rows. Pair exercises 1+2, 3+4, 5+6 and 7+8.",
     exercises: [
       { name: "Pull-ups", sets: 3, reps: [3, 10], rest: 120, progress: "reps", cue: "Full hang to chin over the bar. No bar? Skip and do an extra set of rows.", harder: "Take 3 seconds to lower." },
       { name: "Inverted rows", sets: 3, reps: [8, 15], rest: 90, progress: "reps", cue: "Under a sturdy table, body straight, pull the chest to the edge.", harder: "Raise your feet on a chair." },
       { name: "Single-leg glute bridges", sets: 3, reps: [10, 15], perSide: true, rest: 60, progress: "reps", cue: "Drive through the heel and hold the top for a second.", harder: "Shoulders on the sofa, pause 3 seconds at the top." },
       { name: "Dips", sets: 3, reps: [5, 12], rest: 90, progress: "reps", cue: "Between two sturdy chairs, shoulders down, elbows back.", harder: "Take 3 seconds to lower." },
       { name: "Single-leg calf raises", sets: 3, reps: [12, 20], perSide: true, rest: 60, progress: "reps", cue: "On a step, full range: heel below the step to tiptoe.", harder: "Hold a loaded backpack." },
-      { name: "Side plank", sets: 2, seconds: [30, 45], perSide: true, rest: 45, progress: "hold", cue: "Hips high, body in one line.", harder: "Lift the top leg." },
+      { name: "Wall sit", sets: 2, seconds: [30, 60], rest: 60, progress: "hold", cue: "Thighs level, back flat on the wall: strong knees for landing and tackling.", harder: "Lift one heel, or hold a loaded backpack." },
+      { name: "Single-leg balance reach", sets: 2, reps: [6, 10], perSide: true, rest: 30, progress: "reps", cue: "Stand on one leg, reach the other foot forward, side and back without touching down.", harder: "Do it with your eyes closed." },
+      { name: "Cossack squats", sets: 2, reps: [6, 10], perSide: true, rest: 45, progress: "reps", cue: "Wide stance, sit into one hip with the other leg straight. Hips and groin mobility under load." },
     ],
   },
   {
     id: "engine", title: "Engine · intervals", focus: "engine", minutes: 25,
-    why: "Repeated hard efforts are what football asks for. Short intervals build the engine without long sessions.",
+    why: "Repeated hard efforts are what football asks for. Your two football sessions already give you this in term time, so use it in the holidays or in place of a missed football week.",
     warmUp: "Your morning stretch, then 5 min easy jog with 3 build-up runs.",
     exercises: [
       { name: "Hard intervals 60 s", sets: 6, maxSets: 10, seconds: [60, 60], rest: 60, progress: "sets", cue: "Hard but even: the last rep as fast as the first. Walk or jog the 60 s between.", harder: "Make the efforts 90 s with 60 s between." },
-      { name: "Easy cool-down jog", sets: 1, seconds: [180, 300], rest: 0, progress: "none", cue: "Truly easy. Shower and eat breakfast before college." },
+      { name: "Easy cool-down jog", sets: 1, seconds: [180, 300], rest: 0, progress: "none", cue: "Truly easy." },
     ],
   },
   {
     id: "aerobic", title: "Easy aerobic run", focus: "aerobic", minutes: 30,
     why: "Most endurance training should feel easy. It builds the base that lets you recover between sprints and between sessions.",
-    warmUp: "Start walking for 2 minutes, then settle into the run.",
+    warmUp: "After work: walk for 2 minutes, then settle into the run.",
     exercises: [
-      { name: "Easy run", sets: 1, seconds: [1200, 2100], rest: 0, progress: "hold", cue: "Conversation pace: you could talk in full sentences. Slow down if not. The day after football, this is recovery.", harder: "Run 35 min on a free morning, or add a second easy run in the holidays." },
+      { name: "Easy run", sets: 1, seconds: [1200, 2100], rest: 0, progress: "hold", cue: "Conversation pace: you could talk in full sentences. Slow down if not. Football is tomorrow, so keep it easy.", harder: "Add 5 minutes, up to 45, or a second easy run in the holidays." },
       { name: "Strides", sets: 4, reps: [1, 1], rest: 45, progress: "none", cue: "80 m smooth and fast, not a sprint. Walk back." },
     ],
   },
@@ -144,29 +173,32 @@ export interface PlanDay {
 const day = (dow: number, kind: PlanDay["kind"], when: string, note: string, session?: string): PlanDay => ({ dow, kind, when, note, ...(session ? { session } : {}) });
 
 /**
- * Dan's week (D-066), from his Google Calendar in December 2026: college
- * Monday to Friday (Monday ends 13:30), work 10:30 to 15:30 on Saturday,
- * football on Sunday morning. Hard and easy days alternate, speed comes after
- * an easy day, and nothing hard sits the day before football.
+ * Dan's week (D-066), from his own routine (22 December) and Google
+ * Calendar: up at 05:45, morning stretch at 05:50 and training at 06:05,
+ * college from 09:00 (11:45 on Thursday, 13:40 on Friday), work on Saturday,
+ * football on Monday at 15:45 and Sunday at 14:30. Legs-hard and legs-easy
+ * days alternate, speed comes after two legs-easy days, and Saturday stays
+ * easy before Sunday football. Football Indoor Mastery stays straight after
+ * each morning session.
  */
 export const SCHEDULE: Record<PlanMode, readonly PlanDay[]> = {
   normal: [
-    day(0, "session", "After college, about 14:30", "The longest session, while college finishes early.", "strength-a"),
-    day(1, "session", "07:20, before college", "Easy legs after Monday.", "aerobic"),
-    day(2, "session", "07:20, before college", "Fresh legs after the easy day.", "speed"),
-    day(3, "session", "07:20, before college", "Upper body and back of the legs.", "strength-b"),
-    day(4, "session", "07:20, before college", "Short and hard, then two days to recover.", "engine"),
-    day(5, "rest", "Work 10:30–15:30", "Rest. You are on your feet at work, and football is tomorrow."),
-    day(6, "football", "Morning football", "Log it as a match. Night stretch after."),
+    day(0, "session", "06:05–06:25", "Light after Sunday's football. Your football session is at 15:45.", "prevention"),
+    day(1, "session", "06:05–06:25", "Upper body only, so your legs are fresh for speed tomorrow.", "upper"),
+    day(2, "session", "06:05–06:25", "Fresh legs: sprint after your morning stretch.", "speed"),
+    day(3, "session", "06:05–07:00", "Lessons start at 11:45, so this is a long one.", "strength-a"),
+    day(4, "session", "06:05–07:00", "Lessons start at 13:40: pull, hips, knees and ankles.", "strength-b"),
+    day(5, "session", "15:45, after work", "Easy only: football is tomorrow.", "aerobic"),
+    day(6, "football", "Football 14:30", "Your football session. Log it as a match, night stretch after."),
   ],
   exam: [
-    day(0, "session", "After college, about 14:30", "Keeps strength ticking over.", "minimum"),
-    day(1, "rest", "Revision", "Rest."),
-    day(2, "session", "07:20, before revision", "A run clears your head before a study day.", "aerobic"),
-    day(3, "rest", "Revision", "Rest."),
-    day(4, "session", "07:20, before revision", "Second strength top-up.", "minimum"),
-    day(5, "rest", "Work 10:30–15:30", "Rest."),
-    day(6, "football", "Morning football", "Optional in exam weeks. Skip it the day before an exam."),
+    day(0, "session", "06:05–06:25", "Keeps the injury-prevention work going.", "prevention"),
+    day(1, "rest", "Revision", "Rest. Morning and night stretches still count."),
+    day(2, "rest", "Revision", "Rest."),
+    day(3, "session", "06:05–06:25", "A 20-minute strength top-up.", "minimum"),
+    day(4, "rest", "Revision", "Rest."),
+    day(5, "session", "15:45, after work", "A run clears your head before a study day.", "aerobic"),
+    day(6, "football", "Football 14:30", "Optional in exam weeks. Skip it the day before an exam."),
   ],
 };
 
@@ -176,6 +208,7 @@ export const ROTATION: Record<PlanMode, readonly string[]> = {
   exam: SCHEDULE.exam.flatMap((d) => (d.session ? [d.session] : [])),
 };
 
+/** Sessions that tire the legs: speed never follows one. */
 const HARD: ReadonlySet<Focus> = new Set(["strength", "speed", "engine", "minimum"]);
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

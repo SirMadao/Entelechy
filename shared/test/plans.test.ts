@@ -50,8 +50,9 @@ describe("sessions", () => {
   it("every weekday has one plan and no hard session sits the day before football", () => {
     for (const days of Object.values(SCHEDULE)) {
       expect(days.map((d) => d.dow)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-      expect(days[5]!.kind).toBe("rest");
       expect(days[6]!.kind).toBe("football");
+      const saturday = days[5]!.session ? session(days[5]!.session)! : null;
+      expect(saturday === null || ["aerobic", "prevention", "upper"].includes(saturday.focus)).toBe(true);
     }
   });
 });
@@ -60,23 +61,27 @@ describe("weekPlan", () => {
   // Monday 12, Tuesday 13, Wednesday 14 April 2027.
   it("gives today's session by weekday and when to do it", () => {
     const mon = weekPlan([], "2027-04-12");
-    expect(mon.next?.id).toBe("strength-a");
-    expect(mon.reason).toMatch(/After college/);
-    expect(weekPlan([], "2027-04-15").next?.id).toBe("strength-b");
-    expect(weekPlan([], "2027-04-12", "exam").next?.id).toBe("minimum");
+    expect(mon.next?.id).toBe("prevention");
+    expect(mon.reason).toMatch(/06:05/);
+    expect(weekPlan([], "2027-04-15").next?.id).toBe("strength-a");
+    expect(weekPlan([], "2027-04-16").next?.id).toBe("strength-b");
+    expect(weekPlan([], "2027-04-17").next?.id).toBe("aerobic");
+    expect(weekPlan([], "2027-04-12", "exam").next?.id).toBe("prevention");
+    expect(weekPlan([], "2027-04-15", "exam").next?.id).toBe("minimum");
   });
 
   it("marks sessions done when logged any day this week and names missed ones", () => {
-    const plan = weekPlan([w("2027-04-12", titled("strength-a"))], "2027-04-14");
+    const plan = weekPlan([w("2027-04-12", titled("prevention"))], "2027-04-14");
     expect(plan.days.map((d) => d.state)).toEqual(["done", "missed", "today", "later", "later", "later", "later"]);
     expect(plan.next?.id).toBe("speed");
-    expect(plan.reason).toMatch(/Missed Easy aerobic run/);
+    expect(plan.reason).toMatch(/Missed Upper body/);
     const swapped = weekPlan([w("2027-04-13", titled("speed"))], "2027-04-14");
     expect(swapped.next).toBeNull();
     expect(swapped.reason).toMatch(/already done/);
   });
 
-  it("swaps speed for an easy run the day after a hard session or a match", () => {
+  it("lets speed follow upper body, but swaps it for an easy run after a legs-hard session or a match", () => {
+    expect(weekPlan([w("2027-04-13", titled("upper"))], "2027-04-14").next?.id).toBe("speed");
     const afterStrength = weekPlan([w("2027-04-13", titled("strength-b"))], "2027-04-14");
     expect(afterStrength.next?.id).toBe("aerobic");
     expect(afterStrength.reason).toMatch(/speed tomorrow/);
@@ -84,7 +89,7 @@ describe("weekPlan", () => {
   });
 
   it("suggests nothing on rest and football days, or after today's session", () => {
-    expect(weekPlan([], "2027-04-17").next).toBeNull();
+    expect(weekPlan([], "2027-04-13", "exam").next).toBeNull();
     const sunday = weekPlan([], "2027-04-18", "normal", ["2027-04-18"]);
     expect(sunday.next).toBeNull();
     expect(sunday.days[6]!.done).toBe(true);
@@ -92,8 +97,8 @@ describe("weekPlan", () => {
   });
 
   it("keeps one rotation list per mode for older callers", () => {
-    expect(ROTATION.normal).toEqual(["strength-a", "aerobic", "speed", "strength-b", "engine"]);
-    expect(ROTATION.exam).toEqual(["minimum", "aerobic", "minimum"]);
+    expect(ROTATION.normal).toEqual(["prevention", "upper", "speed", "strength-a", "strength-b", "aerobic"]);
+    expect(ROTATION.exam).toEqual(["prevention", "minimum", "aerobic"]);
   });
 });
 

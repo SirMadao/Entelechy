@@ -196,7 +196,7 @@ test("Start a hybrid plan session with targets and tick it off the week",async({
   const plan=p.locator(".ath-plan");
   await expect(plan).toContainText("Your week");
   await expect(plan.locator(".ath-week li")).toHaveCount(7);
-  await expect(plan.locator(".ath-week li").nth(5)).toContainText("Rest");
+  await expect(plan.locator(".ath-week li").nth(5)).toContainText("Easy aerobic run");
   await expect(plan.locator(".ath-week li").nth(6)).toContainText("Football");
   await plan.locator("summary").click();
   await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).click();
@@ -205,7 +205,7 @@ test("Start a hybrid plan session with targets and tick it off the week",async({
   await expect(dialog).toContainText("3 × 8–20 reps");
   await dialog.locator("fieldset").filter({has:p.locator("input[value='Push-ups']")}).getByLabel("Reps").first().fill("15");
   await save(p);
-  await expect(plan.locator(".ath-week li").first()).toHaveAttribute("data-done","true");
+  await expect(plan.locator(".ath-week li").nth(3)).toHaveAttribute("data-done","true");
   await plan.getByRole("button",{name:"Start Strength A · legs and push",exact:true}).click();
   await expect(p.getByRole("dialog")).toContainText("aim 3 full sets");
   await fits(p);

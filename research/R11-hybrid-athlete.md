@@ -15,23 +15,23 @@ Dan asked for workout and stretch routines for "peak performance as a hybrid ath
 7. **Exercise helps studying.** A single bout of exercise gives a small, reliable boost to attention and memory for a while afterwards ([Chang et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22480735/); [meta-review 2025](https://pubmed.ncbi.nlm.nih.gov/39883421/)). Training before an evening revision block is a feature, not a cost.
 8. **Fitness keeps through exam weeks.** About a third of normal training volume, kept at the same intensity, holds most strength and fitness for several weeks. Sleep (8 to 10 hours at 17) matters more for both grades and sprint speed than any extra session.
 
-## Dan's day (from his Google Calendar, December 2026)
+## Dan's day (his own routine and calendar, December 2026)
 
-- College at Loreto, Monday to Friday, 09:00 to 16:00. Monday finishes at 13:30 after Tutorial.
-- Work on Saturday, 10:30 to 15:30 including travel.
-- Football on Sunday morning (indoor football at 08:00, "Football mastery" at 07:35).
-- Morning stretch already planned at 07:05 and a workout at 07:20 in Chronos. Evenings hold revision, piano and Wellspoken.
+Kept general here: the detailed routine stays with Dan, not in the repo.
 
-So the only reliable training time on college days is 07:20 to about 08:00, which caps those sessions at 25 to 35 minutes. Monday afternoon is the one long slot.
+- Up at 05:45 on weekdays, morning stretch at 05:50 and training at 06:05. That leaves 20 minutes Monday to Wednesday, and about 55 on Thursday and Friday, when lessons start late.
+- College in the day, with about 90 minutes of travel home. Work on Saturday until mid-afternoon.
+- Football sessions on Monday afternoon and Sunday afternoon. A 10-minute ball-mastery drill every morning.
+- Night stretch in the evening (earlier on weekdays, later on Friday and Saturday).
 
 ## Review of what was there (19 December)
 
 - **Three sets of stretch presets** (Original, Athlete, Hybrid) plus a fourth starter routine: inconsistent, and the Original set used long static holds in the morning, which is the wrong time for them (point 4). Replaced by one recommended morning and one recommended night routine.
-- **A rotation with no days:** good sessions, but nothing said when. Now pinned to weekdays.
-- **Strength B at 40 minutes with 7 exercises** did not fit before college. Cossack squats are cut (the morning routine already opens the hips) and exercises are done in pairs, so it fits in 35.
-- **Speed warm-up of 10 minutes** on top of the session ran too long at 07:20. The morning stretch now counts as the first half of the warm-up; one flying sprint is cut.
-- **Easy run up to 45 minutes** did not fit a college morning. Capped at 35.
-- Kept as they were: the Nordic and Copenhagen work, double progression targets, the exam-weeks mode and the rule that speed never follows a hard day.
+- **A rotation with no days**, and sessions of 30 to 40 minutes that did not fit a 20-minute weekday slot. Now each session is pinned to a day and sized to its slot.
+- **Speed after a hard day.** Monday has football, so Tuesday is upper body only and speed moves to Wednesday on fresh legs.
+- **Too much hard running.** Two football sessions already give the high-intensity work, so the intervals session moves to the holidays, and Saturday's run stays easy before Sunday football.
+- **Injury prevention once a week** was too little. Nordics now come twice (Monday and Thursday), and Copenhagen planks, tibialis raises and calf work have their own Monday session.
+- Kept: double progression targets, the exam-weeks mode, and the rule that speed never follows a legs-hard day.
 
 ## What Entelechy now does
 
@@ -39,27 +39,27 @@ So the only reliable training time on college days is 07:20 to about 08:00, whic
 
 | Day | Normal week | Exam weeks |
 |---|---|---|
-| Mon | Strength A · legs and push, after college (~14:30), 40 min | Minimum dose, after college, 20 min |
-| Tue | Easy aerobic run, 07:20, 30 min | Rest |
-| Wed | Speed and power, 07:20, 35 min | Easy aerobic run, 07:20 |
-| Thu | Strength B · pull and posterior chain, 07:20, 35 min | Rest |
-| Fri | Engine · intervals, 07:20, 25 min | Minimum dose, 07:20 |
-| Sat | Rest (work) | Rest (work) |
-| Sun | Football | Football, optional |
+| Mon | Football armour (injury prevention), 06:05, 20 min. Football at 15:45 | Football armour, 06:05 |
+| Tue | Upper body, push and pull, 06:05, 20 min | Rest |
+| Wed | Speed and power, 06:05, 20 min | Rest |
+| Thu | Strength A, legs, push and glutes, 06:05–07:00, 50 min | Minimum dose, 06:05, 20 min |
+| Fri | Strength B, pull, hips, knees and ankles, 06:05–07:00, 50 min | Rest |
+| Sat | Easy run after work, 15:45, 30 min | Easy run |
+| Sun | Football, 14:30 | Football, optional |
 
-Hard and easy days alternate. Speed sits after the easy run so the legs are fresh, and nothing hard sits on Saturday before Sunday football. If yesterday was hard (a match, or a session moved), speed turns into an easy run and moves to tomorrow. A session logged on another day still counts, and missed ones are named so they can be swapped in or let go.
+Legs-hard and legs-easy days alternate. Speed comes after two days that spare the legs, and Saturday stays easy before Sunday football. If yesterday tired the legs (a match, or a moved session), speed turns into an easy run and moves to tomorrow. A session logged on another day still counts, and missed ones are named so they can be swapped in or let go. Engine intervals stay in the session list for the holidays.
 
 **Starting a session** fills the workout form with its exercises and sets, and shows the plan, a cue and a target from Dan's last numbers. This is unchanged from D-063.
 
 **One morning and one night routine, every day:**
 
-- Morning, 6:25, moving: cat-cow, world's greatest stretch (each side), ankle rocks, leg swings, hip circles, reverse lunges, calf raises, high knee march. On 07:20 days it is the start of the warm-up.
-- Night, 9:30, slow holds of 30 to 45 s: hip flexors, lying hamstring, calves, figure-four, butterfly, thread the needle, child's pose, legs up the wall to wind down for sleep.
+- Morning, 6:25, all moving: cat-cow, world's greatest stretch (each side), ankle rocks, leg swings, hip circles, reverse lunges, calf raises, high knee march. It is also the first half of the warm-up.
+- Night, 9:30, slow holds of 30 to 45 s: hip flexors, lying hamstring, calves, figure-four, butterfly, thread the needle, child's pose, and legs up the wall to wind down for sleep.
 
-Every move has a guide drawing. Routines saved before 19:00 on 22 December are cleared, as Dan asked; past stretches, workouts, streaks and XP stay.
+Every move has a guide drawing. Routines saved before 19:00 on 22 December are cleared, as Dan asked. Past stretches, workouts, streaks and XP stay.
 
 ## Open
 
-- Football days came from Dan's calendar (Sunday). Whether there is midweek football training is still open (Q78).
+- Football days came from Dan's routine (Monday and Sunday). The pull-up bar is still open (Q78).
 - Does Dan have a pull-up bar? Strength B says to swap pull-ups for an extra set of rows if not.
 - A pre-match warm-up (FIFA 11+ part 1) would need a third routine kind beside morning and night.
