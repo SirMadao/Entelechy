@@ -46,7 +46,7 @@ Consequences: what this commits us to.
 ---
 
 ## D-071: The current look stays, with a robotic layer of motion on top
-Date: 2026-12-22 · Status: asked for by Dan; the details are Claude's and wait for Dan's yes on the pictures
+Date: 2026-12-22 · Status: approved (Dan, on seeing the pictures: "yh it can go live")
 
 Decision:
 1. **The V1 HUD look stays.** A full redraw was shown to Dan the same day and turned down: "I like the old one better but I like how clean this design looks". Only movement, small machine details and shared finishes are added, all in `app/src/styles/machine.css`.
