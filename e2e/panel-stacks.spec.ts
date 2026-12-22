@@ -22,6 +22,7 @@ test("Academy and Odyssey stack the shorter column independently",async({page})=
     const panel=(selector:string)=>page.locator(selector).first().locator("xpath=ancestor::section[1]");
     await expect(panel(second)).toBeVisible();
     if(page.viewportSize()!.width>1100){
+      await page.evaluate(()=>document.getAnimations().forEach(a=>{if((a as CSSAnimation).animationName==="machine-panel")a.finish();})); // measure the panels at rest
       const a=(await panel(first).boundingBox())!,b=(await panel(second).boundingBox())!;
       expect(b.y-a.y-a.height).toBeLessThan(32);
     }

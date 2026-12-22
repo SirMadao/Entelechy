@@ -58,6 +58,13 @@ Options considered: the full redraw (cleaner, but no longer the app Dan likes); 
 
 Consequences: extends [D-049](#d-049-the-v1-design-handoff-is-the-screen-reference). New screens keep the V1 panels and get this layer without extra work.
 
+## D-072: Chronos shows a week-by-week skill plan
+Date: 2026-12-22 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan sent a 12-week piano, electronics and chess plan written with ChatGPT
+Decision: A Skill plan panel under the weekly routine shows one card per track with this step's goal, exact practice, resource and test. Dan presses "I passed the test" himself. A step that is not passed stays; after a pass, the next step opens on the following Monday. Each track moves on its own. One light week (mocks) can be moved to any week of the plan or removed, and its step is optional. The plan loads in the same file as the routine.
+Options considered: follow the calendar strictly, so week 5 shows in week 5 whatever happened; move on only when a test is passed (used); add the steps as to-dos.
+Reasoning: Dan's plan says to carry work forward and never double up. Following the calendar would skip work he has not learnt; to-dos would pile up.
+Consequences: New records `track.set` (a whole track, latest wins) and `track.result`. A plan can finish later than its last week, which matters near exams: from the end of March the hobbies should shrink. Passing earns no XP yet ([Q82](OPEN_QUESTIONS.md)). Extends [D-068](#d-068-chronos-keeps-a-weekly-routine-as-a-template).
+
 ## D-070: Athlete's routines and sessions are fitted to Dan's week
 Date: 2026-12-22 · Status: approved (Dan: "delete all the stretches and workouts in athlete rn. Then add the ones u reccomend and like what day i should do them") · Source: Dan in the project chat; details are Claude's recommendation from [R11](research/R11-hybrid-athlete.md)
 Decision: One recommended whole-body morning routine (7:35, moving) and one whole-body night routine (14:45, slow holds, including quads, at Dan's ask) replace the Original, Athlete and Hybrid presets and the starter routines; routines saved before 19:00 on 22 December 2026 are ignored. Sessions are pinned to Dan's own routine: Mon injury prevention, Tue upper body, Wed speed (all 06:05, 20 min), Thu Strength A and Fri Strength B (06:05–07:00, 50 min), Sat easy run after work, Sun football; Monday football at 15:45 stays. Exam weeks: Mon prevention, Thu minimum dose, Sat easy run. Two new sessions (Football armour, Upper body); speed trimmed to 20 min; intervals moved to the holidays.
@@ -70,6 +77,13 @@ Decision: Academy gets a Sheet view: Dan's revision Sheet as a table, one subjec
 Options considered: A, a table of our own that saves each cell to the Sheet; B, Google's own editor embedded in a frame (Google does not offer one that takes edits this way, and it would not match the app); C, moving difficulty and notes into Entelechy records (works offline, but makes two copies of data that only the Sheet needs).
 Reasoning: The Sheet stays the only home for difficulty and notes, so nothing has to be merged. An edit carries what was on screen, and the Worker refuses it if that cell has changed in the Sheet since.
 Consequences: Widens D-064: "Entelechy writes no other cell" now applies to the automatic sync only; Dan's own edits also reach Difficulty and Notes. Clearing a date here counts as a correction and takes back the ticks it made. Editing needs a connection; offline, the last copy is shown read-only. The table refreshes every minute while open.
+
+## D-068: Chronos keeps a weekly routine as a template
+Date: 2026-12-22 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan in the project chat ("a weekly routine section in like Chronos maybe where it has template of my routine")
+Decision: Under the day view, Chronos has a Weekly routine panel with one list of slots per weekday. A slot is either a guide (meals, travel, lessons, sleep) or names an activity. One button copies a day, another the rest of the week, onto the real plan as ordinary blocks, which go to Google Calendar as usual. Slots that have passed, or that overlap an existing block or a Google event, are left out, and the whole copy can be undone. The routine loads from a file, so Dan's week never enters the repository.
+Options considered: a template Dan copies when he wants (used); blocks that repeat for ever; repeating Google events.
+Reasoning: copying keeps odd weeks and holidays free of blocks to delete, and planned blocks stay the only thing that counts for "plan kept" XP. The week itself follows [R12](research/R12-weekly-routine.md).
+Consequences: New record `template.day` (a whole weekday, latest wins). Devices must have this version before they can read it. Editing the template does not change blocks already copied. Whether it should fill by itself is [Q81](OPEN_QUESTIONS.md).
 
 ## D-067: Nexus reads photos of schedules into Chronos
 Date: 2026-12-22 · Status: built on Dan's request; the details below are Claude's choices for Dan to change · Source: Dan ("is it possible for nexus to have a camera function and then I can take like a picture of my schedule and it puts it in chronos")

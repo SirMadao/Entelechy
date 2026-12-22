@@ -92,8 +92,8 @@ test("a long list scrolls inside its panel instead of covering the footer", asyn
   await page.goto("/#/chronos");
   const spill = () => page.evaluate(() =>
     document.querySelector(".chronos2 .selection")!.getBoundingClientRect().bottom - document.querySelector(".chronos2 .planner")!.getBoundingClientRect().bottom);
-  expect(await spill()).toBeLessThanOrEqual(1);
+  await expect.poll(spill).toBeLessThanOrEqual(1);
   await page.getByRole("tab", { name: "Today" }).click();
   for (let i = 1; i <= 8; i++) await addTodo(page, `Task number ${i}`);
-  expect(await spill()).toBeLessThanOrEqual(1);
+  await expect.poll(spill).toBeLessThanOrEqual(1);
 });

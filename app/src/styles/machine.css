@@ -13,11 +13,11 @@
 /* ---------- One finish in every module ---------- */
 h1, .display, .num, .big-num, .stats strong, .holo { font-family: var(--font-mono); }
 .frame .shell .top h1 { font-weight: 600; letter-spacing: .06em; }
-.ath nav button, .ath-row > button[aria-pressed], .odyssey nav a, .mode-switch button, .presets button, .library-tabs button,
+.ath nav button, .ath-row > button[aria-pressed], .odyssey nav a, .mode-switch button, .presets button, .library-tabs button, .wt-days button,
 .frame .shell :is(.scope, .filters, .subjects) button[aria-pressed] {
   background: var(--field); border: 1px solid var(--line-control); color: var(--text-muted);
 }
-:is(.ath nav button, .ath-row > button, .mode-switch button, .presets button, .library-tabs button, .frame .shell :is(.scope, .filters, .subjects) button):is([aria-pressed="true"], [aria-selected="true"]) {
+:is(.ath nav button, .ath-row > button, .mode-switch button, .presets button, .library-tabs button, .wt-days button, .frame .shell :is(.scope, .filters, .subjects) button):is([aria-pressed="true"], [aria-selected="true"]) {
   background: var(--strip); border-color: var(--accent); color: var(--accent-bright);
   box-shadow: inset 0 -2px var(--accent), inset 0 0 18px #51deff18;
 }

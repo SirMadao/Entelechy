@@ -9,6 +9,7 @@ test("Sanctuary modes, subjects and motion", async ({page}) => {
   const bounds=async()=>page.locator(".panel.focus,.focus .dial,.focus .controls").evaluateAll(nodes=>
     nodes.map(node=>{const {y,width,height}=node.getBoundingClientRect();return [y,width,height];}));
   await page.evaluate(()=>document.fonts.ready);
+  await page.evaluate(()=>document.getAnimations().forEach(a=>{if((a as CSSAnimation).animationName==="machine-panel")a.finish();})); // measure the panels at rest
   const initial=await bounds();
   for(const mode of ["Stopwatch","Pomodoro","Timer"]){
     await button(mode).click();

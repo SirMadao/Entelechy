@@ -25,7 +25,22 @@ test("edit the revision Sheet inside Academy", async ({ page }) => {
   await page.getByRole("button", { name: "Sheet →" }).click();
   const status = page.locator(".sheet-status [role=status]");
   await expect(status).toHaveText("Saved to Google Sheets");
-  await expect(page.getByText("2 of 3 reviewed · 1 not for 21+ days")).toBeVisible();
+  await expect(page.getByText("2 of 3 topics reviewed")).toBeVisible();
+
+  // Views count their topics, and a section closes.
+  await page.getByRole("button", { name: "21+ days ago 1" }).click();
+  await expect(page.locator(".sheet-topic")).toHaveText(["Proof by contradiction"]);
+  await page.getByRole("button", { name: "All 3" }).click();
+  await page.getByRole("button", { name: "Pure: Algebra and Functions" }).click();
+  await expect(page.locator(".sheet-topic")).toHaveCount(1);
+  await page.getByRole("button", { name: "Pure: Algebra and Functions" }).click();
+
+  // A cell is plain text until it is used.
+  const cell = page.getByLabel("Reviews: Partial fractions");
+  await expect(cell).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await cell.focus();
+  await expect(cell).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await cell.blur();
 
   await page.getByRole("button", { name: "Reviewed Partial fractions today" }).click();
   await expect(page.getByLabel("Last reviewed: Partial fractions")).toHaveValue("2027-01-10");
