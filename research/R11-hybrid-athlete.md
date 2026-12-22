@@ -1,6 +1,6 @@
 # R11: Training and stretching for a hybrid athlete who is also a student
 
-Date: 2026-12-19, revised 2026-12-22 · Author: Claude · Feeds: [D-063](../DECISIONS.md), [D-069](../DECISIONS.md) · Built in `shared/src/plans.ts` and `shared/src/athlete.ts`
+Date: 2026-12-19, revised 2026-12-22 · Author: Claude · Feeds: [D-063](../DECISIONS.md), [D-070](../DECISIONS.md) · Built in `shared/src/plans.ts` and `shared/src/athlete.ts`
 
 Dan asked for workout and stretch routines for "peak performance as a hybrid athlete / student". He plays football, logs athletics times, has no gym (D-054) and sits A-levels in May and June 2027. This note says what the evidence supports and how Entelechy turns it into routines. It is not medical advice: anything that hurts sharply, or pain that lasts, is for a physio.
 

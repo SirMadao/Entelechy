@@ -1,6 +1,6 @@
 /**
- * Training plans for a hybrid athlete who is also a student (D-063, D-069,
- * research/R11-hybrid-athlete.md). D-069 pins the sessions to Dan's week:
+ * Training plans for a hybrid athlete who is also a student (D-063, D-070,
+ * research/R11-hybrid-athlete.md). D-070 pins the sessions to Dan's week:
  * college 09:00 to 16:00 (Monday ends 13:30), work on Saturday, football on
  * Sunday afternoon. Dan's own routine (screenshots, 22 December) wakes at
  * 05:45 with training at 06:05: 20 minutes Monday to Wednesday, about 55 on
@@ -173,7 +173,7 @@ export interface PlanDay {
 const day = (dow: number, kind: PlanDay["kind"], when: string, note: string, session?: string): PlanDay => ({ dow, kind, when, note, ...(session ? { session } : {}) });
 
 /**
- * Dan's week (D-069), from his own routine (22 December) and Google
+ * Dan's week (D-070), from his own routine (22 December) and Google
  * Calendar: up at 05:45, morning stretch at 05:50 and training at 06:05,
  * college from 09:00 (11:45 on Thursday, 13:40 on Friday), work on Saturday,
  * football on Monday at 15:45 and Sunday at 10:15. Legs-hard and legs-easy
