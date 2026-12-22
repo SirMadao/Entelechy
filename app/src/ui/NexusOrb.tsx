@@ -1,6 +1,7 @@
 import { motion } from "./motionBudget";
 import { onMotionChange, reducedMotion } from "../motion";
-import { scene, type Signal } from "./orbScene";
+import { orbEngine } from "./orbEngine";
+import type { Signal } from "./orbScene";
 import { useEffect, useRef } from "react";
 import { voiceLevel } from "../nexus/speech";
 
@@ -10,53 +11,33 @@ export function Mic() {
   </svg>;
 }
 
+/** Each opening replays the ignition flash. */
+let openings=0;
+/** Opening the microphone is slow work; let the opening animation finish first. */
+const METER_AFTER_MS=600;
+
 export function Orb({phase,onPaint}:{phase:string;onPaint:(ready:boolean)=>void}){
   const host=useRef<HTMLDivElement>(null);
   const change=useRef<(phase:string)=>void>(()=>{});
   useEffect(()=>{
     const root=host.current!;
-    const size=Math.min(720,Math.ceil((root.clientWidth || innerWidth)*Math.min(devicePixelRatio,1.5)));
+    const engine=orbEngine();
+    // Kept between openings; the SVG core shows through if it has nothing to draw.
+    root.replaceChildren(engine.host);
     const data=new Uint8Array(128);
-    let signal:Signal={phase:"Ready",calm:reducedMotion(),data,level:0};
-    let worker:Worker|undefined, local:ReturnType<typeof scene>|undefined;
+    let signal:Signal={phase:"Ready",calm:reducedMotion(),run:++openings,data,level:0};
     let release:(()=>void)|undefined, analyser:AnalyserNode|undefined;
-    let sample=0, closed=false;
-    // The SVG core remains usable even if the GPU worker never starts.
+    let sample=0, meterSoon=0;
+    const began=performance.now();
     let presented=false;
     function reveal(){
-      if(closed || presented)return;
+      if(presented)return;
       presented=true;
       clearTimeout(deadline);
       onPaint(true);
     }
     const deadline=window.setTimeout(reveal,motion.enter * 6);
-    function canvases(){
-      const surface=document.createElement("canvas"),glow=document.createElement("canvas");
-      surface.width=surface.height=size;
-      glow.width=glow.height=Math.min(320,size);
-      glow.className="nx-bloom";
-      root.replaceChildren(surface,glow);
-      return {surface,glow};
-    }
-    function fallback(){
-      if(closed || local)return;
-      worker?.terminate();
-      worker=undefined;
-      const {surface,glow}=canvases();
-      try{local=scene(surface,glow,signal);}catch{root.replaceChildren();}
-      reveal();
-    }
-    try{
-      if(typeof Worker==="undefined" || !HTMLCanvasElement.prototype.transferControlToOffscreen)fallback();
-      else {
-        worker=new Worker(new URL("./bloomRenderer.ts",import.meta.url),{type:"module"});
-        worker.onerror=fallback;
-        worker.onmessage=({data})=>{if(data==="painted")reveal();};
-        const pair=canvases();
-        const surface=pair.surface.transferControlToOffscreen(),glow=pair.glow.transferControlToOffscreen();
-        worker.postMessage({surface,glow,signal},[surface,glow]);
-      }
-    }catch{fallback();}
+    const unpaint=engine.whenPainted(reveal);
     function monitor(){
       let ended=false, stream:MediaStream|undefined, audio:AudioContext|undefined;
       release=()=>{
@@ -96,8 +77,7 @@ export function Orb({phase,onPaint}:{phase:string;onPaint:(ready:boolean)=>void}
       }
       peak=speaking && signal.level>.15;
       if(!speaking)wave?.cancel();
-      worker?.postMessage(signal);
-      local?.update(signal);
+      engine.update(signal);
       if(listening || speaking)sample=window.setTimeout(send,33);
     }
     let visible=true;
@@ -111,18 +91,21 @@ export function Orb({phase,onPaint}:{phase:string;onPaint:(ready:boolean)=>void}
     change.current=next=>{
       clearTimeout(sample);
       signal={...signal,phase:next,calm:reducedMotion() || !visible || document.hidden};
-      if(!signal.calm && next==="Listening"){if(!release)monitor();}
-      else release?.();
+      if(!signal.calm && next==="Listening"){
+        if(!release && !meterSoon)meterSoon=window.setTimeout(()=>{meterSoon=0;monitor();},Math.max(0,METER_AFTER_MS-(performance.now()-began)));
+      }
+      else {clearTimeout(meterSoon);meterSoon=0;release?.();}
       send();
     };
     const unwatch=onMotionChange(()=>change.current(signal.phase));
     return ()=>{
       wave?.cancel();
-      closed=true;
-      clearTimeout(deadline);
+      clearTimeout(deadline);clearTimeout(meterSoon);unpaint();
       view.disconnect();document.removeEventListener("visibilitychange",visibility);
       clearTimeout(sample);
-      unwatch();release?.();worker?.terminate();local?.dispose();
+      unwatch();release?.();
+      // Asleep until the next opening: one still frame, then no drawing at all.
+      engine.update({...signal,phase:"Ready",calm:true,level:0});
     };
   },[onPaint]);
   useEffect(()=>change.current(phase),[phase]);
