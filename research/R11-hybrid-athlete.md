@@ -53,8 +53,8 @@ Legs-hard and legs-easy days alternate. Speed comes after two days that spare th
 
 **One morning and one night routine, every day:**
 
-- Morning, 6:25, all moving: cat-cow, world's greatest stretch (each side), ankle rocks, leg swings, hip circles, reverse lunges, calf raises, high knee march. It is also the first half of the warm-up.
-- Night, 9:30, slow holds of 30 to 45 s: hip flexors, lying hamstring, calves, figure-four, butterfly, thread the needle, child's pose, and legs up the wall to wind down for sleep.
+- Morning, 7:35, all moving, head to toe: neck rolls, shoulder rolls, cat-cow, world's greatest stretch (each side), ankle rocks, leg swings, hip circles, reverse lunges, downward dog, high knee march. It is also the first half of the warm-up.
+- Night, 14:45, slow holds of 30 to 45 s for the whole body (Dan asked for full-body flexibility and recovery): neck, calves, hip flexors, quads, child's pose with side reaches (lats), seal (abs and spine), thread the needle (upper back), butterfly, lying twist, lying hamstring, figure-four, and legs up the wall to wind down for sleep. It fits the 15-minute night slot.
 
 Every move has a guide drawing. Routines saved before 19:00 on 22 December are cleared, as Dan asked. Past stretches, workouts, streaks and XP stay.
 

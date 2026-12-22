@@ -38,14 +38,15 @@ export interface Routine extends RoutineBody {
 }
 
 /**
- * The recommended routines (D-069, R11), the same every day: about 6 minutes
- * of moving mobility in the morning, which also starts the warm-up on 07:20
- * training days, and about 9 minutes of slow holds at night for the hips,
- * hamstrings, calves and groin that running and football load. Every move has
- * a guide drawing.
+ * The recommended routines (D-069, R11), the same every day and covering the
+ * whole body: 7:35 of moving mobility in the morning, which also starts the
+ * warm-up for 06:05 training, and 14:45 of slow holds at night, neck to
+ * calves, for flexibility and recovery. Every move has a guide drawing.
  */
 export const DEFAULT_ROUTINES: Record<StretchKind, readonly Move[]> = {
   morning: [
+    { name: "Neck rolls", seconds: 30 },
+    { name: "Shoulder rolls", seconds: 30 },
     { name: "Cat-cow", seconds: 45 },
     { name: "World's greatest stretch left", seconds: 40 },
     { name: "World's greatest stretch right", seconds: 40 },
@@ -55,22 +56,30 @@ export const DEFAULT_ROUTINES: Record<StretchKind, readonly Move[]> = {
     { name: "Leg swings right", seconds: 30 },
     { name: "Hip circles", seconds: 30 },
     { name: "Reverse lunges", seconds: 40 },
-    { name: "Calf raises", seconds: 30 },
+    { name: "Downward dog", seconds: 40 },
     { name: "High knee march", seconds: 40 },
   ],
   night: [
-    { name: "Hip flexor stretch left", seconds: 45 },
-    { name: "Hip flexor stretch right", seconds: 45 },
-    { name: "Lying hamstring left", seconds: 45 },
-    { name: "Lying hamstring right", seconds: 45 },
+    { name: "Neck rolls", seconds: 45 },
     { name: "Calf stretch left", seconds: 30 },
     { name: "Calf stretch right", seconds: 30 },
-    { name: "Figure-four stretch left", seconds: 45 },
-    { name: "Figure-four stretch right", seconds: 45 },
-    { name: "Butterfly", seconds: 45 },
+    { name: "Hip flexor stretch left", seconds: 45 },
+    { name: "Hip flexor stretch right", seconds: 45 },
+    { name: "Kneeling quad stretch left", seconds: 45 },
+    { name: "Kneeling quad stretch right", seconds: 45 },
+    { name: "Child's pose", seconds: 45 },
+    { name: "Child's pose left", seconds: 30 },
+    { name: "Child's pose right", seconds: 30 },
+    { name: "Seal", seconds: 30 },
     { name: "Thread the needle left", seconds: 30 },
     { name: "Thread the needle right", seconds: 30 },
-    { name: "Child's pose", seconds: 45 },
+    { name: "Butterfly", seconds: 45 },
+    { name: "Lying twist left", seconds: 45 },
+    { name: "Lying twist right", seconds: 45 },
+    { name: "Lying hamstring left", seconds: 45 },
+    { name: "Lying hamstring right", seconds: 45 },
+    { name: "Figure-four stretch left", seconds: 45 },
+    { name: "Figure-four stretch right", seconds: 45 },
     { name: "Legs up the wall", seconds: 90 },
   ],
 };

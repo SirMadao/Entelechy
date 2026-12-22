@@ -124,18 +124,18 @@ test("Football season, recovery and saving a formation", async ({page:p}) => {
 });
 
 test("Recommended routines and remembered custom guide",async ({page:p})=>{
-  await expect(p.locator(".ath")).toContainText("Recommended · 11 moves");
+  await expect(p.locator(".ath")).toContainText("Recommended · 13 moves");
   for(const i of [1,0]){
     await button(p,"Edit routine").nth(i).click();
     await expect(p.getByRole("button",{name:/^(Original|Athlete|Hybrid) ·/})).toHaveCount(0);
     await p.getByLabel("Move 1",{exact:true}).fill("Changed");
-    await button(p,i?"Recommended · 9:30":"Recommended · 6:25").click();
-    await expect(p.getByRole("dialog")).toContainText(i?"13 moves · 9:30":"11 moves · 6:25");
-    await expect(p.getByLabel("Move 1",{exact:true})).toHaveValue(i?"Hip flexor stretch left":"Cat-cow");
+    await button(p,i?"Recommended · 14:45":"Recommended · 7:35").click();
+    await expect(p.getByRole("dialog")).toContainText(i?"21 moves · 14:45":"13 moves · 7:35");
+    await expect(p.getByLabel("Move 1",{exact:true})).toHaveValue("Neck rolls");
     if(i){await button(p,"Cancel").click();continue;}
     const name=p.getByLabel("Move 1",{exact:true});
     await name.fill("cat cow");
-    await expect(p.getByText("Preview Cat-cow")).toBeVisible();
+    await expect(p.getByText("Preview Cat-cow").first()).toBeVisible();
     await name.fill("Dan's opener");
     await p.locator(".pose-picker select").first().selectOption("Cat-cow");
     await save(p);
