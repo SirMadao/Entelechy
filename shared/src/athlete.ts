@@ -33,42 +33,71 @@ export interface Move { name: string; seconds: number }
 /** A whole routine. `routine.set` carries it again in full; latest wins per kind. */
 export interface RoutineBody { kind: StretchKind; moves: Move[] }
 export interface Routine extends RoutineBody {
-  /** False while Dan has not set his own and the starter routine shows. */
+  /** False while Dan has not set his own and the recommended routine shows. */
   custom: boolean;
 }
 
-/** Starter routines until Dan sets his own: about 5 and 8 minutes, nothing needs equipment. */
+/**
+ * The recommended routines (D-070, R11), the same every day and covering the
+ * whole body: 7:35 of moving mobility in the morning, which also starts the
+ * warm-up for 06:05 training, and 14:45 of slow holds at night, neck to
+ * calves, for flexibility and recovery. Every move has a guide drawing.
+ */
 export const DEFAULT_ROUTINES: Record<StretchKind, readonly Move[]> = {
   morning: [
     { name: "Neck rolls", seconds: 30 },
     { name: "Shoulder rolls", seconds: 30 },
     { name: "Cat-cow", seconds: 45 },
-    { name: "Hip flexor stretch (left)", seconds: 30 },
-    { name: "Hip flexor stretch (right)", seconds: 30 },
-    { name: "Standing forward fold", seconds: 45 },
-    { name: "World's greatest stretch (left)", seconds: 30 },
-    { name: "World's greatest stretch (right)", seconds: 30 },
-    { name: "Child's pose", seconds: 45 },
+    { name: "World's greatest stretch left", seconds: 40 },
+    { name: "World's greatest stretch right", seconds: 40 },
+    { name: "Ankle rocks left", seconds: 30 },
+    { name: "Ankle rocks right", seconds: 30 },
+    { name: "Leg swings left", seconds: 30 },
+    { name: "Leg swings right", seconds: 30 },
+    { name: "Hip circles", seconds: 30 },
+    { name: "Reverse lunges", seconds: 40 },
+    { name: "Downward dog", seconds: 40 },
+    { name: "High knee march", seconds: 40 },
   ],
   night: [
-    { name: "Child's pose", seconds: 60 },
-    { name: "Seated forward fold", seconds: 60 },
-    { name: "Figure-four stretch (left)", seconds: 45 },
-    { name: "Figure-four stretch (right)", seconds: 45 },
-    { name: "Lying twist (left)", seconds: 45 },
-    { name: "Lying twist (right)", seconds: 45 },
-    { name: "Butterfly", seconds: 60 },
+    { name: "Neck rolls", seconds: 45 },
+    { name: "Calf stretch left", seconds: 30 },
+    { name: "Calf stretch right", seconds: 30 },
+    { name: "Hip flexor stretch left", seconds: 45 },
+    { name: "Hip flexor stretch right", seconds: 45 },
+    { name: "Kneeling quad stretch left", seconds: 45 },
+    { name: "Kneeling quad stretch right", seconds: 45 },
+    { name: "Child's pose", seconds: 45 },
+    { name: "Child's pose left", seconds: 30 },
+    { name: "Child's pose right", seconds: 30 },
+    { name: "Seal", seconds: 30 },
+    { name: "Thread the needle left", seconds: 30 },
+    { name: "Thread the needle right", seconds: 30 },
+    { name: "Butterfly", seconds: 45 },
+    { name: "Lying twist left", seconds: 45 },
+    { name: "Lying twist right", seconds: 45 },
+    { name: "Lying hamstring left", seconds: 45 },
+    { name: "Lying hamstring right", seconds: 45 },
+    { name: "Figure-four stretch left", seconds: 45 },
+    { name: "Figure-four stretch right", seconds: 45 },
     { name: "Legs up the wall", seconds: 90 },
   ],
 };
 
+/**
+ * D-070: Dan asked to clear every earlier routine and start from the
+ * recommended ones. Routines saved before this moment (London 19:00, 22
+ * December 2026) are ignored; anything saved after it counts as his own.
+ */
+export const ROUTINES_RESET_AT = Date.UTC(2026, 11, 22, 19, 0);
+
 const later = (a: { at: number; id: string }, b: { at: number; id: string }) => a.at > b.at || (a.at === b.at && a.id > b.id);
 
-/** The morning and night routines: Dan's latest `routine.set` for each, or the starter. */
+/** The morning and night routines: Dan's latest `routine.set` since the reset for each, or the recommended one. */
 export function foldRoutines(records: readonly EntRecord[]): Record<StretchKind, Routine> {
   const latest = new Map<StretchKind, { body: RoutineBody; at: number; id: string }>();
   for (const r of records) {
-    if (r.kind !== "routine.set") continue;
+    if (r.kind !== "routine.set" || r.createdAt < ROUTINES_RESET_AT) continue;
     const body = r.body as RoutineBody;
     const next = { body, at: r.createdAt, id: r.id };
     const prev = latest.get(body.kind);

@@ -151,7 +151,7 @@ describe("today", () => {
       rec("workout.create", newId(T), workout(at("2027-04-12", 17), [pushups(10)])),
     ]);
     const t = athleteToday(foldRoutines([]), log, "2027-04-12");
-    expect(t.morning).toMatchObject({ done: true, minutes: 6, streak: { current: 1 } });
+    expect(t.morning).toMatchObject({ done: true, minutes: 8, streak: { current: 1 } });
     expect(t.night.done).toBe(false);
     expect(t.workouts).toHaveLength(1);
     expect(t.workoutStreak).toMatchObject({ current: 1, doneNow: true });
