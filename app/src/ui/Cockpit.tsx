@@ -26,6 +26,9 @@ import { liveSession, levelFor, xpBetween, xpLedger, xpTotals } from "../../../s
 import { AthleteToday } from "./AthleteToday";
 import { loadAthlete, type AthleteData } from "../db/athlete";
 import { loadAcademy, type AcademyData } from "../db/academy";
+import { TodosToday } from "./Todos";
+import { loadTodos } from "../db/todos";
+import type { Todo } from "../../../shared/src/todos";
 import { loadActivities, loadBlocks } from "../db/chronos";
 import { loadProgressionChoices, type ProgressionChoices } from "../db/progression";
 import { currentSession, finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
@@ -179,6 +182,7 @@ export function Cockpit() {
   const [academy, setAcademy] = useState<AcademyData | null>(null);
   const [choices, setChoices] = useState<ProgressionChoices>({ quests: [], worn: null });
   const [athlete, setAthlete] = useState<AthleteData | null>(null);
+  const [todos, setTodos] = useState<Todo[]>([]);
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -190,6 +194,7 @@ export function Cockpit() {
     setItems(await loadPractice(db));
     setChoices(await loadProgressionChoices(db));
     setAthlete(await loadAthlete(db));
+    setTodos(await loadTodos(db));
   }, []);
   useEffect(() => {
     void (async () => {
@@ -238,10 +243,10 @@ export function Cockpit() {
   // Titles, quests and achievements (D-054); quest rewards count towards the level. Their screens are ChatGPT's to design.
   const prog = useMemo(() => progression({
     sessions: counted, papers: academy?.papers ?? [], attempts: academy?.attempts ?? [], blocks, quests: choices.quests,
-    exams: academy?.exams ?? [], athlete: athlete?.events ?? [], worn: choices.worn, now: minute,
-  }), [counted, academy, blocks, choices, athlete, minute]);
-  // Quest and Athlete gains (D-054, D-055) on top of focus, papers and plans.
-  const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest" || g.source === "athlete"), [prog]);
+    exams: academy?.exams ?? [], athlete: athlete?.events ?? [], todos, worn: choices.worn, now: minute,
+  }), [counted, academy, blocks, choices, athlete, todos, minute]);
+  // Quest, Athlete and to-do gains (D-054, D-055, D-064) on top of focus, papers and plans.
+  const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest" || g.source === "athlete" || g.source === "todo"), [prog]);
   const xpParts = useMemo(() => xpTotals(...xpInputs, questXp), [xpInputs, questXp]);
   const xpToday = useMemo(() => xpBetween(xpLedger(...xpInputs, questXp), londonInstant(today, 0)), [xpInputs, questXp, today]);
   const xp = xpParts.total;
@@ -360,7 +365,7 @@ export function Cockpit() {
               <div className="segments" role="meter" aria-label="XP to the next level" aria-valuemin={0} aria-valuemax={level.cost} aria-valuenow={level.into}>
                 <i style={{ width: `${fraction * 100}%` }} />
               </div>
-              <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests} · Athlete ${xpParts.athlete}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
+              <div className="mono small" title={`${prog.worn.name} · Focus ${xpParts.focus} · papers ${xpParts.papers} · plans kept ${xpParts.plans} · quests ${xpParts.quests} · Athlete ${xpParts.athlete} · to-dos ${xpParts.todos}`}>{xp.toLocaleString("en-GB")} XP in all · <span data-testid="xp-today">+{xpToday.gained.toLocaleString("en-GB")} today</span>{xpParts.held > 0 && <> · {xpParts.held.toLocaleString("en-GB")} waiting for a check in Sanctuary</>}</div>
             </div>
           </div>
           <a className="button od-open" href="#/odyssey">Open Odyssey →</a>
@@ -429,6 +434,8 @@ export function Cockpit() {
           <div className="mono">{showClock(minuteOfDay(upcoming.from))} · {duration(upcoming.to - upcoming.from)}</div>
         </div>}
       </section>}
+
+      <TodosToday todos={todos} today={today} changed={(work) => void act(work)} />
 
       <div className="cards lower">
         <section className="panel schedule" aria-labelledby="sch-title">

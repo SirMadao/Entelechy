@@ -33,6 +33,11 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "00000000-0000-7000-8000-000000000007", name: "Night stretch", colour: "#7aa8ff", kind: "other", defaultMin: 10 },
   { id: "00000000-0000-7000-8000-000000000008", name: "Workout", colour: "#ff9aa8", kind: "other", defaultMin: 45 },
 ];
+/**
+ * What a block made from a to-do counts as (D-064). It is not in the pickers:
+ * such a block shows the to-do's own title instead.
+ */
+export const TODO_ACTIVITY: Activity = { id: "00000000-0000-7000-8000-000000000009", name: "To-do", colour: "#ceffff", kind: "other", defaultMin: 30 };
 export const activity = (id: string, list: readonly Activity[] = ACTIVITIES) => list.find((a) => a.id === id);
 
 /** Colours a new activity can take: the design's tokens. */
@@ -67,7 +72,7 @@ export function foldActivities(records: readonly EntRecord[]): ActivityList {
   const byId = new Map<string, Activity>(ACTIVITIES.map(a => [a.id, a]));
   for (const edited of mine) byId.set(edited.id, edited);
   const all = Array.from(byId.values());
-  return { all, active: all.filter((a) => !deleted.has(a.id)) };
+  return { all: [...all, TODO_ACTIVITY], active: all.filter((a) => !deleted.has(a.id)) };
 }
 
 /** Dan's subjects as calendar labels (D-022 order). */
@@ -126,6 +131,12 @@ export function addDays(day: string, n: number): string {
   return new Date(Date.UTC(y, mo - 1, d + n)).toISOString().slice(0, 10);
 }
 
+/** Monday of the week holding `day`. */
+export function mondayOf(day: string): string {
+  const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+  return addDays(day, -dow);
+}
+
 /** "18:05" → 1085; null if not a time. */
 export function parseClock(text: string): number | null {
   const m = /^(\d{1,2})(?::?(\d{2}))?$/.exec(text.trim());
@@ -144,6 +155,9 @@ export interface BlockBody {
   subject: string | null;
   start: number;
   end: number;
+  /** The to-do this block was made from, and its title, shown instead of the activity (D-064). Both or neither. */
+  title?: string;
+  todoId?: string;
 }
 export interface BlockView extends BlockBody {
   id: string;
@@ -152,8 +166,8 @@ export interface BlockView extends BlockBody {
   plannedAt: number;
 }
 
-export const blockTitle = (b: Pick<BlockBody, "activityId" | "subject">, list: readonly Activity[] = ACTIVITIES) =>
-  [activity(b.activityId, list)?.name ?? "Plan", b.subject].filter(Boolean).join(" · ");
+export const blockTitle = (b: Pick<BlockBody, "activityId" | "subject" | "title">, list: readonly Activity[] = ACTIVITIES) =>
+  b.title ?? [activity(b.activityId, list)?.name ?? "Plan", b.subject].filter(Boolean).join(" · ");
 
 export function foldBlocks(records: readonly EntRecord[]): BlockView[] {
   const byRef = new Map<string, EntRecord[]>();

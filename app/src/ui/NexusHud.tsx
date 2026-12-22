@@ -5,6 +5,7 @@ import { googleStatus, listEvents } from "../google";
 import { timeOfDay } from "./format";
 import { loadSessions } from "../db/timer";
 import { loadActivities, loadBlocks } from "../db/chronos";
+import { loadTodos } from "../db/todos";
 import { loadAcademy } from "../db/academy";
 import { loadAthlete } from "../db/athlete";
 import { loadProgressionChoices } from "../db/progression";
@@ -18,12 +19,12 @@ import { lastRevised, reviseNext } from "../../../shared/src/academy/revision";
 
 async function snapshot(){
   const now=Date.now(), today=dayKey(now);
-  const [{sessions},activities,blocks,academy,athlete,choices]=await Promise.all([
-    loadSessions(db),loadActivities(db),loadBlocks(db),loadAcademy(db),loadAthlete(db),loadProgressionChoices(db)
+  const [{sessions},activities,blocks,academy,athlete,choices,todos]=await Promise.all([
+    loadSessions(db),loadActivities(db),loadBlocks(db),loadAcademy(db),loadAthlete(db),loadProgressionChoices(db),loadTodos(db)
   ]);
   const {papers,attempts,exams,ticks}=academy;
   const prog=progression({sessions:sessions.filter(s=>!s.discarded && s.state==="finished"),
-    papers,attempts,exams,athlete:athlete.events,blocks,...choices,now});
+    papers,attempts,exams,athlete:athlete.events,todos,blocks,...choices,now});
   const quest=prog.quests.find(q=>q.state==="active");
   const exam=exams.filter(e=>e.day && e.day>=today).sort((a,b)=>a.day!.localeCompare(b.day!))[0];
   const spec=(exam && subject(exam.subject)) || SUBJECTS[0]!;

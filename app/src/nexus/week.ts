@@ -8,6 +8,7 @@ import { subject } from "../../../shared/src/academy/subjects";
 import { progression } from "../../../shared/src/progression";
 import { focusByDay } from "../../../shared/src/timer";
 import { nexusContext, nudges, weekFacts, weekStart, type Nudge, type WeekFacts } from "../../../shared/src/nexus";
+import { foldTodos } from "../../../shared/src/todos";
 import { xpBetween } from "../../../shared/src/xp";
 import { loadAcademy } from "../db/academy";
 import { loadAthlete } from "../db/athlete";
@@ -24,7 +25,7 @@ async function gather(db: EntelechyDb, now: number) {
   const blocks = foldBlocks(records).filter((b) => !b.deleted);
   const prog = progression({
     sessions: finished, papers: academy.papers, attempts: academy.attempts, blocks, quests: choices.quests,
-    exams: academy.exams, athlete: athlete.events, worn: choices.worn, now,
+    exams: academy.exams, athlete: athlete.events, todos: foldTodos(records), worn: choices.worn, now,
   });
   const exams = academy.exams.map((e) => ({ name: `${subject(e.subject)?.name ?? e.subject} ${e.component}`, day: e.day }));
   return { finished, blocks, prog, athlete, exams, ticks: academy.ticks, activities: foldActivities(records).all, context: nexusContext(records, now) };

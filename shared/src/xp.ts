@@ -128,8 +128,8 @@ export function plansKept(sessions: readonly XpSession[], blocks: readonly XpBlo
   return out.map((b) => b.id);
 }
 
-/** "quest": a finished weekly quest or a week's full sweep (D-054). "athlete": a stretch or workout (D-055). */
-export type XpSource = "focus" | "paper" | "plan" | "quest" | "athlete";
+/** "quest": a finished weekly quest or a week's full sweep (D-054). "athlete": a stretch or workout (D-055). "todo": a ticked to-do (D-064). */
+export type XpSource = "focus" | "paper" | "plan" | "quest" | "athlete" | "todo";
 
 /** One XP gain, dated so the app can say what was earned today and when a level was reached. */
 export interface XpGain { at: number; source: XpSource; ref: string; xp: number }
@@ -177,9 +177,9 @@ export function xpBetween(ledger: readonly XpGain[], from: number, to = Infinity
   return { gained, levelBefore: levelFor(before).level, levelAfter: levelFor(before + gained).level };
 }
 
-export interface XpTotals { focus: number; papers: number; plans: number; quests: number; athlete: number; total: number; held: number }
+export interface XpTotals { focus: number; papers: number; plans: number; quests: number; athlete: number; todos: number; total: number; held: number }
 
-/** `extra`: quest gains (`questGains`) and Athlete gains (`athleteGains`), worked out from the same records. */
+/** `extra`: quest gains (`questGains`), Athlete gains (`athleteGains`) and to-do gains (`todoGains`), worked out from the same records. */
 export function xpTotals(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], extra: readonly XpGain[] = []): XpTotals {
   const ledger = xpLedger(sessions, papers, attempts, blocks, extra);
   const sum = (src: XpSource) => ledger.filter((g) => g.source === src).reduce((a, g) => a + g.xp, 0);
@@ -188,5 +188,6 @@ export function xpTotals(sessions: readonly XpSession[], papers: ReadonlyMap<str
   const plans = sum("plan");
   const questXp = sum("quest");
   const athlete = sum("athlete");
-  return { focus, papers: paperXp, plans, quests: questXp, athlete, total: focus + paperXp + plans + questXp + athlete, held: heldXp(sessions) };
+  const todos = sum("todo");
+  return { focus, papers: paperXp, plans, quests: questXp, athlete, todos, total: focus + paperXp + plans + questXp + athlete + todos, held: heldXp(sessions) };
 }
