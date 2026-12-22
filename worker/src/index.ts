@@ -6,7 +6,7 @@ import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
 import { command, commandStream, mapping, NexusError, nexusStatus, summary } from "./nexus";
-import { linkSheet, sheetStatus, syncSheet, syncSheetQuietly, touchesSheet, unlinkSheet } from "./sheet";
+import { linkSheet, sheetStatus, sheetTable, syncSheet, syncSheetQuietly, touchesSheet, unlinkSheet } from "./sheet";
 import { pull, push } from "./sync";
 import { addDays, londonInstant } from "../../shared/src/chronos";
 import { dayKey } from "../../shared/src/day";
@@ -152,6 +152,8 @@ async function google(path: string, method: string, request: Request, url: URL, 
   if (path === "/api/google/sheet" && method === "GET") return json(await sheetStatus(env));
   if (path === "/api/google/sheet/link" && method === "POST") return json(await linkSheet(env, await body(request), now, f));
   if (path === "/api/google/sheet/sync" && method === "POST") return json(await syncSheet(env, now, f, true));
+  if (path === "/api/google/sheet/table" && method === "GET") return json(await sheetTable(env, now, f));
+  if (path === "/api/google/sheet/edit" && method === "POST") return json(await sheetTable(env, now, f, await body(request)));
   if (path === "/api/google/sheet/unlink" && method === "POST") { await unlinkSheet(env); return json({ ok: true }); }
   if (path === "/api/google/disconnect" && method === "POST") { await disconnect(env, f); return json({ ok: true }); }
   if (path === "/api/google/events" && method === "GET") {
