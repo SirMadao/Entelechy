@@ -43,7 +43,7 @@ test("Nexus layers over a module and drops a proposal",async ({page})=>{
   else await page.goto("/#/nexus");
   const panel=page.getByRole("dialog",{name:"Nexus"});
   await expect(panel.locator(".nx-heard")).toContainText("15 push-ups");
-  await expect(panel.locator("input, .nx-talk")).toHaveCount(0);
+  await expect(panel.locator("input:not([type=file]), .nx-talk")).toHaveCount(0);
   await expect(panel.locator(".nx-card")).toHaveCount(4);
   await expect(panel.locator(".nx-orb")).toHaveCSS("animation-name","none");
   await page.evaluate(()=>window.dispatchEvent(new Event("finish-command")));

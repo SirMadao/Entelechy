@@ -12,6 +12,7 @@ import { noteAsked } from "../nexus/briefing";
 import { readyCalendar } from "../nexus/calendar";
 import { canSpeak, listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
 import { Mic, Orb as OrbView } from "./NexusOrb";
+import { NexusSchedule } from "./NexusSchedule";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
 import { Reply } from "./Reply";
@@ -160,6 +161,18 @@ export function Nexus() {
     } catch {
       if(session.current===id){setError("I couldn’t process that, sir. Please try again.");setInput(said);}
     } finally { if(session.current===id) setPhase("Ready"); }
+  }
+  /** A schedule photo is being read: stop listening, show Thinking, then say what was found. */
+  function readingPhoto(){
+    reset();
+    const id=session.current;
+    setError(""); setInput(""); setPhase("Thinking");
+    return (say:string)=>{
+      if(session.current!==id) return;
+      if(!say || !canSpeak()) return setPhase("Ready");
+      setPhase("Speaking");
+      void speak(say).catch(()=>{}).then(()=>{if(session.current===id)setPhase("Ready");});
+    };
   }
   function show(said="",voice=false){
     setOpen(true);
@@ -313,6 +326,7 @@ export function Nexus() {
         <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {review && <button onClick={close}>Stop reading</button>}
         {input && <p className="nx-heard">{input}</p>}
+        {open && ready && <NexusSchedule disabled={phase==="Thinking"} onReading={readingPhoto}/>}
         <div ref={log} className="nx-log" aria-live="polite">
           {turns.map((turn,i)=><Proposal key={i} turn={turn}/>)}
         </div>
