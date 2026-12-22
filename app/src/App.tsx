@@ -1,6 +1,8 @@
 import { Flight } from "./ui/Flight";
 import { NexusSettings } from "./ui/NexusSettings";
 import { lazy, Suspense } from "react";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { loadModule } from "./update";
 import { Odyssey } from "./ui/Odyssey";
 import { useEffect } from "react";
 import { db, sync } from "./state";
@@ -16,12 +18,19 @@ import { Sanctuary } from "./ui/Sanctuary";
 import { Shell, useRoute } from "./ui/Shell";
 import { PairPanel, SyncFooter } from "./ui/SyncPanel";
 
-const Athlete = lazy(() => import("./ui/Athlete"));
+const athlete = () => import("./ui/Athlete");
+const Athlete = lazy(() => loadModule(athlete));
+/** Fetch Athlete soon after opening, so it also opens offline and after an update replaces its file. */
+const PRELOAD_MS = 4000;
 
 export function App() {
   const route = useRoute();
   useEffect(watchRounds, []);
   useEffect(() => sync.start(), []);
+  useEffect(() => {
+    const timer = setTimeout(() => void athlete().catch(() => undefined), PRELOAD_MS);
+    return () => clearTimeout(timer);
+  }, []);
   useEffect(() => {
     void navigator.storage?.persist?.();
     db.open().catch((err) => console.error("Could not open the device database", err));
@@ -29,8 +38,8 @@ export function App() {
   return (
     <Shell route={route} footer={<SyncFooter />}>
       <Flight cockpit={route==="cockpit"} />
+      <ErrorBoundary key={route}>
       {route === "athlete" && <Suspense fallback={<p>Loading Athlete…</p>}><Athlete /></Suspense>}
-      <Odyssey visible={route === "odyssey"} />
       {route === "sanctuary" && <Sanctuary />}
       {route === "device" && (
         <>
@@ -45,6 +54,8 @@ export function App() {
       {route === "cockpit" && <Cockpit />}
       {route === "academy" && <Academy />}
       {route === "chronos" && <Chronos />}
+      </ErrorBoundary>
+      <ErrorBoundary quiet={route !== "odyssey"}><Odyssey visible={route === "odyssey"} /></ErrorBoundary>
     </Shell>
   );
 }

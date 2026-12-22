@@ -17,6 +17,9 @@ export type TopicStatus = "never" | "recent" | "ok" | "stale" | "overdue";
 
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
+/** "Today", "1 day" or "12 days", for countdowns. */
+export const daysText = (n: number) => (n === 0 ? "Today" : `${n} ${n === 1 ? "day" : "days"}`);
+
 /* ---------- Ticks ---------- */
 
 export interface Tick { id: string; subject: string; topic: string; on: string }
@@ -133,7 +136,7 @@ export function reviseNext(
     const age = last[code] ? daysBetween(last[code]!, today) : Infinity;
     const why = status === "never"
       ? row ? "Never revised · not enough paper evidence yet" : "Never tested, never revised"
-      : `${status === "overdue" ? `Overdue by ${age - REVISION_DEFAULTS.overdueDays} days` : "Stale"} · ${age} days since revised`;
+      : `${status === "overdue" ? `Overdue by ${daysText(age - REVISION_DEFAULTS.overdueDays)}` : "Stale"} · ${age} days since revised`;
     time.push({ code, title, why, group: "time", status, age });
   }
   time.sort((a, b) => b.age - a.age || a.code.localeCompare(b.code, "en", { numeric: true }));

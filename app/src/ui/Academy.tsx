@@ -23,7 +23,7 @@ import { dayKey } from "../../../shared/src/day";
 import type { MistakeType, SatCondition } from "../../../shared/src/records";
 import { createAttempt, createPaper, deleteAttempt, deletePaper, editPaper, loadAcademy, saveMarks, type AcademyData } from "../db/academy";
 import { getMeta, setMeta } from "../db/write";
-import { db, sync } from "../state";
+import { db, onNewRecords, sync } from "../state";
 
 const SELECTED = "academy.paperId";
 const VIEW = "academy.view";
@@ -64,7 +64,7 @@ export function Academy() {
       setLoaded(true);
     })();
   }, []);
-  useEffect(() => sync.subscribe((s) => s.state === "idle" && void refresh()), [refresh]);
+  useEffect(() => onNewRecords(() => void refresh()), [refresh]);
 
   const papers = data.papers.filter((p) => !p.deleted);
   const paper = papers.find((p) => p.id === selected) ?? null;
@@ -83,8 +83,11 @@ export function Academy() {
     void setMeta(db, SELECTED, id);
   };
 
-  /** Runs a change, then reloads and syncs. */
+  /** Runs a change, then reloads and syncs. A second press while one is running does nothing, so a double click can't save twice. */
+  const working = useRef(false);
   const act = async (fn: () => Promise<unknown>) => {
+    if (working.current) return false;
+    working.current = true;
     setError(null);
     try {
       await fn();
@@ -94,6 +97,8 @@ export function Academy() {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       return false;
+    } finally {
+      working.current = false;
     }
   };
 
@@ -300,6 +305,9 @@ function readMark(text: string, max: number): number | "skip" | undefined | null
   return n <= max ? n : null;
 }
 
+/** Scores as typed and mistake types chosen, for parts not saved yet. */
+interface MarksDraft { scores: Record<string, string>; why: Record<string, MistakeType | null> }
+
 function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, onDeleteSitting, onDeletePaper }: {
   paper: PaperView;
   attempt: AttemptView;
@@ -314,6 +322,42 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
   const shown = (label: string) => (stored[label] === undefined ? "" : stored[label] === "skip" ? "skip" : String(stored[label]));
   const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(paper.parts.map((p) => [p.label, shown(p.label)])));
   const [why, setWhy] = useState<Record<string, MistakeType | null>>(() => ({ ...attempt.mistakes }));
+  // Marks typed but not saved are kept on this device, so leaving the paper or a reload loses nothing.
+  const draftKey = `academy.marks.${attempt.id}`;
+  const [ready, setReady] = useState(false);
+  const kept = useRef(false);
+  useEffect(() => {
+    let live = true;
+    void getMeta<MarksDraft | null>(db, draftKey).then((d) => {
+      if (!live) return;
+      if (d) {
+        kept.current = true;
+        const known = new Set(paper.parts.map((p) => p.label));
+        const only = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([label]) => known.has(label)));
+        setDraft((now) => ({ ...now, ...only(d.scores) }));
+        setWhy((now) => ({ ...now, ...only(d.why) }));
+      }
+      setReady(true);
+    }, () => setReady(true));
+    return () => { live = false; };
+  }, []);
+  // Marks saved on another device replace the ones shown here, except where Dan has typed something different.
+  const base = useRef({ scores: draft, why });
+  useEffect(() => {
+    const was = base.current;
+    const scores = Object.fromEntries(paper.parts.map((p) => [p.label, shown(p.label)]));
+    base.current = { scores, why: { ...attempt.mistakes } };
+    setDraft((now) => {
+      const next = { ...now };
+      for (const [label, v] of Object.entries(scores)) if ((now[label] ?? "") === (was.scores[label] ?? "")) next[label] = v;
+      return next;
+    });
+    setWhy((now) => {
+      const next = { ...now };
+      for (const p of paper.parts) if ((now[p.label] ?? null) === (was.why[p.label] ?? null)) next[p.label] = attempt.mistakes[p.label] ?? null;
+      return next;
+    });
+  }, [attempt, paper]);
   const [active, setActive] = useState(0);
   const [confirm, setConfirm] = useState<"sitting" | "paper" | null>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -331,6 +375,14 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
     if (now !== (attempt.mistakes[p.label] ?? null)) changedWhy[p.label] = now;
   }
   const unsaved = Object.keys(changed).length + Object.keys(changedWhy).length;
+  useEffect(() => {
+    if (!ready) return;
+    const scores = Object.fromEntries(Object.entries(draft).filter(([label, v]) => v.trim() !== "" && (label in changed || invalid.has(label))));
+    const any = Object.keys(scores).length + Object.keys(changedWhy).length > 0;
+    if (!any && !kept.current) return;
+    kept.current = any;
+    void setMeta(db, draftKey, any ? { scores, why: changedWhy } satisfies MarksDraft : null);
+  }, [draft, why, attempt, ready]);
   /** A part shows the mistake-type choice once its score in the box is below its marks. */
   const lostHere = (label: string, max: number) => {
     const v = readMark(draft[label] ?? "", max);
@@ -381,6 +433,10 @@ function MarkEntry({ paper, attempt, spec, onSave, onEditMapping, onSitAgain, on
                   value={draft[p.label] ?? ""}
                   onFocus={(e) => { setActive(i); e.target.select(); }}
                   onChange={(e) => setDraft({ ...draft, [p.label]: e.target.value })}
+                  onBlur={() => {
+                    // A saved mark can be changed or skipped, not removed, so an emptied box goes back to the mark that still counts.
+                    if (!(draft[p.label] ?? "").trim() && stored[p.label] !== undefined) setDraft((now) => ({ ...now, [p.label]: shown(p.label) }));
+                  }}
                   onKeyDown={(e) => {
                     if (e.key !== "Enter") return;
                     e.preventDefault();
