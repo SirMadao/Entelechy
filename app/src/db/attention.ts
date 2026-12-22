@@ -33,12 +33,16 @@ const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 /** Finished sessions from different devices whose focus overlaps by a minute or more, and that Dan hasn't settled. */
 export function findOverlaps(sessions: readonly SessionView[], keptBoth: ReadonlySet<string> = new Set()): Overlap[] {
-  const done = sessions.filter((s) => s.state === "finished" && !s.discarded);
+  const startOf = (s: SessionView) => s.events[0]!.at;
+  const endOf = (s: SessionView) => s.events[s.events.length - 1]!.at;
+  const done = sessions.filter((s) => s.state === "finished" && !s.discarded).sort((a, b) => startOf(a) - startOf(b));
   const out: Overlap[] = [];
   for (let i = 0; i < done.length; i++) {
     for (let j = i + 1; j < done.length; j++) {
       const a = done[i]!;
       const b = done[j]!;
+      // Sorted by start, so nothing further on can overlap: this runs on every sync, over every session ever.
+      if (startOf(b) >= endOf(a)) break;
       if (a.deviceId === b.deviceId || keptBoth.has(pairKey(a.id, b.id))) continue;
       const ms = overlapMs(a, b);
       if (ms >= OVERLAP_MIN_MS) out.push({ a, b, ms });
