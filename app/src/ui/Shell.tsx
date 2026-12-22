@@ -14,12 +14,13 @@ import { ModuleTransition } from "./ModuleTransition";
 import { usePageTitle } from "./pageTitle";
 import { Icon, type IconName } from "./Icon";
 
-export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "device" | "odyssey" | "athlete" | "athena";
+export type Route = "cockpit" | "academy" | "chronos" | "sanctuary" | "device" | "odyssey" | "athlete" | "review" | "athena";
 
 export const MODULES: { route: Route; label: string; icon: IconName }[] = [
   { route: "cockpit", label: "Cockpit", icon: "cockpit" },
   { route: "chronos", label: "Chronos", icon: "chronos" },
   { route: "sanctuary", label: "Sanctuary", icon: "sanctuary" },
+  { route: "review", label: "Weekly review", icon: "review" },
   { route: "academy", label: "Academy", icon: "academy" },
   { route: "athena", label: "Athena", icon: "athena" },
   { route: "odyssey", label: "Odyssey", icon: "odyssey" },
@@ -28,14 +29,14 @@ export const MODULES: { route: Route; label: string; icon: IconName }[] = [
 
 /** Sidebar sections, as in Euly. */
 const GROUPS: { name: string; routes: Route[] }[] = [
-  { name: "Command", routes: ["cockpit", "chronos", "sanctuary"] },
+  { name: "Command", routes: ["cockpit", "chronos", "sanctuary", "review"] },
   { name: "Knowledge", routes: ["academy", "athena"] },
   { name: "Development", routes: ["odyssey", "athlete"] },
 ];
-const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", academy: "Knowledge", odyssey: "Development", athlete: "Development", athena: "Knowledge", device: "System" };
+const GROUP_OF: Record<Route, string> = { cockpit: "Command", chronos: "Command", sanctuary: "Command", review: "Command", academy: "Knowledge", odyssey: "Development", athlete: "Development", athena: "Knowledge", device: "System" };
 
 const TITLES: Record<Route, string> = {
-  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", odyssey: "Odyssey", athlete: "Athlete", athena: "Athena", device: "Device and data",
+  cockpit: "Today", academy: "Academy", chronos: "Chronos", sanctuary: "Sanctuary", odyssey: "Odyssey", athlete: "Athlete", review: "Weekly review", athena: "Athena", device: "Device and data",
 };
 const CRUMBS: Record<Route, string> = { ...TITLES, cockpit: "Cockpit" };
 
