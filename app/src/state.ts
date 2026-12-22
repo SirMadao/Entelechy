@@ -16,6 +16,25 @@ export function useNow(ms = 1000): number {
   return now;
 }
 
+/**
+ * Calls `fn` after a sync, but only when this device has records it did not have
+ * at the last call. Records are only ever added, so the same number means nothing
+ * changed; without this, every screen reread and reworked everything each minute.
+ */
+export function onNewRecords(fn: () => void): () => void {
+  let seen: number | null = null;
+  let live = true;
+  const stop = sync.subscribe((s) => {
+    if (s.state !== "idle") return;
+    void db.records.count().then((n) => {
+      if (!live || n === seen) return;
+      seen = n;
+      fn();
+    }).catch(() => { if (live) fn(); });
+  });
+  return () => { live = false; stop(); };
+}
+
 export function useSyncStatus(): SyncStatus {
   const [s, setS] = useState<SyncStatus>(sync.status);
   useEffect(() => sync.subscribe(setS), []);

@@ -46,7 +46,11 @@ export function DataPanel() {
         <button className="primary" onClick={() => void download()}>Export</button>
         <label className="button restore-file">
           Restore from file
-          <input type="file" accept="application/json,.json" onChange={(e) => void upload(e.target.files?.[0])} />
+          <input type="file" accept="application/json,.json" onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // so choosing the same file again runs again
+            void upload(file);
+          }} />
         </label>
       </div>
       {message && <p className={message.error ? "error" : "muted"} role="status" data-testid="data-message">{message.text}</p>}

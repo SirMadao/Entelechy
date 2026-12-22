@@ -1,3 +1,6 @@
+import { addDays, londonInstant, parseClock } from "../../../shared/src/chronos";
+import { dayKey } from "../../../shared/src/day";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** 1:05:09 style, for the live timer. */
@@ -17,18 +20,17 @@ export function timeOfDay(at: number): string {
   return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }).format(at);
 }
 
-/** Turns "17:42" on the same London day as `near` into an instant. */
-export function atTimeOnDayOf(near: number, hhmm: string): number | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
-  if (!m) return null;
-  const [h, min] = [Number(m[1]), Number(m[2])];
-  if (h > 23 || min > 59) return null;
-  // Find the offset of London from UTC at `near`, then build the instant.
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(near);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  const londonAsUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
-  const offset = londonAsUtc - Math.floor(near / 60_000) * 60_000;
-  return Date.UTC(get("year"), get("month") - 1, get("day"), h, min) - offset;
+/**
+ * When Dan says he stopped a session, as an instant inside it: "00:30" for a
+ * session that began at 22:00 is the next day. Null if the time is not in the session.
+ */
+export function stoppedAt(began: number, ended: number, hhmm: string): number | null {
+  const minutes = /^\d{1,2}:\d{2}$/.test(hhmm.trim()) ? parseClock(hhmm) : null;
+  if (minutes === null) return null;
+  // To the minute: a session that began at 22:00:40 may be cut at 22:01 but not 22:00.
+  for (let day = dayKey(began); day <= dayKey(ended); day = addDays(day, 1)) {
+    const at = londonInstant(day, minutes);
+    if (at >= began && at <= ended) return at;
+  }
+  return null;
 }
