@@ -10,6 +10,8 @@ import { dayKey } from "./day";
 export const PRACTICE_DOMAINS = ["chess", "piano"] as const;
 export type PracticeDomain = (typeof PRACTICE_DOMAINS)[number];
 export const MAX_PRACTICE_TITLE = 80;
+export const MIN_PRACTICE_MIN = 5;
+export const MAX_PRACTICE_MIN = 240;
 export const MAX_QUOTE_TEXT = 400;
 export const MAX_QUOTE_AUTHOR = 60;
 

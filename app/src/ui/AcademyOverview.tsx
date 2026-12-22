@@ -6,10 +6,10 @@ import "./StudyLayout.css";
  * subject tabs, exam papers with days left, coverage, "Revise next" (D-051)
  * and a topic list filtered by paper, strand (e.g. Mechanics) and status. A topic is ticked "revised" here.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { rankingInputs } from "../../../shared/src/academy/papers";
 import { rank } from "../../../shared/src/academy/ranking";
-import { daysBetween, lastRevised, reviseNext, topicStatus, type ExamDate, type TopicStatus } from "../../../shared/src/academy/revision";
+import { daysBetween, daysText, lastRevised, reviseNext, topicStatus, type ExamDate, type TopicStatus } from "../../../shared/src/academy/revision";
 import { SUBJECTS, sectionOf, subject as subjectById, topicInStrand, topicOnComponent, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
 import { setExamDate, tickTopic, untick, type AcademyData } from "../db/academy";
@@ -62,11 +62,19 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet,
   const exams = data.exams.filter((e) => e.subject === spec.id);
   const papersLogged = data.papers.filter((p) => !p.deleted && p.subject === spec.id).length;
 
+  const ticking = useRef(false);
   const toggle = async (code: string) => {
-    const todays = data.ticks.find((t) => t.subject === spec.id && t.topic === code && t.on === today);
-    if (todays) await untick(db, todays.id);
-    else await tickTopic(db, spec.id, code, today);
-    await refresh();
+    if (ticking.current) return;
+    ticking.current = true;
+    try {
+      // Another device or the Sheet can have ticked it today too: Undo clears them all, or the topic would stay ticked.
+      const todays = data.ticks.filter((t) => t.subject === spec.id && t.topic === code && t.on === today);
+      for (const t of todays) await untick(db, t.id);
+      if (!todays.length) await tickTopic(db, spec.id, code, today);
+      await refresh();
+    } finally {
+      ticking.current = false;
+    }
     sync.soon();
   };
 
@@ -223,7 +231,7 @@ function ExamPapers({ spec, exams, today, refresh }: { spec: SubjectSpec; exams:
               ) : (
                 <>
                   <span className="muted">{e.day ? `${longDay(e.day)} ${e.session}` : "Date not set"}</span>
-                  <span className="mono days">{left === null ? "" : left >= 0 ? `${left} days` : "done"}</span>
+                  <span className="mono days">{left === null ? "" : left >= 0 ? daysText(left) : "done"}</span>
                   <button className="link" aria-label={`Edit ${name} date`} onClick={() => { setEditing(e.component); setDay(e.day ?? ""); setSession(e.session); }}>Edit</button>
                 </>
               )}

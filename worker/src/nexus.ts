@@ -8,9 +8,10 @@
  * Nexus Core. Dan's prepaid Anthropic balance, with auto-reload off, is the
  * final stop if anything here were wrong.
  *
- * Only three kinds of request exist, and each checks its input's shape:
+ * Only four kinds of request exist, and each checks its input's shape:
  * a command (what Dan said plus the allowlisted context), a weekly summary
- * (numbers and names), and a paper mapping (a public exam paper).
+ * (numbers and names), a paper mapping (a public exam paper), and a schedule
+ * photo Dan chose to send (D-067), which is passed on and never stored here.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { newId } from "../../shared/src/ids";
@@ -19,6 +20,7 @@ import { subject } from "../../shared/src/academy/subjects";
 import { checkContext, renderCalendar, renderContext, type CalendarItem } from "../../shared/src/nexus/context";
 import { capMicroUsd, costMicroUsd, NEXUS_MODEL, NEXUS_MODEL_NAME, NEXUS_PROVIDER, pence, spendMonth, worstCaseMicroUsd } from "../../shared/src/nexus/cost";
 import { MAPPING_SYSTEM, MAPPING_TOOL, MAX_PAPER_TEXT, MAX_PDF_BYTES, topicListFor } from "../../shared/src/nexus/mapping";
+import { checkActivityNames, MAX_PHOTO_BYTES, SCHEDULE_SYSTEM, SCHEDULE_TOOL } from "../../shared/src/nexus/schedule";
 import { checkWeekFacts } from "../../shared/src/nexus/summary";
 import { NEXUS_SYSTEM, NEXUS_TOOL_NAMES, NEXUS_TOOLS } from "../../shared/src/nexus/tools";
 
@@ -82,6 +84,14 @@ function client(env: NexusEnv, f: typeof fetch): Anthropic {
 /** A generous estimate of a prompt's tokens from its length (about 3 characters a token, plus the tools and the extra for caching them). */
 const estimate = (...texts: string[]) => Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 3) + 3200;
 
+/** Anthropic's errors in words Dan can act on. */
+function plain(err: unknown): unknown {
+  if (err instanceof Anthropic.AuthenticationError) return new NexusError("The Anthropic API key was refused; check the ANTHROPIC_API_KEY secret", 502);
+  if (err instanceof Anthropic.RateLimitError) return new NexusError("Anthropic is busy; try again in a minute", 503);
+  if (err instanceof Anthropic.APIError) return new NexusError(`Anthropic error ${err.status ?? ""}`.trim(), 502);
+  return err;
+}
+
 /** Hears the reply as it is written, so it can be spoken before the tool calls are finished. */
 export interface Live { text(delta: string): void; textEnd(): void }
 
@@ -108,10 +118,7 @@ async function run(env: NexusEnv, now: number, f: typeof fetch, params: Anthropi
   } catch (err) {
     // A reply cut off part-way is still billed, but the bill never arrives: count the most it could be.
     if (begun) actual = most;
-    if (err instanceof Anthropic.AuthenticationError) throw new NexusError("The Anthropic API key was refused; check the ANTHROPIC_API_KEY secret", 502);
-    if (err instanceof Anthropic.RateLimitError) throw new NexusError("Anthropic is busy; try again in a minute", 503);
-    if (err instanceof Anthropic.APIError) throw new NexusError(`Anthropic error ${err.status ?? ""}`.trim(), 502);
-    throw err;
+    throw plain(err);
   } finally {
     await settle(env.DB, id, month, actual);
   }
@@ -127,7 +134,7 @@ async function result(env: NexusEnv, now: number, extra: Record<string, unknown>
   return { ...extra, source, costPence: pence(cost), spentPence: s.spentPence, capPence: s.capPence };
 }
 
-/* ---------- the three requests ---------- */
+/* ---------- the four requests ---------- */
 
 /** Reads Dan's Google events for the next few days; null when Google is not connected. */
 export type CalendarReader = () => Promise<readonly CalendarItem[] | null>;
@@ -221,6 +228,38 @@ export async function mapping(env: NexusEnv, input: unknown, now: number, f: typ
   const { message, costMicroUsd: cost } = await run(env, now, f, { ...base, max_tokens: 8000, output_config: { effort: "medium" } }, counted);
   const call = toolsOf(message, [MAPPING_TOOL.name])[0];
   return result(env, now, { mapping: call?.input ?? null }, cost);
+}
+
+/** The entries in a photo of a schedule (D-067). Only the photo, today's date and Chronos's activity names are sent. */
+export async function schedule(env: NexusEnv, input: unknown, now: number, f: typeof fetch) {
+  const b = (input ?? {}) as { photoBase64?: unknown; activities?: unknown };
+  const photo = typeof b.photoBase64 === "string" ? b.photoBase64 : "";
+  // The app always sends a JPEG it has redrawn itself: "/9j/" is how one starts in base64.
+  if (!photo.startsWith("/9j/")) throw new NexusError("send the photo as a JPEG", 400);
+  if ((photo.length * 3) / 4 > MAX_PHOTO_BYTES) throw new NexusError("that photo is too big", 413);
+  const names = checkActivityNames(b.activities);
+  if (!names) throw new NexusError("activities refused", 400);
+  const today = dayKey(now);
+  const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" }).format(now);
+  const base = {
+    model: NEXUS_MODEL,
+    system: SCHEDULE_SYSTEM,
+    tools: [SCHEDULE_TOOL as unknown as Anthropic.Tool],
+    messages: [{
+      role: "user" as const,
+      content: [
+        { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: photo } },
+        { type: "text" as const, text: `Today is ${weekday} ${today}.\nActivity names: ${names.join("; ") || "none"}` },
+      ],
+    }],
+  };
+  // A photo's length says nothing about its tokens, so they are counted (free) before the hold.
+  const counted = (await client(env, f).messages.countTokens(base).catch((err: unknown) => { throw plain(err); })).input_tokens;
+  const { message, costMicroUsd: cost } = await run(env, now, f, { ...base, max_tokens: 8000, output_config: { effort: "medium" } }, counted);
+  // Cut off part-way: a partial timetable would look complete, so none of it is used.
+  if (message.stop_reason === "max_tokens") throw new NexusError("there was too much in that photo to read in one go; try half of it at a time", 422);
+  const call = toolsOf(message, [SCHEDULE_TOOL.name])[0];
+  return result(env, now, { schedule: call?.input ?? null }, cost);
 }
 
 export async function nexusStatus(env: NexusEnv, now: number) {

@@ -27,6 +27,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057 (3) and D-017/R5: the language layer uses Claude Haiku 5.5 | [D-059](#d-059-nexus-uses-claude-sonnet-55): Claude Sonnet 5.5, for quality |
 | D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
+| D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
@@ -55,6 +56,17 @@ Decision: Academy gets a Sheet view: Dan's revision Sheet as a table, one subjec
 Options considered: A, a table of our own that saves each cell to the Sheet; B, Google's own editor embedded in a frame (Google does not offer one that takes edits this way, and it would not match the app); C, moving difficulty and notes into Entelechy records (works offline, but makes two copies of data that only the Sheet needs).
 Reasoning: The Sheet stays the only home for difficulty and notes, so nothing has to be merged. An edit carries what was on screen, and the Worker refuses it if that cell has changed in the Sheet since.
 Consequences: Widens D-064: "Entelechy writes no other cell" now applies to the automatic sync only; Dan's own edits also reach Difficulty and Notes. Clearing a date here counts as a correction and takes back the ticks it made. Editing needs a connection; offline, the last copy is shown read-only. The table refreshes every minute while open.
+
+## D-067: Nexus reads photos of schedules into Chronos
+Date: 2026-12-22 · Status: built on Dan's request; the details below are Claude's choices for Dan to change · Source: Dan ("is it possible for nexus to have a camera function and then I can take like a picture of my schedule and it puts it in chronos")
+Decision:
+1. **A photo button in Nexus.** On the iPhone it offers the camera or the photo library; on the PC it takes a file or a pasted screenshot.
+2. **Dan checks before anything is saved.** Every entry read is a row whose name, day and times can be corrected or dropped. Guesses, missing days and clashes with Chronos or Google are marked. One press adds them all, and one press undoes them.
+3. **New names become new activities.** This widens D-057, where Nexus could only add blocks for existing activities. It happens only as part of a confirmed photo. A row already in Chronos is skipped, so the same photo twice adds nothing.
+4. **What is sent.** The photo, today's date and Chronos's activity names go to Anthropic. The photo is redrawn on the device first, which removes its hidden location and time, and Entelechy does not keep it. The language layer switch and the £2 cap (D-021) apply.
+Options considered: reading text on the device (free and private, but it returns loose words, and a timetable's meaning is in its grid) or the same AI model Nexus already uses (understands the grid, costs a few pence a photo). Saving straight to Chronos was rejected because one misread digit would put a wrong shift in the calendar.
+What would make it wrong: poor accuracy on Dan's real timetable or handwriting, which has not been tried yet.
+Consequences: a photo can show other people's names, such as on a staff rota, and those are sent too; cropping first avoids it. Weekdays without dates go on their next date only. Repeating a timetable every week is not built.
 
 ## D-066: Nexus answers faster and speaks first
 Date: 2026-12-22 · Status: built on Dan's request; the timings and defaults below are Claude's choices for Dan to change · Source: Dan (20 December: make Nexus more Jarvis-like, with faster replies, proactive briefings such as "Good morning, you've got Maths at 1:40", and sharper butler wit)

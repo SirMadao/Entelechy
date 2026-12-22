@@ -220,6 +220,7 @@ describe("formatValue", () => {
     expect(formatValue(11.4, "s")).toBe("11.40");
     expect(formatValue(245.3, "s")).toBe("4:05.3");
     expect(formatValue(1052, "s")).toBe("17:32");
+    expect(formatValue(119.97, "s")).toBe("2:00.0");
     expect(formatValue(5.82, "m")).toBe("5.82 m");
     expect(formatValue(35, "count")).toBe("35");
   });
