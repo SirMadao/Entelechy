@@ -130,7 +130,7 @@ export function SheetTable({ subjectId, onSubject, onBack }: { subjectId: string
     <div className="sheet-view">
       <section className="panel subjects" aria-label="Subjects">
         <div className="row">
-          <button className="link" onClick={onBack}>← Overview</button>
+          <button className="back" onClick={onBack}>← Overview</button>
           {SUBJECTS.map((s) => <button key={s.id} className={s.id === subjectId ? "chosen" : ""} aria-pressed={s.id === subjectId} onClick={() => onSubject(s.id)}>{s.name}</button>)}
         </div>
       </section>

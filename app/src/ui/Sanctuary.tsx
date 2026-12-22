@@ -42,36 +42,34 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
   const pct = Math.max(0, Math.min(1, fraction)) * 100;
   return (
     <div className="dial">
+      {/* No still part shares a radius with a moving one, so all of them are one drawing. */}
       <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="225" />
         {Array.from({length:60},(_,i)=><path key={i} d="M230 5v7" transform={`rotate(${6*i} 230 230)`}
           stroke="var(--accent-bright)" strokeWidth="2" opacity={i < pct*.6 ? 1 : .12}/>)}
-      </svg>
-      <ReactorSweep centre={230} radius={199} />
-      <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
         <circle cx="230" cy="230" r="217" strokeWidth="8" stroke="var(--accent)" strokeDasharray="1 9" />
         <circle cx="230" cy="230" r="215" strokeWidth="13" pathLength="60" stroke="var(--accent-bright)" strokeDasharray=".08 4.92" />
-        <g stroke="var(--accent)">
-          <circle className="dial-light" cx="230" cy="230" r="206" strokeWidth="5" pathLength="100" strokeDasharray="12 1 11 1" />
-          <circle cx="230" cy="230" r="180" opacity=".55" />
-        </g>
-      </svg>
-      <InstrumentLayer size={460} motion="spin reverse">
-          <circle stroke="var(--accent)" cx="230" cy="230" r="198" pathLength="100" strokeDasharray="4 2 1 1 9 8" />
-      </InstrumentLayer>
-      <InstrumentLayer size={460} motion="spin">
-          <circle stroke="var(--accent)" cx="230" cy="230" r="190" strokeWidth="3" pathLength="100" strokeDasharray="4 21" />
-      </InstrumentLayer>
-      <ServoJaws radius={173} size={460} width={5} />
-      <svg viewBox="0 0 460 460" fill="none" stroke="var(--line)" aria-hidden="true">
+        <circle cx="230" cy="230" r="180" stroke="var(--accent)" opacity=".55" />
         <circle cx="230" cy="230" r="164" strokeWidth="4" fill="var(--bg)" />
         <circle className="arc" cx="230" cy="230" r="164" pathLength="100" stroke="var(--accent)" strokeWidth="4"
           strokeDasharray={`${pct} 100`} transform="rotate(-90 230 230)" />
         <circle cx="230" cy="230" r="145" strokeWidth="8" stroke="var(--accent)" pathLength="60" strokeDasharray=".05 .95" opacity=".7" />
-        {[0, 90, 180, 270].map(angle => (
-          <path className="dial-light" key={angle} transform={`rotate(${angle} 230 230)`}
-            d="M230 0v31 M223 6h14l-7 10z" fill="var(--accent)" stroke="var(--accent)" strokeWidth="2" />
-        ))}
+      </svg>
+      <InstrumentLayer size={460} motion="spin reverse">
+        <circle stroke="var(--accent)" cx="230" cy="230" r="198" pathLength="100" strokeDasharray="4 2 1 1 9 8" />
+        <circle stroke="var(--accent)" cx="230" cy="230" r="190" strokeWidth="3" pathLength="100" strokeDasharray="4 21" />
+      </InstrumentLayer>
+      <ServoJaws radius={173} size={460} width={5} />
+      <ReactorSweep centre={230} radius={199} />
+      {/* The lights breathe while the timer runs, on their own layer so the dial isn't repainted. */}
+      <svg className="dial-light" viewBox="0 0 460 460" fill="none" aria-hidden="true">
+        <g stroke="var(--accent)">
+          <circle cx="230" cy="230" r="206" strokeWidth="5" pathLength="100" strokeDasharray="12 1 11 1" />
+          {[0, 90, 180, 270].map(angle => (
+            <path key={angle} transform={`rotate(${angle} 230 230)`}
+              d="M230 0v31 M223 6h14l-7 10z" fill="var(--accent)" strokeWidth="2" />
+          ))}
+        </g>
       </svg>
       <div>
         <div className="cap cyan">{label}</div>

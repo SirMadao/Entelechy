@@ -59,71 +59,69 @@ const examDate = (day: string) => examFormat.format(new Date(`${day}T12:00:00Z`)
 
 interface Plan { key: string; title: string; from: number; to: number; tone: string; google: boolean }
 
-/** Shared instrument rim. Only the scale and sweep move, never the readout. */
+function ScaleRing() {
+  return (
+    <g>
+      <circle cx="100" cy="100" r="94" pathLength="120" strokeWidth="3" strokeDasharray=".18 .82" opacity=".55" />
+      <circle cx="100" cy="100" r="94" pathLength="24" strokeWidth="6" strokeDasharray=".045 .955" />
+      <circle cx="100" cy="100" r="97" pathLength="100" strokeDasharray="6 1 1 1 9 7" opacity=".7" />
+      {[0, 90, 180, 270].map(angle => (
+        <path key={angle} transform={`rotate(${angle} 100 100)`} fill="currentColor" stroke="none" d="M96 2h8l-4 7z" />
+      ))}
+    </g>
+  );
+}
+
+function CounterRing() {
+  return (
+    <g>
+      <circle cx="100" cy="100" r="86" pathLength="100" strokeWidth="2" strokeDasharray="8 2 1 1 11 2" opacity=".65" />
+      <circle cx="100" cy="100" r="82" pathLength="100" strokeDasharray="1 1 12 2 4 5" opacity=".45" />
+      <circle className="sweep" cx="100" cy="100" r="86" pathLength="100" strokeWidth="3" strokeDasharray="6 94" />
+    </g>
+  );
+}
+
+/** The level badge's rim. Only the scale and sweep move, never the readout. */
 function InstrumentRim() {
   return (
     <>
       <InstrumentLayer>
         <g>
-        <circle cx="100" cy="100" r="98" opacity=".22" />
-        <circle cx="100" cy="100" r="90" opacity=".35" />
+          <circle cx="100" cy="100" r="98" opacity=".22" />
+          <circle cx="100" cy="100" r="90" opacity=".35" />
         </g>
       </InstrumentLayer>
-      <InstrumentLayer motion="spin scale-ring">
-        <g>
-          <circle cx="100" cy="100" r="94" pathLength="120" strokeWidth="3" strokeDasharray=".18 .82" opacity=".55" />
-          <circle cx="100" cy="100" r="94" pathLength="24" strokeWidth="6" strokeDasharray=".045 .955" />
-          <circle cx="100" cy="100" r="97" pathLength="100" strokeDasharray="6 1 1 1 9 7" opacity=".7" />
-          {[0, 90, 180, 270].map(angle => (
-            <path key={angle} transform={`rotate(${angle} 100 100)`} fill="currentColor" stroke="none" d="M96 2h8l-4 7z" />
-          ))}
-        </g>
-      </InstrumentLayer>
-      <InstrumentLayer motion="spin reverse">
-        <g>
-          <circle cx="100" cy="100" r="86" pathLength="100" strokeWidth="2" strokeDasharray="8 2 1 1 11 2" opacity=".65" />
-          <circle cx="100" cy="100" r="82" pathLength="100" strokeDasharray="1 1 12 2 4 5" opacity=".45" />
-          <circle className="sweep" cx="100" cy="100" r="86" pathLength="100" strokeWidth="3" strokeDasharray="6 94" />
-        </g>
-      </InstrumentLayer>
+      <InstrumentLayer motion="spin scale-ring"><ScaleRing /></InstrumentLayer>
+      <InstrumentLayer motion="spin reverse"><CounterRing /></InstrumentLayer>
     </>
   );
 }
 
+// Parts that turn together share one drawing: every moving layer is redrawn on every frame.
 const Reactor = memo(function Reactor() {
   return (
     <div className="reactor" aria-hidden="true">
       <InstrumentLayer>
         <circle cx="100" cy="100" r="98" fill="var(--bg)" stroke="none" />
-      </InstrumentLayer>
-      <InstrumentRim />
-      <ReactorSweep centre={100} radius={83} />
-      <InstrumentLayer>
+        <circle cx="100" cy="100" r="98" opacity=".22" />
+        <circle cx="100" cy="100" r="90" opacity=".35" />
         <circle cx="100" cy="100" r="76" opacity=".3" />
         <circle cx="100" cy="100" r="63" strokeWidth="8" opacity=".34" />
         <circle cx="100" cy="100" r="57" opacity=".4" />
         <circle cx="100" cy="100" r="37" strokeWidth="3" opacity=".14" />
       </InstrumentLayer>
-      <InstrumentLayer motion="spin rotor">
+      <InstrumentLayer motion="spin scale-ring">
+        <ScaleRing />
         <circle cx="100" cy="100" r="72" pathLength="100" strokeDasharray="10 2 2 1 9 1" strokeWidth="2" />
       </InstrumentLayer>
       <InstrumentLayer motion="spin reverse coil-layer">
+        <CounterRing />
         <circle className="coils" cx="100" cy="100" r="63" pathLength="20" strokeWidth="8" strokeDasharray=".81 .19" />
       </InstrumentLayer>
+      <ReactorSweep centre={100} radius={83} />
       <ServoIris />
       <SecondHand />
-      <InstrumentLayer motion="reactor-core">
-        <defs>
-          <radialGradient id="core">
-            <stop stopColor="var(--accent-bright)" />
-            <stop offset=".09" stopColor="var(--accent)" />
-            <stop offset=".22" stopColor="var(--accent)" stopOpacity=".35" />
-            <stop offset=".85" stopColor="var(--accent)" stopOpacity=".04" />
-            <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="100" cy="100" r="39" stroke="none" fill="url(#core)" />
-      </InstrumentLayer>
     </div>
   );
 });

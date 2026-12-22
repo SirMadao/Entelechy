@@ -15,7 +15,7 @@ test("Instruments rotate independently of module switches and honour reduced mot
   });
   expect(centre).toBeLessThan(1);
   } else await expect(mic).toHaveCount(0);
-  expect(await page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toBe("scan");
+  expect(await page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toMatch(/^scan/);
   await page.goto("/#/sanctuary");
   await expect(page.locator(".dial .spin").first()).toHaveCSS("animation-name","spin");
   await page.goto("/#/odyssey");
@@ -29,18 +29,19 @@ test("Instruments rotate independently of module switches and honour reduced mot
 
 test("Effects keep running when Windows turns animation effects off, unless this device follows the system", async ({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
+  const sweep=()=>page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName);
   await page.goto("/#/cockpit");
   await expect(page.locator(".badge .spin").first()).toHaveCSS("animation-name","spin");
-  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","packet-down");
+  await expect.poll(sweep).toMatch(/^scan/);
   await page.goto("/#/device");
   const follow=page.getByRole("switch",{name:"Follow system Reduce Motion"});
   await expect(follow).not.toBeChecked();
   await follow.check();
-  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","none");
+  await expect.poll(sweep).toBe("none");
   await page.reload();
   await expect(follow).toBeChecked();
   await follow.uncheck();
-  await expect(page.locator(".hud-sky i").first()).toHaveCSS("animation-name","packet-down");
+  await expect.poll(sweep).toMatch(/^scan/);
 });
 
 test("Frame rate counter can be shown on this device", async ({page})=>{
@@ -53,4 +54,20 @@ test("Frame rate counter can be shown on this device", async ({page})=>{
   await expect(meter).toContainText("FPS");
   await page.reload();
   await expect(meter).toContainText("FPS");
+});
+
+test("Screens rest once they have arrived, and a slow device gets a lighter mode", async ({page})=>{
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  // One endless animation, however small, makes the whole window redraw on every frame.
+  const endless=()=>page.evaluate(()=>document.getAnimations().filter(a=>a.playState==="running" && a.effect?.getComputedTiming().iterations===Infinity).map(a=>(a as CSSAnimation).animationName));
+  for(const route of ["chronos","academy","sanctuary","device"]){
+    await page.goto("/#/"+route);
+    await expect(page.locator(".shell .panel").first()).toBeVisible();
+    await expect.poll(endless).toEqual([]);
+  }
+  await page.goto("/#/cockpit");
+  const ring=page.locator(".reactor .spin").first();
+  await expect(ring).toHaveCSS("animation-play-state","running");
+  await page.evaluate(()=>{document.documentElement.dataset.lite="";});
+  await expect(ring).toHaveCSS("animation-play-state","paused");
 });

@@ -169,7 +169,7 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
 
   return (
     <div className="mapping">
-      {back && <button className="link back-link" onClick={back.onClick}>← {back.label}</button>}
+      {back && <button className="back" onClick={back.onClick}>← {back.label}</button>}
       <section className="strip map-strip" aria-label="Paper being mapped">
         <div>
           <div className="cap cyan">{initial ? "Correct the mapping" : "Map a new paper"}</div>

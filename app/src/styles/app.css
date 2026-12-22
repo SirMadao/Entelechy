@@ -97,7 +97,7 @@ button.link { border: none; background: none; color: var(--accent); min-height: 
   .panel.focus { padding-block: 16px; margin-bottom: 8px; }
 }
 .focus .dial > div { position: relative; }
-.dial .dial-light, .dial .arc { filter: drop-shadow(0 0 6px #51deffbd); }
+.dial .dial-light g, .dial .arc { filter: drop-shadow(0 0 6px #51deffbd); }
 .dial .cap { font: bold clamp(11px, 3.2cqi, 15px) var(--font-mono); letter-spacing: 2px; }
 .dial-time { font: bold 48px/1.2 var(--font-mono); text-shadow: 0 0 14px #51deff55; color: var(--accent); margin-block: 5px; }
 .dial .mono { font-size: clamp(11px, 3.4cqi, 15px); }
@@ -326,7 +326,9 @@ button.tick.done { background: #12402f; border-color: #5ee0a8; color: #5ee0a8; }
 }
 
 /* A way out of the mapping screen */
-button.back-link { display: inline-block; margin: 0 0 10px; font-size: 16px; }
+/* Every "back" control: a normal button, in the colour that means "goes somewhere". */
+button.back { flex: none; color: var(--accent); white-space: nowrap; }
+:not(.row, .strip) > button.back:first-child { margin-bottom: var(--space-3); }
 
 /* Sheet import */
 .import-subject h3 { font: 600 16px var(--font-body); margin: 16px 0 4px; }
