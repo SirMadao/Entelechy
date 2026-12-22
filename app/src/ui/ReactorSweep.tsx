@@ -31,22 +31,52 @@ export function ReactorSweep({centre, radius}: {centre:number; radius:number}) {
   </InstrumentLayer>;
 }
 
-/** The glowing core and eight iris blades, like a camera's. They turn and close together. */
-export function ServoIris() {
-  const at = (r: number, deg: number) => `${100 + r * Math.sin(deg * Math.PI / 180)} ${100 - r * Math.cos(deg * Math.PI / 180)}`;
-  return <InstrumentLayer motion="servo-iris">
+/** A point on a spiral that opens anticlockwise, so its arms trail as it turns clockwise. */
+const spiralPoint = (inner: number, outer: number, start: number, t: number, spread = 0) => {
+  const r = inner * (outer / inner) ** t;
+  const angle = start - 5.2 * t + spread / r;
+  return `${(100 + r * Math.sin(angle)).toFixed(2)} ${(100 - r * Math.cos(angle)).toFixed(2)}`;
+};
+const SPIRAL_STEPS = Array.from({length: 49}, (_, i) => i / 48);
+
+/** A tapered arm: thin at the core, widest part way out, thin again at the tip. */
+function spiralArm(start: number) {
+  const half = (t: number) => 4.4 * Math.sin(Math.PI * t ** .6) * (.35 + .65 * t);
+  const edge = (side: number) => SPIRAL_STEPS.map(t => spiralPoint(6, 55, start, t, side * half(t)));
+  return `M${[...edge(-1), ...edge(1).reverse()].join("L")}Z`;
+}
+const spiralTrail = (start: number, inner: number, outer: number) =>
+  `M${SPIRAL_STEPS.map(t => spiralPoint(inner, outer, start, t)).join("L")}`;
+
+const VORTEX = [0, 1, 2].map(i => {
+  const start = i * 2 * Math.PI / 3;
+  return {arm: spiralArm(start), near: spiralTrail(start - .42, 8, 54), far: spiralTrail(start - .8, 10, 52)};
+});
+
+/** The glowing core and the three-armed spiral that turns around it, drawn as one layer. */
+export function Vortex() {
+  const id = useId();
+  return <InstrumentLayer motion="vortex">
     <defs>
-      <radialGradient id="core">
+      <radialGradient id={`${id}core`}>
         <stop stopColor="var(--accent-bright)" />
         <stop offset=".09" stopColor="var(--accent)" />
         <stop offset=".22" stopColor="var(--accent)" stopOpacity=".35" />
         <stop offset=".85" stopColor="var(--accent)" stopOpacity=".04" />
         <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
       </radialGradient>
+      <radialGradient id={`${id}arm`} gradientUnits="userSpaceOnUse" cx="100" cy="100" r="56">
+        <stop stopColor="var(--accent-bright)" />
+        <stop offset=".45" stopColor="var(--accent)" stopOpacity=".9" />
+        <stop offset="1" stopColor="var(--accent)" stopOpacity=".2" />
+      </radialGradient>
     </defs>
-    <circle cx="100" cy="100" r="39" stroke="none" fill="url(#core)" />
-    {Array.from({length:8}, (_, i) => <path key={i} opacity=".6" strokeWidth="1.2"
-      d={`M${at(54, i * 45)}L${at(29, i * 45 + 58)}L${at(33, i * 45 + 92)}`} fill="#51deff0c" />)}
+    <circle cx="100" cy="100" r="39" stroke="none" fill={`url(#${id}core)`} />
+    {VORTEX.map(({arm, near, far}) => <g key={arm} stroke={`url(#${id}arm)`}>
+      <path d={arm} stroke="none" fill={`url(#${id}arm)`} />
+      <path d={near} strokeWidth="1" />
+      <path d={far} strokeWidth=".7" opacity=".6" />
+    </g>)}
   </InstrumentLayer>;
 }
 

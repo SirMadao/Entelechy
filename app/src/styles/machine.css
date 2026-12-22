@@ -113,9 +113,9 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 
   & .nav-lock { transition: transform .42s var(--glide), opacity .2s; }
 
-  /* Dial: the iris turns and settles, the gold hand shows the seconds. */
-  & .reactor :is(.servo-iris, .servo-jaws), & .badge .servo-jaws { transform-box: view-box; transform-origin: center; }
-  & .reactor .servo-iris { animation: servo-iris 16s infinite; }
+  /* Dial: the spiral turns steadily, the gold hand shows the seconds. */
+  & .reactor :is(.vortex, .servo-jaws), & .badge .servo-jaws { transform-box: view-box; transform-origin: center; }
+  & .reactor .vortex { animation: hud-tick 14s linear infinite; }
   & .reactor .servo-jaws { animation: servo-turn 12s infinite; }
   /* The badge wakes when you point at it. */
   & .badge .spin { animation-play-state: paused; animation-duration: 14s; }
@@ -160,7 +160,7 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 }
 
 /* Everything an instrument moves is a painted layer, so nothing repaints. */
-:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .panel:not([data-sleep]) :is(.servo-iris, .servo-jaws, .servo-hand, .profile-crest > svg, .od-scan) { will-change: transform; }
+:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .panel:not([data-sleep]) :is(.vortex, .servo-jaws, .servo-hand, .profile-crest > svg, .od-scan) { will-change: transform; }
 
 @keyframes machine-panel { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes machine-slide { from { opacity: 0; transform: translateX(-14px); } }
@@ -176,12 +176,6 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   34%, 60% { transform: rotate(45deg); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
   72% { transform: rotate(93deg); animation-timing-function: ease-in-out; }
   76%, 100% { transform: rotate(90deg); }
-}
-@keyframes servo-iris {
-  0%, 14% { transform: rotate(0) scale(1); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
-  28%, 48% { transform: rotate(45deg) scale(.76); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
-  64%, 80% { transform: rotate(-22.5deg) scale(.9); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
-  100% { transform: rotate(0) scale(1); }
 }
 @keyframes crest-turn {
   0%, 100% { transform: perspective(520px) rotateY(-24deg) rotateX(5deg); }
