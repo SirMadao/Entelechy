@@ -14,6 +14,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
 | D-022 (4): no "Today's top three" on Cockpit | [D-065](#d-065-chronos-gets-daily-and-weekly-to-do-lists): Cockpit shows the next three to-dos from the daily list; nothing has to be ranked or picked |
 | D-063: the ordered rotation and the Hybrid stretch presets | [D-070](#d-070-athletes-routines-and-sessions-are-fitted-to-dans-week): sessions pinned to weekdays; one recommended morning and night routine |
+| D-070: session contents and the 7:35 / 14:45 stretch routines | [D-073](#d-073-new-stretch-routines-a-workout-for-every-training-day-and-sunday-recovery): rewritten sessions, 10 and 15 minute routines, Sunday recovery |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
 | D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
@@ -57,6 +58,12 @@ Decision:
 Options considered: the full redraw (cleaner, but no longer the app Dan likes); leaving the look alone and only speeding it up (does not answer "more futuristic and robotic").
 
 Consequences: extends [D-049](#d-049-the-v1-design-handoff-is-the-screen-reference). New screens keep the V1 panels and get this layer without extra work.
+
+## D-073: New stretch routines, a workout for every training day, and Sunday recovery
+Date: 2026-12-22 · Status: approved (Dan: "make stretch night and morning 15 mins each … u can make it 10 … Wipe out all the workouts and make some for each day. I want to build muscle get stronger prevent injuries … knees hips adductors"; "I also want like a recovery routine … sunday. I have foam rollers and resistance bands") · Source: Dan in the project chat; details are Claude's recommendation from [R11](research/R11-hybrid-athlete.md)
+Decision: Morning stretch 10:00 (mostly moving, short 30 s holds) and night stretch 15:00 (longer holds), both whole-body and keeping the best of Dan's own lists; routines saved before 23:00 on 22 December are cleared again. The sessions are rewritten for muscle, strength and injury prevention at home with bands: Mon Football armour (hamstrings, groin, hips, shins), Tue Upper body A, Wed Speed and power, Thu Legs (strength, knees and hips), Fri Upper body B with groin and core, Sat easy run, Sun football then a 25-minute foam roller and mobility recovery at 16:00. Days and times are unchanged from [D-070](#d-070-athletes-routines-and-sessions-are-fitted-to-dans-week) except the new Sunday slot, which is in the weekly routine.
+Reasoning: about 10 hard sets per muscle a week builds muscle; each muscle group is trained twice; Nordics and Copenhagens twice a week; legs-hard days stay apart from speed and Sunday football. A longer morning stretch would cut into 06:05 training, and long holds suit the evening.
+Consequences: Supersedes D-070's session contents and stretch routines. Past logs, streaks and XP are untouched. A football day can now carry a session (recovery).
 
 ## D-072: Chronos shows a week-by-week skill plan
 Date: 2026-12-22 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan sent a 12-week piano, electronics and chess plan written with ChatGPT
