@@ -101,7 +101,7 @@ export function Chronos() {
   const [whenText, setWhenText] = useState("");
   const [minsText, setMinsText] = useState("");
   const [editor, setEditor] = useState<{ id: string | null } | null>(null);
-  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
+  const [toast, setToast] = useState<{ message: string; undo?: () => void; untilDone?: boolean } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
   // Kept with the day they are for, so one day's events never show on another.
@@ -153,6 +153,7 @@ export function Chronos() {
     pending.current = { p, timer };
     setToast({
       message: p.message,
+      untilDone: true,
       undo: () => {
         if (pending.current?.p !== p) return;
         clearTimeout(pending.current.timer);
@@ -170,9 +171,9 @@ export function Chronos() {
     return () => document.removeEventListener("visibilitychange", left);
   }, [flush]);
   // Every notice goes after a few seconds, including "Draft deleted · Undo" (Dan saw it stay forever).
-  // A pending delete has its own timer in `later`, which still runs if the notice goes first.
+  // A waiting delete's notice is cleared by `later` once the delete is saved, so it never goes first.
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || toast.untilDone) return;
     const t = window.setTimeout(() => setToast(null), UNDO_MS);
     return () => clearTimeout(t);
   }, [toast]);
