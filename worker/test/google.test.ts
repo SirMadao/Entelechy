@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { newId } from "../../shared/src/ids";
-import { forgetAccessToken, SCOPE, seal, unseal } from "../src/google";
+import { forgetAccessToken, SCOPE, SHEETS_SCOPE, seal, unseal } from "../src/google";
 import { handleApi, type Env } from "../src/index";
 import { makeD1 } from "./d1-shim";
 import { fakeGoogle } from "./fake-google";
@@ -56,7 +56,7 @@ describe("Google connection (D-052)", () => {
     const cookie = await pairDevice();
     const { url } = (await (await call("/api/google/connect", { method: "POST", cookie })).json()) as { url: string };
     const u = new URL(url);
-    expect(u.searchParams.get("scope")).toBe(SCOPE);
+    expect(u.searchParams.get("scope")).toBe(`${SCOPE} ${SHEETS_SCOPE}`);
     expect(u.searchParams.get("access_type")).toBe("offline");
     expect(u.searchParams.get("redirect_uri")).toBe(`${ORIGIN}/api/google/callback`);
     const state = u.searchParams.get("state")!;

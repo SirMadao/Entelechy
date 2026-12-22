@@ -12,6 +12,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-011 and D-012 consequences: XP sources open (Q32) | [D-018](#d-018-xp-sources-and-revision-data) |
 | D-013 consequence: where revision data lives (Q29) | D-018: moved into Entelechy with a one-off import |
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
+| D-022 (4): no "Today's top three" on Cockpit | [D-065](#d-065-chronos-gets-daily-and-weekly-to-do-lists): Cockpit shows the next three to-dos from the daily list; nothing has to be ranked or picked |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
 | D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
@@ -26,6 +27,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057 (5): the context list (activities, blocks, exams, revise next, exercise and test names) | [D-061](#d-061-nexus-can-see-past-paper-scores-sanctuary-sessions-and-athlete-bests): adds past-paper scores, Sanctuary sessions, test bests and last sets |
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
 | D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
+| D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -63,6 +65,24 @@ Options considered: for speed, a smaller model (Dan chose Sonnet for quality, D-
 Reasoning: most of what Dan asks by voice is about his day, which the device already knows.
 What would make it wrong: turning thinking off could make the model worse at requests with several parts. If so, remove the `thinking` line in worker/src/nexus.ts.
 Consequences: Heads-ups are separate from the two nudges a day (R5, D-017), because they report Dan's own plans rather than suggest anything. Each device chooses Read aloud, Show only or Off. The default is aloud where "Hey Nexus" is on and silent elsewhere. A web app cannot speak while it is closed, so briefings need Entelechy open and on screen. The cap now counts cached tokens, and a reply cut off part-way is counted at the most it could have cost.
+
+## D-065: Chronos gets daily and weekly to-do lists
+Date: 2026-12-22 · Status: built on Dan's request; the XP amounts are provisional, picked by Claude while Dan was away ([Q79](OPEN_QUESTIONS.md)) · Source: Dan asked for daily and weekly to-dos in Chronos on 18 December and gave the go-ahead for 22 December; the details are Claude's proposal from the same day
+Decision: Chronos has a list for each day and one for each week, in tabs beside the activities. A to-do is dragged onto the day view, or planned with a button (touch screens cannot drag), and becomes a 30-minute block with the to-do's own title, which goes to Google Calendar like any other block. Unfinished daily to-dos show on today, marked "carried". Weekly lists start fresh on Monday; whatever was left is offered to carry or drop. Cockpit shows the next three to-dos and both counts. Ticking one earns 5 XP, for the first five a day; unticking or deleting takes it back ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).
+Options considered: XP of 5 each up to five a day (used); none; 10 each up to five a day. Rollover by writing a new record each day, or worked out on screen (used: no records to clash between devices).
+Reasoning: at most 25 XP a day keeps focus the main source ([D-026](#d-026-xp-keeps-rewarding-effort-the-core-must-be-useful-without-xp-or-nexus)), and the daily limit means splitting work into tiny to-dos gains little. The case against any XP is that a tick is not proof of effort.
+Consequences: New records `todo.create`, `todo.edit`, `todo.tick` and `todo.delete`; blocks may carry `title` and `todoId`. Logic in shared/src/todos.ts, storage in app/src/db/todos.ts. A planned to-do's title is a block title, so Nexus's context includes it for today and tomorrow, as for any block; the lists themselves are not sent. Nexus cannot add or read to-dos yet.
+
+## D-064: Academy and the revision Sheet sync both ways
+Date: 2026-12-22 · Status: approved in principle by Dan (21 December, "yh for tmrw" to a live two-way sync); the rules below are Claude's and are open to change · Source: project chat
+Decision: The Worker keeps Academy's revision ticks and Dan's revision Google Sheet in step.
+1. A new "Last Reviewed" date in the Sheet ticks that row's topics on that day. A new tick in Entelechy sets "Last Reviewed" on the topic's rows and adds 1 to "# of Reviews", as Dan does by hand. Undoing the tick puts both cells back. Entelechy writes no other cell.
+2. The later date wins. Clearing a cell removes no tick, future dates wait, and cells holding a formula or a note are left alone.
+3. A date corrected to an earlier day takes back the ticks the wrong date made.
+4. Changes are carried across, not states. A Sheet row can cover several topics and a topic several rows, so a date on one row is never copied to another row through a shared topic. Ticks from the old import are not sent back.
+Options considered: A, the Worker syncs through the Google sign-in it already holds; B, an Apps Script inside the Sheet (no new Google permission, but a second codebase and a key kept in the Sheet); C, keep importing CSV files by hand.
+Reasoning: Dan still records revision in the Sheet every day, so the one-off import was out of date within a week. A reuses the sign-in, encryption and background passes built for Chronos.
+Consequences: Partly supersedes D-018 (2). Google sign-in now also asks for `auth/spreadsheets`, which covers every Sheet in the account; Google's narrower `drive.file` needs its file picker, so it is a later option. Entelechy only opens the Sheet Dan links. Chronos still works if that box is left unticked. A pass runs after ticks sync, when Academy opens, and about once a minute while a device is open, so the Sheet is not read while Entelechy is closed. The Sheets API is free, and its limit of 60 reads a minute is far above this. Rules: shared/src/academy/sheet-sync.ts; Worker: worker/src/sheet.ts.
 
 ## D-063: Athlete gets a hybrid training plan and hybrid stretch presets
 Date: 2026-12-19 · Status: built on Dan's request; session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")

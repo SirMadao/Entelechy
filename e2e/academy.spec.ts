@@ -211,3 +211,23 @@ test("overview: the strand filter keeps to Pure, Statistics or Mechanics", async
   await page.getByRole("button", { name: /OCR Computer Science/ }).click();
   await expect(page.getByRole("group", { name: "Strand" })).toHaveCount(0);
 });
+
+test("links the revision Sheet and says what a sync did", async ({ page }) => {
+  const url = "https://docs.google.com/spreadsheets/d/sheet-id-0123456789abcdef/edit";
+  let sheet: object | null = null;
+  await page.route("**/api/google/sheet", (r) => r.fulfill({ json: { configured: true, connected: true, allowed: true, sheet } }));
+  await page.route("**/api/google/sheet/link", (r) => {
+    expect(r.request().postDataJSON()).toEqual({ url });
+    sheet = { title: "Revision", url, lastOk: T.getTime(), problem: null, skipped: ["Maths, row 9: Something else"] };
+    return r.fulfill({ json: { ran: true, ticked: 12, removed: 0, written: 1 } });
+  });
+  await page.goto("/#/academy?google=connected");
+  const panel = page.getByRole("region", { name: "Google Sheet" });
+  await expect(panel.getByRole("status")).toHaveText("Google connected.");
+  await expect(page).toHaveURL(/#\/academy$/);
+  await panel.getByLabel("Google Sheet link").fill(url);
+  await panel.getByRole("button", { name: "Link Sheet" }).click();
+  await expect(panel.getByRole("status")).toHaveText("12 topics ticked from the Sheet, 1 row updated in the Sheet.");
+  await expect(panel.getByRole("link", { name: "Revision" })).toHaveAttribute("href", url);
+  await expect(panel.getByText("1 row not synced")).toBeVisible();
+});

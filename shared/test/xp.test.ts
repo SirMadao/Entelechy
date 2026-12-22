@@ -47,7 +47,7 @@ describe("paper and plan awards (D-053)", () => {
     const block = { id: "k", start: T, end: T + 60 * 60_000 };
     expect(plansKept([session("s", T + 12 * 60_000, 60)], [block])).toEqual(["k"]); // 48 of 60 min
     expect(plansKept([session("s", T + 13 * 60_000, 60)], [block])).toEqual([]);
-    expect(xpTotals([session("s", T, 60)], papers, [], [block])).toEqual({ focus: 60, papers: 0, plans: 10, quests: 0, athlete: 0, total: 70, held: 0 });
+    expect(xpTotals([session("s", T, 60)], papers, [], [block])).toEqual({ focus: 60, papers: 0, plans: 10, quests: 0, athlete: 0, todos: 0, total: 70, held: 0 });
   });
   it("only pays for real plans: not blocks drawn afterwards, and stacked blocks once (review 006, S7)", () => {
     const hour = { start: T, end: T + 60 * 60_000 };
