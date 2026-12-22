@@ -52,7 +52,6 @@ test("edit the revision Sheet inside Academy", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("changed in the Sheet");
   await expect(page.getByLabel("Reviews: Proof by contradiction")).toHaveValue("1");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  await page.screenshot({ path: `/tmp/sheet-${test.info().project.name}.png`, fullPage: true });
 
   // Offline, the last copy is shown but can't be edited.
   await page.route("**/api/google/sheet/table", (r) => r.abort());
