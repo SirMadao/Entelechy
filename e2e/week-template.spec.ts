@@ -23,6 +23,14 @@ test("a routine file loads, is edited, and is copied onto the plan once", async 
   await expect(panel.getByRole("tab", { name: "Wednesday" })).toHaveAttribute("aria-selected", "true");
   await expect(panel.getByTestId("routine-study")).toHaveText("Study 0 h 50 min on Wednesday · 1 h 40 min a week");
 
+  // The week map shows each day's slots, and the button names the date it copies to.
+  await expect(panel.getByRole("tab", { name: "Wednesday" }).locator(".plans")).toHaveCount(3);
+  await expect(panel.getByRole("list", { name: "Hours a week" })).toContainText("Pottery");
+  await panel.getByRole("tab", { name: "Monday" }).click();
+  await expect(panel.getByRole("button", { name: /^Copy Mon,? 12 Apr$/ })).toBeDisabled();
+  await expect(panel.getByText(/12 Apr has passed/)).toBeVisible();
+  await panel.getByRole("tab", { name: "Wednesday" }).click();
+
   // An overlap is refused with the reason; a good edit is kept after a reload.
   await panel.getByRole("button", { name: /^Edit Dinner/ }).click();
   await panel.getByLabel("From").fill("18:30");
@@ -35,13 +43,13 @@ test("a routine file loads, is edited, and is copied onto the plan once", async 
   await expect(panel.getByRole("button", { name: "Edit Dinner, 18:55 to 19:30" })).toBeVisible();
 
   // Only coming slots with an activity are planned; a second press adds nothing.
-  await panel.getByRole("button", { name: /^Add Wed,? 14 Apr to plan$/ }).click();
+  await panel.getByRole("button", { name: /^Copy Wed,? 14 Apr$/ }).click();
   await expect(page.locator(".toast")).toContainText("2 blocks added from your routine.");
   await expect(page.getByRole("button", { name: /Revision · AQA Maths.*18:00 – 18:50/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Pottery.*20:00 – 20:40/ })).toBeVisible();
-  await panel.getByRole("button", { name: /^Add Wed,? 14 Apr to plan$/ }).click();
+  await panel.getByRole("button", { name: /^Copy Wed,? 14 Apr$/ }).click();
   await expect(page.locator(".toast")).toContainText("Nothing added. 2 left out");
-  await panel.getByRole("button", { name: "Add the rest of the week" }).click();
+  await panel.getByRole("button", { name: "Copy the rest of the week" }).click();
   await expect(page.locator(".toast")).toContainText("2 blocks added from your routine. 2 left out");
   await page.getByRole("button", { name: "Undo" }).click();
   await page.getByRole("button", { name: "Next day" }).click();
