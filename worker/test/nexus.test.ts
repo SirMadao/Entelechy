@@ -142,7 +142,7 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
   });
 
   it("reads a schedule photo, sending only the photo, the date and activity names (D-067)", async () => {
-    const input = { entries: [{ title: "Maths", activity: "", subject: "", day: "monday", start: "09:00", end: "10:00", unsure: false }], note: "" };
+    const input = { entries: [{ title: "Maths", activity: "", subject: "", day: "monday", start: "09:00", end: "10:00", unsure: false }], todos: [{ title: "Read", day: "2026-12-17", mark: "none" }], note: "" };
     const { call, cookie, api, holds } = await setup({ api: fakeAnthropic({ content: [{ type: "tool_use", id: "t", name: "read_schedule", input }] }) });
     const send = (body: unknown) => call("/api/nexus/schedule", { method: "POST", cookie, body });
     const res = await send({ photoBase64: "/9j/AAAA", activities: ["Gym"], extra: "ignored" });
