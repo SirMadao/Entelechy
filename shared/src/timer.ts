@@ -104,6 +104,17 @@ export function focusMs(events: readonly TimerEvent[], until?: number, trimEnd?:
   return focusSpans(events, until, trimEnd).reduce((sum, s) => sum + (s.to - s.from), 0);
 }
 
+/**
+ * When a running session reaches its planned length, or null if it is not
+ * running or had already reached it before the last pause.
+ */
+export function plannedEnd(events: readonly TimerEvent[], plannedMin: number): number | null {
+  if (sessionState(events) !== "running") return null;
+  const last = events[events.length - 1]!.at;
+  const left = plannedMin * 60_000 - focusMs(events, last);
+  return left > 0 ? last + left : null;
+}
+
 /** True when an unfinished session was last seen long enough ago that Dan should settle it. */
 export function needsSettling(events: readonly TimerEvent[], lastSeen: number, now: number): boolean {
   return sessionState(events) !== "finished" && now - lastSeen > SETTLE_GAP_MS;

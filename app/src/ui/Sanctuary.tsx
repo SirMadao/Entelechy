@@ -25,6 +25,8 @@ import {
 } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { db, onNewRecords, sync, useNow } from "../state";
+import { armAlerts } from "../alerts";
+import { TimerAlerts } from "./TimerAlerts";
 import { duration, stoppedAt, timeOfDay } from "./format";
 
 const PLAN = "sanctuary.plannedMin";
@@ -344,7 +346,7 @@ export function Sanctuary() {
         {rest > 0 && <button onClick={() => void setMeta(db, ROUND, null)}>Skip break</button>}
         {!rest && open?.state !== "running" && <button
           className="primary" disabled={invalidLength || !me}
-          onClick={() => act(async at => {
+          onClick={() => { armAlerts(!!planned); void act(async at => {
             if (open) return resumeSession(db, open.id, at);
             const next = await db.transaction("rw", db.records, db.meta, db.outbox, async () => {
               const id = await startSession(db, { now: at, ...(planned ? { plannedMin: planned } : {}), ...(activityId ? { activityId } : {}) });
@@ -353,7 +355,7 @@ export function Sanctuary() {
               return value;
             });
             setRound(next);
-          })}
+          }); }}
         >
           <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
             <path d="M6 4v16l14-8z" strokeLinejoin="round" />
@@ -365,6 +367,7 @@ export function Sanctuary() {
         </button>}
         {open && <button onClick={() => act((at) => finishSession(db, open.id, at))}>Finish</button>}
       </div>
+      <TimerAlerts />
       {error && <p className="error" role="alert">{error}</p>}
 
     </section>

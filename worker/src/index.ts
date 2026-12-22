@@ -2,6 +2,7 @@
  * The one Entelechy server (D-048): serves the app's files and, under /api/,
  * device pairing, sync and the Google Calendar connection (D-052).
  */
+import { publicKey, sendDueAlerts, setAlerts } from "./alerts";
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
@@ -15,6 +16,8 @@ import { CALENDAR_DAYS } from "../../shared/src/nexus/context";
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
+  /** This app's address, which push services ask senders to give (wrangler.jsonc). */
+  APP_ORIGIN: string;
   /** Worker secret set by Dan: typed once on each device to pair it. */
   PAIRING_PASSPHRASE?: string;
   /** Worker secrets set by Dan for the Google connection (D-052). */
@@ -83,6 +86,11 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
     // An open device pulls every minute, which is when the revision Sheet is checked for changes (D-064).
     later(syncSheetQuietly(env, now, f));
     return json(await pull(env.DB, Number(url.searchParams.get("after") ?? 0), Number(url.searchParams.get("limit") ?? 500)));
+  }
+  if (path === "/api/alerts/key" && method === "GET") return json({ key: await publicKey(env.DB) });
+  if (path === "/api/alerts" && method === "PUT") {
+    const ok = await setAlerts(env.DB, device.id, await body(request), now);
+    return ok ? json({ ok }) : json({ error: "bad alerts" }, 400);
   }
   if (path === "/api/devices" && method === "GET") return json({ devices: await listDevices(env.DB) });
   const revoke = path.match(/^\/api\/devices\/([0-9a-f-]{36})\/revoke$/);
@@ -187,5 +195,9 @@ export default {
       }
     }
     return env.ASSETS.fetch(request);
+  },
+  /** Every minute: focus timer notifications (D-075). */
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    await sendDueAlerts(env, env.APP_ORIGIN);
   },
 } satisfies ExportedHandler<Env>;
