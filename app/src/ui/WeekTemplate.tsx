@@ -11,6 +11,8 @@ import "./WeekTemplate.css";
 
 const hours = (min: number) => `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
 const shortDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+/** The day's list is split where Dan's day changes: midday and 17:00. */
+const PARTS = [["Morning", 0, 720], ["Afternoon", 720, 1020], ["Evening", 1020, 1440]] as const;
 const fromInput = (text: string, end: boolean) => {
   const m = /^(\d{2}):(\d{2})/.exec(text);
   if (!m) return NaN;
@@ -46,6 +48,14 @@ export function WeekTemplate({ day, today, now, acts, planDays, changed, notify 
   const empty = template.every((d) => !d.length);
   const target = addDays(mondayOf(day), dow);
   const rest = restOfWeek(day < today ? today : day, today).filter((d) => template[dowOf(d)]!.length);
+  const wholeWeek = day > today && dowOf(day) === 0;
+  const planned = slots.filter((s) => s.activityId).length;
+  // The week map runs from the hour of the earliest slot to midnight.
+  const from = Math.min(1080, ...template.flat().map((s) => Math.floor(s.start / 60) * 60));
+  const pct = (min: number) => `${((min - from) / (1440 - from)) * 100}%`;
+  const totals = new Map<string, number>();
+  for (const s of template.flat()) if (s.activityId) totals.set(s.activityId, (totals.get(s.activityId) ?? 0) + s.end - s.start);
+  const legend = [...totals].sort((a, b) => b[1] - a[1]).flatMap(([id, min]) => { const a = activity(id, acts.all); return a ? [{ a, min }] : []; });
   const nowMin = dow === dowOf(today) ? minuteOfDay(now) : null;
 
   const run = async (work: () => Promise<unknown>) => {
@@ -83,44 +93,89 @@ export function WeekTemplate({ day, today, now, acts, planDays, changed, notify 
           if (f) void load(f);
         }} />
       </div>
-      <div className="wt-days" role="tablist" aria-label="Day of the routine">
-        {DAY_NAMES.map((name, i) => <button key={name} role="tab" aria-label={name} aria-selected={i === dow} onClick={() => pick(i)}>{name.slice(0, 3)}</button>)}
+      <div className="wt-map">
+        <div className="wt-hours" aria-hidden="true">{!empty && [6, 9, 12, 15, 18, 21].filter((h) => h * 60 >= from).map((h) => <span key={h} style={{ top: pct(h * 60) }}>{String(h).padStart(2, "0")}</span>)}</div>
+        <div className="wt-days" role="tablist" aria-label="Day of the routine">
+          {DAY_NAMES.map((name, i) => (
+            <button key={name} role="tab" aria-label={name} aria-selected={i === dow} onClick={() => pick(i)}>
+              <span className={i === dowOf(today) ? "wt-today" : undefined}>{name.slice(0, 3)}</span>
+              {!empty && (
+                <span className="wt-rail" aria-hidden="true">
+                  {template[i]!.map((s) => {
+                    const a = s.activityId ? activity(s.activityId, acts.all) : undefined;
+                    return <i key={s.start} className={a ? "plans" : undefined} style={{ top: pct(s.start), height: `calc(${((s.end - s.start) / (1440 - from)) * 100}% - 1px)`, ...(a ? { "--tone": a.colour } : {}) } as React.CSSProperties} />;
+                  })}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
+      {legend.length > 0 && (
+        <ul className="wt-legend" aria-label="Hours a week">
+          {legend.map(({ a, min }) => <li key={a.id} style={{ "--tone": a.colour } as React.CSSProperties}>{a.name} <span>{hours(min)}</span></li>)}
+        </ul>
+      )}
       {problem && <p className="wt-problem" role="alert">{problem}</p>}
       {empty && !editing && <p className="hint">Your ideal week goes here. Load a routine file, or add the first slot yourself.</p>}
 
-      {slots.length > 0 && (
-        <p className="wt-sum mono small" data-testid="routine-study">
-          Study {hours(studyMinutes(slots, acts.all))} on {DAY_NAMES[dow]} · {hours(template.reduce((n, d) => n + studyMinutes(d, acts.all), 0))} a week
-        </p>
-      )}
-      <ol className="wt-slots" aria-label={`${DAY_NAMES[dow]} routine`}>
-        {slots.map((s, i) => {
-          const a = s.activityId ? activity(s.activityId, acts.all) : undefined;
-          const current = nowMin !== null && s.start <= nowMin && s.end > nowMin;
-          return (
-            <li key={`${s.start}-${s.title}`} className={`${a ? "plans" : ""}${current ? " wt-current" : ""}`} aria-current={current ? "time" : undefined} style={a ? { "--tone": a.colour } as React.CSSProperties : undefined}>
-              <button aria-label={`Edit ${s.title}, ${slotClock(s.start)} to ${slotClock(s.end)}`} onClick={() => { setProblem(null); setEditing({ index: i, slot: s }); }}>
-                <time>{slotClock(s.start)}–{slotClock(s.end)}</time>
-                <span><b>{s.title}</b>{s.note && <small>{s.note}</small>}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
+      <div className="wt-dayhead">
+        <div>
+          <h3>{DAY_NAMES[dow]}</h3>
+          {slots.length > 0 && (
+            <p className="wt-sum mono small" data-testid="routine-study">
+              Study {hours(studyMinutes(slots, acts.all))} on {DAY_NAMES[dow]} · {hours(template.reduce((n, d) => n + studyMinutes(d, acts.all), 0))} a week
+            </p>
+          )}
+        </div>
+        <button disabled={busy} onClick={add}>＋ New {DAY_NAMES[dow]} slot</button>
+      </div>
       {editing && (
         <SlotForm key={editing.index ?? "new"} slot={editing.slot} acts={acts} busy={busy} onCancel={() => { setEditing(null); setProblem(null); }}
           onSave={(s) => void save(editing.index === null ? [...slots, s] : slots.map((x, i) => (i === editing.index ? s : x)))}
           onDelete={editing.index === null ? undefined : () => void save(slots.filter((_, i) => i !== editing.index))} />
       )}
 
-      <div className="wt-actions">
-        <button className="primary" disabled={busy || target < today || !slots.some((s) => s.activityId)} onClick={() => void run(() => planDays([target], template))}>Add {shortDate(target)} to plan</button>
-        <button disabled={busy || !rest.length} onClick={() => void run(() => planDays(rest, template))}>{day > today && dowOf(day) === 0 ? "Add the whole week" : "Add the rest of the week"}</button>
-        <button disabled={busy} onClick={add}>＋ Add slot</button>
+      <div className="wt-parts">
+        {PARTS.map(([part, a, b]) => {
+          const inPart = slots.flatMap((s, i) => (s.start >= a && s.start < b ? [{ s, i }] : []));
+          return inPart.length > 0 && (
+            <section key={part} aria-label={`${DAY_NAMES[dow]} ${part.toLowerCase()}`}>
+              <h4>{part}</h4>
+              <ol className="wt-slots">
+                {inPart.map(({ s, i }) => {
+                  const a = s.activityId ? activity(s.activityId, acts.all) : undefined;
+                  const current = nowMin !== null && s.start <= nowMin && s.end > nowMin;
+                  return (
+                    <li key={`${s.start}-${s.title}`} className={`${a ? "plans" : ""}${current ? " wt-current" : ""}`} aria-current={current ? "time" : undefined} style={a ? { "--tone": a.colour } as React.CSSProperties : undefined}>
+                      <button aria-label={`Edit ${s.title}, ${slotClock(s.start)} to ${slotClock(s.end)}`} onClick={() => { setProblem(null); setEditing({ index: i, slot: s }); }}>
+                        <time>{slotClock(s.start)}–{slotClock(s.end)}{current && <em>Now</em>}</time>
+                        <span><b>{s.title}</b>{s.note && <small>{s.note}</small>}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
       </div>
-      <p className="hint">Coloured slots become Chronos blocks when you add a day to your plan. The others are a guide only. Anything already on your plan or in Google Calendar is left alone.</p>
+
+      {!empty && (
+        <div className="wt-send">
+          <div>
+            <h3>Put it in your calendar</h3>
+            <p>
+              This copies the coloured slots onto real dates in Chronos, and into Google Calendar if it is connected. The plain slots stay here as a guide.
+              {" "}{target < today ? `${shortDate(target)} has passed, so move Chronos to a later week to copy ${DAY_NAMES[dow]}.` : "Anything already in your calendar is left alone."}
+            </p>
+          </div>
+          <div className="wt-actions">
+            <button className="primary" disabled={busy || target < today || !planned} onClick={() => void run(() => planDays([target], template))}>Copy {shortDate(target)}</button>
+            <button disabled={busy || !rest.length} onClick={() => void run(() => planDays(rest, template))}>{rest.length ? `Copy ${wholeWeek ? "the whole week" : "the rest of the week"}` : "Nothing left to copy this week"}</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -146,8 +201,8 @@ function SlotForm({ slot, acts, busy, onSave, onDelete, onCancel }: {
       <label className="wide">Name<input required autoFocus maxLength={MAX_SLOT_TITLE} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       <label>From<input type="time" required value={start} onChange={(e) => setStart(e.target.value)} /></label>
       <label>To<input type="time" required value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-      <label>Becomes<select value={activityId} onChange={(e) => setActivityId(e.target.value)}>
-        <option value="">Guide only</option>
+      <label>In your calendar as<select value={activityId} onChange={(e) => setActivityId(e.target.value)}>
+        <option value="">Nothing, guide only</option>
         {options.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select></label>
       {asks && <label>Subject<select value={subject} onChange={(e) => setSubject(e.target.value)}>{BLOCK_SUBJECTS.map((x) => <option key={x}>{x}</option>)}</select></label>}

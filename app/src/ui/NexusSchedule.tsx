@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { newId } from "../../../shared/src/ids";
-import { planSchedule, type ScheduleRow } from "../../../shared/src/nexus";
+import { planSchedule, type SchedulePlan, type ScheduleRow } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
 import { readSchedule, saveSchedule, sendToGoogle, undoSchedule, type ScheduleRead, type ScheduleSaved } from "../nexus/photo";
 import { Source } from "./NexusSource";
@@ -8,15 +8,24 @@ import "./NexusSchedule.css";
 
 const weekday=(day:string)=>day ? new Date(day+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"}) : "";
 
+/** "2 entries and 1 to-do" */
+const counts=(blocks:number,todos:number)=>[
+  blocks>0 && `${blocks} ${blocks===1?"entry":"entries"}`,
+  todos>0 && `${todos} to-do${todos===1?"":"s"}`,
+].filter(Boolean).join(" and ");
+const remark=(note:SchedulePlan["notes"][string],check:string)=>note.problem ??
+  (note.duplicate ? "Already in Chronos, so it will be left out" : [check,note.warning,note.newActivity&&"New activity"].filter(Boolean).join(". "));
+
 /** The rows read from a photo: Dan corrects or drops any, then confirms them all at once. */
 function Check({read}:{read:ScheduleRead}){
   const [rows,setRows]=useState(read.rows);
+  const [todos,setTodos]=useState(read.todoRows);
   const [saved,setSaved]=useState<ScheduleSaved>();
   const [undone,setUndone]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
-  const plan=useMemo(()=>planSchedule(rows,read.activities,read.blocks,read.events,newId),[rows,read]);
-  const unfinished=rows.some(r=>plan.notes[r.key]?.problem);
+  const plan=useMemo(()=>planSchedule(rows,read.activities,read.blocks,read.events,newId,todos,read.todos),[rows,todos,read]);
+  const unfinished=[...rows,...todos].some(r=>plan.notes[r.key]?.problem);
   const change=(key:string,edit:Partial<ScheduleRow>)=>setRows(old=>old.map(r=>r.key===key?{...r,...edit,check:""}:r));
   async function run(work:()=>Promise<void>){
     if(busy) return;
@@ -25,13 +34,13 @@ function Check({read}:{read:ScheduleRead}){
     catch { setError("I couldn’t save that change, sir. Please try again."); }
     finally { setBusy(false); }
   }
-  const count=saved?.blocks.length ?? plan.blocks.length;
+  const count=counts((saved??plan).blocks.length,(saved??plan).todos.length);
   return <article className="nx-turn nx-schedule" aria-label="Schedule from photo">
     {read.note && <p>{read.note}</p>}
-    {!rows.length && !saved && <p>{read.rows.length ? "Nothing left to add." : "I found nothing to add in that photo, sir."}</p>}
+    {!rows.length && !todos.length && !saved && <p>{read.rows.length||read.todoRows.length ? "Nothing left to add." : "I found nothing to add in that photo, sir."}</p>}
     {!saved && <ul>{rows.map(r=>{
       const note=plan.notes[r.key] ?? {};
-      const say=note.problem ?? (note.duplicate ? "Already in Chronos, so it will be left out" : [r.check,note.warning,note.newActivity&&"New activity"].filter(Boolean).join(". "));
+      const say=remark(note,r.check);
       return <li key={r.key} data-problem={!!note.problem} data-skip={!!note.duplicate}>
         <input className="nx-s-name" aria-label="Name" list="nx-activities" maxLength={40} value={r.title} disabled={busy} onChange={e=>change(r.key,{title:e.target.value})}/>
         <button aria-label={"Drop "+r.title} disabled={busy} onClick={()=>setRows(rows.filter(x=>x.key!==r.key))}>×</button>
@@ -44,6 +53,15 @@ function Check({read}:{read:ScheduleRead}){
         {(say||r.subject) && <small>{[r.subject,say].filter(Boolean).join(" · ")}</small>}
       </li>;
     })}</ul>}
+    {!saved && todos.length>0 && <><h3>To do</h3><ul aria-label="To-dos">{todos.map(t=>{
+      const note=plan.notes[t.key] ?? {};
+      const say=[weekday(t.day),remark(note,t.check)].filter(Boolean).join(" · ");
+      return <li key={t.key} data-problem={!!note.problem} data-skip={!!note.duplicate}>
+        <input aria-label="To-do" maxLength={100} value={t.title} disabled={busy} onChange={e=>setTodos(todos.map(x=>x.key===t.key?{...x,title:e.target.value}:x))}/>
+        <button aria-label={"Drop to-do "+t.title} disabled={busy} onClick={()=>setTodos(todos.filter(x=>x.key!==t.key))}>×</button>
+        <small>{say}</small>
+      </li>;
+    })}</ul></>}
     <datalist id="nx-activities">{read.activities.map(a=><option key={a.id} value={a.name}/>)}</datalist>
     {read.problems.map((p,i)=><small className="muted" key={i}>{p}</small>)}
     <Source source={read.source}/>
@@ -51,7 +69,7 @@ function Check({read}:{read:ScheduleRead}){
     {saved ? <div className="nx-line" role="status">{undone ? "Undone" : `Added ${count} to Chronos`}
       {!undone && <span className="nx-s-after"><a href="#/chronos">Open Chronos</a>
         <button disabled={busy} onClick={()=>run(async()=>{await undoSchedule(db,saved);setUndone(true);})}>Undo</button></span>}
-    </div> : count>0 && <button className="primary" disabled={busy||unfinished} onClick={()=>run(async()=>setSaved(await saveSchedule(db,plan)))}>
+    </div> : count && <button className="primary" disabled={busy||unfinished} onClick={()=>run(async()=>setSaved(await saveSchedule(db,plan)))}>
       {unfinished ? "Fix or drop the marked rows" : `Add ${count} to Chronos`}</button>}
   </article>;
 }
@@ -77,8 +95,8 @@ export function NexusSchedule({disabled,onReading}:{disabled:boolean;onReading:(
       const data=await readSchedule(db,file);
       if(!live.current) return;
       setRead(old=>({id:(old?.id??0)+1,data}));
-      const n=data.rows.length;
-      say=n ? `I read ${n} ${n===1?"entry":"entries"}, sir. Have a look before I add ${n===1?"it":"them"}.` : "I found nothing to add in that photo, sir.";
+      const n=data.rows.length+data.todoRows.length;
+      say=n ? `I read ${counts(data.rows.length,data.todoRows.length)}, sir. Have a look before I add ${n===1?"it":"them"}.` : "I found nothing to add in that photo, sir.";
     } catch(e) {
       if(live.current) setError(e instanceof Error?e.message:"I couldn’t read that photo, sir.");
     } finally {
