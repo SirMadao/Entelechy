@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkEvents, creditedSpans, finishAtLastSeen, focusByDay, focusMs, needsLongCheck,
-  needsSettling, overlapMs, sessionState, SETTLE_GAP_MS, type TimerEvent,
+  needsSettling, overlapMs, plannedEnd, sessionState, SETTLE_GAP_MS, type TimerEvent,
 } from "../src/timer";
 
 const MIN = 60_000;
@@ -163,5 +163,17 @@ describe("typed timer lengths (Dan, 17 December)", () => {
   it("refuses what isn't a length, or is outside 1 minute to 10 hours", async () => {
     const { parsePlannedLength } = await import("../src/timer");
     for (const bad of ["", "0", "601", "11h", "abc", "1:75", "-5", "1.5h"]) expect(parsePlannedLength(bad)).toBeNull();
+  });
+});
+
+describe("plannedEnd", () => {
+  const MIN = 60_000;
+  it("leaves pauses out and is null when paused, finished or already past", () => {
+    expect(plannedEnd([{ type: "start", at: 0 }], 25)).toBe(25 * MIN);
+    const paused = [{ type: "start" as const, at: 0 }, { type: "pause" as const, at: 10 * MIN }];
+    expect(plannedEnd(paused, 25)).toBeNull();
+    expect(plannedEnd([...paused, { type: "resume", at: 40 * MIN }], 25)).toBe(55 * MIN);
+    expect(plannedEnd([...paused, { type: "resume", at: 40 * MIN }], 10)).toBeNull();
+    expect(plannedEnd([{ type: "start", at: 0 }, { type: "finish", at: MIN }], 25)).toBeNull();
   });
 });
