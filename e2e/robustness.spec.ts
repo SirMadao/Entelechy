@@ -115,3 +115,15 @@ test("exam countdown reads properly on the last days", async ({ page }) => {
   await expect(page.locator(".exams li").first()).toContainText("1 day");
   await expect(page.locator(".exams li").first()).not.toContainText("1 days");
 });
+
+test("a session started elsewhere shows on an open Cockpit without a sync", async ({ page, context }) => {
+  await page.goto("/#/cockpit");
+  await expect(page.locator(".now-card")).toBeVisible();
+  await expect(page.getByRole("button", { name: "End", exact: true })).toHaveCount(0);
+  await page.waitForTimeout(3000); // the first sync has been tried by now: this device isn't paired
+  const other = await context.newPage();
+  await other.goto("/#/sanctuary");
+  await other.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(other.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "End", exact: true })).toBeVisible();
+});
