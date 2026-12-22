@@ -1,4 +1,5 @@
 /** The app's single database and sync scheduler, plus small React hooks over them. */
+import { liveQuery } from "dexie";
 import { useEffect, useState } from "react";
 import { openDb } from "./db/db";
 import { SyncScheduler, type SyncStatus } from "./sync/scheduler";
@@ -17,22 +18,22 @@ export function useNow(ms = 1000): number {
 }
 
 /**
- * Calls `fn` after a sync, but only when this device has records it did not have
- * at the last call. Records are only ever added, so the same number means nothing
- * changed; without this, every screen reread and reworked everything each minute.
+ * Calls `fn` when this device has records it did not have at the last call,
+ * whether a sync brought them or they were written here (by another screen, tab
+ * or Nexus), so it works offline too. Records are only ever added, so the same
+ * number means nothing changed and no screen rereads for nothing.
  */
 export function onNewRecords(fn: () => void): () => void {
   let seen: number | null = null;
-  let live = true;
-  const stop = sync.subscribe((s) => {
-    if (s.state !== "idle") return;
-    void db.records.count().then((n) => {
-      if (!live || n === seen) return;
+  const sub = liveQuery(() => db.records.count()).subscribe({
+    next: (n) => {
+      if (n === seen) return;
       seen = n;
       fn();
-    }).catch(() => { if (live) fn(); });
+    },
+    error: (err) => console.error("Could not watch for new records", err),
   });
-  return () => { live = false; stop(); };
+  return () => sub.unsubscribe();
 }
 
 export function useSyncStatus(): SyncStatus {
