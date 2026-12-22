@@ -4,9 +4,13 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 18 (22 December 2026): to-do lists (D-065)
+
+- **Q79 (P2).** How much XP should ticking off a to-do earn? *Built with 5 XP each for the first five a day, picked while Dan was away. The other options were none, or 10 each. The two numbers are at the bottom of shared/src/todos.ts.*
+
 ## Round 17 (19 December 2026): hybrid training plan (D-063)
 
-- ◐ **Q78 (P2).** Which days are football training and matches, and is there a pull-up bar at home? *Partly answered by [D-065](DECISIONS.md): the week is pinned to Dan's calendar (football Sunday). Still open: any midweek football training, and the pull-up bar (if none, Strength B swaps pull-ups for an extra set of rows).*
+- ◐ **Q78 (P2).** Which days are football training and matches, and is there a pull-up bar at home? *Partly answered by [D-066](DECISIONS.md): the week is pinned to Dan's calendar (football Sunday). Still open: any midweek football training, and the pull-up bar (if none, Strength B swaps pull-ups for an extra set of rows).*
 
 ## Round 16 (17 December 2026): Nexus (D-057)
 

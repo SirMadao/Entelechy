@@ -19,6 +19,7 @@ import {
   isStatOf, MAX_BOARD_NAME, MAX_MATCH_GOALS, MAX_MATCH_MIN, MAX_NOTE, MAX_OPPONENT, MAX_POSITION, MAX_RECOVERY_NOTE, MAX_RESULT_VALUE, MAX_TEST_NAME,
   MAX_TOKEN_LABEL, MAX_TOKENS, SECTIONS, SIDES, UNITS, type BoardBody, type MatchBody, type RecoveryBody, type ResultBody, type Section, type TestBody,
 } from "./sport";
+import { MAX_TODO_TITLE, TODO_LISTS, type TodoBody } from "./todos";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
 /** One question part of a paper: its label ("3b"), marks available and one or two topic codes. */
@@ -81,6 +82,14 @@ export interface RecordBodies {
   "block.edit": BlockBody;
   /** Take a block off the plan. `ref` is the block ID. */
   "block.delete": Record<string, never>;
+  /** A to-do on a day's or a week's list (D-065). `ref` is the to-do ID. */
+  "todo.create": TodoBody;
+  /** A renamed, moved or carried to-do: the whole to-do again, latest wins. */
+  "todo.edit": TodoBody;
+  /** Dan ticked a to-do off, or unticked it. Latest wins; the record's own time is when. */
+  "todo.tick": { done: boolean };
+  /** Delete or drop a to-do. `ref` is its ID. */
+  "todo.delete": Record<string, never>;
   /** Dan's own activity for Chronos (R10). `ref` is the activity ID. */
   "activity.create": ActivityBody;
   /** A changed activity: the whole activity again, latest wins. */
@@ -163,6 +172,10 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "block.create",
   "block.edit",
   "block.delete",
+  "todo.create",
+  "todo.edit",
+  "todo.tick",
+  "todo.delete",
   "activity.create",
   "activity.edit",
   "activity.delete",
@@ -379,12 +392,27 @@ export function validateRecord(input: unknown): Validation {
     }
     case "block.create":
     case "block.edit": {
-      if (!onlyKeys(body, ["activityId", "subject", "start", "end"])) return { ok: false, problem: "unexpected field" };
+      if (!onlyKeys(body, ["activityId", "subject", "start", "end", "title", "todoId"])) return { ok: false, problem: "unexpected field" };
       // Dan's own activities live in records too, so any well-formed ID will do.
       if (!isId(body.activityId)) return { ok: false, problem: "bad activityId" };
       if (body.subject !== null && !(BLOCK_SUBJECTS as readonly unknown[]).includes(body.subject)) return { ok: false, problem: "unknown subject" };
       if (!isTime(body.start) || !isTime(body.end)) return { ok: false, problem: "bad block time" };
       if ((body.end as number) <= (body.start as number) || (body.end as number) - (body.start as number) > MAX_BLOCK_MS) return { ok: false, problem: "bad block length" };
+      if ((body.title === undefined) !== (body.todoId === undefined)) return { ok: false, problem: "a to-do block needs its title and to-do" };
+      if (body.todoId !== undefined && (!isId(body.todoId) || !isTrimmed(body.title, MAX_TODO_TITLE) || !body.title)) return { ok: false, problem: "bad to-do block" };
+      break;
+    }
+    case "todo.create":
+    case "todo.edit": {
+      if (!onlyKeys(body, ["title", "list", "on"])) return { ok: false, problem: "unexpected field" };
+      if (!isTrimmed(body.title, MAX_TODO_TITLE) || !body.title) return { ok: false, problem: "bad title" };
+      if (!(TODO_LISTS as readonly unknown[]).includes(body.list)) return { ok: false, problem: "bad list" };
+      if (!isDay(body.on)) return { ok: false, problem: "bad day" };
+      if (body.list === "week" && new Date(`${body.on}T12:00:00Z`).getUTCDay() !== 1) return { ok: false, problem: "bad week" };
+      break;
+    }
+    case "todo.tick": {
+      if (!onlyKeys(body, ["done"]) || typeof body.done !== "boolean") return { ok: false, problem: "bad tick" };
       break;
     }
     case "revision.tick": {
@@ -486,6 +514,7 @@ export function validateRecord(input: unknown): Validation {
     case "timer.confirm":
     case "timer.discard":
     case "block.delete":
+    case "todo.delete":
     case "activity.delete":
     case "practice.delete":
     case "quote.delete":

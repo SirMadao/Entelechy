@@ -6,9 +6,10 @@
  */
 import { athleteGains } from "../athlete";
 import { attemptTotal, type AttemptView, type PaperView } from "../academy/papers";
-import { addDays, londonInstant } from "../chronos";
+import { addDays, londonInstant, mondayOf } from "../chronos";
 import { dayKey } from "../day";
 import { PRACTICE_ACTIVITY } from "../practice";
+import { todoGains, type Todo } from "../todos";
 import { creditedSpans, LONG_SESSION_MS, startedAt } from "../timer";
 import { xpLedger, type XpBlock, type XpGain, type XpSession } from "../xp";
 
@@ -100,6 +101,7 @@ export function buildFacts(input: {
   attempts: readonly AttemptView[];
   blocks: readonly XpBlock[];
   athlete?: readonly AthleteEvent[] | null;
+  todos?: readonly Todo[];
   now: number;
 }): Facts {
   const credited = creditedSpans(input.sessions);
@@ -138,17 +140,13 @@ export function buildFacts(input: {
   logged.sort((a, b) => a.at - b.at || byIdOrder(a.attemptId, b.attemptId));
 
   const athlete = input.athlete ? [...input.athlete].sort((a, b) => a.at - b.at || byIdOrder(a.id, b.id)) : null;
-  const baseLedger = xpLedger(input.sessions, new Map(input.papers.map((p) => [p.id, p])), input.attempts, input.blocks, athleteGains(athlete));
+  const baseLedger = xpLedger(input.sessions, new Map(input.papers.map((p) => [p.id, p])), input.attempts, input.blocks, [...athleteGains(athlete), ...todoGains(input.todos ?? [])]);
   return { now: input.now, sessions, pieces, papers, attempts, logged, blocks: [...input.blocks], baseLedger, athlete };
 }
 
 /* ---------- small helpers shared by the rules ---------- */
 
-/** Monday of the London week holding `day`. */
-export function mondayOf(day: string): string {
-  const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
-  return addDays(day, -dow);
-}
+export { mondayOf };
 export const weekOf = (at: number) => mondayOf(dayKey(at));
 export const weekStart = (monday: string) => londonInstant(monday, 0);
 export const weekEnd = (monday: string) => londonInstant(addDays(monday, 7), 0);

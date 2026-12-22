@@ -1,6 +1,6 @@
 /**
- * Training plans for a hybrid athlete who is also a student (D-063, D-065,
- * research/R11-hybrid-athlete.md). D-065 pins the sessions to Dan's week:
+ * Training plans for a hybrid athlete who is also a student (D-063, D-066,
+ * research/R11-hybrid-athlete.md). D-066 pins the sessions to Dan's week:
  * college 09:00 to 16:00 (Monday ends 13:30), work on Saturday, football on
  * Sunday morning, so most sessions sit at 07:20 before college. Sessions are templates for the workout log:
  * starting one fills the workout form with its exercises, and each exercise
@@ -144,7 +144,7 @@ export interface PlanDay {
 const day = (dow: number, kind: PlanDay["kind"], when: string, note: string, session?: string): PlanDay => ({ dow, kind, when, note, ...(session ? { session } : {}) });
 
 /**
- * Dan's week (D-065), from his Google Calendar in December 2026: college
+ * Dan's week (D-066), from his Google Calendar in December 2026: college
  * Monday to Friday (Monday ends 13:30), work 10:30 to 15:30 on Saturday,
  * football on Sunday morning. Hard and easy days alternate, speed comes after
  * an easy day, and nothing hard sits the day before football.

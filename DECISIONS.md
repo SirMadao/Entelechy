@@ -12,6 +12,8 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-011 and D-012 consequences: XP sources open (Q32) | [D-018](#d-018-xp-sources-and-revision-data) |
 | D-013 consequence: where revision data lives (Q29) | D-018: moved into Entelechy with a one-off import |
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
+| D-022 (4): no "Today's top three" on Cockpit | [D-065](#d-065-chronos-gets-daily-and-weekly-to-do-lists): Cockpit shows the next three to-dos from the daily list; nothing has to be ranked or picked |
+| D-063: the ordered rotation and the Hybrid stretch presets | [D-066](#d-066-athletes-routines-and-sessions-are-fitted-to-dans-week): sessions pinned to weekdays; one recommended morning and night routine |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
 | D-014 consequence: Nexus drafts mappings in the first release | [D-032](#d-032-the-first-release-is-built-in-two-steps): AI drafting arrives in 1.1; mapping is by hand in 1.0 |
 | D-043: Aether "kept restrained", no constant glows | [D-045](#d-045-aether-goes-more-futuristic-closer-to-eulys-cockpit): more futuristic, JARVIS-like HUD, as in Euly's Cockpit |
@@ -41,11 +43,18 @@ Consequences: what this commits us to.
 
 ---
 
-## D-065: Athlete's routines and sessions are fitted to Dan's week
+## D-066: Athlete's routines and sessions are fitted to Dan's week
 Date: 2026-12-22 · Status: approved (Dan: "delete all the stretches and workouts in athlete rn. Then add the ones u reccomend and like what day i should do them") · Source: Dan in the project chat; details are Claude's recommendation from [R11](research/R11-hybrid-athlete.md)
 Decision: One recommended morning routine (6:25, moving) and one night routine (9:30, slow holds) replace the Original, Athlete and Hybrid presets and the starter routines; routines saved before 19:00 on 22 December 2026 are ignored. The sessions are pinned to weekdays around college, Saturday work and Sunday football: Mon Strength A after college, Tue easy run, Wed speed, Thu Strength B, Fri intervals, all at 07:20, Sat rest, Sun football (exam weeks: Mon and Fri minimum dose, Wed easy run). Strength B, speed and the easy run are trimmed to fit before college.
 Reasoning: Dan asked for one set of recommendations with days; his calendar shows 07:20 is the only regular training slot on college days. Hard and easy days alternate, speed follows the easy day, and nothing hard sits before football.
 Consequences: Supersedes D-063's rotation and Hybrid presets. Past logs, streaks and XP are untouched. Dan can still edit either routine; "Recommended" reloads it.
+
+## D-065: Chronos gets daily and weekly to-do lists
+Date: 2026-12-22 · Status: built on Dan's request; the XP amounts are provisional, picked by Claude while Dan was away ([Q79](OPEN_QUESTIONS.md)) · Source: Dan asked for daily and weekly to-dos in Chronos on 18 December and gave the go-ahead for 22 December; the details are Claude's proposal from the same day
+Decision: Chronos has a list for each day and one for each week, in tabs beside the activities. A to-do is dragged onto the day view, or planned with a button (touch screens cannot drag), and becomes a 30-minute block with the to-do's own title, which goes to Google Calendar like any other block. Unfinished daily to-dos show on today, marked "carried". Weekly lists start fresh on Monday; whatever was left is offered to carry or drop. Cockpit shows the next three to-dos and both counts. Ticking one earns 5 XP, for the first five a day; unticking or deleting takes it back ([D-029](#d-029-corrections-reverse-xp-titles-for-scores-are-never-taken-away)).
+Options considered: XP of 5 each up to five a day (used); none; 10 each up to five a day. Rollover by writing a new record each day, or worked out on screen (used: no records to clash between devices).
+Reasoning: at most 25 XP a day keeps focus the main source ([D-026](#d-026-xp-keeps-rewarding-effort-the-core-must-be-useful-without-xp-or-nexus)), and the daily limit means splitting work into tiny to-dos gains little. The case against any XP is that a tick is not proof of effort.
+Consequences: New records `todo.create`, `todo.edit`, `todo.tick` and `todo.delete`; blocks may carry `title` and `todoId`. Logic in shared/src/todos.ts, storage in app/src/db/todos.ts. A planned to-do's title is a block title, so Nexus's context includes it for today and tomorrow, as for any block; the lists themselves are not sent. Nexus cannot add or read to-dos yet.
 
 ## D-064: Academy and the revision Sheet sync both ways
 Date: 2026-12-22 · Status: approved in principle by Dan (21 December, "yh for tmrw" to a live two-way sync); the rules below are Claude's and are open to change · Source: project chat
@@ -59,7 +68,7 @@ Reasoning: Dan still records revision in the Sheet every day, so the one-off imp
 Consequences: Partly supersedes D-018 (2). Google sign-in now also asks for `auth/spreadsheets`, which covers every Sheet in the account; Google's narrower `drive.file` needs its file picker, so it is a later option. Entelechy only opens the Sheet Dan links. Chronos still works if that box is left unticked. A pass runs after ticks sync, when Academy opens, and about once a minute while a device is open, so the Sheet is not read while Entelechy is closed. The Sheets API is free, and its limit of 60 reads a minute is far above this. Rules: shared/src/academy/sheet-sync.ts; Worker: worker/src/sheet.ts.
 
 ## D-063: Athlete gets a hybrid training plan and hybrid stretch presets
-Date: 2026-12-19 · Status: built on Dan's request; rotation and Hybrid presets superseded by [D-065](#d-065-athletes-routines-and-sessions-are-fitted-to-dans-week) · Session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
+Date: 2026-12-19 · Status: built on Dan's request; rotation and Hybrid presets superseded by [D-066](#d-066-athletes-routines-and-sessions-are-fitted-to-dans-week) · Session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
 Decision: Six home sessions (Strength A, Speed and power, Strength B, Engine intervals, Easy aerobic run, Minimum dose) in a weekly rotation (normal: five sessions plus football; exam weeks: two minimum-dose sessions and an easy run). The Workouts tab suggests the next undone session, never speed the day after a match or hard session, and fills the workout form with each exercise's sets, cue and a double-progression target from last numbers. Hybrid morning (dynamic, 8 min) and night (static, 12 min) stretch presets join Original and Athlete.
 Reasoning: concurrent strength and endurance work is compatible when hard sessions are spread out; Nordics and Copenhagens are the best-evidenced injury prevention in football; speed needs fresh legs; static holds suit the evening. A rotation rather than fixed weekdays because Dan's football days are not known yet (Q78).
 Consequences: shared/src/plans.ts; no new records (a workout's title links it to its session); XP unchanged (D-055). The plan mode (normal or exam weeks) is kept per device.

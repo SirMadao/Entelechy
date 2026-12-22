@@ -38,7 +38,7 @@ export interface Routine extends RoutineBody {
 }
 
 /**
- * The recommended routines (D-065, R11), the same every day: about 6 minutes
+ * The recommended routines (D-066, R11), the same every day: about 6 minutes
  * of moving mobility in the morning, which also starts the warm-up on 07:20
  * training days, and about 9 minutes of slow holds at night for the hips,
  * hamstrings, calves and groin that running and football load. Every move has
@@ -76,7 +76,7 @@ export const DEFAULT_ROUTINES: Record<StretchKind, readonly Move[]> = {
 };
 
 /**
- * D-065: Dan asked to clear every earlier routine and start from the
+ * D-066: Dan asked to clear every earlier routine and start from the
  * recommended ones. Routines saved before this moment (London 19:00, 22
  * December 2026) are ignored; anything saved after it counts as his own.
  */
