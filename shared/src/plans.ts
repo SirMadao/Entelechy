@@ -176,7 +176,7 @@ const day = (dow: number, kind: PlanDay["kind"], when: string, note: string, ses
  * Dan's week (D-069), from his own routine (22 December) and Google
  * Calendar: up at 05:45, morning stretch at 05:50 and training at 06:05,
  * college from 09:00 (11:45 on Thursday, 13:40 on Friday), work on Saturday,
- * football on Monday at 15:45 and Sunday at 14:30. Legs-hard and legs-easy
+ * football on Monday at 15:45 and Sunday at 10:15. Legs-hard and legs-easy
  * days alternate, speed comes after two legs-easy days, and Saturday stays
  * easy before Sunday football. Football Indoor Mastery stays straight after
  * each morning session.
@@ -189,7 +189,7 @@ export const SCHEDULE: Record<PlanMode, readonly PlanDay[]> = {
     day(3, "session", "06:05–07:00", "Lessons start at 11:45, so this is a long one.", "strength-a"),
     day(4, "session", "06:05–07:00", "Lessons start at 13:40: pull, hips, knees and ankles.", "strength-b"),
     day(5, "session", "15:45, after work", "Easy only: football is tomorrow.", "aerobic"),
-    day(6, "football", "Football 14:30", "Your football session. Log it as a match, night stretch after."),
+    day(6, "football", "Football 10:15", "Your football session. Log it as a match, night stretch after."),
   ],
   exam: [
     day(0, "session", "06:05–06:25", "Keeps the injury-prevention work going.", "prevention"),
@@ -198,7 +198,7 @@ export const SCHEDULE: Record<PlanMode, readonly PlanDay[]> = {
     day(3, "session", "06:05–06:25", "A 20-minute strength top-up.", "minimum"),
     day(4, "rest", "Revision", "Rest."),
     day(5, "session", "15:45, after work", "A run clears your head before a study day.", "aerobic"),
-    day(6, "football", "Football 14:30", "Optional in exam weeks. Skip it the day before an exam."),
+    day(6, "football", "Football 10:15", "Optional in exam weeks. Skip it the day before an exam."),
   ],
 };
 

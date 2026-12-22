@@ -45,7 +45,7 @@ Kept general here: the detailed routine stays with Dan, not in the repo.
 | Thu | Strength A, legs, push and glutes, 06:05–07:00, 50 min | Minimum dose, 06:05, 20 min |
 | Fri | Strength B, pull, hips, knees and ankles, 06:05–07:00, 50 min | Rest |
 | Sat | Easy run after work, 15:45, 30 min | Easy run |
-| Sun | Football, 14:30 | Football, optional |
+| Sun | Football, 10:15 | Football, optional |
 
 Legs-hard and legs-easy days alternate. Speed comes after two days that spare the legs, and Saturday stays easy before Sunday football. If yesterday tired the legs (a match, or a moved session), speed turns into an easy run and moves to tomorrow. A session logged on another day still counts, and missed ones are named so they can be swapped in or let go. Engine intervals stay in the session list for the holidays.
 
