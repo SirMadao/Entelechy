@@ -1,7 +1,7 @@
 import { motion } from "./motionBudget";
 import { memo, useEffect, useState } from "react";
 import { db } from "../state";
-import { googleStatus, listEvents } from "../google";
+import { calendarNow } from "../nexus/calendar";
 import { timeOfDay } from "./format";
 import { loadSessions } from "../db/timer";
 import { loadActivities, loadBlocks } from "../db/chronos";
@@ -43,29 +43,38 @@ async function snapshot(){
     [next?.title ?? "No topic due",spec.name+(next?" · "+next.code:"")]
   ];
   async function calendar(){
-    if(!(await googleStatus()).connected)return;
-    const events=await listEvents(londonInstant(today,0),londonInstant(addDays(today,1),0));
-    for(const e of events)if(!e.allDay && !(e.blockId && ids.has(e.blockId)))plan.push(e);
+    const events=await calendarNow();
+    if(!events || events==="failed")return;
+    const from=londonInstant(today,0), to=londonInstant(addDays(today,1),0);
+    for(const e of events)if(!e.allDay && e.end>from && e.start<to && !(e.blockId && ids.has(e.blockId)))plan.push(e);
     return schedule();
   }
   return {panels,calendar};
 }
 
 
+/** The last readouts, shown at once while new ones are worked out. */
+let kept:{day:string;cards:string[][]}|undefined;
+async function refresh(show:(cards:string[][])=>void){
+  const day=dayKey(Date.now());
+  const {panels,calendar}=await snapshot();
+  const plan=await calendar().catch(()=>undefined); // The local plan stands when offline.
+  const cards=plan ? panels.map((p,i)=>i===1?plan:p) : panels;
+  kept={day,cards};
+  show(cards);
+}
+/** Works the readouts out ahead of the first opening. */
+export const warmHud=()=>refresh(()=>{}).catch(()=>{});
+const OPENING_MS=700;
+
 export const NexusHud=memo(function NexusHud(){
-  const [cards,setCards]=useState<string[][]>();
+  const [cards,setCards]=useState<string[][]|undefined>(()=>kept?.day===dayKey(Date.now())?kept.cards:undefined);
   useEffect(()=>{
     let live=true;
-    // Keep the first paint free for the nameplate and the orb.
+    // Reading every record is heavy, so it waits until the opening animation is over.
     const timer=window.setTimeout(()=>{
-      void snapshot().then(({panels,calendar})=>{
-        if(!live)return;
-        setCards(panels);
-        void calendar().then(plan=>{
-          if(live && plan)setCards(panels.map((p,i)=>i===1?plan:p));
-        }).catch(()=>{ /* Local plan remains available offline. */ });
-      }).catch(()=>{if(live)setCards([]);});
-    },motion.quick);
+      void refresh(next=>{if(live)setCards(next);}).catch(()=>{if(live)setCards(old=>old ?? []);});
+    },kept ? OPENING_MS : motion.quick);
     return ()=>{live=false;clearTimeout(timer);};
   },[]);
   return <div className="nx-hud">

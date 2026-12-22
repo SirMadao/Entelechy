@@ -73,12 +73,12 @@
 
 .nx-orb .nx-bloom {position:absolute;inset:0;mix-blend-mode:screen;filter:none}
 @keyframes nx-assemble {
-  0% {opacity:.65;transform:scale(.88) rotate(-14deg)}
-  52% {opacity:1;transform:scale(1.07) rotate(4deg)}
-  100% {transform:none}
+  from {opacity:0;transform:scale(.55) rotate(-50deg)}
+  40% {opacity:1}
+  to {transform:none}
 }
 @keyframes nx-flare {0%{transform:scaleX(0)}45%{transform:scale(1.3,3);opacity:1}100%{transform:none}}
-:where(:root:not([data-motion="reduced"])) .nx-orb canvas:first-child {animation:nx-assemble .32s cubic-bezier(.2,.6,.2,1) both}
+:where(:root:not([data-motion="reduced"])) .nx-orb canvas:first-child {animation:nx-assemble .7s cubic-bezier(.16,1,.3,1) both}
 :where(:root:not([data-motion="reduced"])) .nx-orb:before {animation:nx-flare .32s both}
 
 /* Keep the rotating artwork inside its column, even during ignition. */
@@ -187,3 +187,16 @@ body .nx-intro {
 }
 @keyframes nx-identify {from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes nx-handoff {from{opacity:1}to{opacity:0}}
+
+/* Ignition: the core spins up, a pulse leaves it, and the readouts slide out from it.
+   Transforms and opacity only, so the graphics chip does all of it. */
+@keyframes nx-dim {from{opacity:0}}
+@keyframes nx-ignite {0%{opacity:0;transform:scale(.3)}25%{opacity:.9}100%{opacity:0;transform:scale(2)}}
+@keyframes nx-focus {from{opacity:0;transform:scale(1.35)}}
+@keyframes nx-deploy {from{opacity:0;transform:translateX(var(--nx-from)) scale(.92)}}
+:root:not([data-motion="reduced"]) .nx::backdrop {animation:nx-dim .2s ease-out}
+:root:not([data-motion="reduced"]) .nx-echo {animation:nx-ignite .8s .06s cubic-bezier(.16,1,.3,1) backwards}
+:root:not([data-motion="reduced"]) .nx-sights {animation:nx-focus .6s cubic-bezier(.16,1,.3,1) backwards}
+:root:not([data-motion="reduced"]) .nx-card {--nx-from:34%;animation:nx-deploy .5s calc(.12s + var(--nx-turn,0s)) cubic-bezier(.16,1,.3,1) backwards}
+:root:not([data-motion="reduced"]) .nx-card:nth-child(even) {--nx-from:-34%}
+:root:not([data-motion="reduced"]) .nx-card:nth-child(n+3) {--nx-turn:.07s}

@@ -1,5 +1,6 @@
 import { reducedMotion } from "../motion";
-import { NexusHud } from "./NexusHud";
+import { NexusHud, warmHud } from "./NexusHud";
+import { orbReady, warmOrb } from "./orbEngine";
 import { useWake } from "./NexusSettings";
 import { motion } from "./motionBudget";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -95,6 +96,12 @@ export function Nexus() {
   const [unveiled,setUnveiled]=useState(false);
   const [painted,setPainted]=useState(false);
   const [identified,setIdentified]=useState(false);
+  useEffect(()=>{
+    // Prepared while the app is idle, so opening Nexus has nothing left to load.
+    const cancel=warmOrb();
+    const timer=setTimeout(()=>{if(!document.querySelector("dialog.nx[open]"))void warmHud();},4000);
+    return ()=>{cancel();clearTimeout(timer);};
+  },[]);
   const [phase,setPhase]=useState<Phase>("Ready");
   const [input,setInput]=useState("");
   const [error,setError]=useState("");
@@ -175,6 +182,8 @@ export function Nexus() {
     };
   }
   function show(said="",voice=false){
+    // With the core already drawn there is nothing to cover: open straight onto it.
+    if(!open && orbReady()){setReady(true);setIdentified(true);setUnveiled(true);}
     setOpen(true);
     // Fetched while Dan is still talking, so the answer never waits on Google.
     readyCalendar();
@@ -274,7 +283,7 @@ export function Nexus() {
   useLayoutEffect(()=>{
     if(!ready)return;
     dialog.current?.showModal();
-    if(reducedMotion() || document.hidden){setIdentified(true);return;}
+    if(identified || reducedMotion() || document.hidden){setIdentified(true);return;}
     const hold=window.setTimeout(()=>setIdentified(true),motion.enter);
     return ()=>clearTimeout(hold);
   },[ready]);
