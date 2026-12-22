@@ -22,3 +22,4 @@
 /* Room for the rows: the core steps back while they are checked. */
 .nx .nx-inner:has(.nx-schedule) .nx-orb {width:min(44vw,22dvh)}
 .nx-inner:focus {outline:none}
+.nx-schedule h3 {margin:0;font:700 12px var(--font-mono);letter-spacing:2px;text-transform:uppercase;color:var(--xp)}

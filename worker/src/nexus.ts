@@ -95,7 +95,7 @@ function plain(err: unknown): unknown {
 /** Hears the reply as it is written, so it can be spoken before the tool calls are finished. */
 export interface Live { text(delta: string): void; textEnd(): void }
 
-async function run(env: NexusEnv, now: number, f: typeof fetch, params: Anthropic.MessageCreateParamsNonStreaming, inputTokens: number, live?: Live) {
+async function run(env: NexusEnv, now: number, f: typeof fetch, params: Anthropic.MessageCreateParamsNonStreaming, inputTokens: number, live?: Live, options?: Anthropic.RequestOptions) {
   const api = client(env, f);
   const month = spendMonth(dayKey(now));
   const id = newId(now);
@@ -112,7 +112,7 @@ async function run(env: NexusEnv, now: number, f: typeof fetch, params: Anthropi
         .on("text", (delta) => { begun = true; live.text(delta); })
         .on("contentBlock", (b) => { if (b.type === "text") live.textEnd(); })
         .finalMessage()
-      : await api.messages.create(params);
+      : await api.messages.create(params, options);
     actual = costMicroUsd(message.usage);
     return { message, costMicroUsd: actual };
   } catch (err) {
@@ -255,7 +255,9 @@ export async function schedule(env: NexusEnv, input: unknown, now: number, f: ty
   };
   // A photo's length says nothing about its tokens, so they are counted (free) before the hold.
   const counted = (await client(env, f).messages.countTokens(base).catch((err: unknown) => { throw plain(err); })).input_tokens;
-  const { message, costMicroUsd: cost } = await run(env, now, f, { ...base, max_tokens: 8000, output_config: { effort: "medium" } }, counted);
+  const { message, costMicroUsd: cost } = await run(env, now, f, { ...base, max_tokens: 12_000, output_config: { effort: "medium" } }, counted, undefined,
+    // A full planner page takes a while to write out, and a second try would be paid for twice.
+    { timeout: 180_000, maxRetries: 0 });
   // Cut off part-way: a partial timetable would look complete, so none of it is used.
   if (message.stop_reason === "max_tokens") throw new NexusError("there was too much in that photo to read in one go; try half of it at a time", 422);
   const call = toolsOf(message, [SCHEDULE_TOOL.name])[0];
