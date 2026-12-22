@@ -10,9 +10,10 @@
  */
 import { daysBetween, foldExams } from "../academy/revision";
 import { subject } from "../academy/subjects";
-import { activity, addDays, blocksOnDay, blockTitle, foldActivities, foldBlocks, londonInstant, minuteOfDay } from "../chronos";
+import { ACTIVITIES, activity, addDays, blocksOnDay, blockTitle, foldActivities, foldBlocks, londonInstant, minuteOfDay } from "../chronos";
 import { dayKey } from "../day";
 import type { EntRecord } from "../records";
+import { dowOf, foldTemplate, type Slot } from "../week-template";
 import { resolveDay } from "./actions";
 import { tidy, type NexusPlan } from "./commands";
 import { CALENDAR_DAYS, nexusContext, type CalendarItem } from "./context";
@@ -28,6 +29,10 @@ export interface DayItem {
   allDay: boolean;
   /** A revision or past-paper block. */
   study: boolean;
+  /** Part of the weekly routine: a block copied from it, or a lesson in it. */
+  routine?: boolean;
+  /** A morning or night stretch: the same every day, so the briefing leaves it out. */
+  stretch?: boolean;
 }
 
 export interface DayFacts {
@@ -44,6 +49,7 @@ export function dayFacts(records: readonly EntRecord[], calendar: Calendar, now:
   const today = dayKey(now);
   const activities = foldActivities(records).all;
   const blocks = foldBlocks(records);
+  const template = foldTemplate(records);
   const google = Array.isArray(calendar) ? (calendar as readonly CalendarItem[]).filter((e) => !e.blockId) : [];
   const exam = foldExams(records)
     .filter((e): e is typeof e & { day: string } => !!e.day && e.day >= today)
@@ -56,10 +62,18 @@ export function dayFacts(records: readonly EntRecord[], calendar: Calendar, now:
     on(day) {
       const from = londonInstant(day, 0);
       const to = londonInstant(addDays(day, 1), 0);
-      const items: DayItem[] = blocksOnDay(blocks, day).map((b) => ({
-        id: b.id, title: spokenTitle(blockTitle(b, activities)), start: b.start, end: b.end, allDay: false,
-        study: ["revision", "paper"].includes(activity(b.activityId, activities)?.kind ?? ""),
-      }));
+      const planned = blocksOnDay(blocks, day);
+      const { slotOf, lessons } = routineOn(template[dowOf(day)]!, day, planned);
+      const items: DayItem[] = planned.map((b) => {
+        const study = ["revision", "paper"].includes(activity(b.activityId, activities)?.kind ?? "");
+        const slot = slotOf.get(b.id);
+        return {
+          id: b.id, start: b.start, end: b.end, allDay: false, study,
+          // "Legs" says more than "Workout"; a subject says more than "Lunch revision".
+          title: slot && !study ? cleanTitle(slot.title) : spokenTitle(blockTitle(b, activities)),
+          ...(slot ? { routine: true } : {}), ...(STRETCHES.includes(b.activityId) ? { stretch: true } : {}),
+        };
+      });
       for (const e of google) {
         // Google's all-day events run from midnight to midnight UTC, whatever the season.
         const here = e.allDay
@@ -67,9 +81,37 @@ export function dayFacts(records: readonly EntRecord[], calendar: Calendar, now:
           : e.end > from && e.start < to;
         if (here) items.push({ id: `${e.start}:${e.title}`, title: cleanTitle(e.title), start: e.start, end: e.end, allDay: e.allDay, study: false });
       }
+      // Something else at that time means the lesson is off, or already in Google under its own name.
+      const taken = items.filter((i) => !i.allDay);
+      for (const s of lessons) {
+        const start = londonInstant(day, s.start);
+        const end = londonInstant(day, s.end);
+        if (!taken.some((i) => i.start < end && i.end > start)) items.push({ id: `lesson:${start}`, title: cleanTitle(s.title), start, end, allDay: false, study: false, routine: true });
+      }
       return items.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start);
     },
   };
+}
+
+/* ---------- the weekly routine ---------- */
+
+const STRETCHES = ACTIVITIES.filter((a) => /stretch/i.test(a.name)).map((a) => a.id);
+
+/**
+ * How a day's plan matches the weekly routine. The routine is only a guide
+ * (D-068), so it counts on a day only once Dan has copied it there: at least
+ * half its activity slots are on the plan at their own times. That keeps
+ * lessons out of holidays without anyone keeping a list of term dates.
+ */
+function routineOn(slots: readonly Slot[], day: string, planned: readonly { id: string; activityId: string; start: number }[]): { slotOf: Map<string, Slot>; lessons: Slot[] } {
+  const slotOf = new Map<string, Slot>();
+  const active = slots.filter((s) => s.activityId);
+  for (const s of active) {
+    const block = planned.find((b) => b.activityId === s.activityId && b.start === londonInstant(day, s.start));
+    if (block) slotOf.set(block.id, s);
+  }
+  if (!slotOf.size || slotOf.size * 2 < active.length) return { slotOf: new Map(), lessons: [] };
+  return { slotOf, lessons: slots.filter((s) => !s.activityId && /\blessons?\b/i.test(s.title)) };
 }
 
 /* ---------- saying things aloud ---------- */
@@ -124,6 +166,18 @@ function runThrough(items: readonly DayItem[]): string {
   return named.join(", then ") + (more ? `, and ${count(more)} more after that` : "");
 }
 
+/** "Legs at 6:05 am, Maths lesson at 11:45 and Piano at 6, plus three study sessions from 9:20". */
+function routineLine(items: readonly DayItem[]): string {
+  const parts = items.some((i) => !i.stretch) ? items.filter((i) => !i.stretch) : items;
+  const study = parts.filter((i) => i.study);
+  const grouped = study.length > 1;
+  const rest = grouped ? parts.filter((i) => !i.study) : parts;
+  const named = rest.slice(0, rest.length === 5 ? 5 : 4).map((i) => `${i.title} at ${spokenTime(i.start)}`);
+  if (rest.length > named.length) named.push(`${count(rest.length - named.length)} more`);
+  const sessions = grouped ? `${count(study.length)} study sessions from ${spokenTime(study[0]!.start)}` : "";
+  return [andList(named), sessions].filter(Boolean).join(", plus ");
+}
+
 const caveat = (f: DayFacts) =>
   f.google === "failed" ? "I couldn't reach your Google Calendar, so there may be more."
     : f.google === "off" ? "Google Calendar isn't connected, so I can only vouch for Chronos."
@@ -141,6 +195,8 @@ export function dayBriefing(f: DayFacts): string {
   const allDay = items.filter((i) => i.allDay);
   const current = items.find((i) => !i.allDay && i.start <= f.now && i.end > f.now);
   const ahead = items.filter((i) => !i.allDay && i.start > f.now);
+  const routine = ahead.filter((i) => i.routine);
+  const others = ahead.filter((i) => !i.routine);
   const examSoon = f.nextExam && f.nextExam.daysAway <= 28 ? f.nextExam : null;
   // Suggest one topic only when an exam is near and no study is planned.
   const topic = examSoon && examSoon.daysAway > 0 && !items.some((i) => i.study) ? f.topTopic() : null;
@@ -148,11 +204,12 @@ export function dayBriefing(f: DayFacts): string {
   return say(
     greeting(f.now),
     allDay.length > 0 && `${andList(allDay.map((i) => i.title))} ${allDay.length === 1 ? "runs" : "run"} all day.`,
-    current && `${current.title} is on until ${spokenTime(current.end)}.`,
-    ahead.length > 0 && `You've got ${runThrough(ahead)}.`,
+    current && `${current.title} ${/lessons$/i.test(current.title) ? "are" : "is"} on until ${spokenTime(current.end)}.`,
+    others.length > 0 && `You've got ${runThrough(others)}.`,
+    routine.length > 0 && `${others.length ? "Then there's your routine" : current ? "Still to come on your routine" : "On your routine today"}: ${routineLine(routine)}.`,
     !ahead.length && !empty && f.google === "read" && (current ? "Nothing after that." : allDay.length ? "Otherwise, nothing planned." : "Nothing further today."),
     empty && (f.google === "read" ? pick(CLEAR, today) : "Nothing on your Chronos plan."),
-    ahead.length >= 5 && pick(FULL, today),
+    others.length >= 5 && pick(FULL, today),
     caveat(f),
     examSoon && examLine(examSoon),
     topic && `If you revise one thing, make it ${topic}.`,

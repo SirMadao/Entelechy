@@ -46,6 +46,17 @@ Consequences: what this commits us to.
 
 ---
 
+## D-077: Nexus's briefing includes the weekly routine once a day is copied
+Date: 2026-12-22 · Status: built on Dan's request (item 6 of the list Dan agreed on 22 December); the details below are Claude's choices for Dan to change
+Decision:
+1. **What it says.** The morning briefing names that day's training by its session, lessons, and practice such as piano, then counts the study sessions. The two daily stretches are left out because they never change. Lessons also show up in "what's next?", the 10-minute heads-up and the evening look at tomorrow.
+2. **When the routine counts.** Only on a day Dan has copied it to: at least half of that weekday's activity slots are on the Chronos plan at their own times. The template alone is never read out.
+3. **Lessons** are the plain slots with "lesson" in their name. One is dropped when anything else is planned at that time.
+4. Everything is worked out on the device. Nothing new is sent to the AI provider.
+Options considered: a start date in the panel (needs setting again after every holiday); a list of term dates (someone has to keep it right); copying the day as the signal (chosen, no upkeep).
+What would make it wrong: copying a full week in half-term would announce its lessons, and a lesson slot without "lesson" in its name is not mentioned.
+Consequences: before a week is copied, the briefing sounds as it did.
+
 ## D-074: Nexus reads Dan's planner pages, To Do list included
 Date: 2026-12-22 · Status: built on Dan's request; the details below are Claude's choices for Dan to change · Source: Dan ("Here is what I would upload to nexus you can probably train nexus to read it", with six photos, which are not kept in this repository)
 Decision:
