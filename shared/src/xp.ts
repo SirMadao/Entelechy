@@ -116,16 +116,40 @@ export const PLAN_GRACE_MS = 15 * 60_000;
  * earliest counts, so one session cannot fill several stacked blocks.
  */
 export function plansKept(sessions: readonly XpSession[], blocks: readonly XpBlock[]): string[] {
-  const spans = [...creditedSpans(sessions).values()].flat();
+  return keptPlans(creditedInOrder(sessions), blocks).map((k) => k.id);
+}
+
+type Span = { from: number; to: number };
+
+/** All credited focus, oldest first. The spans never overlap, so their ends are in order too. */
+const creditedInOrder = (sessions: readonly XpSession[]): Span[] =>
+  [...creditedSpans(sessions).values()].flat().sort((a, b) => a.from - b.from);
+
+/** The spans that touch [start, end), found by bisection: a year holds over a thousand of each. */
+function spansWithin(spans: readonly Span[], start: number, end: number): readonly Span[] {
+  let lo = 0;
+  let hi = spans.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (spans[mid]!.to <= start) lo = mid + 1; else hi = mid;
+  }
+  let stop = lo;
+  while (stop < spans.length && spans[stop]!.from < end) stop++;
+  return spans.slice(lo, stop);
+}
+
+/** The kept blocks, each dated when the last focus inside it ended: its end, or earlier if Dan stopped early. */
+function keptPlans(spans: readonly Span[], blocks: readonly XpBlock[]): { id: string; at: number }[] {
   const kept = blocks.filter((b) => {
     if (b.deleted || b.end <= b.start) return false;
     if (b.plannedAt !== undefined && b.plannedAt > b.start + PLAN_GRACE_MS) return false;
-    const covered = spans.reduce((sum, sp) => sum + Math.max(0, Math.min(sp.to, b.end) - Math.max(sp.from, b.start)), 0);
+    const covered = spansWithin(spans, b.start, b.end).reduce((sum, sp) => sum + Math.max(0, Math.min(sp.to, b.end) - Math.max(sp.from, b.start)), 0);
     return covered >= PLAN_KEPT_SHARE * (b.end - b.start);
   }).sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const out: XpBlock[] = [];
-  for (const b of kept) if (!out.some((o) => o.start < b.end && b.start < o.end)) out.push(b);
-  return out.map((b) => b.id);
+  // In start order and never overlapping, so only the last one kept can clash.
+  for (const b of kept) if (!out.length || out[out.length - 1]!.end <= b.start) out.push(b);
+  return out.map((b) => ({ id: b.id, at: Math.min(b.end, spansWithin(spans, b.start, b.end).at(-1)!.to) }));
 }
 
 /** "quest": a finished weekly quest or a week's full sweep (D-054). "athlete": a stretch or workout (D-055). "todo": a ticked to-do (D-065). */
@@ -154,13 +178,7 @@ export function xpLedger(sessions: readonly XpSession[], papers: ReadonlyMap<str
   for (const a of attempts) {
     if (paperLogged(papers.get(a.paperId), a)) gains.push({ at: a.marksAt ?? a.createdAt ?? 0, source: "paper", ref: a.id, xp: PAPER_XP });
   }
-  const spans = [...creditedSpans(sessions).values()].flat();
-  for (const id of plansKept(sessions, blocks)) {
-    const b = blocks.find((x) => x.id === id)!;
-    // Dated when the last focus inside the block ended: the block's end, or earlier if Dan stopped early.
-    const at = Math.max(...spans.filter((sp) => sp.from < b.end && sp.to > b.start).map((sp) => Math.min(sp.to, b.end)));
-    gains.push({ at, source: "plan", ref: b.id, xp: PLAN_KEPT_XP });
-  }
+  for (const k of keptPlans(creditedInOrder(sessions), blocks)) gains.push({ at: k.at, source: "plan", ref: k.id, xp: PLAN_KEPT_XP });
   return gains.sort((x, y) => x.at - y.at || (x.ref < y.ref ? -1 : x.ref > y.ref ? 1 : 0));
 }
 

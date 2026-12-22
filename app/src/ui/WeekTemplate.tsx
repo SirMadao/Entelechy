@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { activity, addDays, BLOCK_SUBJECTS, minuteOfDay, mondayOf, type ActivityList } from "../../../shared/src/chronos";
 import { DAY_NAMES, dowOf, MAX_SLOT_NOTE, MAX_SLOT_TITLE, restOfWeek, slotClock, slotsProblem, studyMinutes, type Slot } from "../../../shared/src/week-template";
 import { importWeek, loadTemplate, saveTemplateDay } from "../db/chronos";
-import { db, sync } from "../state";
+import { db, onNewRecords, sync } from "../state";
 import "./WeekTemplate.css";
 
 const hours = (min: number) => `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
@@ -37,7 +37,7 @@ export function WeekTemplate({ day, today, now, acts, planDays, changed, notify 
   const file = useRef<HTMLInputElement>(null);
 
   const refresh = async () => setTemplate(await loadTemplate(db));
-  useEffect(() => { void refresh(); return sync.subscribe((s) => s.state === "idle" && void refresh()); }, []);
+  useEffect(() => { void refresh(); return onNewRecords(() => void refresh()); }, []);
   const pick = (d: number) => { setDow(d); setEditing(null); setProblem(null); };
   useEffect(() => pick(dowOf(day)), [day]);
 

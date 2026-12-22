@@ -1,6 +1,7 @@
 import {useRef,useState} from "react";
 import {db,sync} from "../state";
 import {createPracticeItem} from "../db/practice";
+import { MAX_PRACTICE_MIN, MIN_PRACTICE_MIN } from "../../../shared/src/practice";
 import "./CockpitExtras.css";
 
 export function DailyWords({text}:{text:string}){
@@ -34,7 +35,7 @@ export function AddPractice({refresh}:{refresh:()=>Promise<void>}){
         <h2>Add practice item</h2>
           <label>Activity<select name="activity"><option value="chess">Chess</option><option value="piano">Piano</option></select></label>
           <label>Practice item<input name="words" required maxLength={80}/></label>
-          <label>Suggested minutes<input name="minutes" type="number" required min="1" max="120" defaultValue="15"/></label>
+          <label>Suggested minutes<input name="minutes" type="number" required min={MIN_PRACTICE_MIN} max={MAX_PRACTICE_MIN} defaultValue="15"/></label>
         {error && <p role="alert">{error}</p>}
         <div className="row"><button className="primary" disabled={busy}>Save</button>
           <button type="button" onClick={()=>ref.current?.close()}>Cancel</button></div>

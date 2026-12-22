@@ -9,7 +9,7 @@
 import { isId } from "./ids";
 import type { TimerEventType } from "./timer";
 import { subject, topicOnComponent } from "./academy/subjects";
-import { MAX_PRACTICE_TITLE, MAX_QUOTE_AUTHOR, MAX_QUOTE_TEXT, PRACTICE_DOMAINS, type PracticeBody, type QuoteBody } from "./practice";
+import { MAX_PRACTICE_MIN, MAX_PRACTICE_TITLE, MIN_PRACTICE_MIN, MAX_QUOTE_AUTHOR, MAX_QUOTE_TEXT, PRACTICE_DOMAINS, type PracticeBody, type QuoteBody } from "./practice";
 import { QUEST_KINDS, MAX_QUEST_TARGET, type QuestBody } from "./progression/quest-kinds";
 import {
   MAX_EXERCISE_NAME, MAX_EXERCISES, MAX_KG, MAX_MOVE_NAME, MAX_MOVES, MAX_REPS, MAX_SET_SECONDS, MAX_SETS, MAX_WORKOUT_MIN, MAX_WORKOUT_TITLE,
@@ -392,7 +392,7 @@ export function validateRecord(input: unknown): Validation {
       if (!onlyKeys(body, ["domain", "title", "minutes"])) return { ok: false, problem: "unexpected field" };
       if (!(PRACTICE_DOMAINS as readonly unknown[]).includes(body.domain)) return { ok: false, problem: "bad domain" };
       if (!isTrimmed(body.title, MAX_PRACTICE_TITLE) || !body.title) return { ok: false, problem: "bad title" };
-      if (!Number.isInteger(body.minutes) || (body.minutes as number) < 5 || (body.minutes as number) > 240) return { ok: false, problem: "bad length" };
+      if (!Number.isInteger(body.minutes) || (body.minutes as number) < MIN_PRACTICE_MIN || (body.minutes as number) > MAX_PRACTICE_MIN) return { ok: false, problem: "bad length" };
       break;
     }
     case "quote.create": {
