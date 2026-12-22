@@ -45,6 +45,19 @@ Consequences: what this commits us to.
 
 ---
 
+## D-074: Nexus reads Dan's planner pages, To Do list included
+Date: 2026-12-22 · Status: built on Dan's request; the details below are Claude's choices for Dan to change · Source: Dan ("Here is what I would upload to nexus you can probably train nexus to read it", with six photos, which are not kept in this repository)
+Decision:
+1. **Instructions, not training.** The model is told how Dan's planner is laid out: one dated page a day, day/month dates, his time ranges and shorthand, crossings-out, and the facing page that is often half in shot.
+2. **To-dos come too.** Unticked items go on that day's list in Chronos (D-065). Ticked ones are left out. Crossed ones are offered and marked, because what Dan's cross means is not confirmed. An old page's list is never added, since unfinished to-dos would land on today.
+3. **Entries and to-dos link up.** An entry named like one of that day's to-dos becomes a block for that to-do instead of a new activity.
+4. **Past pages are kept.** Entries with a written date that is over are shown and marked rather than left out. This changes D-067.
+5. **Missing end times.** An entry with only a start time runs until the next entry, or its usual length if that is shorter.
+6. Today's priorities are ignored, because the top three was dropped (D-022).
+Options considered: fine-tuning a model (not offered for this model, and six pages is far too few); sending example pages with every photo (likely more accurate, but each adds about 1p to every photo and sends old personal pages again and again).
+What would make it wrong: the model misreading Dan's handwriting. The instructions were written from the six pages but have not been run on the live model.
+Consequences: a full page takes longer to read, so the Worker waits up to three minutes and does not retry, which would be charged twice.
+
 ## D-071: The current look stays, with a robotic layer of motion on top
 Date: 2026-12-22 · Status: approved (Dan, on seeing the pictures: "yh it can go live")
 

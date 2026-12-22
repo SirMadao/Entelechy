@@ -7,8 +7,10 @@
  */
 import { addDays, londonInstant, type Activity, type BlockView } from "../../../shared/src/chronos";
 import { newId } from "../../../shared/src/ids";
-import { activityNames, MAX_PHOTO_BYTES, PHOTO_EDGE, scheduleFromTool, type Busy, type SchedulePlan, type ScheduleRow } from "../../../shared/src/nexus";
+import { activityNames, MAX_PHOTO_BYTES, PHOTO_EDGE, scheduleFromTool, type Busy, type SchedulePlan, type ScheduleRow, type TodoRow } from "../../../shared/src/nexus";
+import type { Todo } from "../../../shared/src/todos";
 import { loadActivities, loadBlocks } from "../db/chronos";
+import { loadTodos } from "../db/todos";
 import type { EntelechyDb } from "../db/db";
 import { write } from "../db/write";
 import { listEvents, mirrorGoogle } from "../google";
@@ -16,11 +18,13 @@ import { api, base64, languageLayerOn, type NexusSource } from "./nexus";
 
 export interface ScheduleRead {
   rows: ScheduleRow[];
+  todoRows: TodoRow[];
   note: string;
   problems: string[];
   source: NexusSource;
   activities: Activity[];
   blocks: BlockView[];
+  todos: Todo[];
   /** Google events around the rows, so clashes can be pointed out. Empty when Google cannot be read. */
   events: Busy[];
 }
@@ -71,21 +75,25 @@ export async function readSchedule(db: EntelechyDb, file: Blob, now = Date.now()
       : r.status === 0 ? "I can’t reach the server, sir. The photo needs a connection." : `I couldn’t read that photo, sir: ${r.error}.`);
   }
   const read = scheduleFromTool(r.data.schedule, activities, now);
-  const [blocks, events] = await Promise.all([loadBlocks(db), eventsAround(read.rows)]);
+  const [blocks, todos, events] = await Promise.all([loadBlocks(db), loadTodos(db), eventsAround(read.rows)]);
   const { source, costPence, spentPence, capPence } = r.data;
-  return { ...read, activities, blocks, events, source: { where: "sent", ...source, costPence, spentPence, capPence } };
+  return { rows: read.rows, todoRows: read.todos, note: read.note, problems: read.problems, activities, blocks, todos, events, source: { where: "sent", ...source, costPence, spentPence, capPence } };
 }
 
-export interface ScheduleSaved { activities: string[]; blocks: string[] }
+export interface ScheduleSaved { activities: string[]; todos: string[]; blocks: string[] }
 
 /** Saves the confirmed plan, all of it or none. */
 export async function saveSchedule(db: EntelechyDb, plan: SchedulePlan, now = Date.now()): Promise<ScheduleSaved> {
-  const saved: ScheduleSaved = { activities: [], blocks: [] };
+  const saved: ScheduleSaved = { activities: [], todos: [], blocks: [] };
   let at = now;
   await db.transaction("rw", db.records, db.outbox, db.meta, async () => {
     for (const a of plan.activities) {
       await write(db, "activity.create", a.id, a.body, { now: at++ });
       saved.activities.push(a.id);
+    }
+    for (const t of plan.todos) {
+      await write(db, "todo.create", t.id, t.body, { now: at++ });
+      saved.todos.push(t.id);
     }
     for (const b of plan.blocks) {
       const id = newId(at);
@@ -100,6 +108,7 @@ export async function undoSchedule(db: EntelechyDb, saved: ScheduleSaved, now = 
   let at = now;
   await db.transaction("rw", db.records, db.outbox, db.meta, async () => {
     for (const id of saved.blocks) await write(db, "block.delete", id, {}, { now: at++ });
+    for (const id of saved.todos) await write(db, "todo.delete", id, {}, { now: at++ });
     for (const id of saved.activities) await write(db, "activity.delete", id, {}, { now: at++ });
   });
 }
