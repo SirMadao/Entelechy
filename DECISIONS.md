@@ -40,6 +40,18 @@ Consequences: what this commits us to.
 
 ---
 
+## D-066: Nexus answers faster and speaks first
+Date: 2026-12-22 · Status: built on Dan's request; the timings and defaults below are Claude's choices for Dan to change · Source: Dan (20 December: make Nexus more Jarvis-like, with faster replies, proactive briefings such as "Good morning, you've got Maths at 1:40", and sharper butler wit)
+Decision:
+1. **Answers on the device.** Core now answers common questions itself (today, tomorrow and the next few days, what's next, next exam, what to revise, the time, thanks, "that's all"), using Dan's records and his Google events. These are free and use none of the £2 cap.
+2. **AI replies are streamed.** Nexus speaks each sentence as it is written instead of waiting for the whole answer. The model no longer thinks before a command reply (`between_tools`), and the fixed part of the prompt is cached. Google events are fetched when Nexus opens and kept for a minute in the Worker's memory.
+3. **Briefings.** While Entelechy is open, Nexus gives the day once (first opening between 05:00 and 17:00), a heads-up ten minutes before something starts, and a look at tomorrow (20:00 to 22:30). Nothing is said when there is nothing to report. No AI is used.
+4. **Voice.** The prompt asks for deadpan understatement, at most one aside after the answer, and none when Dan sounds stressed, hurt or rushed.
+Options considered: for speed, a smaller model (Dan chose Sonnet for quality, D-059) or these changes on the same model. For briefings, AI-written text (more varied, but it costs money, needs a connection and adds a wait) or lines worked out on the device.
+Reasoning: most of what Dan asks by voice is about his day, which the device already knows.
+What would make it wrong: turning thinking off could make the model worse at requests with several parts. If so, remove the `thinking` line in worker/src/nexus.ts.
+Consequences: Heads-ups are separate from the two nudges a day (R5, D-017), because they report Dan's own plans rather than suggest anything. Each device chooses Read aloud, Show only or Off. The default is aloud where "Hey Nexus" is on and silent elsewhere. A web app cannot speak while it is closed, so briefings need Entelechy open and on screen. The cap now counts cached tokens, and a reply cut off part-way is counted at the most it could have cost.
+
 ## D-063: Athlete gets a hybrid training plan and hybrid stretch presets
 Date: 2026-12-19 · Status: built on Dan's request; session contents are Claude's recommendation from [R11](research/R11-hybrid-athlete.md) · Source: Dan ("research workout and stretch routines and implement them into entelechy? I need peak performance as a hybrid athlete / student")
 Decision: Six home sessions (Strength A, Speed and power, Strength B, Engine intervals, Easy aerobic run, Minimum dose) in a weekly rotation (normal: five sessions plus football; exam weeks: two minimum-dose sessions and an easy run). The Workouts tab suggests the next undone session, never speed the day after a match or hard session, and fills the workout form with each exercise's sets, cue and a double-progression target from last numbers. Hybrid morning (dynamic, 8 min) and night (static, 12 min) stretch presets join Original and Athlete.

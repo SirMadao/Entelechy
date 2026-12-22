@@ -20,3 +20,12 @@
 .review-offer .row {gap:var(--space-2);flex-wrap:wrap}
 .review-offer button {flex:auto;min-height:var(--target)}
 .panel.review-offer h2 {font-family:var(--font-mono);letter-spacing:.13em;text-transform:uppercase;color:var(--xp)}
+
+.panel.nx-briefing {
+  position:fixed;z-index:25;box-sizing:border-box;
+  right:var(--space-4);bottom:max(var(--space-4),env(safe-area-inset-bottom));
+  width:min(365px,calc(100vw - 2 * var(--space-4)));margin:0;
+  background:var(--panel,#091727);box-shadow:0 14px 40px #0009;
+}
+.nx-briefing button:first-child {float:right;min-width:44px}
+.nx-briefing p {line-height:1.5}

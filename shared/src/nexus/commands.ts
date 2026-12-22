@@ -22,6 +22,8 @@ export interface NexusPlan {
   choose?: NexusAction[];
   /** What Nexus says back (and speaks, if voice is on). */
   reply: string;
+  /** Dan has finished: do not listen for a follow-up. */
+  end?: boolean;
 }
 
 const DAY_WORDS = /\b(today|tonight|tomorrow|yesterday|this (?:morning|evening)|(?:on |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/;

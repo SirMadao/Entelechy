@@ -5,7 +5,7 @@
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
-import { command, mapping, NexusError, nexusStatus, summary } from "./nexus";
+import { command, commandStream, mapping, NexusError, nexusStatus, summary } from "./nexus";
 import { pull, push } from "./sync";
 import { addDays, londonInstant } from "../../shared/src/chronos";
 import { dayKey } from "../../shared/src/day";
@@ -90,17 +90,29 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
     } catch (err) {
       if (err instanceof GoogleError) return json({ error: err.message }, err.status);
       throw err;
+    } finally {
+      if (method !== "GET") ahead = null;
     }
   }
 
   if (path.startsWith("/api/nexus/")) {
     try {
       if (path === "/api/nexus/status" && method === "GET") return json(await nexusStatus(env, now));
-      if (path === "/api/nexus/command" && method === "POST") return json(await command(env, await body(request), now, f, () => calendarAhead(env, now, f)));
+      if (path === "/api/nexus/command" && method === "POST") {
+        const input = await body(request);
+        const calendar = () => calendarAhead(env, now, f);
+        if ((input as { stream?: unknown } | null)?.stream === true) return commandStream(env, input, now, f, calendar, later);
+        return json(await command(env, input, now, f, calendar));
+      }
+      if (path === "/api/nexus/calendar" && method === "GET") {
+        const events = await calendarAhead(env, now, f);
+        return json({ events: events && events.map(({ title, start, end, allDay, blockId }) => ({ title, start, end, allDay, blockId })) });
+      }
       if (path === "/api/nexus/summary" && method === "POST") return json(await summary(env, await body(request), now, f));
       if (path === "/api/nexus/mapping" && method === "POST") return json(await mapping(env, await body(request), now, f));
     } catch (err) {
       if (err instanceof NexusError) return json({ error: err.message, ...err.extra }, err.status);
+      if (err instanceof GoogleError) return json({ error: err.message }, err.status);
       throw err;
     }
   }
@@ -110,10 +122,21 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
 
 /** Dan's Google events from the start of today (London) for CALENDAR_DAYS days, or null when Google is not connected (D-062). */
 async function calendarAhead(env: Env, now: number, f: typeof fetch) {
-  if (!(await status(env)).connected) return null;
   const today = dayKey(now);
-  return listEvents(env, londonInstant(today, 0), londonInstant(addDays(today, CALENDAR_DAYS), 0), now, f);
+  if (ahead && ahead.db === env.DB && ahead.today === today && now - ahead.at < AHEAD_MS) return ahead.events;
+  if (!(await status(env)).connected) return null;
+  const events = await listEvents(env, londonInstant(today, 0), londonInstant(addDays(today, CALENDAR_DAYS), 0), now, f);
+  ahead = { db: env.DB, today, at: now, events };
+  return events;
 }
+
+/**
+ * The last read, kept for a minute in this Worker's memory only. The app asks
+ * for the calendar when Nexus opens, so it is ready by the time Dan has
+ * finished speaking. Any change made through Entelechy forgets it.
+ */
+const AHEAD_MS = 60_000;
+let ahead: { db: D1Database; today: string; at: number; events: Awaited<ReturnType<typeof listEvents>> } | null = null;
 
 async function google(path: string, method: string, request: Request, url: URL, env: Env, deviceId: string, now: number, f: typeof fetch): Promise<Response> {
   if (path === "/api/google/status" && method === "GET") return json(await status(env));

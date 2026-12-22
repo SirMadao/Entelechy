@@ -3,6 +3,7 @@ import { db } from "../state";
 import { getMeta, setMeta } from "../db/write";
 import { languageLayerOn, nexusStatus, setLanguageLayer, type NexusStatus } from "../nexus/nexus";
 import { canSpeak, clampRate, listenPrivacy, listenForWakeWord, loadVoices, MAX_RATE, MIN_RATE, pickVoice, prepareOnDevice, setVoicePrefs, speak, VOICE_KEY, voiceChoices, voicePrefs, type ListenPrivacy, type VoicePrefs, type WakeOptions, type WakeListener } from "../nexus/speech";
+import { briefingMode, setBriefingMode, type BriefingMode } from "../nexus/briefing";
 import { spending } from "./NexusSource";
 
 const key="nexus.wake";
@@ -89,6 +90,30 @@ function VoiceSettings(){
   </>;
 }
 
+/** Whether Nexus speaks first. Saved on this device only, so the PC can talk while the phone stays quiet. */
+function BriefingSettings({wake}:{wake:boolean}){
+  const [mode,setMode]=useState<BriefingMode>();
+  useEffect(()=>{
+    let live=true;
+    void briefingMode(db).then(m=>{if(live)setMode(m);}).catch(()=>{});
+    return ()=>{live=false;};
+  },[wake]);
+  return <>
+    <label className="row">Briefings{" "}
+      <select value={mode??"show"} disabled={!mode} onChange={e=>{
+        const next=e.target.value as BriefingMode;
+        setMode(next);
+        void setBriefingMode(db,next).catch(()=>{});
+      }}>
+        <option value="speak">Read aloud</option>
+        <option value="show">Show only</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
+    <p className="muted">Nexus tells you about your day when you first open Entelechy, ten minutes before something starts, and what tomorrow holds in the evening. None of it is sent to the AI.</p>
+  </>;
+}
+
 export function NexusSettings(){
   const [layer,setLayer]=useState<boolean>();
   const [status,setStatus]=useState<NexusStatus|null>();
@@ -121,6 +146,7 @@ export function NexusSettings(){
       onChange={()=>run(async()=>{await setLanguageLayer(db,!layer);setLayer(!layer);})}/>Language layer</label>
     <p className="muted">Core runs locally. When enabled, unmatched commands and weekly summaries can go to Anthropic.</p>
     <VoiceSettings/>
+    <BriefingSettings wake={enabled}/>
     <p className="mono cyan">{status===undefined?"Checking spending…":status?spending(status):"Spending unavailable"}</p>
     {status?.configured===false && <p>Language service not configured. Core is available.</p>}
     <label className="row"><input role="switch" type="checkbox" checked={enabled} disabled={busy||(!enabled&&!!privacy&&privacy!=="on-device")}
