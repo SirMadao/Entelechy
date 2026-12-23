@@ -7,7 +7,7 @@
  * untrusted: every field is checked here, and saving can only ever add blocks,
  * to-dos (D-074), and activities for names Chronos doesn't have.
  */
-import { ACTIVITY_COLOURS, addDays, BLOCK_SUBJECTS, blockTitle, londonInstant, MAX_ACTIVITY_NAME, showClock, TODO_ACTIVITY, type Activity, type ActivityBody, type BlockBody, type BlockView } from "../chronos";
+import { ACTIVITY_COLOURS, addDays, BLOCK_SUBJECTS, blockTitle, londonInstant, MAX_ACTIVITY_NAME, sameActivityName,  showClock, TODO_ACTIVITY, type Activity, type ActivityBody, type BlockBody, type BlockView } from "../chronos";
 import { dayKey } from "../day";
 import { MAX_TODO_TITLE, type Todo, type TodoBody } from "../todos";
 import { resolveClock } from "./actions";
@@ -111,7 +111,7 @@ export interface ScheduleRow {
 export interface TodoRow { key: string; title: string; day: string; check: string }
 
 const same = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
-const byName = (name: string, list: readonly Activity[]) => (name.trim() ? list.find((a) => same(a.name, name)) : undefined);
+const byName = (name: string, list: readonly Activity[]) => (name.trim() ? list.find((a) => sameActivityName(a.name, name)) : undefined);
 const isDay = (d: string) => /^20\d\d-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(`${d}T12:00:00Z`)) && new Date(`${d}T12:00:00Z`).toISOString().startsWith(d);
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
@@ -169,7 +169,7 @@ export function scheduleFromTool(input: unknown, activities: readonly Activity[]
     }
     if (!day) checks.push("No day shown");
     const subject = text("subject");
-    const labelled = (known?.kind === "revision" || known?.kind === "paper") && (BLOCK_SUBJECTS as readonly string[]).includes(subject);
+    const labelled = !known?.subject && (known?.kind === "revision" || known?.kind === "paper") && (BLOCK_SUBJECTS as readonly string[]).includes(subject);
     const row: ScheduleRow = { key: `photo-${i}`, title, subject: labelled ? subject : null, day, ...clock, check: checks.join(". ") };
     if (guessed) openEnded.add(row);
     rows.push(row);
@@ -262,7 +262,7 @@ export function planSchedule(rows: readonly ScheduleRow[], activities: readonly 
     const clash = taken.find((t) => t.start < end && t.end > start);
     if (clash) note.warning = `Overlaps ${clash.title}`;
     taken.push({ title, start, end });
-    plan.blocks.push({ key: row.key, body: { activityId: id, subject: revises ? row.subject : null, start, end, ...(todo ? { title: todo.title, todoId: todo.id } : {}) } });
+    plan.blocks.push({ key: row.key, body: { activityId: id, subject: known?.subject ?? (revises ? row.subject : null), start, end, ...(todo ? { title: todo.title, todoId: todo.id } : {}) } });
   }
   return plan;
 }

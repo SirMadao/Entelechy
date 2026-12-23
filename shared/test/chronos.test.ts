@@ -76,7 +76,7 @@ describe("Dan's own activities (R10)", async () => {
       mk("activity.edit", reading, { name: "Reading club", colour: "#51deff", kind: "other", defaultMin: 45 }, 2),
       mk("activity.delete", ACTIVITIES[4]!.id, {}, 3),
     ]);
-    expect(list.active.map((a) => a.name)).toEqual(["Revision", "Past paper", "Chess", "Piano", "Morning stretch", "Night stretch", "Workout", "Reading", "Electronics", "Public speaking", "Philosophy", "Reading club"]);
+    expect(list.active.map((a) => a.name)).toEqual(["Revision", "Past paper", "Maths", "Further Maths", "Computer Science", "Chess", "Piano", "Morning stretch", "Night stretch", "Workout", "Reading", "Electronics", "Public speaking", "Philosophy", "Reading club"]);
     const twins = foldActivities([mk("activity.create", reading, { name: "reading", colour: "#51deff", kind: "other", defaultMin: 30 }, 1)]);
     expect(twins.active.filter((a) => a.name.toLowerCase() === "reading").map((a) => a.id)).toEqual([reading]);
     expect(list.all.map((a) => a.name)).toContain("Gym");

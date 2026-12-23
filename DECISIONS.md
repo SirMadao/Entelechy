@@ -33,6 +33,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
 | D-008 and R4/R7: Apple Health needs a native iPhone app, and waits | [D-084](#d-084-sleep-steps-and-resting-heart-rate-come-from-an-iphone-shortcut): an iPhone Shortcut sends it |
+| D-081 (3): Sanctuary's own row for the subject or practice, and "one activity for each subject" turned down | [D-089](#d-089-each-subject-is-an-activity-in-one-list): subjects are activities, in one list with the rest |
 | D-061: the list of what the AI provider may see | [D-083](#d-083-nexus-answers-study-and-skills-questions-and-follows-a-conversation): adds focus minutes by subject, Skills steps, chess ratings and the last few turns |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
@@ -49,6 +50,17 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-089: Each subject is an activity, in one list
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("theres repeats of FM - further maths M - maths [and] CS is [comp] science", "even repeats of piano", "just move everything here into [activities]")
+Decision:
+1. **Sanctuary has one list, Subjects and activities.** The "Working on" row is gone. Maths, Further Maths and Computer Science sit in the list beside Chess, Piano and the rest, in Chronos too.
+2. **An activity Dan named FM, M or CS (or another usual name) is that subject.** Its sessions, blocks and routine slots are read as the subject everywhere, and the short name leaves the pickers. Nothing recorded is rewritten or deleted.
+3. **Past paper still takes a subject:** tap both. A subject can still change while the timer runs, or later in the session log, and that correction wins.
+4. **Subjects can't be renamed or deleted,** because Academy's topics and papers depend on them.
+
+Options considered: renaming and deleting Dan's own activities (loses the link to time already logged); rewriting old records (a changed block looks as if it was planned late, so it could stop counting as a plan kept).
+Consequences: time under a short name now counts as revision in that subject, whatever kind the old activity was. Google Calendar titles of those blocks change to the full name.
 
 ## D-088: Notebook pages are edited where they are read, and hold pictures
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("let me edit pages without like clicking edit like in obsidian let me also like be able to paste images", "for all like skills", "maybe u should add images aswelll in the roadmap")

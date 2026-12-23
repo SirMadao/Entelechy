@@ -6,7 +6,7 @@ import { byKind, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export async function loadBlocks(db: EntelechyDb): Promise<BlockView[]> {
-  return foldBlocks(await byKind(db, ["block.create", "block.edit", "block.delete"]));
+  return foldBlocks(await byKind(db, ["block.create", "block.edit", "block.delete", "activity.create", "activity.edit"]));
 }
 
 export async function loadActivities(db: EntelechyDb): Promise<ActivityList> {
@@ -55,7 +55,7 @@ export async function editActivity(db: EntelechyDb, id: string, body: ActivityBo
 
 
 export async function loadTemplate(db: EntelechyDb): Promise<Slot[][]> {
-  return foldTemplate(await db.records.where("kind").equals("template.day").toArray());
+  return foldTemplate(await byKind(db, ["template.day", "activity.create", "activity.edit"]));
 }
 
 /** Saves one weekday of the weekly routine (D-068). */
