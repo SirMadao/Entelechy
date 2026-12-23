@@ -207,3 +207,34 @@
   background:var(--field); border-radius:var(--radius);
 }
 .odyssey .od-action:is(:hover,:focus-visible,:active) { border-color:var(--accent); box-shadow:0 0 12px #51deff30; }
+
+/* Keep the title and XP readable while the ring settles around the award. */
+.hud-award .award-medallion {
+  position: relative;
+  width: min(40vw, 184px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.hud-award .award-medallion > svg { width: 78%; height: 78%; }
+.award-medallion::before, .award-medallion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--xp);
+  border-inline-color: transparent;
+}
+.award-medallion::after {
+  inset: 4%;
+  border: 1px dashed var(--accent);
+  opacity: .68;
+}
+.hud-award > :is(small,strong) { position: relative; overflow-wrap: anywhere; max-width: 100%; }
+:root:not([data-motion=reduced],[data-lite],[data-graphics=Performance]) .award-medallion {
+  animation: award-seat var(--enter) var(--glide);
+  &::before { animation: award-turn calc(3 * var(--enter)) var(--glide); }
+  &::after { animation: award-turn calc(2 * var(--enter)) var(--glide) reverse; }
+}
+@keyframes award-seat { from { opacity: 0; transform: scale(.62); } }
+@keyframes award-turn { from { transform: rotate(-120deg); } }
