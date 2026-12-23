@@ -27,7 +27,7 @@ export function ModuleTransition({ name, icon }: { name: string; icon: IconName 
       clear();
     };
   }, [name]);
-  return shown === name ? <div key={name} aria-hidden="true" className="module-transition">
+  return <><i className="module-black" aria-hidden="true"/>{shown === name ? <div key={name} aria-hidden="true" className="module-transition">
     <div className="module-door"/>
     <div className="module-door"/>
     <svg className="module-reticle" viewBox="0 0 360 360" fill="none" stroke="currentColor">
@@ -43,5 +43,5 @@ export function ModuleTransition({ name, icon }: { name: string; icon: IconName 
       <Icon name={icon}/>
       <span>{shown}</span>
     </div>
-  </div> : null;
+  </div> : null}</>;
 }
