@@ -4,7 +4,7 @@
  * it means, until the caret is in it.
  */
 import { defaultKeymap, history, historyKeymap, isolateHistory } from "@codemirror/commands";
-import { Annotation, EditorSelection, EditorState, Prec, StateEffect, StateField, type Range, type SelectionRange } from "@codemirror/state";
+import { Annotation, EditorSelection, EditorState, Prec, StateEffect, StateField, type Range } from "@codemirror/state";
 import { Decoration, EditorView, keymap, placeholder, WidgetType, type Command, type DecorationSet } from "@codemirror/view";
 import { positionOf, seenFromBlack, type Position } from "../../../shared/src/chess-board";
 import { cellsOf, inline, lineOf, linesOf, linkBeing, MAX_PAGE_TEXT, nextMark, ticksIn, type Inline, type LineKind } from "../../../shared/src/notebook";
@@ -269,12 +269,20 @@ export function chooseLink(view: EditorView, title: string): void {
   view.focus();
 }
 
+/** The selection, or if the caret is inside a link or other marks, the place straight after them, so a picture never splits one. */
+function clearOfMarks(state: EditorState): { from: number; to: number } {
+  const { main } = state.selection, line = state.doc.lineAt(main.head), { mark } = lineOf(line.text), at = main.head - line.from - mark;
+  const x = main.empty ? inline(line.text.slice(mark)).find((i) => i.kind !== "text" && i.from < at && at < i.to) : undefined;
+  const to = x && line.from + mark + x.to;
+  return to === undefined ? main : { from: to, to };
+}
 /** Saves pictures and puts each on a line of its own where the caret is. */
 export async function addPictures(view: EditorView, files: readonly File[], host: Host): Promise<void> {
   for (const file of files) {
     let id: string;
     try { id = await savePicture(file); } catch (err) { host.problem(err instanceof Error ? err.message : "That picture could not be saved."); continue; }
-    const { state } = view, at: SelectionRange = state.selection.main, line = state.doc.lineAt(at.from);
+    const { state } = view, at = clearOfMarks(state);
+    const line = state.doc.lineAt(at.from);
     const before = line.text.slice(0, at.from - line.from).trim() ? "\n" : "", rest = state.sliceDoc(at.to, at.to + 1);
     const insert = `${before}${pictureMark(id)}${rest === "\n" ? "" : "\n"}`;
     // The caret goes to the line under the picture, ready to write about it.
