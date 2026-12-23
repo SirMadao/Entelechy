@@ -242,6 +242,17 @@ test("a link to a position shows its board, and pressing a picture button adds a
   await shot(page, "nb-board");
 });
 
+test("a picture pasted with the caret in a link goes after it", async ({ page }) => {
+  await go(page, "&view=notes&page=new");
+  await text(page).fill("See [[Italian Game]].");
+  await text(page).press("End");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+  await drop(page, "paste");
+  await expect(pictures(page)).toHaveCount(1);
+  await nb(page).getByLabel("Title").click();
+  await expect(text(page).getByRole("link", { name: "Italian Game" })).toBeVisible();
+});
+
 test.describe("on a slow connection", () => {
   test.use({ serviceWorkers: "block" });
   test("the caret goes into the text as soon as the editor is there", async ({ page }) => {
