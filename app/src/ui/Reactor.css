@@ -1,0 +1,27 @@
+.frame .cockpit .now-card.panel {
+  background: radial-gradient(ellipse at 80% 50%, #14779844, transparent 63%), var(--glass);
+}
+.frame .cockpit .level.panel {
+  background: radial-gradient(ellipse at 8% 42%, #ffc15a13, transparent 65%), var(--glass);
+}
+.cockpit .day-scale {
+  margin-top: var(--space-3);
+  height: 6px;
+  background: var(--line-panel);
+  mask-image: repeating-linear-gradient(90deg, black 0 calc(100% / 24 - 2px), transparent 0 calc(100% / 24));
+}
+.day-scale i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+.cockpit .reactor-bezel { pointer-events: none; }
+:root:not([data-motion=reduced],[data-lite],[data-graphics=Performance]) {
+  & .reactor-bezel { animation: bezel-seat calc(2 * var(--enter)) var(--glide); }
+  & .reactor:hover .reactor-bezel { animation: bezel-check var(--enter) var(--glide); }
+  & .badge[data-lit=true] .level-arc { animation: badge-flash var(--enter) var(--glide); }
+}
+@keyframes bezel-seat { from { transform: rotate(-40deg) scale(.88); opacity: 0; } }
+@keyframes bezel-check { 48% { transform: rotate(9deg) scale(.96); } }
+@keyframes badge-flash { 40% { opacity: .35; } }
