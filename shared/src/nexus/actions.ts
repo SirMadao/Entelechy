@@ -1,5 +1,6 @@
 /**
  * What Nexus may do (R5, D-057): propose new records for Dan to confirm.
+ * The everyday actions it does at once are in deeds.ts (D-090).
  *
  * This list is the whole of Nexus's reach. It can only ever add a workout, a
  * stretch, a Chronos block, a revision tick, a football match, a test result

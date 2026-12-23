@@ -11,6 +11,7 @@ import { command, commandStream, mapping, NexusError, nexusStatus, schedule, sum
 import { readPicture, savePicture } from "./pictures";
 import { linkSheet, sheetStatus, sheetTable, syncSheet, syncSheetQuietly, touchesSheet, unlinkSheet } from "./sheet";
 import { pull, push } from "./sync";
+import { speakLine, voiceStatus } from "./voice";
 import { addDays, londonInstant } from "../../shared/src/chronos";
 import { dayKey } from "../../shared/src/day";
 import { isPictureId } from "../../shared/src/pictures";
@@ -28,6 +29,8 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** Worker secret set by Dan for Nexus's language layer (D-022, D-057). */
   ANTHROPIC_API_KEY?: string;
+  /** Worker secret set by Dan for Nexus's paid voice (D-091). */
+  ELEVENLABS_API_KEY?: string;
 }
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -126,6 +129,11 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
   if (path.startsWith("/api/nexus/")) {
     try {
       if (path === "/api/nexus/status" && method === "GET") return json(await nexusStatus(env, now));
+      if (path === "/api/nexus/voice" && method === "GET") return json(await voiceStatus(env, now, f));
+      if (path === "/api/nexus/voice" && method === "POST") {
+        const audio = await speakLine(env, await body(request), now, f, later);
+        return new Response(audio, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
+      }
       if (path === "/api/nexus/command" && method === "POST") {
         const input = await body(request);
         const calendar = () => calendarAhead(env, now, f);

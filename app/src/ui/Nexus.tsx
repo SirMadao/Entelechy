@@ -4,15 +4,15 @@ import { orbReady, warmOrb } from "./orbEngine";
 import { prepare } from "../idle";
 import { useWake } from "./NexusSettings";
 import { motion } from "./motionBudget";
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { describeAction, nexusWorld, saidFromUrl, type NexusAction } from "../../../shared/src/nexus";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createPortal, flushSync } from "react-dom";
+import { describeAction, nexusWorld, saidFromUrl, tidy, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
 import { noteAsked } from "../nexus/briefing";
 import { readyCalendar } from "../nexus/calendar";
-import { canSpeak, listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
+import { canSpeak, listen, listenPrivacy, prepareSpeech, setVoicePrefs, speak, stopSpeaking, unlockSpeech, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
 import { Mic, Orb as OrbView } from "./NexusOrb";
 import { NexusSchedule } from "./NexusSchedule";
 import { Source } from "./NexusSource";
@@ -31,7 +31,13 @@ const deletes = {
   revision:"revision.delete", match:"sport.delete", result:"sport.delete", quote: "entry.delete"
 } as const;
 
-function Proposal({ turn }: {turn:Turn}) {
+/** Answers "yes", "no" or "undo that" about the proposal on screen, or null when it was something else. */
+type ByVoice = (heard:string)=>Promise<string|null>;
+const YES=/^(?:yes|yeah|yep|yup|confirm|confirm (?:it|that|them|all)|save (?:it|that|them)|go ahead|do it|yes (?:confirm|save it|do it|go ahead))$/;
+const NO=/^(?:no|nope|no thanks|cancel (?:it|that)|drop (?:it|that)|dont save (?:it|that))$/;
+const UNDO=/^(?:undo|undo (?:that|it))$/;
+
+function Proposal({ turn, voice }: {turn:Turn; voice:RefObject<ByVoice|null>|undefined}) {
   const {answer,world}=turn;
   const [kept,setKept]=useState(answer.actions);
   const [choices,setChoices]=useState(answer.choose);
@@ -40,8 +46,8 @@ function Proposal({ turn }: {turn:Turn}) {
   const [error,setError]=useState("");
   const [undone,setUndone]=useState(false);
   const label=(a:NexusAction)=>describeAction(a,world);
-  async function commit() {
-    if(busy) return;
+  async function commit():Promise<boolean> {
+    if(busy) return false;
     setBusy(true);
     setError("");
     try {
@@ -54,9 +60,23 @@ function Proposal({ turn }: {turn:Turn}) {
         return applyActions(db,kept);
       }).then(result=>{ if(result) setReceipt(result); else setUndone(true); });
       sync.soon();
-    } catch { setError("I couldn’t save that change, sir. Please try again."); }
+      return true;
+    } catch { setError("I couldn’t save that change, sir. Please try again."); return false; }
     finally { setBusy(false); }
   }
+  useLayoutEffect(()=>{
+    if(!voice) return;
+    voice.current=async heard=>{
+      const failed="I couldn’t save that change, sir. Please try again.";
+      if(!receipt && kept.length && !choices?.length){
+        if(YES.test(heard)) return await commit() ? "Saved, sir." : failed;
+        if(NO.test(heard)){ setKept([]); return "Dropped, sir."; }
+      }
+      if(receipt?.saved.length && !undone && UNDO.test(heard)) return await commit() ? "Undone, sir." : failed;
+      return null;
+    };
+    return ()=>{ voice.current=null; };
+  });
   if(turn.spoken && !kept.length && !choices?.length && !answer.problems.length && !receipt && !error) return null;
   return <article className="nx-turn">
     {!turn.spoken && <p className="nx-you">{turn.said}</p>}
@@ -91,6 +111,7 @@ export function Nexus() {
   const dialog=useRef<HTMLDialogElement>(null);
   const session=useRef(0);
   const mic=useRef<Listening|undefined>(undefined);
+  const byVoice=useRef<ByVoice|null>(null);
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
   const [ready,setReady]=useState(false);
@@ -154,13 +175,26 @@ export function Nexus() {
       if(!spoken||session.current!==id) return;
       begun=true;
       setPhase("Speaking");
+      prepareSpeech(sentence);
       speech=speech.then(()=>session.current===id?speak(sentence):undefined).catch(()=>{});
     }
     try {
+      const settled=await byVoice.current?.(tidy(said).replace(/,/g,"").replace(/ (?:nexus|sir)$/,""));
+      if(settled){
+        if(session.current!==id) return;
+        if(spoken){
+          sayNext(settled);
+          await speech;
+          if(session.current===id) return void talk(FOLLOW_UP_TRIES);
+        }
+        return;
+      }
       const [answer,records]=await Promise.all([askNexus(db,said,Date.now(),sayNext),db.records.toArray()]);
+      if(answer.did) sync.soon();
       void noteAsked(db,said).catch(()=>{});
       if(session.current!==id) return;
-      setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now()),spoken}]);
+      // Drawn before Nexus speaks, so an instant "yes" always finds the proposal it answers.
+      flushSync(()=>setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now()),spoken}]));
       if(spoken){
         if(!begun) sayNext(answer.reply);
         await speech;
@@ -198,6 +232,7 @@ export function Nexus() {
    */
   async function talk(followUp=0){
     reset();
+    unlockSpeech();
     const id=session.current;
     setInput(""); setError(""); setPhase("Listening");
     try {
@@ -298,8 +333,9 @@ export function Nexus() {
         // Short phrases avoid a single long browser utterance cutting out.
         const phrases=review.split(/(?<=[.!?;])\s+|\n+/).flatMap(sentence=>
           sentence.match(/.{1,135}(?:\s+|$)|\S+/gu) ?? []);
-        for(const phrase of phrases){
+        for(const [i,phrase] of phrases.entries()){
           if(id!==session.current)return;
+          if(phrases[i+1])prepareSpeech(phrases[i+1]!);
           await speak(phrase.trim());
         }
       } catch {
@@ -333,7 +369,7 @@ export function Nexus() {
         {input && <p className="nx-heard">{input}</p>}
         {open && ready && <NexusSchedule disabled={phase==="Thinking"} onReading={readingPhoto}/>}
         <div ref={log} className="nx-log" aria-live="polite">
-          {turns.map((turn,i)=><Proposal key={i} turn={turn}/>)}
+          {turns.map((turn,i)=><Proposal key={i} turn={turn} voice={i===turns.length-1?byVoice:undefined}/>)}
         </div>
         {error && <p role="alert">{error}</p>}
 
