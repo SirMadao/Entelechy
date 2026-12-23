@@ -66,8 +66,8 @@
 .od-toast svg { flex: none; color: var(--xp); }
 .od-toast a { flex: 1; font: 600 17px/1.5 var(--font-mono); text-decoration: none; }
 .od-toast span { display: block; font-size: 12px; }
-:where(:root:not([data-motion="reduced"])) .od-toast { animation: od-rise .48s ease-out; }
-:where(:root:not([data-motion="reduced"])) .od-toast svg { animation: od-ignite .6s ease-out; }
+:where(:root:not([data-motion="reduced"])) .od-toast { animation: od-rise var(--enter) var(--glide); }
+:where(:root:not([data-motion="reduced"])) .od-toast svg { animation: od-ignite var(--enter) var(--glide); }
 :where(:root:not([data-motion="reduced"])) .od-toast::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(105deg,transparent 35%,#ffc15a55,transparent 65%);
@@ -178,27 +178,9 @@
 .odyssey nav a { padding:0 4px; }
 .odyssey nav a:hover:not([aria-current]) { box-shadow:none; background:var(--field); border-color:var(--line-control); }
 .odyssey nav a[aria-current] { box-shadow:inset 0 0 18px #51deff18; }
-.odyssey nav::after {
-  content:""; position:absolute; bottom:0; left:0; width:calc((100% - 24px)/4); height:2px;
-  background:var(--accent); box-shadow:0 0 8px var(--accent); pointer-events:none;
-}
-.odyssey nav[data-tab=titles]::after { transform:translateX(calc(100% + 8px)); }
-.odyssey nav[data-tab=achievements]::after { transform:translateX(calc(200% + 16px)); }
-.odyssey nav[data-tab=history]::after { transform:translateX(calc(300% + 24px)); }
 @media(max-width:600px) {
-  .odyssey nav { grid-template-columns:repeat(2,1fr); grid-auto-rows:44px; }
-  .odyssey nav::after { width:calc(50% - 4px); top:42px; }
-  .odyssey nav[data-tab=achievements]::after { transform:translateY(52px); }
-  .odyssey nav[data-tab=history]::after { transform:translate(calc(100% + 8px),52px); }
+  .odyssey nav { grid-template-columns:repeat(2,1fr); grid-auto-rows:var(--target); }
 }
-:where(:root:not([data-motion="reduced"])) .odyssey nav::after { transition:transform .24s ease-out; }
-:where(:root:not([data-motion="reduced"])) .cockpit a.button:not(.primary) { transition:transform .15s; }
-:where(:root:not([data-motion="reduced"])) .cockpit a.button:not(.primary):active { transform:scale(.98); }
-:where(:root:not([data-motion="reduced"])) .cockpit a.button:not(.primary):is(:hover,:focus-visible,:active)::after {
-    content:""; position:absolute; inset:0; pointer-events:none;
-    background:linear-gradient(110deg,transparent 25%,#bcfaff45 50%,transparent 75%) 0 0/55% 100% no-repeat;
-    animation:hud-glint .48s ease-out both;
-  }
 
 /* Disclosure headings stay quiet next to the illuminated active module. */
 .group button.group-head:is(:hover,:active,:focus,:enabled) {

@@ -24,7 +24,7 @@ import { currentSession, loadSessions } from "../db/timer";
 import { getMeta } from "../db/write";
 import { db, sync, useNow } from "../state";
 import { Icon } from "./Icon";
-import { Loading } from "./Shell";
+import { EmptyState, Loading } from "./Shell";
 import "../styles/odyssey.css";
 
 async function readData() {
@@ -188,12 +188,12 @@ function History({ prog, data, all = false }: { prog: Progression; data: Data; a
   const gains = prog.ledger.slice(-(all ? limit : 5)).reverse();
   return <div className="od-pair">
     <section className="panel"><h2>XP by activity</h2>
-      {!totals.size && <><p>Finish a focus session to earn your first XP.</p><a className="od-action" href="#/sanctuary"><Icon name="sanctuary" />Open Sanctuary</a></>}
+      {!totals.size && <><EmptyState>Finish a focus session to earn your first XP.</EmptyState><a className="od-action" href="#/sanctuary"><Icon name="sanctuary" />Open Sanctuary</a></>}
       {[...totals].sort((a,b) => b[1]-a[1]).map(([name,value]) =>
         <div key={name} className="od-line od-share">{name}<b>{value.toLocaleString("en-GB")} XP</b></div>)}
     </section>
     <section className="panel"><div className="panel-head"><h2>{all ? "XP history" : "Recent XP"}</h2>{!all && <a href="#/odyssey?tab=history">View all →</a>}</div>
-      {!gains.length && <p>Your latest gains will appear here.</p>}
+      {!gains.length && <EmptyState>Your latest gains will appear here.</EmptyState>}
       {gains.map((g,i) => <details key={g.ref + "-" + i} className="od-line">
         <summary><b>+{g.xp} XP</b> {label(g)} · <span>{date(g.at)}</span></summary>
         <span>{time(g.at)} London · {g.source}</span>
@@ -233,11 +233,11 @@ function Milestones({ prog, data, now }: { prog: Progression; data: Data; now: n
       </div>
       <div>
       <section className="panel"><h2>Hall of fame</h2>
-        {!history.length && <p>Your first unlock will appear here.</p>}
+        {!history.length && <EmptyState>Your first unlock will appear here.</EmptyState>}
         {history.sort((a,b) => b.at-a.at).map(h => <div className="od-line" key={h.name}><span>{date(h.at)}</span><a href={h.url}>{h.name}</a></div>)}
       </section>
       <section className="panel"><div className="panel-head"><h2>Exam bosses</h2><a className="od-action" href="#/academy">Open Academy →</a></div>
-        {!exams.length && <p>No upcoming exam dates.</p>}
+        {!exams.length && <EmptyState>No upcoming exam dates.</EmptyState>}
         {exams.map(e => <div className="od-line" key={e.subject + e.component}><div>{SUBJECTS.find(s => s.id === e.subject)?.name} · {e.component}<br />
           <span>{daysText(daysBetween(today,e.day!))} · {date(Date.parse(e.day!))} {e.session}</span></div></div>)}
       </section>
@@ -269,7 +269,7 @@ function Board({ prog, now, save, data }: { prog: Progression; now: number; save
       </section>
       <section className="panel"><div className="panel-head"><h2>Weekly quests</h2><span className="od-stat">{selected.length} / {QUESTS_PER_WEEK} accepted</span></div>
         <p>Resets Monday in {countdown(weekEnd(week) - now)} · Sweep +{SWEEP_XP} XP</p>
-        {!selected.length && <p>Choose up to {QUESTS_PER_WEEK} from Monday’s suggestions below.</p>}
+        {!selected.length && <EmptyState>Choose up to {QUESTS_PER_WEEK} from Monday’s suggestions below.</EmptyState>}
         {selected.map(q => <div className="od-task" key={q.id}><Crest /><div>
           {q.text}<Progress q={q} />
           {q.state === "active" && <QuestLink quest={q} />}
@@ -283,7 +283,7 @@ function Board({ prog, now, save, data }: { prog: Progression; now: number; save
       <summary className="od-kicker">Monday’s suggestions · {prog.offers.length}</summary>
       <div className="od-pair">{prog.offers.map(q => <article key={q.kind}>
         <div><strong>{q.name}</strong> <small>+{q.reward} XP</small><p>{q.text}</p></div>
-        <button disabled={full} onClick={() => save(async () => {
+        <button aria-description={q.name} title={full ? "Quest board full" : "Accept " + q.name} disabled={full} onClick={() => save(async () => {
         const at = Date.now();
         const fresh = calculate(await readData(), at);
         const offer = fresh.offers.find(o => o.kind === q.kind && o.week === week);
@@ -342,7 +342,7 @@ function Titles({ prog, save, automatic }: { prog: Progression; save: Save; auto
       <button disabled={automatic} onClick={() => save(() => wearTitle(db, null))}>{automatic ? "Following level path" : "Use automatic level title"}</button>
     </div>
     <AwardFilter value={filter} change={setFilter} />
-    {!visible.length && <p>No titles match this filter.</p>}
+    {!visible.length && <EmptyState>No titles match this filter.</EmptyState>}
     {group("Level path", by("level"))}
     {SUBJECTS.map(s => group("Results · " + s.name, by("result").filter(t => t.id.startsWith("result:" + s.id + ":"))))}
     {group("Results · All subjects", by("result").filter(t => t.id === "result:flawless"))}
@@ -395,7 +395,7 @@ function Badges({ prog, data, badge }: { prog: Progression; data: Data; badge: s
     {selected && <Evidence item={selected} data={data} prog={prog} />}
     <h2>Achievements · {all.filter(a => a.earnedAt !== null).length} / {all.length}</h2>
     <AwardFilter value={filter} change={setFilter} />
-    {!visible.length && <p>No achievements match this filter.</p>}
+    {!visible.length && <EmptyState>No achievements match this filter.</EmptyState>}
     <div className="od-grid">{visible.map(a => <article key={a.id} className={a.earnedAt === null ? "locked" : "lit"}>
       <div className="od-emblem"><Insignia id={a.id} /><span>{a.group}</span></div>
       <h3>{a.name}</h3><p>{a.description}</p>
