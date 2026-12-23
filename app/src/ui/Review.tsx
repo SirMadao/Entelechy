@@ -1,11 +1,10 @@
 /**
- * Weekly review: the week's revision, training, streaks and what slipped, for
- * Dan's Sunday review. Everything is worked out in shared/src/review.ts from
- * records the app already keeps; this screen only shows it.
+ * The detail of the weekly review: the week's revision, training, streaks and
+ * what slipped, for Dan's Sunday review. Everything is worked out in
+ * shared/src/review.ts from records the app already keeps; Observatory shows
+ * it under what went well and next week's plan.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { addDays, mondayOf } from "../../../shared/src/chronos";
-import { dayKey } from "../../../shared/src/day";
+import { useMemo } from "react";
 import { progression } from "../../../shared/src/progression";
 import { weekReview, type DayMark, type SlipArea, type WeekReview } from "../../../shared/src/review";
 import { liveSession } from "../../../shared/src/xp";
@@ -16,20 +15,18 @@ import { loadProgressionChoices } from "../db/progression";
 import { loadSessions } from "../db/timer";
 import { loadTodos } from "../db/todos";
 import { savedMode } from "../planMode";
-import { db, onNewRecords, useNow } from "../state";
+import { db } from "../state";
 import { duration } from "./format";
-import { Loading } from "./Shell";
 import "./Review.css";
 
-const load = async () => {
+export const loadReview = async () => {
   const [timer, blocks, activities, academy, choices, athlete, todos] = await Promise.all([
     loadSessions(db), loadBlocks(db), loadActivities(db), loadAcademy(db), loadProgressionChoices(db), loadAthlete(db), loadTodos(db),
   ]);
   return { sessions: timer.sessions.filter((s) => !s.discarded), blocks, activities, academy, choices, athlete, todos };
 };
-type Data = Awaited<ReturnType<typeof load>>;
+export type ReviewData = Awaited<ReturnType<typeof loadReview>>;
 
-const shortDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const MARK: Record<DayMark, { sign: string; text: string }> = {
@@ -156,22 +153,9 @@ function Week({ r }: { r: WeekReview }) {
   );
 }
 
-export function Review() {
-  const now = useNow(60_000);
-  const thisMonday = mondayOf(dayKey(now));
-  // How many weeks back, so the page moves on by itself when a new week starts.
-  const [back, setBack] = useState(0);
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const refresh = useCallback(() => load().then(setData, (err: unknown) => setError(err instanceof Error ? err.message : String(err))), []);
-  useEffect(() => {
-    void refresh();
-    return onNewRecords(() => void refresh());
-  }, [refresh]);
-
-  const monday = addDays(thisMonday, -7 * back);
+/** The week's numbers, workouts, streaks and what slipped, under Observatory's Weekly review. */
+export function ReviewWeek({ data, monday, now }: { data: ReviewData; monday: string; now: number }) {
   const base = useMemo(() => {
-    if (!data) return null;
     const sessions = data.sessions.map((s) => liveSession(s, now) ?? s);
     const prog = progression({
       sessions, papers: data.academy.papers, attempts: data.academy.attempts, blocks: data.blocks, quests: data.choices.quests,
@@ -179,24 +163,11 @@ export function Review() {
     });
     return { sessions, prog };
   }, [data, now]);
-  const review = useMemo(() => data && base && weekReview({
+  const review = useMemo(() => weekReview({
     day: monday, now, sessions: base.sessions, activities: data.activities.all, blocks: data.blocks,
     papers: data.academy.papers, attempts: data.academy.attempts, ticks: data.academy.ticks,
     workouts: data.athlete.workouts, athlete: data.athlete.events, planMode: savedMode(),
     todos: data.todos, quests: base.prog.quests, ledger: base.prog.ledger,
   }), [data, base, monday, now]);
-
-  if (error) return <section className="panel"><p className="error" role="alert">Could not read this week: {error}</p></section>;
-  if (!review) return <Loading />;
-  return (
-    <div className="review">
-      <div className="rv-nav" role="group" aria-label="Week">
-        <button aria-label="Week before" onClick={() => setBack((n) => n + 1)}>←</button>
-        <h2 aria-live="polite">{shortDate(review.monday)} – {shortDate(review.sunday)}</h2>
-        <button aria-label="Week after" disabled={back === 0} onClick={() => setBack((n) => Math.max(0, n - 1))}>→</button>
-        {back > 0 && <button onClick={() => setBack(0)}>This week</button>}
-      </div>
-      <Week r={review} />
-    </div>
-  );
+  return <div className="review"><Week r={review} /></div>;
 }
