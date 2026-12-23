@@ -1,14 +1,12 @@
 .frame {isolation:isolate;position:relative}
 /* One still picture: a grid, stars and scan lines. It belongs to the page, not
    the window: fixed behind the page, it made every scrolled frame blend a
-   second full-page layer over it. */
+   second full-page layer over it. Ready-made pictures (design/sky.py), because
+   live gradients made each new piece of page slow to draw. */
 .hud-sky {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:
- repeating-linear-gradient(0deg,#91faff08 0 1px,transparent 1px 4px),
- radial-gradient(circle,#80faff88 1px,transparent 1.5px) 0 0/183px 113px,
- radial-gradient(circle,#51caff66 1px,transparent 1.5px) 46px 80px/243px 171px,
- linear-gradient(120deg,transparent,var(--bg) 55%,transparent),
- linear-gradient(#409fd512 1px,transparent 1px) -4px -4px/56px 56px,
- linear-gradient(90deg,#409fd512 1px,transparent 1px) -4px -4px/56px 56px,var(--bg)}
+ url("../assets/sky-stars.png") 0 0/672px 336px,
+ url("../assets/sky-fade.png") 0 0/100% 100%,
+ url("../assets/sky-grid.png") -4px -4px/56px 56px,var(--bg)}
 .hud-gain {position:relative;float:right;padding:10px 18px;color:var(--xp);background:var(--bg);font:bold 20px var(--font-mono);pointer-events:none}
 .hud-award {display:none}
 :where(:root:not([data-motion="reduced"])) .shell :is(.od-meter,.bar,.segments)>i {position:relative;overflow:hidden;transform-origin:left}
