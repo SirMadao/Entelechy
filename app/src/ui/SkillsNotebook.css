@@ -57,3 +57,31 @@
 .nb-main p[role=status] { margin-top: 14px; }
 .nb-start .nb-progress { flex: 1 1 12rem; margin: 0; }
 .nb-lead { margin-bottom: 18px; }
+
+/* Each section remains a link. Its chevron independently reveals the pages. */
+.skills .nb .nb-browse { display: none; }
+.frame .shell .nb-side.panel { overflow-x: hidden; scrollbar-gutter: stable; }
+.nb-folder, .nb-files li { display: flex; align-items: center; min-width: 0; }
+.nb-folder[data-active=true] { box-shadow: inset 3px 0 var(--skill); background: var(--strip); }
+.skills .nb-folder a, .skills .nb-side .nb-files a {
+  flex: 1; min-width: 0; padding: 6px 8px; justify-content: flex-start;
+}
+.nb-folder a span { flex: 1; min-width: 0; }
+.nb-folder a svg, .nb-remove svg, .nb-folder button svg { width: 18px; height: 18px; flex: none; margin: 0; }
+.nb-folder a svg { color: var(--skill); }
+.frame .skills .nb .nb-folder button, .frame .skills .nb button.nb-remove {
+  width: var(--target); height: var(--target); flex: none; padding: 0;
+  color: var(--text-muted); border-color: transparent; background: transparent;
+}
+.nb-folder [aria-expanded=true] svg { transform: rotate(90deg); }
+.skills .nb-side .nb-files { margin-left: 22px; padding-left: 8px; border-left: 1px solid var(--line-control); }
+.skills .nb-empty { padding: 6px 0 12px 44px; color: var(--text-muted); font-size: 14px; }
+.frame .skills .nb button.nb-remove:is(:hover,:focus-visible), .frame .skills .nb .nb-delete {
+  color: var(--danger); border-color: var(--danger);
+}
+.skills .nb .nb-bar { flex-wrap: wrap; }
+.skills .nb .nb-delete { margin-left: auto; }
+@media (max-width: 930px) {
+  .skills .nb .nb-browse { display: flex; }
+  .frame .shell .nb-side.panel[data-expanded=true] { display: block; position: static; max-height: 55dvh; }
+}
