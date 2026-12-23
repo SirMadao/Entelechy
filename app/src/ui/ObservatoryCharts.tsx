@@ -27,7 +27,7 @@ export interface ThinRow { title: string; have?: number; need?: number; unit?: s
 
 export function Thin({ row: r }: { row: ThinRow }) {
   return (
-    <div className="obs-thin">
+    <div className="obs-thin empty-state">
       <div>
         <h3>{r.title}</h3>
         <b className="cyan mono">{r.need ? `${r.have} of ${r.need} ${r.unit}` : r.note}</b>

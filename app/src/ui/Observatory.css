@@ -155,7 +155,7 @@
   .obs-top { flex-wrap: nowrap; gap: var(--space-2); }
   .obs-week { gap: 0; }
   .obs-week strong { min-width: 0; font-size: 13px; }
-  .obs-week button { width: 36px; }
+  .obs-week button { width: var(--target); }
   .obs-paper { flex-direction: column; align-items: stretch; gap: var(--space-2); }
   .obs-grid, .obs-split { grid-template-columns: minmax(0, 1fr); }
   .obs-grid > .panel { padding: var(--space-4); }
@@ -180,4 +180,19 @@
 @media (max-width: 480px) {
   .obs-go { flex-wrap: wrap; }
   .obs-go .primary { width: 100%; }
+}
+
+.obs .obs-week button {
+  border: 1px solid var(--line-control);
+  background: var(--socket);
+  flex: none;
+}
+.obs-top .obs-week strong { padding-inline: var(--space-2); }
+.obs .obs-thin .mono { font-variant-numeric: tabular-nums; }
+.frame .shell .obs .obs-thin { border-top: none; gap: var(--space-3); }
+@media (max-width: 600px) {
+  .obs .obs-top { flex-wrap: wrap; }
+  .obs-top .obs-pick { width: 100%; }
+  .obs .obs-week { width: 100%; justify-content: space-between; }
+  .obs-top .obs-week strong { font-size: 15px; }
 }

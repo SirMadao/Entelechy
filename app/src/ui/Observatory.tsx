@@ -361,7 +361,7 @@ function NextWeek({ o, suggested }: { o: Figures; suggested: Suggestion[] }) {
   return (
     <Panel wide title="My plan for next week" side={drafts.length > 0 && <button onClick={() => setEditing((e) => !e)}>{editing ? "Done" : "Edit plan"}</button>}>
       <h3>{weekText(monday, "long")}</h3>
-      {plan.length === 0 ? <p>{mine ? "You removed every suggestion." : "No suggestions yet. They come from your papers, exams and revision time."}</p> : (
+      {plan.length === 0 ? <p className="empty-state">{mine ? "You removed every suggestion." : "No suggestions yet. They come from your papers, exams and revision time."}</p> : (
         <ul className="obs-plan">
           {plan.map((s, i) => (
             <li key={`${s.activityId}${s.text}`}>
@@ -465,13 +465,13 @@ export default function Observatory() {
     <div className="obs">
       <div className="obs-top">
         <nav aria-label="Observatory">{TABS.map(([id, name]) => <a key={id} href={linkTo(id)} aria-current={id === tab ? "page" : undefined}>{name}</a>)}</nav>
-        <select className="obs-pick" aria-label="Screen" value={tab} onChange={(e) => { location.hash = linkTo(e.target.value as Tab); }}>
+        <select className="obs-pick" aria-label="Observatory screen" value={tab} onChange={(e) => { location.hash = linkTo(e.target.value as Tab); }}>
           {TABS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
         {tab !== "graphs" && <div className="obs-week" role="group" aria-label="Week">
-          <button aria-label="Week before" onClick={() => setBack((n) => n + 1)}>‹</button>
+          <button title="Previous week" aria-label="Week before" onClick={() => setBack((n) => n + 1)}>‹</button>
           <strong aria-live="polite">{weekText(monday)}</strong>
-          <button aria-label="Week after" disabled={back === 0} onClick={() => setBack((n) => Math.max(0, n - 1))}>›</button>
+          <button title="Next week" aria-label="Week after" disabled={back === 0} onClick={() => setBack((n) => Math.max(0, n - 1))}>›</button>
         </div>}
       </div>
       <div key={tab}>
