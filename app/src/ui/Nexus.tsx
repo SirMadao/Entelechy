@@ -11,7 +11,7 @@ import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
 import { noteAsked } from "../nexus/briefing";
 import { readyCalendar } from "../nexus/calendar";
-import { canSpeak, listen, listenPrivacy, setVoicePrefs, speak, stopSpeaking, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
+import { canSpeak, listen, listenPrivacy, prepareSpeech, setVoicePrefs, speak, stopSpeaking, unlockSpeech, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
 import { Mic, Orb as OrbView } from "./NexusOrb";
 import { NexusSchedule } from "./NexusSchedule";
 import { Source } from "./NexusSource";
@@ -173,6 +173,7 @@ export function Nexus() {
       if(!spoken||session.current!==id) return;
       begun=true;
       setPhase("Speaking");
+      prepareSpeech(sentence);
       speech=speech.then(()=>session.current===id?speak(sentence):undefined).catch(()=>{});
     }
     try {
@@ -228,6 +229,7 @@ export function Nexus() {
    */
   async function talk(followUp=0){
     reset();
+    unlockSpeech();
     const id=session.current;
     setInput(""); setError(""); setPhase("Listening");
     try {
@@ -328,8 +330,9 @@ export function Nexus() {
         // Short phrases avoid a single long browser utterance cutting out.
         const phrases=review.split(/(?<=[.!?;])\s+|\n+/).flatMap(sentence=>
           sentence.match(/.{1,135}(?:\s+|$)|\S+/gu) ?? []);
-        for(const phrase of phrases){
+        for(const [i,phrase] of phrases.entries()){
           if(id!==session.current)return;
+          if(phrases[i+1])prepareSpeech(phrases[i+1]!);
           await speak(phrase.trim());
         }
       } catch {

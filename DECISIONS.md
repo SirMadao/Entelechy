@@ -52,6 +52,20 @@ Consequences: what this commits us to.
 
 ---
 
+## D-091: Nexus speaks with a paid ElevenLabs voice, and falls back to the free one
+Date: 2026-12-23 · Status: the service, plan and voice are Dan's choice; the details are Claude's and open to change · Source: Dan ("i want more natural voices like a human is speaking", "yh ill pay 1 dollar for first month", "bought it i like this")
+Decision:
+1. **ElevenLabs Starter** ($1 for the first month, then $6) speaks Nexus's replies, briefings and the weekly review. The voice is "Jarvis" from its Voice Library.
+2. **No copies of actors.** ElevenLabs only lets people share a [verified clone of their own voice](https://elevenlabs.io/docs/help-center/product/voices/voice-cloning/can-i-create-a-professional-voice-clone-of-someone-elses-voice), so this is its uploader's own voice in that style.
+3. **The key is a Worker secret** (`ELEVENLABS_API_KEY`) and never reaches a device or this repository. Only paired devices can ask for speech.
+4. **Only the words to be spoken are sent.** What Dan says is not, and nor are his records.
+5. **Made to last:** the cheapest model (Flash v2.5), and lines already paid for are kept in D1 (up to 40 MB, two months unused) so repeats are free. Settings shows the credits left.
+6. **The free voice takes over** when the credits run out, or a line fails or takes over 3 seconds. Picking a free voice in Settings turns the paid one off on that device.
+
+Options considered: the browser's voices (free, but not natural enough for Dan); open voices run by Entelechy (needs a computer that is always on, or a large download on each device); ElevenLabs' George and Daniel (they [stop on 31 December 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)).
+What would make it wrong: the voice may carry a credit multiplier set by its owner, which would use the month up faster. Checked against a stand-in only, so the first real lines need listening to.
+Consequences: names, times and to-dos in Nexus's replies reach ElevenLabs, which may keep them in the account's history.
+
 ## D-090: Nexus does everyday actions at once when asked aloud
 Date: 2026-12-23 · Status: built on Dan's request ("let nexus do more by voice"); the details are Claude's and open to change
 Decision:

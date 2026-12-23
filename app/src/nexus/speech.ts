@@ -8,11 +8,13 @@
  *   may send the audio to its own maker to transcribe (Google in Chrome,
  *   Apple in Safari on iPhone); `listenPrivacy()` says which, so the screen
  *   can tell Dan. Entelechy itself never receives or keeps audio.
- * - Speaking uses speechSynthesis, which runs on the device.
+ * - Speaking uses Nexus's paid voice through the Worker (D-091), and falls
+ *   back to the browser's own speechSynthesis, which is free.
  *
  * Only what Dan said, as text, goes on to Nexus.
  */
 import { splitWake, WAKE_WINDOW_MS } from "../../../shared/src/nexus/wake";
+import { paidLevel, playPaid, preparePaid, stopPaid, unlockPaid } from "./paidVoice";
 
 /** The parts of SpeechRecognition used here (not yet in TypeScript's DOM types). */
 interface Recognition extends EventTarget {
@@ -244,7 +246,12 @@ export const MIN_RATE = 0.8;
 export const MAX_RATE = 1.8;
 
 /** Dan's voice settings (kept in the meta table as "nexus.voice"; loaded by the screen). */
-export interface VoicePrefs { name?: string; rate?: number }
+export interface VoicePrefs {
+  name?: string;
+  rate?: number;
+  /** Always use the browser's free voice, never the paid one (D-091). */
+  free?: boolean;
+}
 let prefs: VoicePrefs = {};
 export const VOICE_KEY = "nexus.voice";
 export function setVoicePrefs(p: VoicePrefs | undefined) { prefs = { ...(p ?? {}) }; }
@@ -297,13 +304,28 @@ export function speechLevel(now: number, s: { since: number; lastWord: number; w
 }
 
 /** The current glow level of Nexus's voice (0 when silent). */
-export const voiceLevel = () => speechLevel(performance.now());
+export const voiceLevel = () => paidLevel() ?? speechLevel(performance.now());
+
+/** Counts lines started or stopped, so a line still loading knows it is no longer wanted. */
+let turn = 0;
+
+/** Gets a line ready that will be spoken next, so there is no gap before it. */
+export function prepareSpeech(text: string) { if (canSpeak() && !prefs.free) preparePaid(text); }
+/** Call from a tap that leads to Nexus speaking (iPhones block sound otherwise). */
+export function unlockSpeech() { if (canSpeak() && !prefs.free) unlockPaid(); }
 
 /** Reads Nexus's reply aloud. Resolves when it finishes (or straight away if speech is unavailable). */
 export async function speak(text: string, opts: { rate?: number; voice?: string } & SpeakEvents = {}): Promise<void> {
   if (!canSpeak() || !text.trim()) return;
-  speechSynthesis.cancel();
+  stopSpeaking();
+  const mine = turn;
+  const wanted = () => mine === turn;
+  if (!prefs.free) {
+    unlockPaid();
+    if (await playPaid(text, clampRate(opts.rate ?? prefs.rate), wanted, opts.onStart)) return opts.onEnd?.();
+  }
   const v = pickVoice(await loadVoices(), opts.voice ?? prefs.name);
+  if (!wanted()) return opts.onEnd?.();
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
     if (v) u.voice = v;
@@ -334,7 +356,11 @@ export async function speak(text: string, opts: { rate?: number; voice?: string 
   });
 }
 
-export const stopSpeaking = () => { if (canSpeak()) speechSynthesis.cancel(); };
+export function stopSpeaking() {
+  turn++;
+  stopPaid();
+  if (canSpeak()) speechSynthesis.cancel();
+}
 
 /* ---------- "Hey Nexus" ---------- */
 
