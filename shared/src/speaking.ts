@@ -21,16 +21,16 @@ export const AREAS: readonly Area[] = [...MEASURED, ...JUDGED];
 export const MARKS = ["weak", "ok", "strong"] as const;
 export type Mark = (typeof MARKS)[number];
 
-/** `step` is the speaking plan's step that practises it (skill-plans.ts). */
-export const AREA_INFO: Record<Area, { name: string; step: string }> = {
-  pace: { name: "Pace", step: "Pacing" },
-  fillers: { name: "Avoiding fillers", step: "Pauses" },
-  pauses: { name: "Pauses", step: "Pauses" },
-  opening: { name: "Opening", step: "Final talk" },
-  structure: { name: "Structure", step: "Structure" },
-  clarity: { name: "Clear explaining", step: "Explain" },
-  story: { name: "Storytelling", step: "Story" },
-  ending: { name: "Ending", step: "Final talk" },
+/** `step` is the speaking plan's step that practises it (skill-plans.ts). `short` fits round the radar. */
+export const AREA_INFO: Record<Area, { name: string; short: string; step: string }> = {
+  pace: { name: "Pace", short: "Pace", step: "Pacing" },
+  fillers: { name: "Avoiding fillers", short: "Fillers", step: "Pauses" },
+  pauses: { name: "Pauses", short: "Pauses", step: "Pauses" },
+  opening: { name: "Opening", short: "Opening", step: "Final talk" },
+  structure: { name: "Structure", short: "Structure", step: "Structure" },
+  clarity: { name: "Clear explaining", short: "Clarity", step: "Explain" },
+  story: { name: "Storytelling", short: "Story", step: "Story" },
+  ending: { name: "Ending", short: "Ending", step: "Final talk" },
 };
 
 export interface Measures {
@@ -159,10 +159,13 @@ export function measuredPoints(f: Pick<TalkFeedbackBody, "measures" | "lines">):
 export const RECENT_TALKS = 6;
 export const TALKS_NEEDED = 3;
 export interface Trait { area: Area; marks: Mark[]; count: number; of: number; trend: "up" | "down" | null }
+const mean = (list: readonly Mark[]) => list.reduce((n, m) => n + MARKS.indexOf(m), 0) / list.length;
+/** The mark an average comes to: the same limits as strengths and weaknesses. */
+const overall = (score: number): Mark => (score >= STRONG_FROM ? "strong" : score <= WEAK_TO ? "weak" : "ok");
+const STRONG_FROM = 1.5, WEAK_TO = 0.8;
 /** `talks` oldest first. An area counts once it has been marked in three of the last six. */
 export function traits(talks: readonly TalkFeedbackBody[]): { of: number; strengths: Trait[]; weaknesses: Trait[] } {
   const recent = talks.slice(-RECENT_TALKS).map(marksOf);
-  const mean = (list: readonly Mark[]) => list.reduce((n, m) => n + MARKS.indexOf(m), 0) / list.length;
   const rows = AREAS.flatMap((area) => {
     const marks = recent.flatMap((r) => r[area] ?? []);
     if (marks.length < TALKS_NEEDED) return [];
@@ -173,9 +176,30 @@ export function traits(talks: readonly TalkFeedbackBody[]): { of: number; streng
   const trait = (is: Mark) => ({ score: _, ...r }: (typeof rows)[number]): Trait => ({ ...r, count: r.marks.filter((m) => m === is).length });
   return {
     of: recent.length,
-    strengths: rows.filter((r) => r.score >= 1.5).sort((a, b) => b.score - a.score).slice(0, 3).map(trait("strong")),
-    weaknesses: rows.filter((r) => r.score <= 0.8).sort((a, b) => a.score - b.score).slice(0, 3).map(trait("weak")),
+    strengths: rows.filter((r) => r.score >= STRONG_FROM).sort((a, b) => b.score - a.score).slice(0, 3).map(trait("strong")),
+    weaknesses: rows.filter((r) => r.score <= WEAK_TO).sort((a, b) => a.score - b.score).slice(0, 3).map(trait("weak")),
   };
+}
+
+/** `score` is 0 to 100 for drawing: all weak sits a third of the way out, all OK two thirds, all strong at the edge. */
+export interface RadarArea { area: Area; marks: Mark[]; mark: Mark | null; score: number | null }
+/** The order round the radar: a talk from start to end, then how it was said. */
+export const RADAR_AREAS: readonly Area[] = [...JUDGED, ...MEASURED];
+/**
+ * Every area over the last six talks, from the first talk on. An area no talk
+ * was marked in (a story, usually) has no score, which is not the same as weak.
+ * `past` is the six talks before those, once there are three of them.
+ */
+export function speakingRadar(talks: readonly TalkFeedbackBody[]): { of: number; areas: RadarArea[]; past: (number | null)[] | null } {
+  const read = (list: readonly TalkFeedbackBody[]) => {
+    const each = list.map(marksOf);
+    return RADAR_AREAS.map((area): RadarArea => {
+      const marks = each.flatMap((m) => m[area] ?? []);
+      return marks.length ? { area, marks, mark: overall(mean(marks)), score: Math.round(((mean(marks) + 1) / MARKS.length) * 100) } : { area, marks, mark: null, score: null };
+    });
+  };
+  const recent = talks.slice(-RECENT_TALKS), before = talks.slice(-2 * RECENT_TALKS, -RECENT_TALKS);
+  return { of: recent.length, areas: read(recent), past: before.length >= TALKS_NEEDED ? read(before).map((a) => a.score) : null };
 }
 
 /* ---------- what the AI is asked ---------- */

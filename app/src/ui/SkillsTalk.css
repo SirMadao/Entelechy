@@ -21,4 +21,9 @@
 .skills details + p { margin-top: var(--space-2); }
 .tk-lines li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: baseline; gap: 8px; padding: 4px 0; }
 .tk-marks { display: flex; gap: 5px; } .tk-marks i { width: 9px; height: 22px; background: #3f6885; } .tk-marks [data-mark=strong] { background: var(--good); } .tk-marks [data-mark=weak] { background: var(--xp); }
+.tk-radar-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--space-5); }
+.tk-radar-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 6px 0 14px; } .tk-radar-mark strong { font: 700 32px/1.1 var(--font-mono); } .tk-radar-mark [data-mark=strong] { color: var(--good); } .tk-radar-mark [data-mark=weak] { color: var(--xp); }
+.tk-radar .ath-axis b { font-size: 14px; } .tk-radar [data-tone=strong] b { color: var(--good); } .tk-radar [data-tone=weak] b { color: var(--xp); } .tk-radar [data-tone=none] b { color: var(--text-muted); }
+.skills .tk-radar p + p { margin-top: var(--space-2); } .skills .tk-radar .tk-radar-note { margin-top: var(--space-4); font-size: 14px; }
+@media (max-width: 760px) { .tk-radar-pair { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
 @media (max-width: 620px) { .tk-counts { grid-template-columns: minmax(0, 1fr); } }
