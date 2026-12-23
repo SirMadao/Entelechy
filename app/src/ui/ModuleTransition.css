@@ -1,5 +1,5 @@
-/* Keep the shorter module sequence independent of the Nexus intro. */
-:is(.module-transition,.nx-intro) {
+/* Nexus reuses the instrument nameplate. */
+.nx-intro {
   --delay:80ms;
   --identify:400ms;
   --thin:calc(var(--space-1) / 2);
@@ -8,42 +8,11 @@
   will-change:opacity;
   animation:module-fade 640ms both;overflow:hidden;
 }
-/* Two doors shut over the old module, name the new one, then slide apart. */
-.module-transition {
-  --delay:0ms;
-  --identify:260ms;
-  background:none;
-  animation:module-hold 560ms both;
-  will-change:auto;
-}
-.module-door {
-  position:absolute;inset:0 50% 0 0;will-change:transform;
-  background:linear-gradient(90deg,transparent 70%,#51deff14),var(--bg);
-  border-right:var(--thin) solid var(--accent);
-  animation:module-door 310ms 250ms cubic-bezier(.62,0,.2,1) both;
-  --open:-102%;
-}
-.module-door::after {
-  content:"";position:absolute;inset:0 0 0 auto;width:var(--space-4);opacity:.5;
-  background:repeating-linear-gradient(0deg,var(--line-panel) 0 var(--space-2),transparent var(--space-2) var(--space-5));
-}
-.module-door + .module-door {inset:0 0 0 50%;scale:-1 1;--open:-102%}
-.module-transition::before {
-  max-width:calc(20 * var(--target));
-  max-height:calc(14 * var(--target));
-  margin:auto;
-}
-:is(.module-transition,.nx-intro)::before {
+.nx-intro::before {
   content:"";position:absolute;inset:0;animation:module-grid var(--identify) var(--delay) both;
   background:linear-gradient(var(--line) var(--radius),transparent var(--radius)),linear-gradient(90deg,var(--line) var(--radius),transparent var(--radius));
   background-size:calc(2 * var(--space-4)) calc(2 * var(--space-4));mask-image:radial-gradient(ellipse,var(--bg),transparent 70%);
 }
-.module-reticle {
-  will-change:transform,opacity;
-  position:absolute;width:min(88vw,65dvh,calc(12 * var(--target)));color:var(--accent);
-  animation:module-ring var(--identify) var(--delay) cubic-bezier(.18,.8,.24,1) both;
-}
-.module-reticle g {transform-origin:center;animation:module-counter var(--identify) var(--delay) ease-out both}
 .module-lock {
   position:relative;display:grid;place-items:center;width:min(92vw,calc(12 * var(--target)));
   padding:var(--space-4) var(--space-2);background:linear-gradient(90deg,transparent,var(--panel) 14% 86%,transparent);
@@ -70,15 +39,8 @@
   background:linear-gradient(90deg,transparent 28%,var(--accent) 46%,var(--accent-bright) 50%,var(--accent) 51%,transparent 59%);
   animation:module-glint var(--identify) var(--delay) both;
 }
-@keyframes module-hold {from,to{opacity:1}}
-@keyframes module-door {to{transform:translateX(var(--open))}}
 @keyframes module-fade {0%,75%{opacity:1}100%{opacity:0}}
 @keyframes module-grid {0%,100%{opacity:0}25%,75%{opacity:.24}}
-@keyframes module-ring {0%{transform:scale(1.14) rotate(-24deg);opacity:0}30%,72%{opacity:.76}100%{transform:rotate(8deg);opacity:0}}
-@keyframes module-counter {from{transform:rotate(48deg)}to{transform:rotate(-24deg)}}
 @keyframes module-title {0%,100%{opacity:0}20%,80%{opacity:1}}
 @keyframes module-lock {0%,100%{transform:scaleX(1.12);opacity:0}25%,78%{transform:none;opacity:1}}
 @keyframes module-glint {from{transform:translateX(-45%)}to{transform:translateX(45%)}}
-:where(:root[data-motion="reduced"]) .module-transition {display:none}
-:where(:root:not([data-motion="reduced"]))[data-switching]::after {content:"";position:fixed;inset:0;background:var(--bg);z-index:205;pointer-events:none}
-html[data-switching] .hud-ripple,body:has(.module-transition) .hud-ripple {display:none}

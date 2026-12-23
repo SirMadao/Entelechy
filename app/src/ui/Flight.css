@@ -1,5 +1,5 @@
 .flight {position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:#010407;isolation:isolate;overflow:hidden;animation:lift-off 1.48s both;pointer-events:auto}
-.flight::before {content:"";position:absolute;inset:0;background:linear-gradient(#3edbff1a 1px,transparent 1px),linear-gradient(90deg,#3edbff1a 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(ellipse,#000,transparent 70%);animation:grid-wake 1.25s both}
+.flight::before {content:"";position:absolute;inset:0;background:linear-gradient(#3edbff1a 1px,transparent 1px),linear-gradient(90deg,#3edbff1a 1px,transparent 1px);background-size:36px 36px;mask-image:radial-gradient(ellipse,#000,transparent 70%);}
 .flight strong {position:relative;font:700 clamp(18px,4.6vw,58px) var(--font-display);letter-spacing:.38em;padding-left:.38em;color:#ebfcff;background:#020b13;padding-block:14px}
 .flight span {animation:letter-on .12s backwards}
 .flight button {position:absolute;right:24px;bottom:24px;pointer-events:auto}
@@ -12,24 +12,10 @@
 .xp-spark {width:4px;height:4px;background:var(--xp);box-shadow:0 0 8px var(--xp)}
 .exit-row {background:var(--panel);padding:8px;overflow:hidden;transform-origin:top}
 .shell .od-stat {display:inline-block}
-:root:not([data-motion=reduced]) .shell .panel:not(.primary)::after {
-  content:"";position:absolute;top:-1px;left:1%;width:14%;height:1px;pointer-events:none;
-  background:linear-gradient(90deg,transparent,#baffff,transparent);box-shadow:0 0 5px #51deff80;
-  animation:edge-run 7s var(--entry,0s) infinite both;
-}
-:root:not([data-motion=reduced]) .shell .top h1 {position:relative}
-:root:not([data-motion=reduced]) .shell .top h1::after {content:"";position:absolute;inset:0 auto 0 0;width:14%;pointer-events:none;background:linear-gradient(110deg,transparent 28%,#60edff44, #ffb55726,transparent 70%);animation:chromatic .6s both}
-:root:not([data-motion=reduced]) .od-identity .od-crest {animation:crest-light 3.8s alternate infinite}
 :root:not([data-motion=reduced]) .shell .panel:has(.reactor) {isolation:isolate}
 @keyframes lift-off {0%,76%{opacity:1}100%{opacity:0}}
-@keyframes grid-wake {from{transform:translateX(-32%);opacity:0}to{transform:none;opacity:1}}
 @keyframes register {from{transform:scale(.5) rotate(-50deg);opacity:0}to{transform:rotate(20deg)}}
 @keyframes letter-on {from{opacity:0}}
-@keyframes edge-run {0%,66%{opacity:0;transform:none}72%,84%{opacity:1}96%,100%{transform:translateX(600%);opacity:0}}
-@keyframes chromatic {from{opacity:0}40%{opacity:1}to{opacity:0;transform:translateX(560%)}}
-@keyframes crest-light {to{opacity:.83}}
 
 :root:not([data-motion=reduced]) .shell [role=switch] {accent-color:var(--accent)}
 .shell .od-task .od-stat {letter-spacing:.04em}
-
-:root[data-motion=reduced] .module-transition {display:none!important}

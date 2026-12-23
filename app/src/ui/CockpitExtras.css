@@ -11,10 +11,8 @@
 .cockpit .transmission figcaption {margin-top:var(--space-2)}
 .cockpit .transmission figcaption a {color:inherit;text-decoration:none}
 .cockpit .transmission figcaption a:hover {text-decoration:underline}
-:root:not([data-motion=reduced]) .transmission blockquote span {animation:transmit 80ms backwards}
 :root:not([data-motion=reduced]) .week .day i {animation:week-rise 440ms backwards}
 :root:not([data-motion=reduced]) .habit .lit {transform-origin:24px 34px;animation:ember 1s infinite alternate}
-@keyframes transmit {from{opacity:0}}
 @keyframes week-rise {from{transform:scaleY(0)}}
 @keyframes ember {to{opacity:.78;transform:scale(.94,1.12) rotate(4deg)}}
 
@@ -65,4 +63,21 @@
 .frame:has(.cockpit) :is(input,textarea,[contenteditable]:not([contenteditable="false"])) {
   -webkit-user-select:text;
   user-select:text;
+}
+
+/* Stationary dial graticule and gold progression rail. */
+.frame .cockpit .now-card {
+  background: radial-gradient(circle at 80% 50%, #117e9838, transparent 46%),
+    repeating-linear-gradient(90deg, #51deff08 0 1px, transparent 1px 24px), var(--glass);
+}
+.frame .cockpit .level {
+  border-top-color: var(--xp);
+  background: radial-gradient(circle at 15% 50%, #ffc15a14, transparent 50%), var(--glass);
+}
+.cockpit .level .xp-line { font-variant-numeric: tabular-nums; }
+.cockpit .session-bar .ss-icon { color: var(--accent); }
+.frame .cockpit .focus-summary { background: linear-gradient(115deg, #142943, var(--panel)); }
+@media (max-width:600px) {
+  .cockpit .cards, .cockpit .session-bar { gap: var(--space-3); }
+  .cockpit > * + * { margin-top: var(--space-3); }
 }

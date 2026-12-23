@@ -9,38 +9,23 @@
  linear-gradient(120deg,transparent,var(--bg) 55%,transparent),
  linear-gradient(#409fd512 1px,transparent 1px) -4px -4px/56px 56px,
  linear-gradient(90deg,#409fd512 1px,transparent 1px) -4px -4px/56px 56px,var(--bg)}
-.hud-number[data-count] {position:relative;display:inline-block}
-.hud-number[data-count] span {opacity:0}
-.hud-number[data-count]::after {position:absolute;inset:0;content:attr(data-count);text-align:right}
-.hud-ripple {position:fixed;pointer-events:none;width:82px;height:82px;margin:-41px;border-radius:50%;border:1px solid #83faff;box-shadow:inset 0 0 18px #4bcfff88;z-index:300}
 .hud-gain {position:relative;float:right;padding:10px 18px;color:var(--xp);background:var(--bg);font:bold 20px var(--font-mono);pointer-events:none}
 .hud-award {display:none}
-:where(:root:not([data-motion="reduced"])) .shell .panel::before {animation:hud-draw .55s .16s backwards}
-:where(:root:not([data-motion="reduced"])) .shell .top h1 {animation:hud-flicker .72s ease-in-out}
-:where(:root:not([data-motion="reduced"])) .shell .panel h2:not(.ath h2) {animation:hud-flicker .55s .19s ease-out}
-:where(:root:not([data-motion="reduced"])) .shell :is(.od-meter,.bar,.segments)>i {position:relative;overflow:hidden;transform-origin:left;animation:hud-fill .76s .18s backwards}
-:where(:root:not([data-motion="reduced"])) .shell :is(.od-meter,.bar)>i::after {content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 34%,#fff9,transparent 66%);animation:hud-sweep 1.25s .38s both}
+:where(:root:not([data-motion="reduced"])) .shell :is(.od-meter,.bar,.segments)>i {position:relative;overflow:hidden;transform-origin:left}
 :where(:root:not([data-motion="reduced"])) .shell .hud-second {transform-box:view-box;transform-origin:center;animation:hud-tick 12s linear infinite}
 :where(:root:not([data-motion="reduced"])) .shell .focus[data-running=true] .dial-light {animation:hud-live 2s ease-in-out infinite alternate}
 :where(:root:not([data-motion="reduced"])) .hud-gain {animation:hud-gain 1.42s both}
-:where(:root:not([data-motion="reduced"])) .hud-award {position:fixed;inset:0;display:grid;justify-items:center;align-content:center;gap:16px;pointer-events:none;
+:where(:root:not([data-motion="reduced"])) .hud-award {position:fixed;inset:0;margin:auto;width:min(92vw,480px);height:fit-content;display:grid;justify-items:center;align-content:center;gap:16px;pointer-events:none;
    background:radial-gradient(ellipse,#0f3453ee,#010916f5 72%);animation:hud-reveal 1.75s both;text-align:center;padding:20px}
 :where(:root:not([data-motion="reduced"])) .hud-award svg {width:min(32vw,175px);height:auto;color:var(--xp);filter:drop-shadow(0 0 14px #ffb74388)}
 :where(:root:not([data-motion="reduced"])) .hud-award small {color:var(--xp);text-transform:uppercase;letter-spacing:.22em;font:700 14px var(--font-mono)}
 :where(:root:not([data-motion="reduced"])) .hud-award strong {font:bold clamp(23px,4vw,52px) var(--font-mono);text-shadow:0 0 30px #44dfff}
-:where(:root:not([data-motion="reduced"])) .hud-award::before,:where(:root:not([data-motion="reduced"])) .hud-gain::before {content:"";position:absolute;inset:0;margin:auto;width:min(95vw,650px);aspect-ratio:1;
+:where(:root:not([data-motion="reduced"])) .hud-award::before,:where(:root:not([data-motion="reduced"])) .hud-gain::before {content:"";position:absolute;inset:0;margin:auto;width:min(76vw,340px);aspect-ratio:1;
    background:repeating-conic-gradient(#ffcc66aa 0deg .3deg,transparent .4deg 8deg);
    mask-image:radial-gradient(closest-side,transparent 42%,black 60%,transparent 90%);animation:hud-burst .96s both}
 :where(:root:not([data-motion="reduced"])) .hud-gain::before {width:160px;left:50%;translate:-50%}
 :where(:root:not([data-motion="reduced"])) .hud-award+.od-toast {position:relative;animation: hud-notice .28s 1.7s backwards}
  @keyframes hud-notice {from{opacity:0;transform:translateY(8px) scale(0)}8%{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(hover:hover){
- .shell .panel:hover {border-color:#47c6ec91;box-shadow:inset 0 0 20px #2bcfff0a,0 0 14px #25cfff16}
- .shell :is(.od-line,.od-task,.focus-row,li):hover {box-shadow:inset 2px 0 var(--accent),inset 0 0 20px #39caff15}
- .shell button:enabled:hover {box-shadow:0 0 14px #31caff40,inset 0 0 10px #42cbff18}
-}
-@keyframes hud-draw {from{opacity:.2;transform:scale(.99)}}
-@keyframes hud-flicker {0%,25%,42%{opacity:.7}18%,35%,100%{opacity:1}}
 @keyframes hud-fill {from{transform:scaleX(0)}}
 @keyframes hud-sweep {from{transform:translateX(-110%)}to{transform:translateX(110%)}}
 @keyframes hud-tick {to{transform:rotate(360deg)}}
@@ -52,7 +37,6 @@
 :is([data-background],[data-sleep]), :is([data-background],[data-sleep]) *,
 :is([data-background],[data-sleep]) :is(*)::before,:is([data-background],[data-sleep]) :is(*)::after,
 [data-sleep]::before,[data-sleep]::after {animation-play-state:paused!important}
-.shell :is(.od-line,.focus-row,tbody tr,li):hover {background-color:#143248;box-shadow:inset 2px 0 var(--accent)}
 
 /* The Nexus portal covers the entire page. Preserve scroll extent without
    laying out or painting every instrument under the modal. */

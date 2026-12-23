@@ -1,3 +1,4 @@
+import { EmptyState } from "./Shell";
 import { InstrumentLayer, ReactorSweep, ServoJaws } from "./ReactorSweep";
 import "./Sanctuary.css";
 import { liveQuery } from "dexie";
@@ -341,7 +342,7 @@ export function Sanctuary() {
 
       <div className="mode-details">
       <div className="length-entry" data-inactive={!!open || pomodoro || plan === null}>
-        <div className="presets">{[25,50,90].map(n => <button key={n} aria-pressed={typed === n} onClick={() => choosePlan(n)}>{n} min</button>)}</div>
+        <div className="presets" role="group" aria-label="Timer duration">{[25,50,90].map(n => <button key={n} aria-pressed={typed === n} onClick={() => choosePlan(n)}>{n} min</button>)}</div>
         <label>Custom length
           <input aria-label="Custom length" aria-describedby="length-help" aria-invalid={invalidLength}
             placeholder="45, 1h30 or 1:30" value={lengthText ?? String(plan)}
@@ -365,7 +366,7 @@ export function Sanctuary() {
       {pomodoro && <p className="muted">25 min focus · 5 min break</p>}
       </div>
       <div className="study-subject" role="group" aria-label="Working on, optional">
-        <span className="muted">Working on <small>optional</small></span>
+        <span className="muted">Working on <small>(optional)</small></span>
         {BLOCK_SUBJECTS.map(s => <button key={s} aria-label={s} aria-pressed={studySubject === s} disabled={!me || (!!open && !studying)}
           onClick={() => pickSubject(studySubject === s ? null : s)}>{shortSubject(s)}</button>)}
         {practice.map(a => <button key={a.id} aria-label={"Practise " + a.name} aria-pressed={subject?.id === a.id} disabled={!me || !!open}
@@ -419,7 +420,7 @@ export function Sanctuary() {
           ))}
         </div>
         <div className="focus-sum muted"><span>04:00</span><span>04:00 next day</span></div>
-        {!rows.length && <p className="muted">No focus recorded today.</p>}
+        {!rows.length && <EmptyState>No focus recorded today.</EmptyState>}
         <button className="interval-toggle" aria-expanded={intervals} onClick={() => setIntervals(!intervals)}>
           {intervals ? "Hide" : "Show"} intervals
           <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
@@ -430,7 +431,7 @@ export function Sanctuary() {
       </section>
       <section className="panel">
         <h2>Recent sessions</h2>
-        {!rows.length && <span className="muted">No sessions yet today.</span>}
+        {!rows.length && <EmptyState>No sessions yet today.</EmptyState>}
         {rows.map(({ session, activity, ms, parts }) =>
           <div className="focus-row" key={session.id}>
             <span className="muted">{timeOfDay(parts[0]!.start)}</span>

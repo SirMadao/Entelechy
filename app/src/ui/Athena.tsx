@@ -21,7 +21,7 @@ import { ReadingPage } from "./AthenaReading";
 import { duration } from "./format";
 import { Icon } from "./Icon";
 import { useNamePage } from "./pageTitle";
-import { Loading } from "./Shell";
+import { EmptyState, Loading } from "./Shell";
 import { useStillHere } from "./stillHere";
 import "./Athena.css";
 
@@ -126,7 +126,7 @@ export default function Athena() {
         <nav aria-label="Athena sections">
           {TABS.map(([t, label]) => <a key={t} href={hrefs[t]} aria-current={t === tab ? "page" : undefined}>{label}</a>)}
         </nav>
-        <button className="primary" onClick={() => add(source ? { source: source.id } : {})}>+ Add <kbd aria-hidden="true">N</kbd></button>
+        <button className="primary" title="Add a book, link or entry (N)" onClick={() => add(source ? { source: source.id } : {})}>+ Add <kbd aria-hidden="true">N</kbd></button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div role="status" className="lib-saved">{saved && <>{saved.text} <a href={saved.href} onClick={() => setSaved(null)}>Open</a></>}</div>
@@ -157,7 +157,7 @@ const KIND: Record<EntryType, string> = { note: "Note", character: "Character", 
 /** Newest writing first as cards, with a button for more so a long library stays quick. */
 export function Writing({ ath, entries, empty, showSource = true }: { ath: Ath; entries: readonly Entry[]; empty: string; showSource?: boolean }) {
   const [shown, setShown] = useState(24);
-  if (!entries.length) return <p className="muted">{empty}</p>;
+  if (!entries.length) return <EmptyState>{empty}</EmptyState>;
   return <>
     <ul className="cards">{entries.slice(0, shown).map((e) => {
       const s = ath.sources.find((x) => x.id === e.source);
@@ -243,7 +243,7 @@ function Home({ ath }: { ath: Ath }) {
           </div>
         </div> : <div className="start"><h2>What are you reading?</h2>
           <p>Add a book or a link and your notes, characters and quotes will gather around it. You can also just write.</p>
-          <div className="acts"><button className="primary" onClick={() => ath.add({ kind: "book" })}>Add a book</button><button onClick={() => ath.add({ kind: "link" })}>Add a link</button><a className="button" href={hrefs.newNote("note")}>Just write</a></div>
+          <div className="acts"><button className="primary" onClick={() => ath.add({ kind: "book" })}>Add a book</button><button onClick={() => ath.add({ kind: "link" })}>Add a link</button><a className="button" href={hrefs.newNote("note")}>Write a note</a></div>
         </div>}
         <StarMap sources={ath.sources.filter((s) => !s.deleted)} entries={ath.entries} />
       </section>

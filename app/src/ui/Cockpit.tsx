@@ -39,7 +39,7 @@ import { googleStatus, listEvents, type CalEvent } from "../google";
 import { db, onNewRecords, sync } from "../state";
 import { clock, duration } from "./format";
 import { Icon } from "./Icon";
-import { Loading } from "./Shell";
+import { EmptyState, Loading } from "./Shell";
 
 /** How long Google events are shown before they are read again. */
 const GOOGLE_EVERY_MS = 5 * 60_000;
@@ -430,7 +430,7 @@ export function Cockpit() {
               {mine.state === "running"
                 ? <button className="primary" onClick={() => void act(() => pauseSession(db, mine.id))}>Pause</button>
                 : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
-              <button onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
+              <button title="End session" onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
             </>
           ) : !open && <a className="button primary" href="#/sanctuary?pick=1"><Icon name="sanctuary" />Choose an activity</a>}
         </div>
@@ -465,7 +465,7 @@ export function Cockpit() {
       <div className="cards lower">
         <section className="panel schedule" aria-labelledby="sch-title">
           <div className="panel-head"><h2 id="sch-title">Today's schedule</h2><a className="button od-chronos" href="#/chronos">Open Chronos →</a></div>
-          {plan.length === 0 ? <p className="muted">Nothing planned today. Plan blocks in Chronos.</p> : (
+          {plan.length === 0 ? <EmptyState>Nothing planned today. Plan blocks in Chronos.</EmptyState> : (
             <ul>
               {plan.map((p) => {
                 const live = p.from <= now && now < p.to;
@@ -486,7 +486,7 @@ export function Cockpit() {
           <h2 id="ac-title">Academy · {spec.name}</h2>
           {exam ? (
             <p className="exam-line"><strong className="exam-days cyan" data-testid="exam-days">{daysBetween(today, exam.day) === 0 ? "Today" : `${daysBetween(today, exam.day)} ${daysBetween(today, exam.day) === 1 ? "day" : "days"}`}</strong> to {spec.name} {exam.component} · {examDate(exam.day)} {exam.session}</p>
-          ) : <p className="muted">No exam dates ahead. Add them in Academy.</p>}
+          ) : <EmptyState>No exam dates ahead. Add them in Academy.</EmptyState>}
           {focus && focus.weak.length > 0 ? (
             <>
               <div className="cap">Revise next · marks lost</div>

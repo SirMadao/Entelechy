@@ -6,7 +6,7 @@ test("HUD responds to module changes and system motion settings",async({page})=>
   await page.goto("/#/cockpit");
   await expect(page.locator(".reactor .hud-second")).toHaveCSS("animation-name","hud-tick");
   await page.goto("/#/sanctuary");
-  await expect(page.locator(".module-lock span")).toHaveText(/Sanctuary/i);
+  await expect(page.locator(".top h1")).toHaveText(/Sanctuary/i);
   await page.getByRole("button",{name:"Start",exact:true}).click();
   const lamp=page.locator(".dial-light").first();
   await expect(lamp).toHaveCSS("animation-name","hud-live");

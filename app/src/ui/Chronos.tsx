@@ -623,12 +623,12 @@ export function Chronos() {
                   <i aria-hidden="true" />
                   <b>{a.name}</b>
                   <time>{a.defaultMin}m</time>
-                  <button className="more" aria-label={`Edit or delete ${a.name}`} onClick={(e) => { e.stopPropagation(); setEditor({ id: a.id }); }}>•••</button>
+                  <button className="more" title={`Edit or delete ${a.name}`} aria-label={`Edit or delete ${a.name}`} onClick={(e) => { e.stopPropagation(); setEditor({ id: a.id }); }}>Edit</button>
                 </li>
               ))}
             </ul>
             <button className="new" onClick={() => setEditor({ id: null })}>＋ New activity</button>
-            <p className="hint">{!items.length && !allDay.length && !gError && <strong>No timed blocks shown. </strong>}Drag an activity onto the day or select a time slot.</p>
+            <p className="hint">{!items.length && !allDay.length && !gError && <strong>No timed blocks shown. </strong>}{phone ? "Select an activity, then tap a time on the day." : "Drag an activity onto the day or select a time slot."}</p>
             </>}
           </section>
 
