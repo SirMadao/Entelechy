@@ -7,6 +7,8 @@
 // - Other files (scripts, styles, icons; their names change with each build)
 //   are served from the cache and refreshed in the background.
 const CACHE = "entelechy-app-v4";
+// What the focus timer's notifications should say, kept by the app (app/src/alerts.ts).
+const ALERTS = "entelechy-alerts";
 
 /** Saves the page and the scripts and styles it names. */
 async function savePage(cache) {
@@ -24,7 +26,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ALERTS).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
@@ -61,4 +63,30 @@ self.addEventListener("fetch", (event) => {
       return cached ?? fresh;
     }),
   );
+});
+
+// The server's push is only a wake-up with nothing in it (D-075). The words come
+// from this device: the newest alert that is due. iPhones require every push to
+// show something, so there is always a notification.
+self.addEventListener("push", (event) => {
+  event.waitUntil((async () => {
+    let due;
+    try {
+      const saved = await (await caches.open(ALERTS)).match("/alerts");
+      const list = saved ? await saved.json() : [];
+      due = list.filter((a) => a.at <= Date.now() + 15_000).pop();
+    } catch { /* fall back to the plain wording */ }
+    const { title, body, tag, silent } = due ?? { title: "Focus timer", body: "Open Sanctuary to see your session.", tag: "focus", silent: false };
+    await self.registration.showNotification(title, { body, tag, silent, icon: "/icon-192.png?v=2" });
+  })());
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (!open) return self.clients.openWindow("/#/sanctuary");
+    await open.focus();
+    open.postMessage({ type: "open-sanctuary" });
+  })());
 });

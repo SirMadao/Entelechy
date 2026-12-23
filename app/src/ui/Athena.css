@@ -1,4 +1,4 @@
-/* Athena (D-075): the V1 panels, with pages for reading and writing. */
+/* Athena (D-076): the V1 panels, with pages for reading and writing. */
 .athena {
   & :is(h3, p, ul) { margin: 0; padding: 0; }
   & ul { list-style: none; }

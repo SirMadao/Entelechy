@@ -1,5 +1,5 @@
 import { liveQuery } from "dexie";
-import { focusMs } from "../../../shared/src/timer";
+import { plannedEnd } from "../../../shared/src/timer";
 import { loadSessions, openSession, finishSession, type SessionView } from "../db/timer";
 import { getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
@@ -7,9 +7,13 @@ import { db, sync } from "../state";
 export const ROUND = "sanctuary.round";
 export type Round = { id: string; activityId: string; restUntil?: number };
 
+/** Minutes in a Pomodoro round and its break. */
+export const ROUND_MIN = 25;
+export const BREAK_MIN = 5;
+
+/** When the round ends. A round can't be past its length: it finishes by itself. */
 export function deadline(session: SessionView) {
-  const last = session.events[session.events.length - 1]!.at;
-  return last + 25 * 60000 - focusMs(session.events, last);
+  return plannedEnd(session.events, ROUND_MIN) ?? session.events[session.events.length - 1]!.at;
 }
 
 // Remain active across module changes. Recheck inside the transaction in case
@@ -31,7 +35,7 @@ export function watchRounds() {
           const session = await openSession(db);
           if (!session || session.id !== round?.id || session.state !== "running" || deadline(session) !== end) return;
           await finishSession(db, session.id, end);
-          await setMeta(db, ROUND, { ...round, restUntil: end + 5 * 60000 });
+          await setMeta(db, ROUND, { ...round, restUntil: end + BREAK_MIN * 60000 });
         });
         sync.soon();
       } catch (error) {

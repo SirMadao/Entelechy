@@ -18,7 +18,7 @@ export const MAX_QUOTE_AUTHOR = 60;
 export interface PracticeBody { domain: PracticeDomain; title: string; minutes: number }
 export interface PracticeItem extends PracticeBody { id: string; createdAt: number }
 
-/** A quote as first planned (D-020). Athena's entries replaced it (D-075) and still read any saved this way. */
+/** A quote as first planned (D-020). Athena's entries replaced it (D-076) and still read any saved this way. */
 export interface QuoteBody { text: string; author: string }
 
 /** The built-in Chronos/Sanctuary activity for each domain, so focus sessions show when Dan last practised. */

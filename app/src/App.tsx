@@ -13,6 +13,7 @@ import { AttentionPanel } from "./ui/AttentionPanel";
 import { DataPanel } from "./ui/DataPanel";
 import { DevicesPanel } from "./ui/DevicesPanel";
 import { MotionPanel } from "./ui/MotionPanel";
+import { watchAlerts } from "./alerts";
 import { watchRounds } from "./ui/rounds";
 import { Review } from "./ui/Review";
 import { Sanctuary } from "./ui/Sanctuary";
@@ -28,6 +29,7 @@ const PRELOAD_MS = 4000;
 
 export function App() {
   const route = useRoute();
+  useEffect(watchAlerts, []);
   useEffect(watchRounds, []);
   useEffect(() => sync.start(), []);
   useEffect(() => {

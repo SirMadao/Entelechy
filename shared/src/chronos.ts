@@ -32,7 +32,7 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "00000000-0000-7000-8000-000000000006", name: "Morning stretch", colour: "#9be37a", kind: "other", defaultMin: 10 },
   { id: "00000000-0000-7000-8000-000000000007", name: "Night stretch", colour: "#7aa8ff", kind: "other", defaultMin: 10 },
   { id: "00000000-0000-7000-8000-000000000008", name: "Workout", colour: "#ff9aa8", kind: "other", defaultMin: 45 },
-  // Athena's reading time (D-075).
+  // Athena's reading time (D-076).
   { id: "00000000-0000-7000-8000-00000000000a", name: "Reading", colour: "#e6b8ff", kind: "other", defaultMin: 30 },
 ];
 /**

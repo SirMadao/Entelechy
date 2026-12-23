@@ -46,7 +46,7 @@ Consequences: what this commits us to.
 
 ---
 
-## D-075: Athena is a free-form library for notes, characters, articles and quotes
+## D-076: Athena is a free-form library for notes, characters, articles and quotes
 Date: 2026-12-22 · Status: built on Dan's request; Dan set points 1, 5 and 6, the rest is Claude's and open to change · Source: Dan ("I just want to make notes on books analyze characters and notes on substack articles. I want to have freedom with it"), ChatGPT's specification and mock-ups · Research: [R13](research/R13-athena.md)
 Decision:
 1. **Four things to write or save:** notes, characters, quotes, and the books and articles they come from. Nothing needs a book, a folder or a title first.
@@ -61,6 +61,18 @@ Options considered: a fixed form for every book (more consistent, but Dan asked 
 Trade-offs: notes are plain text and covers are coloured tiles for now (Q85, Q86). Chapters are numbered straight through, so a book that restarts in each part has to be counted on.
 What would make it wrong: Dan writing long pieces that need headings and formatting, or most notes ending up unfiled and hard to find.
 Consequences: old saved quotes still appear. `quote.create` is read but no longer written.
+
+## D-075: The focus timer alerts when time is up, even on a locked iPhone
+Date: 2026-12-22 · Status: built on Dan's request; the details are Claude's and open to change · Source: item 4 of the build list Dan agreed in the project chat
+Decision:
+1. **What rings.** A planned session reaching its length, and a Pomodoro round and its break ending. A stopwatch never rings. Pauses are left out, and a planned session still runs on until Dan finishes it.
+2. **How.** Three soft bells and a notification, each with its own switch under the timer, kept per device. Entelechy asks for notification permission the first time a planned session is started.
+3. **Only the device running the timer** is alerted.
+4. **A sleeping app** cannot ring by itself, so the device also tells the Worker the time. A cron run each minute waits for the exact second and sends a Web Push. The push is empty: the device's own service worker supplies the words, so the activity never leaves the device. The Worker only calls Apple's, Google's, Microsoft's and Mozilla's push services.
+
+Options considered: alerts only while the app is awake (simple, but silent on a locked iPhone); a cron with D1 (used); Durable Object alarms (exact without waiting, but a new storage product to run); a paid push service (cost, and another company told when Dan studies).
+Reasoning: stays inside the approved stack ([D-048](#d-048-the-tech-stack)) and the free tier: 1,440 short cron runs a day. The signing key is made by the Worker and kept in D1, so Dan has nothing to set up.
+Consequences: on an iPhone, notifications need the Home Screen app, and a pause made offline cannot cancel a push already planned. The iPhone's silent switch may mute the bells but not the notification. Nexus's own notifications ([D-017](#d-017-nexus-never-reads-the-journal-may-send-notifications-and-may-use-a-small-paid-model)) can later use the same route.
 
 ## D-074: Nexus reads Dan's planner pages, To Do list included
 Date: 2026-12-22 · Status: built on Dan's request; the details below are Claude's choices for Dan to change · Source: Dan ("Here is what I would upload to nexus you can probably train nexus to read it", with six photos, which are not kept in this repository)

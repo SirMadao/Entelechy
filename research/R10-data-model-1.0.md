@@ -37,7 +37,7 @@ Two devices editing the same field while offline: the later edit wins and the ea
 | `exam.set` *(built)* | an exam paper | Subject, component, day (or none) and AM/PM. The latest per paper wins over the built-in dates. | Academy's exam papers and countdowns |
 | `block.create` / `.edit` / `.delete` *(built)* | a Chronos block | Activity, subject, start, end, and the calendar event ID chosen in advance (R3a) | Chronos, Cockpit's schedule, the "plan kept" bonus |
 | `practice.create` / `.edit` / `.delete` *(built)* | a practice item | Chess or piano, what to practise, minutes ([D-022](../DECISIONS.md)) | Cockpit's Practice panel |
-| `source.set` / `.place` / `.delete` *(built)* | a book or article | Title, author, link, chapter count and folder; then Dan's chapter and whether it is finished, recorded separately so a place saved on the phone never undoes an edit on the PC ([D-075](../DECISIONS.md)) | Athena |
+| `source.set` / `.place` / `.delete` *(built)* | a book or article | Title, author, link, chapter count and folder; then Dan's chapter and whether it is finished, recorded separately so a place saved on the phone never undoes an edit on the PC ([D-076](../DECISIONS.md)) | Athena |
 | `entry.set` / `.delete` *(built)* | a note, character or quote | Text, title or credit, and optionally a source, chapter, folder, quote section and favourite. The latest version wins whole | Athena, Cockpit's Transmission |
 | `folder.set` / `.delete`, `section.set` / `.delete` *(built)* | a folder or quote section | Name, and an emoji for a section. Ten sections are built in | Athena |
 | `reading.set` *(built)* | a timer session | Which source and chapter the session was for | Athena's reading time |

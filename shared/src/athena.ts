@@ -1,5 +1,5 @@
 /**
- * Athena: books, articles, notes, characters and quotes (D-075, research/R13).
+ * Athena: books, articles, notes, characters and quotes (D-076, research/R13).
  *
  * Two things are kept: *sources* (a book or an article) and *entries* (a note,
  * a character or a quote). Everything an entry points at is optional, so a
