@@ -107,11 +107,11 @@ body dialog:not(.nx)::backdrop { background: #020912cf; }
 .loading::after { content: ""; width: 48px; height: 8px; background: repeating-linear-gradient(110deg,var(--accent) 0 3px,transparent 3px 6px); }
 :root:not([data-motion=reduced]) {
   & :is(button:enabled, a.button, label.button, .od-action, .panel-head > a, nav a) {
-    transition: transform var(--quick) var(--glide);
+    transition: transform var(--quick) var(--glide), scale var(--quick) var(--glide);
   }
   /* Move the reflection only. Lifting the hit area can loop hover at its lower edge. */
   & :is(button:enabled, a.button, label.button, .od-action, .panel-head > a, nav a):active {
-    transform: scale(.98);
+    scale: .98; /* Not transform: that would drop a button's own placement, and move it out from under the pointer. */
     transition-duration: var(--press);
   }
   & dialog[open]:not(.nx,.menu) { animation: machine-panel var(--quick) var(--glide); }
