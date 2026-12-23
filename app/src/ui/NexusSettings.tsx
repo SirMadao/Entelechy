@@ -76,6 +76,7 @@ function VoiceSettings(){
   return <>
     <label className="row">Voice{" "}
       <select value={current?.name??""} onChange={e=>save({...p,name:e.target.value})}>
+        {!choices.length && <option value="" disabled>No voices available</option>}
         {choices.map(v=><option key={v.name} value={v.name}>{v.name}</option>)}
       </select>
     </label>

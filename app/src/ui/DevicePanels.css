@@ -21,3 +21,24 @@
   .shell :is(.attention-list,.device-list) .row { flex-wrap:wrap; }
   .shell :is(.attention-list,.device-list) button { flex:auto; white-space:normal; }
 }
+
+.shell[data-module=device] {
+  & .panel > p { max-width: 76ch; line-height: 1.55; }
+  & .pair-fields { align-items: end; gap: var(--space-3); }
+  & .pair-fields label { display: grid; gap: var(--space-2); color: var(--text-muted); min-width: 0; }
+  & label.row { min-height: var(--target); gap: var(--space-3); margin-top: var(--space-2); }
+  & label.row:has([role=switch]) {
+    background: var(--field);
+    padding-inline: var(--space-3);
+    cursor: pointer;
+    border-left: 2px solid var(--line);
+  }
+  & label.row:has([role=switch]:checked) { background: var(--strip); border-color: var(--accent); }
+  & [role=switch] { accent-color: var(--accent); width: 18px; min-height: 18px; height: 18px; }
+  & select { max-width: 100%; }
+  & .data .row { gap: var(--space-3); }
+}
+@media (max-width:600px) {
+  .shell .pair-fields > * { width: 100%; }
+  .shell .pair-fields input { width: 100%; }
+}
