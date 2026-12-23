@@ -18,7 +18,8 @@ export function ModuleTransition({name,icon}:{name:string;icon?:IconName | undef
     const root=document.documentElement;
     root.dataset.arriving="true";
     clearTimeout(arriving.current);
-    arriving.current=setTimeout(()=>{delete root.dataset.arriving;},1000);
+    // Longer than the last entrance: dropping the delay sooner makes running ones jump.
+    arriving.current=setTimeout(()=>{delete root.dataset.arriving;},1700);
     const unwatch=reducedMotion() ? undefined : watchFrames();
     // The reduced-motion stylesheet hides the nameplate. Only fade the destination.
     const fade = reducedMotion() && !document.hidden
