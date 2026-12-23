@@ -106,6 +106,8 @@ export function Chronos() {
   const [toolId, setToolId] = useState<string>(ACTIVITIES[0]!.id);
   const [subject, setSubject] = useState<string>(BLOCK_SUBJECTS[0]);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** A new subject chosen for a saved block, not saved yet. */
+  const [resubject, setResubject] = useState<{ id: string; to: string } | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [whenText, setWhenText] = useState("");
   const [minsText, setMinsText] = useState("");
@@ -362,6 +364,15 @@ export function Chronos() {
     setSelection({ type: "draft" });
     setTypedStart(idea.start);
   };
+  /** Drafts the same block, at the same time, on the next day. */
+  const copyOn = (it: Item, b: BlockView) => {
+    setDay(addDays(day, 1));
+    if (b.subject) setSubject(b.subject);
+    setToolId(b.activityId);
+    setDraft({ activityId: b.activityId, start: it.from, min: it.to - it.from, ...(b.todoId && b.title ? { todo: { id: b.todoId, title: b.title } } : {}) });
+    setSelection({ type: "draft" });
+    setTypedStart(it.from);
+  };
   const slotAt = (clientY: number) => {
     const r = axis.current!.getBoundingClientRect();
     return Math.max(0, Math.min(1425, Math.floor(((clientY - r.top) / r.height) * 96) * 15));
@@ -421,7 +432,7 @@ export function Chronos() {
     if (selected.type === "block" && selected.block) {
       const b = selected.block;
       const a = activity(b.activityId, acts.all) ?? tool;
-      const body = blockBody(a, start, min, b.subject, b.todoId && b.title ? { id: b.todoId, title: b.title } : undefined);
+      const body = blockBody(a, start, min, resubject?.id === b.id ? resubject.to : b.subject, b.todoId && b.title ? { id: b.todoId, title: b.title } : undefined);
       await editBlock(db, b.id, body);
       await refresh();
       saving.current = false;
@@ -550,7 +561,8 @@ export function Chronos() {
   const nowMin = day === today ? minuteOfDay(now) : null;
   const heading = !selected ? "Choose a time" : selected.type === "draft" ? "Draft block" : selected.type === "google" ? "Google event" : "Planned block";
   const commitText = !selected ? "Create draft" : selected.type === "draft" ? "Save block" : "Save changes";
-  const subjectAct = selected?.type === "draft" ? selectedAct ?? tool : undefined;
+  const chosenBlock = selected?.block;
+  const subjectAct = selected?.type === "draft" ? selectedAct ?? tool : selectedAct;
 
   return (
     <div className="chronos2">
@@ -640,7 +652,9 @@ export function Chronos() {
             {subjectAct && needsSubject(subjectAct) && (
               <label className="field">
                 <small>Subject</small>
-                <select aria-label="Subject" value={subject} onChange={(e) => { setSubject(e.target.value); void setMeta(db, SUBJECT_KEY, e.target.value); }}>
+                <select aria-label="Subject" value={chosenBlock ? (resubject?.id === chosenBlock.id ? resubject.to : chosenBlock.subject ?? subject) : subject} onChange={(e) => {
+                  if (chosenBlock) { setResubject({ id: chosenBlock.id, to: e.target.value }); return; }
+                  setSubject(e.target.value); void setMeta(db, SUBJECT_KEY, e.target.value); }}>
                   {BLOCK_SUBJECTS.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
@@ -670,6 +684,7 @@ export function Chronos() {
               <button className="primary" onClick={() => void commit().catch(fail)}>{commitText}</button>
               <button className="danger" disabled={!selected} onClick={() => remove(selected)}>Delete</button>
             </div>
+            {selected && chosenBlock && !crossing && <button className="copy-on" onClick={() => copyOn(selected, chosenBlock)}>Copy to the next day</button>}
           </section>
         </div>
 

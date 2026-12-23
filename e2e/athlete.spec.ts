@@ -210,3 +210,24 @@ test("Start a hybrid plan session with targets and tick it off the week",async({
   await expect(p.getByRole("dialog")).toContainText("aim 3 full sets");
   await fits(p);
 });
+
+test("Log a past workout again with its numbers filled in",async({page:p})=>{
+  await button(p,"Workouts").click();
+  await button(p,"Log workout").click();
+  await p.getByLabel("Workout name").fill("Push day");
+  await p.getByLabel("Exercise name").fill("Push-ups");
+  await p.getByLabel("Reps").fill("20");
+  await save(p);
+  const logged=p.locator("article[id^=workout-]");
+  await button(p,"Log again").click();
+  await expect(p.getByRole("dialog",{name:"Log workout"}).getByLabel("Workout name")).toHaveValue("Push day");
+  await expect(p.getByLabel("Exercise name")).toHaveValue("Push-ups");
+  await p.getByLabel("Reps").fill("22");
+  await save(p);
+  await expect(logged).toHaveCount(2);
+  await expect(logged.first()).toContainText("22 reps");
+  await expect(logged.last()).toContainText("20 reps");
+  await button(p,"Log workout").click();
+  await expect(p.getByLabel("Exercise name")).toHaveValue("");
+  await fits(p);
+});

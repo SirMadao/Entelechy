@@ -107,6 +107,15 @@ test("a to-do can be added from Cockpit", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(panel.getByRole("checkbox", { name: "Print papers" })).toBeVisible();
   await expect(panel.getByLabel("New to-do for Today")).toHaveValue("");
+  for (const title of ["Pack bag", "Call dentist", "Charge laptop"]) {
+    await panel.getByLabel("New to-do for Today").fill(title);
+    await page.keyboard.press("Enter");
+  }
+  // Three show at first, and the rest on request.
+  await panel.getByRole("button", { name: "1 more to do" }).click();
+  await expect(panel.getByRole("checkbox")).toHaveCount(4);
+  await panel.getByRole("button", { name: "Show fewer" }).click();
+  await expect(panel.getByRole("checkbox")).toHaveCount(3);
   await page.goto("/#/chronos");
   await page.getByRole("tab", { name: "Today" }).click();
   await expect(row(page, "Print papers")).toBeVisible();

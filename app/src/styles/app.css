@@ -406,6 +406,7 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 .chronos2 .inputs input { width: 100%; margin-top: 7px; padding: 0 9px; font: 16px var(--font-mono); }
 .chronos2 .operations { display: flex; gap: 12px; margin-top: 22px; }
 .chronos2 .operations .primary { flex: 1; }
+.chronos2 .copy-on { width: 100%; margin-top: 12px; }
 .chronos2 .danger { border-color: #965765; color: #ffafb2; }
 .chronos2 .agenda { min-width: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .chronos2 .legend { display: flex; align-items: center; gap: 22px; padding: 0 20px; height: 62px; flex: none; border-bottom: 1px solid var(--border); }
