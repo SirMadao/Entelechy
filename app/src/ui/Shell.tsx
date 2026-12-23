@@ -10,6 +10,8 @@ import "./Navigation.css";
  * so the app works offline from one cached page.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { reducedMotion } from "../motion";
 import { ModuleTransition } from "./ModuleTransition";
 import { usePageTitle } from "./pageTitle";
 import { Icon, type IconName } from "./Icon";
@@ -68,12 +70,32 @@ export function useRoute(): Route {
     }
     document.addEventListener("click",followLink);
     document.addEventListener("auxclick",followLink);
-    const on = () => setRoute(routeFromHash(location.hash));
+    const root = document.documentElement;
+    let shown = routeFromHash(location.hash), fallback: ReturnType<typeof setTimeout>;
+    function show() {
+      clearTimeout(fallback);
+      shown = routeFromHash(location.hash);
+      // Finish drawing the new module, and the doors over it, before lifting the black.
+      try { flushSync(() => setRoute(shown)); } finally { delete root.dataset.switching; }
+    }
+    // Go black first: a busy module can take several frames to draw. The black's
+    // animation starts once the black itself is on screen.
+    const covered = (e: AnimationEvent) => { if (e.animationName === "module-cover") show(); };
+    function on() {
+      clearTimeout(fallback);
+      if (routeFromHash(location.hash) === shown || document.hidden || reducedMotion() || location.hash.startsWith("#/nexus")) return show();
+      root.dataset.switching = "true";
+      fallback = setTimeout(show, 100); // nothing is drawn if the window was just hidden
+    }
+    document.addEventListener("animationstart", covered);
     window.addEventListener("hashchange", on);
     return () => {
       document.removeEventListener("click",followLink);
       document.removeEventListener("auxclick",followLink);
       window.removeEventListener("hashchange", on);
+      document.removeEventListener("animationstart", covered);
+      clearTimeout(fallback);
+      delete root.dataset.switching;
     };
   }, []);
   useEffect(() => {
