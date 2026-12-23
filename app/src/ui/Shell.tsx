@@ -181,7 +181,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
       </aside>
       <main className="shell" data-module={route}>
         <header className="top">
-          <i key={route} className="top-scan" aria-hidden="true" />
+          <span className="scan-track" aria-hidden="true"><i key={route} className="top-scan" /></span>
           <div>
             <div className="crumb">{GROUP_OF[route]}　/　{CRUMBS[route]}</div>
             <h1 key={route + title}><Icon name={route} />{title}</h1>

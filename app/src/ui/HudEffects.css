@@ -1,8 +1,8 @@
-.frame {isolation:isolate}
-/* One still picture: a grid, stars and scan lines. Moving it meant blending
-   full-screen layers on every frame, the largest cost on every page. The light
-   packets in machine.css run along its lines instead. */
-.hud-sky {position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:
+.frame {isolation:isolate;position:relative}
+/* One still picture: a grid, stars and scan lines. It belongs to the page, not
+   the window: fixed behind the page, it made every scrolled frame blend a
+   second full-page layer over it. */
+.hud-sky {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:
  repeating-linear-gradient(0deg,#91faff08 0 1px,transparent 1px 4px),
  radial-gradient(circle,#80faff88 1px,transparent 1.5px) 0 0/183px 113px,
  radial-gradient(circle,#51caff66 1px,transparent 1.5px) 46px 80px/243px 171px,
@@ -37,6 +37,17 @@
 :is([data-background],[data-sleep]), :is([data-background],[data-sleep]) *,
 :is([data-background],[data-sleep]) :is(*)::before,:is([data-background],[data-sleep]) :is(*)::after,
 [data-sleep]::before,[data-sleep]::after {animation-play-state:paused!important}
+
+/* Every layer is blended again on every scrolled frame. Whatever is drawn after
+   a moving part needs a layer of its own if the part could reach it, and
+   Chromium assumes a part can reach anywhere inside its nearest clip. One small
+   light split Cockpit into 48 layers. So moving parts are clipped, with room
+   for their glow, and drawn last, which leaves the page as one picture.
+   Paused entrances count too: they never finish while their panel sleeps. */
+.scan-track {position:absolute;inset:0;pointer-events:none}
+.scan-track,.shell :is(.bar,.habit,.ss-icon) {overflow:clip;overflow-clip-margin:12px}
+.shell :is(.badge,.habit,.day-viewport,.topic-list,.chronos2 :is(.scroll,.chips)) {position:relative}
+.scan-track,.shell :is(.reactor,.badge,.charge,.ss-icon,.habit,.day-viewport,.topic-list,.chronos2 :is(.scroll,.chips),.dial,.od-profile,.star-map,.ath-scope) {z-index:1}
 
 /* The Nexus portal covers the entire page. Preserve scroll extent without
    laying out or painting every instrument under the modal. */

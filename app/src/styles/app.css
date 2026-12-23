@@ -6,7 +6,8 @@ main.shell { width: 100%; max-width: 1760px; margin: 0; padding: 0 32px 16px; pa
   background: radial-gradient(ellipse 64% 140px at 60% 0, #0d2231, transparent); }
 
 /* Left sidebar, grouped like Euly's */
-.side-nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; background: #07101b; border-right: 1px solid #16304a; padding: 18px 12px; display: flex; flex-direction: column; gap: 6px; }
+/* Drawn after the page, so the page does not have to be split around it. */
+.side-nav { position: sticky; z-index: 2; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; background: #07101b; border-right: 1px solid #16304a; padding: 18px 12px; display: flex; flex-direction: column; gap: 6px; }
 .side-nav .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 14px; color: var(--text); text-decoration: none; font: 700 17px var(--font-display); letter-spacing: 2px; text-transform: uppercase; }
 .side-nav .brand img { filter: drop-shadow(0 0 6px #51deff66); }
 .group-head { width: 100%; justify-content: space-between; background: none; border: none; min-height: 40px; padding: 0 10px; margin-top: 10px; font: 13px var(--font-mono); text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); }
