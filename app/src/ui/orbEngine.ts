@@ -51,6 +51,10 @@ export function warmOrb(): () => void {
   };
 }
 
+/** After the graphics chip is reset, how long to let it settle, and how often to try before leaving the glow off. */
+const RESTART_MS = 1000;
+const MAX_RESTARTS = 3;
+
 function start(): OrbEngine {
   const host = document.createElement("div");
   host.className = "nx-surface";
@@ -84,17 +88,24 @@ function start(): OrbEngine {
     try { local = scene(surface, glow, signal); } catch { host.replaceChildren(); }
     reveal();
   }
-  try {
+  let restarts = 0;
+  function launch() {
     if (typeof Worker === "undefined" || !HTMLCanvasElement.prototype.transferControlToOffscreen) fallback();
     else {
       worker = new Worker(new URL("./bloomRenderer.ts", import.meta.url), { type: "module" });
       worker.onerror = fallback;
-      worker.onmessage = ({ data }) => { if (data === "painted") reveal(); };
+      worker.onmessage = ({ data }) => {
+        if (data === "painted") reveal();
+        // The globe goes on without its glow until the new renderer takes over.
+        if (data === "lost" && restarts++ < MAX_RESTARTS) setTimeout(() => { worker?.terminate(); attempt(); }, RESTART_MS);
+      };
       const pair = canvases();
       const surface = pair.surface.transferControlToOffscreen(), glow = pair.glow.transferControlToOffscreen();
       worker.postMessage({ surface, glow, signal }, [surface, glow]);
     }
-  } catch { fallback(); }
+  }
+  function attempt() { try { launch(); } catch { fallback(); } }
+  attempt();
 
   return {
     host,

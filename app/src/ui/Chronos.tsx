@@ -729,7 +729,7 @@ export function Chronos() {
       </div>
 
       <WeekTemplate day={day} today={today} now={now} acts={acts} planDays={planRoutine} changed={refresh} notify={notify} />
-      <SkillPlan today={today} blocks={blocks} fail={fail} />
+      <SkillPlan today={today} fail={fail} />
 
       <div className="toast" role="status">
         {toast && <>{toast.message}{toast.undo && <button onClick={toast.undo}>Undo</button>}<button className="toast-close" aria-label="Close notice" onClick={() => setToast(null)}>×</button></>}

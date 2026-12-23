@@ -50,7 +50,8 @@ function mesh(c:CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,t:n
   c.restore();
 }
 
-export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasElement|OffscreenCanvas, initial:Signal){
+/** `onLost`: called if the graphics chip is reset, and the caller starts a new scene. Without it, this one mends itself. */
+export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasElement|OffscreenCanvas, initial:Signal, onLost?:()=>void){
   const c=el.getContext("2d") as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
   if(!c)throw new Error("Canvas unavailable");
   let signal=initial, frame=0, last=0, angle=0, pulse=0, speed=.24;
@@ -162,7 +163,8 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
 
   draw(began);
   // The renderer outlives many openings, so it has to survive the GPU being reset (sleep, driver update).
-  const lost=(e:Event)=>{e.preventDefault();fx=undefined;};
+  // Asking for the glow back (preventDefault) on a canvas handed to a worker crashes the whole page in Chromium, so there it is started again instead.
+  const lost=(e:Event)=>{fx=undefined;if(onLost)onLost();else e.preventDefault();};
   const restored=()=>{fx=bloom(glow);if(signal.calm)draw(performance.now());};
   glow.addEventListener("webglcontextlost",lost);
   glow.addEventListener("webglcontextrestored",restored);

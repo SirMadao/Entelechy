@@ -1,9 +1,8 @@
 /** The skill plan under the weekly routine (D-072): this week's goal, practice and test for each track. */
 import { useEffect, useState } from "react";
-import type { BlockView } from "../../../shared/src/chronos";
 import { lightWeekChoices, trackNow, type Track, type TrackNow } from "../../../shared/src/tracks";
 import { loadTracks, moveLightWeek, setResult } from "../db/tracks";
-import { db, sync } from "../state";
+import { db, onNewRecords, sync } from "../state";
 import "./SkillPlan.css";
 
 const shortDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -14,15 +13,13 @@ const label = (t: Track, now: TrackNow) =>
   : now.state === "done" ? "Plan finished"
   : `Step ${now.index + 1} of ${t.steps.length}`;
 
-export function SkillPlan({ today, blocks, fail }: {
+export function SkillPlan({ today, fail }: {
   today: string;
-  /** Changes when a routine file loads or a sync lands, which is when the plan may have changed too. */
-  blocks: readonly BlockView[];
   fail: (err: unknown) => void;
 }) {
   const [tracks, setTracks] = useState<Track[]>([]);
   const refresh = async () => setTracks(await loadTracks(db));
-  useEffect(() => { refresh().catch(fail); }, [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onNewRecords(() => void refresh().catch(fail)), []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!tracks.length) return null;
   const run = (work: Promise<unknown>) => void work.then(refresh).then(() => sync.soon()).catch(fail);
   const withLight = tracks.find((t) => t.light);
