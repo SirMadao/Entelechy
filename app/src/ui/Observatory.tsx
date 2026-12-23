@@ -12,6 +12,7 @@ import {
   bestRise, compareHeadline, hours, hoursInWords, ideaInWindow, longDay, marksText, NEED, nextWeek, observe, planHeadline, topicHeadline, WINDOW_MIN, windowName,
   type BodyRow, type Observatory as Figures, type ObservatoryInput, type PaperStudy, type Suggestion,
 } from "../../../shared/src/observatory";
+import type { Night } from "../../../shared/src/health";
 import { liveSession } from "../../../shared/src/xp";
 import { loadTemplate } from "../db/chronos";
 import { loadHealth } from "../db/health";
@@ -297,7 +298,24 @@ const BODY: Record<BodyRow["kind"], { name: string; tone: string }> = {
   workout: { name: "Workouts", tone: "cyan" }, stretch: { name: "Stretches", tone: "green" }, run: { name: "Runs", tone: "violet" }, football: { name: "Football", tone: "gold" },
 };
 
-function Body({ o }: { o: Figures }) {
+/** Each night of the week, by the morning it ended. */
+function SleepWeek({ o, nights }: { o: Figures; nights: readonly Night[] }) {
+  const by = new Map(nights.map((n) => [n.on, n]));
+  const days = o.focus.days.map((d) => ({ name: d.name, future: d.future, night: by.get(d.day) }));
+  const slept = days.flatMap((d) => (d.night ? [d.night] : []));
+  const mean = slept.reduce((n, x) => n + x.ms, 0) / slept.length;
+  return (
+    <Panel wide title="Sleep" side={weekSide(o)}>
+      {!slept.length ? <Thin row={{ title: "Hours slept", note: "None logged", text: "Tap Going to sleep on Cockpit at night, and I’m awake in the morning.", href: "#/cockpit", go: "Open Cockpit" }} /> : <>
+        <h3 data-testid="sleep-mean">{slept.length === 1 ? `You slept ${hours(mean)} on the one night logged.` : `You slept ${hours(mean)} a night on average.`}</h3>
+        <WeekColumns label="Sleep each night" days={days.map((d) => ({ name: d.name, future: d.future && !d.night, ms: d.night?.ms ?? 0, tone: "violet" }))} />
+        <p className="obs-note">{plural(slept.length, "night")} logged, each shown on the morning you woke. Naps count towards their day.</p>
+      </>}
+    </Panel>
+  );
+}
+
+function Body({ o, nights }: { o: Figures; nights: readonly Night[] }) {
   const b = o.body;
   const c = b.compare;
   const best = o.focus.days.reduce((a, d) => (d.studyMs > a.studyMs ? d : a));
@@ -343,6 +361,7 @@ function Body({ o }: { o: Figures }) {
           </div>
         )}
       </Panel>
+      <SleepWeek o={o} nights={nights} />
     </div>
   );
 }
@@ -480,7 +499,7 @@ export default function Observatory() {
         {tab === "graphs" && <WithGraphs input={input}>{(g) => <GraphsScreen g={g} />}</WithGraphs>}
         {tab === "study" && <Study o={o} onPaper={pickPaper} />}
         {tab === "focus" && <Focus o={o} />}
-        {tab === "body" && <Body o={o} />}
+        {tab === "body" && <Body o={o} nights={data!.nights} />}
         {tab === "review" && <Weekly o={o} input={input} data={data} now={now} />}
       </div>
       <p className="obs-foot"><span>London time</span>{tab !== "graphs" && <span>{o.current ? "Week so far" : `Week ended ${shortDate(o.sunday)}`}</span>}</p>

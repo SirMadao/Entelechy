@@ -1,5 +1,5 @@
 /**
- * Each skill's notebook (D-085, D-086): sections and pages Dan makes and arranges
+ * Each skill's notebook (D-085, D-087): sections and pages Dan makes and arranges
  * himself, with [[links]] between pages as in Obsidian. Nothing is required,
  * and writing saves by itself.
  */

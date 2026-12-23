@@ -1,5 +1,5 @@
 /**
- * Skills: practising piano, chess, electronics, public speaking and philosophy (D-082, D-086).
+ * Skills: practising piano, chess, electronics, public speaking and philosophy (D-082, D-087).
  *
  * The plan is the skill plan's track (tracks.ts) and the time is ordinary
  * focus sessions (timer.ts), so neither is kept twice. Only what those cannot
@@ -96,7 +96,7 @@ export interface SkillBodies {
   "talk.set": TalkBody;
   "game.import": ImportBody;
   "chess.account": ChessAccountBody;
-  /** Each skill's notebook (notebook.ts). A record without a skill is from before D-086, when only chess had one. */
+  /** Each skill's notebook (notebook.ts). A record without a skill is from before D-087, when only chess had one. */
   "notebook.section": SectionBody;
   "notebook.page": PageBody;
   /** Remove a piece, game, puzzle log, project, talk, or a notebook section or page. `ref` is its ID. */

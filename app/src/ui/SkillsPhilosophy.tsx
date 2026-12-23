@@ -1,4 +1,4 @@
-/** Philosophy: a skill whose work is reading, thinking and writing, so its notebook comes first (D-086). */
+/** Philosophy: a skill whose work is reading, thinking and writing, so its notebook comes first (D-087). */
 import { levelOf, skillTrack } from "../../../shared/src/skills";
 import { duration } from "./format";
 import { NotebookPanel } from "./SkillsNotebook";

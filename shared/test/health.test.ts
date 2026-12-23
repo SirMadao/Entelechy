@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { londonInstant } from "../src/chronos";
 import { weekHours, type Piece } from "../src/focus-graphs";
-import { foldHealth, HEALTH_DEVICE, mergeNight, readDate, readSamples, type HealthBodies } from "../src/health";
+import { foldHealth, HEALTH_DEVICE, mergeNight, readDate, readSamples, sleeping, sleepTimes, type HealthBodies } from "../src/health";
 import { newId } from "../src/ids";
 import { nexusContext } from "../src/nexus/context";
 import { validateRecord, type EntRecord } from "../src/records";
@@ -68,5 +68,38 @@ describe("health in the app", () => {
     expect(validateRecord(rec("health.pulse", { on: "2027-01-12", bpm: 400 })).ok).toBe(false);
     const all = [good, rec("health.steps", { on: "2027-01-12", steps: 4321 }), rec("health.pulse", { on: "2027-01-12", bpm: 61 })];
     expect(nexusContext(all, NOW)).toEqual(nexusContext([], NOW));
+  });
+});
+
+describe("the sleep button", () => {
+  const log = (ref: string, from: number, to: number | null, createdAt: number) => ({ ...rec("sleep.log", { from, to }, createdAt), ref });
+  it("uses the latest version of each sleep, and prefers Dan's log to the phone's", () => {
+    const [a, b, c] = [newId(1), newId(2), newId(3)];
+    const slept = at("2027-01-11", 23);
+    const h = foldHealth([
+      rec("health.sleep", { on: "2027-01-12", parts: [{ from: slept, to: at("2027-01-12", 9), stage: "asleep" }] }),
+      log(a, slept, null, slept), log(a, slept, at("2027-01-12", 7), at("2027-01-12", 7)),
+      log(b, at("2027-01-12", 14), at("2027-01-12", 15), at("2027-01-12", 15)),
+      log(c, at("2027-01-10", 23), at("2027-01-11", 7), at("2027-01-11", 7)), { ...rec("sleep.delete", {}), ref: c },
+    ]);
+    expect(h.nights.map((n) => [n.on, n.ms / H])).toEqual([["2027-01-12", 9]]); // the night and a nap
+    expect(sleeping(h)).toBeNull();
+    const open = foldHealth([log(a, slept, null, slept)]);
+    expect(sleeping(open)?.id).toBe(a);
+    expect(open.nights).toEqual([]);
+  });
+  it("works out which evening a typed bedtime was", () => {
+    const span = (from: number, to: number, on = "2027-01-12") => sleepTimes(on, from * 60, to * 60);
+    expect(span(23, 7)).toEqual({ from: at("2027-01-11", 23), to: at("2027-01-12", 7) });
+    expect(span(1, 9)).toEqual({ from: at("2027-01-12", 1), to: at("2027-01-12", 9) });
+    // The clocks go forward that night, so it is an hour shorter.
+    const s = span(23, 7, "2027-03-28");
+    expect((s.to - s.from) / H).toBe(7);
+  });
+  it("checks its records", () => {
+    const t = at("2027-01-12", 1);
+    expect(validateRecord(log(newId(1), t, null, t)).ok).toBe(true);
+    for (const to of [t, t - 1, t + 25 * H]) expect(validateRecord(log(newId(1), t, to, t)).ok).toBe(false);
+    expect(nexusContext([log(newId(1), t, t + H, t)], NOW)).toEqual(nexusContext([], NOW));
   });
 });

@@ -169,6 +169,8 @@ test("Cockpit does not scroll sideways once the XP bar fills", async ({ page }) 
   await open(page, full());
   await page.goto("/#/cockpit");
   await expect(page.getByRole("meter", { name: "XP to the next level" })).toBeVisible();
+  // Panels off screen are paused, so the bar only fills once it can be seen.
+  await page.getByRole("meter", { name: "XP to the next level" }).scrollIntoViewIfNeeded();
   // Any fill, whatever the records come to.
   await page.evaluate(() => document.querySelector<HTMLElement>(".charge")!.style.setProperty("--at", "0.95"));
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === "machine-charge").map((a) => a.finished)));
