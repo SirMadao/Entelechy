@@ -36,3 +36,12 @@ export function openDb(name = "entelechy"): EntelechyDb {
   });
   return db;
 }
+
+/**
+ * Every record of these kinds. Use this instead of `anyOf`, which steps through
+ * the records one at a time and is slow with a year of them. Not wrapped in a
+ * transaction of its own, so that live queries asking for the same kind share
+ * one read; a save landing between two kinds runs the live query again.
+ */
+export const byKind = async (db: EntelechyDb, kinds: readonly EntRecord["kind"][]): Promise<EntRecord[]> =>
+  (await Promise.all([...new Set(kinds)].sort().map((kind) => db.records.where("kind").equals(kind).toArray()))).flat();

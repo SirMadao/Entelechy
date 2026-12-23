@@ -9,6 +9,8 @@ test("Cockpit opens first and shows the day, focus, XP and the next exam", async
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
   await expect(page.getByTestId("clock")).toHaveText("16:32");
   await expect(page.getByTestId("focus-today")).toHaveText("0m");
+  // Athena's card styles once leaked in here and blew the practice names up.
+  await expect(page.locator(".practice-line strong").first()).toHaveCSS("font-size", "16px");
   await expect(page.getByRole("heading", { name: "Level 1" })).toBeVisible();
   // Edexcel Further Maths CP1 is the first exam on the built-in list: Wed 12 May 2027.
   await expect(page.getByTestId("exam-days")).toHaveText("28 days");

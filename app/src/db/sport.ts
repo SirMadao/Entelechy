@@ -9,7 +9,7 @@ import { newId } from "../../../shared/src/ids";
 import {
   foldSport, SPORT_KINDS, withWorkouts, type BoardBody, type MatchBody, type RecoveryBody, type ResultBody, type SportData, type SportResult, type TestBody,
 } from "../../../shared/src/sport";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export interface SportStore extends SportData {
@@ -18,7 +18,7 @@ export interface SportStore extends SportData {
 }
 
 export async function loadSport(db: EntelechyDb): Promise<SportStore> {
-  const records = await db.records.where("kind").anyOf(...SPORT_KINDS, "workout.create", "workout.edit", "athlete.delete").toArray();
+  const records = await byKind(db, [...SPORT_KINDS, "workout.create", "workout.edit", "athlete.delete"]);
   const data = foldSport(records);
   return { ...data, allResults: withWorkouts(data, foldAthlete(records).workouts) };
 }

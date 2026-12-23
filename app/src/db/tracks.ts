@@ -1,10 +1,10 @@
 /** Skill plan storage (D-072): tracks load from the routine file; results are ticked here. */
 import { foldTracks, type Track, type TrackBody } from "../../../shared/src/tracks";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export async function loadTracks(db: EntelechyDb): Promise<Track[]> {
-  return foldTracks(await db.records.where("kind").anyOf("track.set", "track.result").toArray());
+  return foldTracks(await byKind(db, ["track.set", "track.result"]));
 }
 
 export async function setResult(db: EntelechyDb, trackId: string, step: number, passed: boolean, now = Date.now()): Promise<void> {
