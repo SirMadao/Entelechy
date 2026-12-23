@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newId } from "../../shared/src/ids";
 import { handleApi, type Env } from "../src/index";
-import { KEEP_FOR_VOICE } from "../src/speaking";
+import { KEEP_FOR_VOICE, mostCredits } from "../../shared/src/speaking";
 import { makeD1 } from "./d1-shim";
 
 const ORIGIN = "https://entelechy.example";
@@ -32,7 +32,7 @@ async function setup(o: { used?: number; refuse?: { status: number; code: string
     return res;
   };
   const cookie = (await call("/api/pair", JSON.stringify({ deviceId: newId(), name: "PC", passphrase: "pass" }), "application/json")).headers.get("set-cookie")!.split(";")[0]!;
-  const hear = (type = "audio/webm;codecs=opus", body: BodyInit = new Uint8Array([1, 2, 3])) => call("/api/speaking/transcript", body, type, cookie);
+  const hear = (type = "audio/webm;codecs=opus", body: BodyInit = new Uint8Array([1, 2, 3]), seconds = "?seconds=300") => call(`/api/speaking/transcript${seconds}`, body, type, cookie);
   const judge = (body: unknown) => call("/api/speaking/feedback", JSON.stringify(body), "application/json", cookie);
   return { env, call, hear, judge, heard, read };
 }
@@ -57,9 +57,13 @@ describe("turning a talk into text (D-092)", () => {
   });
 
   it("keeps credits back for Nexus's voice", async () => {
-    const enough = await setup({ used: 40_000 - KEEP_FOR_VOICE });
+    expect(mostCredits(300)).toBe(1650);
+    const used = 40_000 - KEEP_FOR_VOICE - mostCredits(300);
+    const enough = await setup({ used });
     expect((await enough.hear()).status).toBe(200);
-    const low = await setup({ used: 40_000 - KEEP_FOR_VOICE + 1 });
+    // Without a length it could be a ten-minute talk.
+    expect((await enough.hear(undefined, undefined, "")).status).toBe(402);
+    const low = await setup({ used: used + 1 });
     const res = await low.hear();
     expect(res.status).toBe(402);
     expect(await res.text()).toContain("kept for Nexus");

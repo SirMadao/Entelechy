@@ -5,15 +5,13 @@
  * fillers and false starts, which most transcribers tidy away. It shares the
  * month's credits with Nexus's voice (D-091), so some are always left for that.
  */
-import { MAX_AUDIO_BYTES, type Word } from "../../shared/src/speaking";
+import { KEEP_FOR_VOICE, MAX_AUDIO_BYTES, MAX_TALK_FEEDBACK_S, mostCredits, type Word } from "../../shared/src/speaking";
 import { NexusError } from "./nexus";
 import { API, creditRow, passed, refreshCredits, refusal, type VoiceEnv } from "./voice";
 
 const MODEL = "scribe_v2";
 /** A ten-minute recording can take a while. */
 const TIMEOUT_MS = 180_000;
-/** Credits kept back for Nexus's voice. */
-export const KEEP_FOR_VOICE = 10_000;
 const TYPES = /^(?:audio\/[\w.+-]+|video\/(?:mp4|webm|quicktime))$/;
 const FAILED = "ElevenLabs couldn't turn that into text just now.";
 
@@ -26,10 +24,13 @@ export async function transcribe(env: VoiceEnv, request: Request, now: number, f
   if (!audio.byteLength) throw new NexusError("That recording is empty.", 400);
   if (audio.byteLength > MAX_AUDIO_BYTES) throw new NexusError("That recording is too big.", 413);
 
+  // The device says how long it is; without that it is counted as the longest allowed.
+  const said = Number(new URL(request.url).searchParams.get("seconds"));
+  const most = mostCredits(said > 0 && said <= MAX_TALK_FEEDBACK_S ? said : MAX_TALK_FEEDBACK_S);
   await refreshCredits(env, now, f);
   const row = await creditRow(env.DB);
   const known = row && !passed(row, now) ? row : null;
-  if (known && known.credit_limit - known.used < KEEP_FOR_VOICE) throw new NexusError("The voice credits left this month are being kept for Nexus.", 402, { resetsAt: known.resets_at });
+  if (known && known.credit_limit - known.used - most < KEEP_FOR_VOICE) throw new NexusError("This talk could use credits that are being kept for Nexus's voice this month.", 402, { resetsAt: known.resets_at });
 
   const form = new FormData();
   form.set("model_id", MODEL);

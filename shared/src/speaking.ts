@@ -63,6 +63,11 @@ export interface TalkFeedbackBody { measures: Measures; lines: Line[]; review: R
 export const MAX_TALK_FEEDBACK_S = 10 * 60;
 export const MAX_AUDIO_BYTES = 25_000_000;
 export const MIN_WORDS = 20;
+/** The most ElevenLabs has been seen to charge: 69 credits for 12.5 seconds, in its own app on 23 December 2026. The API's list price is far lower. */
+const CREDITS_A_MINUTE = 330;
+export const mostCredits = (seconds: number) => Math.ceil((seconds / 60) * CREDITS_A_MINUTE);
+/** Credits a month kept back for Nexus's voice (D-091). */
+export const KEEP_FOR_VOICE = 10_000;
 const MAX_WORDS = 4000;
 const MAX_LINES = 600;
 const MAX_LINE = 1200;

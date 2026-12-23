@@ -1,9 +1,10 @@
 /** Recording a talk, the feedback on it, and what Dan is good and less good at over several (D-092). */
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { newId } from "../../../shared/src/ids";
 import { starterPlan } from "../../../shared/src/skill-plans";
 import { MAX_TITLE, skillTrack, type Saved, type TalkBody } from "../../../shared/src/skills";
-import { AREA_INFO, fillersPerMinute, isFiller, MAX_AUDIO_BYTES, MAX_TALK_FEEDBACK_S, measuredMarks, measuredPoints, pace, TALKS_NEEDED, traits, type Area, type Point, type TalkFeedbackBody, type Trait } from "../../../shared/src/speaking";
+import { AREA_INFO, fillersPerMinute, isFiller, KEEP_FOR_VOICE, MAX_AUDIO_BYTES, MAX_TALK_FEEDBACK_S, measuredMarks, measuredPoints, mostCredits, pace, TALKS_NEEDED, traits, type Area, type Point, type TalkFeedbackBody, type Trait } from "../../../shared/src/speaking";
+import type { VoiceStatus } from "../../../shared/src/nexus/voice";
 import { media, saveRecording } from "../db/media";
 import { saveSkill } from "../db/skills";
 import { db } from "../state";
@@ -76,11 +77,25 @@ export function RecordTalkDialog({ sk, onClose }: { sk: Sk; onClose: () => void 
     <label>What was it about?<input maxLength={MAX_TITLE} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
     <fieldset className="sk-scores"><legend>Your own score first. 1 is hard to follow, 10 is clear and confident.</legend>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <button type="button" key={n} aria-pressed={score === n} aria-label={`${n} out of 10`} onClick={() => setScore(n)}>{n}</button>)}</fieldset>
     <label className="tk-send"><input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} />Get feedback on this one</label>
-    {send && <SendNotice />}
+    {send && <SendNotice seconds={take?.seconds ?? null} />}
   </FormDialog>;
 }
 
-const SendNotice = () => <p className="muted tk-notice">For feedback, the recording is sent to ElevenLabs to turn it into text, using some of your voice credits. The text, its title and what you last wanted to improve then go to Claude, which costs about 1p to 3p of Nexus’s £2 a month. Entelechy keeps the recording only on this device, though ElevenLabs may keep a copy in your account. Nexus can’t read any of it.</p>;
+/** What is sent and the most it can cost, shown before anything goes. */
+function SendNotice({ seconds }: { seconds: number | null }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetch("/api/nexus/voice", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() as Promise<VoiceStatus> : null))
+      .then((s) => { if (live && s?.credits) setLeft(Math.max(0, s.credits.limit - s.credits.used)); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+  const n = (v: number) => v.toLocaleString("en-GB"), most = mostCredits(seconds ?? 60), short = left !== null && left - most < KEEP_FOR_VOICE;
+  return <>
+    <p className="tk-notice tk-cost"><strong>{seconds === null ? `Up to ${n(most)} voice credits a minute` : `This one uses up to ${n(most)} voice credits`}{left !== null && `, and you have ${n(left)} left`}.</strong> {short ? `The last ${n(KEEP_FOR_VOICE)} each month are kept for Nexus’s voice, so feedback won’t run.` : `It won’t run if that would leave fewer than ${n(KEEP_FOR_VOICE)}, which are kept for Nexus’s voice.`}</p>
+    <p className="muted tk-notice">For feedback, the recording is sent to ElevenLabs to turn it into text. The text, its title and what you last wanted to improve then go to Claude, which costs about 1p to 3p of Nexus’s £2 a month. Entelechy keeps the recording only on this device, though ElevenLabs may keep a copy in your account. Nexus can’t read any of it.</p>
+  </>;
+}
 
 /* ---------- one talk ---------- */
 
@@ -127,7 +142,7 @@ export function TalkPage({ sk, id }: { sk: Sk; id: string }) {
     {progress?.stage === "failed" && <div className="panel tk-status"><p className="error" role="alert">{progress.problem}</p>{(feedback || recording) && <div className="acts"><button onClick={ask}>Try again</button></div>}</div>}
     {!feedback?.review && !progress && <Panel title="Feedback" side={feedback ? "Counts only" : "Not asked for"}>
       <h3>{feedback ? "The written feedback is missing." : recording ? "Get feedback on this talk." : "Feedback needs the recording."}</h3>
-      {feedback ? <p className="muted">Your words are saved, so asking again costs no voice credits.</p> : recording ? <SendNotice /> : <p className="muted">Open this talk on the device you recorded it on.</p>}
+      {feedback ? <p className="muted">Your words are saved, so asking again costs no voice credits.</p> : recording ? <SendNotice seconds={talk.seconds} /> : <p className="muted">Open this talk on the device you recorded it on.</p>}
       {(feedback || recording) && <div className="acts"><button className="primary" onClick={ask}>Get feedback</button></div>}</Panel>}
     {feedback && <>
       <div className="sk-pair">

@@ -14,8 +14,9 @@ const feedback = {
 async function setup(page: Page) {
   const asked = { transcript: 0, feedback: [] as { title: string; goal: string }[] };
   const fail = { feedback: false };
-  await page.route("**/api/speaking/transcript", (r) => { asked.transcript++; expect(r.request().headers()["content-type"]).toMatch(/^audio\//); return r.fulfill({ json: { words } }); });
+  await page.route("**/api/speaking/transcript?*", (r) => { asked.transcript++; expect(r.request().headers()["content-type"]).toMatch(/^audio\//); return r.fulfill({ json: { words } }); });
   await page.route("**/api/speaking/feedback", (r) => { asked.feedback.push(r.request().postDataJSON()); return fail.feedback ? r.fulfill({ status: 402, json: { error: "Nexus has reached this month's £2 limit" } }) : r.fulfill({ json: { feedback } }); });
+  await page.route("**/api/nexus/voice", (r) => r.fulfill({ json: { configured: true, credits: { used: 2000, limit: 40_000, resetsAt: null } } }));
   await page.goto("/#/skills?skill=speaking");
   return { asked, fail };
 }
@@ -37,6 +38,7 @@ test("a recorded talk gets feedback in Dan's own words, and three show strengths
   const { asked } = await setup(page);
   await record(page, "My first map");
   await expect(dialog(page)).toContainText("sent to ElevenLabs");
+  await expect(dialog(page)).toContainText(/up to \d+ voice credits, and you have 38,000 left/);
   await tidy(page, "record-dialog");
   await dialog(page).getByRole("button", { name: "Save and get feedback" }).click();
 

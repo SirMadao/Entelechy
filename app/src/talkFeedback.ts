@@ -46,7 +46,7 @@ export async function getFeedback(talk: Saved<TalkBody>, goal: string, have?: Ta
       show(talk.id, { stage: "words" });
       const sound = (await media.items.where("owner").equals(talk.id).toArray()).find((m) => m.kind === "talk");
       if (!sound) throw new Refused("The recording is on another device. Ask for feedback there.");
-      const words = checkWords((await ask("transcript", sound.blob)).words);
+      const words = checkWords((await ask(`transcript?seconds=${talk.seconds}`, sound.blob)).words);
       if (!words || words.length < MIN_WORDS) throw new Refused("There weren’t enough clear words in that recording to give feedback on.");
       body = { measures: measure(words), lines: toLines(words), review: null };
       await saveSkill(db, "talk.feedback", body, talk.id);
