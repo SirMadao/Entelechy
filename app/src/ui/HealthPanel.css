@@ -1,0 +1,28 @@
+/* iPhone health in Device and data, to the Aether settings panels: labels above fields, and rows with a line at the left. */
+.health-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); margin: 14px 0; }
+.health-figures > div { background: var(--strip); border-left: 2px solid var(--accent); padding: 12px 14px; }
+.health-figures dt { color: var(--text-muted); }
+.health-figures dd { margin: 4px 0 0; }
+.health-figures strong { display: block; font: 700 22px/1.3 var(--font-mono); color: var(--accent-bright); }
+.health-figures span { font: 14px var(--font-mono); color: var(--text-muted); }
+
+.health-copy { display: flex; align-items: end; gap: var(--space-3); margin-top: 12px; }
+.health-copy label { flex: 1; min-width: 0; display: grid; gap: var(--space-2); color: var(--text-muted); }
+.health-copy input { width: 100%; font-family: var(--font-mono); }
+.health-copy button { min-width: 132px; }
+
+.health-setup { margin: 16px 0; }
+.health-setup summary { min-height: var(--target); display: flex; align-items: center; cursor: pointer; color: var(--accent); }
+.health-setup summary::before { content: "›"; width: 20px; font-family: var(--font-mono); }
+.health-setup[open] summary::before { content: "⌄"; }
+.health-setup ol { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 8px; }
+.health-setup li {
+  counter-increment: step; position: relative; padding: 12px 14px 12px 52px; line-height: 1.55;
+  background: var(--field); border-left: 2px solid var(--line-control); overflow-wrap: anywhere;
+}
+.health-setup li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 14px; font: 700 15px/1.65 var(--font-mono); color: var(--accent); }
+.health-setup li > * { max-width: 76ch; }
+.health-setup code { font-family: var(--font-mono); color: var(--accent-bright); }
+@media (max-width: 600px) {
+  .health-copy { flex-direction: column; align-items: stretch; }
+}

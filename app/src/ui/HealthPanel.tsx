@@ -1,7 +1,9 @@
 /**
- * Sets up the iPhone Shortcut that sends sleep, steps and resting heart rate
- * (D-084). Plain on purpose: screens for health wait for their design.
+ * Sets up the iPhone Shortcut that sends steps. The Worker also takes sleep and resting
+ * heart rate, for the day Dan has something that records them
+ * (D-084), in the style of ChatGPT's interface review.
  */
+import "./HealthPanel.css";
 import { useCallback, useEffect, useState } from "react";
 import type { Health } from "../../../shared/src/health";
 import { loadHealth } from "../db/health";
@@ -18,15 +20,15 @@ async function ask<T>(method: "GET" | "POST" | "DELETE"): Promise<T> {
 const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 const when = (at: number) => `${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }).format(at)}, ${timeOfDay(at)}`;
 
-function latest(h: Health): string {
+function latest(h: Health): { name: string; value: string; day: string }[] {
   const night = h.nights.at(-1);
   const steps = h.steps.at(-1);
   const pulse = h.pulse.at(-1);
   return [
-    night && `${night.bedOnly ? "In bed" : "Asleep"} ${duration(night.ms)} (${shortDay(night.on)})`,
-    steps && `${steps.steps.toLocaleString("en-GB")} steps (${shortDay(steps.on)})`,
-    pulse && `Resting heart rate ${pulse.bpm} (${shortDay(pulse.on)})`,
-  ].filter(Boolean).join(" · ");
+    ...(night ? [{ name: night.bedOnly ? "In bed" : "Asleep", value: duration(night.ms), day: shortDay(night.on) }] : []),
+    ...(steps ? [{ name: "Steps", value: steps.steps.toLocaleString("en-GB"), day: shortDay(steps.on) }] : []),
+    ...(pulse ? [{ name: "Resting heart rate", value: `${pulse.bpm} bpm`, day: shortDay(pulse.on) }] : []),
+  ];
 }
 
 export function HealthPanel() {
@@ -60,34 +62,38 @@ export function HealthPanel() {
     try { await navigator.clipboard.writeText(text); setCopied(what); } catch { setError("Copying was blocked. Press and hold the text to copy it."); }
   };
   const address = `${location.origin}/api/iphone`;
-  const figures = health && latest(health);
+  const figures = health ? latest(health) : [];
 
   return (
     <section className="panel" aria-labelledby="health-title">
       <h2 id="health-title">iPhone health</h2>
-      <p className="muted">A Shortcut on your iPhone can send your sleep, steps and resting heart rate. Its key can only add those, never read anything, and Nexus doesn’t see them.</p>
-      {figures && <p data-testid="health-latest">{figures}</p>}
-      {status && <p className="muted" role="status">{status.lastAt ? `Last heard from your iPhone ${when(status.lastAt)}. ${status.note}` : "Nothing has arrived yet."}</p>}
+      <p className="muted">A Shortcut on your iPhone can send your steps. Its key can only add health figures, never read anything, and Nexus doesn’t see them.</p>
+      {figures.length > 0 && (
+        <dl className="health-figures" data-testid="health-latest">
+          {figures.map((f) => <div key={f.name}><dt>{f.name}</dt><dd><strong>{f.value}</strong><span>{f.day}</span></dd></div>)}
+        </dl>
+      )}
+      {status && <p className="muted" role="status">{status.lastAt ? `Last heard from your iPhone ${when(status.lastAt)}. ${status.note}` : "Nothing has arrived with this key yet."}</p>}
       {key && (
         <>
           <p>Copy these into the Shortcut now. The key is shown only this once.</p>
           {([["address", address], ["key", key]] as const).map(([what, text]) => (
-            <p key={what}><code data-testid={`health-${what}`} style={{ overflowWrap: "anywhere", userSelect: "all" }}>{text}</code>{" "}
-              <button onClick={() => void copy(what, text)}>{copied === what ? "Copied" : `Copy ${what}`}</button></p>
+            <div className="health-copy" key={what}>
+              <label>{what === "key" ? "Key" : "Address"}<input readOnly data-testid={`health-${what}`} value={text} onFocus={(e) => e.target.select()} /></label>
+              <button onClick={() => void copy(what, text)}>{copied === what ? "Copied" : `Copy ${what}`}</button>
+            </div>
           ))}
         </>
       )}
-      <details open={key !== null || undefined}>
+      <details className="health-setup" open={key !== null || undefined}>
         <summary>How to set it up</summary>
         <ol>
-          <li>Open this page on your iPhone and make a key. Then make a new shortcut in Shortcuts.</li>
-          <li>Add <b>Find Health Samples</b>. Choose Steps, Start Date in the last 7 days, and Group by Day. If you wear a watch, also add the filter Source is your watch, so steps aren’t counted twice.</li>
-          <li>Add <b>Repeat with Each</b>, and inside it a <b>Text</b> that reads <code>steps | Start Date | Value</code>. Type the word and the bars; pick Start Date and Value from Repeat Item.</li>
-          <li>After End Repeat, add <b>Get Contents of URL</b> with the address. Set Method to POST and Request Body to JSON, with two text fields: <code>key</code> is your key, and <code>data</code> is Repeat Results.</li>
-          <li>Do 2 to 4 again below it for Sleep, in the last 3 days with no grouping. Its Text reads <code>sleep | Start Date | End Date | Value</code>.</li>
-          <li>Only if you wear a watch, do it once more for Resting Heart Rate, in the last 7 days with no grouping: <code>heart | Start Date | Value</code>. Without a watch it finds nothing and stops the shortcut.</li>
-          <li>Press play and choose Always Allow. Come back here to see what arrived.</li>
-          <li>Tap Automation in the shortcut, choose App, and pick one you open every morning. Turn off Confirm Before Run. The iPhone locks health data while it is locked, so opening an app works where a set time often won’t.</li>
+          <li><div>Open this page on your iPhone and make a key. Then make a new shortcut in Shortcuts.</div></li>
+          <li><div>Add <b>Find Health Samples</b>. Choose Steps, Start Date in the last 7 days, and Group by Day.</div></li>
+          <li><div>Add <b>Repeat with Each</b>, and inside it a <b>Text</b> that reads <code>steps | Start Date | Value</code>. Type the word and the bars; pick Start Date and Value from Repeat Item.</div></li>
+          <li><div>After End Repeat, add <b>Get Contents of URL</b> with the address. Set Method to POST and Request Body to JSON, with two text fields: <code>key</code> is your key, and <code>data</code> is Repeat Results.</div></li>
+          <li><div>Press play and choose Always Allow. Come back here to see what arrived.</div></li>
+          <li><div>Tap Automation in the shortcut, choose App, and pick one you open every morning. Turn off Confirm Before Run. The iPhone locks health data while it is locked, so opening an app works where a set time often won’t.</div></li>
         </ol>
       </details>
       <div className="row">

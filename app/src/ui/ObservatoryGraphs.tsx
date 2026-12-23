@@ -241,7 +241,7 @@ function Week({ g }: { g: Graphs }) {
   ].filter((p) => p.ms > 0);
   let at = 0;
   return (
-    <GraphPanel title="Your 168-hour week" note={g.input.nights?.length ? "Every hour of the week, with sleep from your iPhone." : "Every hour of the week. Sleep counts as untracked until your iPhone sends it: set that up in Device and data."}
+    <GraphPanel title="Your 168-hour week" note={g.input.nights?.length ? "Every hour of the week, sleep included." : "Every hour of the week. Sleep counts as untracked until it is logged."}
       table={{ head: ["", "Time", "Share"], rows: parts.map((p) => [p.name, time(p.ms), percent(p.ms, w.total)]) }}>
       <div className="og-controls">
         <Step label="Week" text={`${rowDate(monday)} – ${rowDate(addDays(monday, 6))}`} onBack={() => setBack(back + 1)} onNext={back ? () => setBack(back - 1) : null} />
