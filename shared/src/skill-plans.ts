@@ -1,0 +1,85 @@
+/**
+ * Starter 12-step plans for Skills (D-082), for a skill that has no plan from
+ * a routine file. General beginner material: Dan's own plan is data and loads
+ * from a file (D-072), and a plan of his own always replaces the starter.
+ */
+import type { Step, TrackBody } from "./tracks";
+import type { Skill } from "./skills";
+
+type Row = [goal: string, practice: string, test: string, resource?: [name: string, url: string]];
+
+const PIANO: Row[] = [
+  ["Find C", "Find middle C. Play C to G and back slowly with each hand. Use your right thumb for C, then your left little finger.", "Find three Cs. Play C to G and back twice with each hand without a wrong note."],
+  ["Steady beat", "Play C to G with a click at 60 bpm. One note a beat, then hold each note for two.", "Stay with the click for 16 beats, twice."],
+  ["Read skips", "Read and play steps and skips from C to G. Say whether each one is a step or a skip before you play it.", "Play a new eight-note line twice without stopping."],
+  ["First phrase", "Choose a tune you like and learn its first four bars. Right hand only, two bars at a time.", "Play the four bars from memory twice."],
+  ["Full melody", "Learn the rest of the melody in short groups. Repeat each join five times before moving on.", "Play the whole melody twice with at most one wrong note each time."],
+  ["Both hands", "Loop four bars with both hands at 60 bpm. Hold one low note for each bar under the tune.", "Play the four bars three times without stopping or missing a left-hand change."],
+  ["Bass notes", "Find the lowest note of each bar and play just those in time. Say each name as you change.", "Hit every change on time three runs in a row."],
+  ["Join hands", "Add the bass notes under the whole melody, slowly. Go back two notes before every slip.", "Play the first half with both hands three times without a pause."],
+  ["Smooth shifts", "Practise each hand move on its own. Look at the next place before your hand leaves.", "Make every move on time in two of three runs."],
+  ["Dynamics", "Play the tune louder than the bass. Then try one quiet bar and one loud bar.", "Record a take where the tune is clear over every bass note."],
+  ["Full take", "Record the whole piece without stopping. Listen back and choose one bar to fix.", "Record one take with no restart and at most two wrong notes."],
+  ["Performance", "Play the piece for someone, or as if you were. Warm up once, then keep going whatever happens.", "Perform it once from start to finish with a steady beat."],
+];
+const lichess = (name: string, theme: string): [string, string] => [name, `https://lichess.org/training/${theme}`];
+const CHESS: Row[] = [
+  ["Loose pieces", "Find two undefended pieces in a puzzle. Name what attacks and what defends each one.", "Solve four of five without guessing.", lichess("Hanging piece puzzles", "hangingPiece")],
+  ["Mate in one", "Solve three mates in one. Check each escape, capture and block before you move.", "Get five in a row right.", lichess("Mate in one puzzles", "mateIn1")],
+  ["Safe moves", "Replay two positions from your last game. Before each move, look for every capture your opponent would have.", "In four of five positions, choose a move that loses nothing."],
+  ["Double hits", "Solve three puzzles where one move makes two threats. Say both threats aloud.", "Solve four of five and name both threats.", ["Mixed puzzles", "https://lichess.org/training"]],
+  ["Knight forks", "Solve five knight forks. Name both targets.", "Solve four of five new forks and name both targets before moving.", lichess("Fork puzzles", "fork")],
+  ["Pins", "Solve three pins. Trace the line through the pinned piece to what is behind it.", "Solve three of four and say what was behind each pinned piece.", lichess("Pin puzzles", "pin")],
+  ["Defence", "In three positions, name the threat first. Then compare moving, defending and a bigger threat.", "Find the right defence in three of five.", lichess("Defensive move puzzles", "defensiveMove")],
+  ["Development", "Play the first eight moves for both sides. Take the centre, bring out knights and bishops, then castle.", "Castle with three pieces developed by move eight, twice, losing nothing."],
+  ["Queen mate", "Mate a lone king with your king and queen. Check for stalemate before every move.", "Deliver mate twice without a hint or a stalemate.", ["Checkmate practice", "https://lichess.org/practice"]],
+  ["Pawn races", "Set up two king and pawn endings. Predict whether the pawn queens, then play it out.", "Predict three of four correctly.", ["Endgame practice", "https://lichess.org/practice"]],
+  ["Mate in two", "Solve two mates in two. Name the best defence before your first move.", "Solve three of five full lines without a hint.", lichess("Mate in two puzzles", "mateIn2")],
+  ["Mixed tactics", "Solve five puzzles with no theme shown. Tag each miss with the pattern you did not see.", "Solve seven of ten in one week.", ["Mixed puzzles", "https://lichess.org/training"]],
+];
+const wokwi = (name: string, part: string): [string, string] => [name, `https://docs.wokwi.com/parts/wokwi-${part}`];
+const ELECTRONICS: Row[] = [
+  ["Blink", "Make the built-in LED blink in a simulator. Change the delay and predict the new speed.", "Count five full blinks in five seconds.", ["Arduino Blink", "https://docs.arduino.cc/built-in-examples/basics/Blink"]],
+  ["Wire an LED", "Wire an LED and a resistor to pin 8 in the simulator. Move Blink to that pin.", "Rebuild it from a blank diagram and explain what the resistor does.", wokwi("Wokwi LED", "led")],
+  ["Button", "Add a button that lights the LED while it is pressed. Use INPUT_PULLUP.", "Get five clean presses and explain why a press reads LOW.", ["Arduino pull-up example", "https://docs.arduino.cc/built-in-examples/digital/InputPullupSerial/"]],
+  ["Read a dial", "Read a dial on A0 and print its value. Write down the lowest, middle and highest.", "See readings near 0, 512 and 1023 in order.", wokwi("Wokwi potentiometer", "potentiometer")],
+  ["Thresholds", "Turn the LED on when the dial passes a value you choose. Change the value and predict what happens.", "Predict the LED correctly for six dial positions."],
+  ["Servo", "Move a servo to 20, 90 and 160 degrees, one second apart.", "Show two full cycles that stop at 90 degrees.", wokwi("Wokwi servo", "servo")],
+  ["Steering", "Turn the servo with the dial. Map 0 to 1023 onto 20 to 160 degrees.", "Reach both ends and the middle within a few degrees."],
+  ["Distance", "Read a distance sensor and print centimetres ten times a second.", "Read 10, 30 and 100 cm, each within 1 cm.", wokwi("Wokwi HC-SR04", "hc-sr04")],
+  ["Sensor test", "Log ten readings at one distance. Note any that jump and decide how to ignore them.", "Show ten steady readings in a row at two distances."],
+  ["Auto gate", "Open the servo when something is closer than 15 cm. Test the gate at 10 cm and 30 cm.", "At 30, 10 and 30 cm the gate closes, opens and closes. Repeat three times."],
+  ["Stability", "Stop the gate twitching at the edge. Open below 15 cm and close above 20 cm.", "Move slowly between 12 and 22 cm with no twitching."],
+  ["Demo", "Show the whole build in 30 seconds. Draw sensor, decision and motor.", "Explain every part while it runs."],
+];
+const SPEAKING: Row[] = [
+  ["Introduction", "Record a 30-second introduction. Say your name, one interest and why it matters to you.", "Finish in 25 to 35 seconds without a script."],
+  ["Eye contact", "Talk for one minute to the camera or a mark on the wall. Look away only between sentences.", "Hold your gaze for three full sentences in a row."],
+  ["Pauses", "Deliver a one-minute opening with two pauses. Count two beats in each.", "Give a one-minute opening with two deliberate pauses and no filler in either gap."],
+  ["Pacing", "Read one paragraph at three speeds. Then tell it in your own words at the middle one.", "Speak for one minute at a pace you can follow when you listen back."],
+  ["Structure", "Plan a talk as one point, two reasons and an ending. Speak from four words, not sentences.", "Give a two-minute talk in that order without notes."],
+  ["Story", "Tell a true story in 90 seconds. Start in the middle of the action.", "Tell it twice, with the same ending both times."],
+  ["Emphasis", "Choose one word to stress in each sentence. Overdo it once, then halve it.", "Listen back and pick out the key word of every sentence."],
+  ["Gestures", "Talk standing up with your hands free. Use one gesture for each main point.", "Record two minutes with no fidgeting."],
+  ["Explain", "Explain something technical to someone who has never met it. Use one everyday comparison.", "They can say it back to you, or you can in one sentence."],
+  ["Questions", "Answer three surprise questions, one minute each. Pause before every answer.", "Answer all three without starting on a filler word."],
+  ["Rehearsal", "Rehearse a three-minute talk twice. Change one thing between the two.", "Score the second run higher than the first."],
+  ["Final talk", "Give your three-minute talk to someone, or record it in one take.", "Finish in time, with a clear opening, two pauses and a planned last line."],
+];
+
+const PLANS: Record<Skill, { name: string; rows: Row[] }> = {
+  piano: { name: "Piano", rows: PIANO },
+  chess: { name: "Chess", rows: CHESS },
+  electronics: { name: "Electronics", rows: ELECTRONICS },
+  speaking: { name: "Public speaking", rows: SPEAKING },
+};
+const ORDER = Object.keys(PLANS) as Skill[];
+
+/** The starter plan's fixed track ID, so setting it up on two devices makes one plan (tracks.ts, `isStarter`). */
+export const starterId = (skill: Skill) => `00000000-0000-7000-8000-0000000b000${ORDER.indexOf(skill) + 1}`;
+
+export function starterPlan(skill: Skill, start: string): TrackBody {
+  const { name, rows } = PLANS[skill];
+  const steps = rows.map(([goal, practice, test, link]): Step => ({ goal, practice, test, ...(link ? { resource: { name: link[0], url: link[1] } } : {}) }));
+  return { name, order: 10 + ORDER.indexOf(skill), start, steps, lightWeek: null };
+}

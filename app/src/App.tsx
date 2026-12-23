@@ -25,6 +25,8 @@ const athena = () => import("./ui/Athena");
 const Athena = lazy(() => loadModule(athena));
 const observatory = () => import("./ui/Observatory");
 const Observatory = lazy(() => loadModule(observatory));
+const skills = () => import("./ui/Skills");
+const Skills = lazy(() => loadModule(skills));
 /** Fetch these soon after opening, so they also open offline and after an update replaces their files. */
 const PRELOAD_MS = 4000;
 
@@ -34,7 +36,7 @@ export function App() {
   useEffect(watchRounds, []);
   useEffect(() => sync.start(), []);
   useEffect(() => {
-    const timer = setTimeout(() => { for (const load of [athlete, observatory, athena]) void load().catch(() => undefined); }, PRELOAD_MS);
+    const timer = setTimeout(() => { for (const load of [athlete, observatory, athena, skills]) void load().catch(() => undefined); }, PRELOAD_MS);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
@@ -47,6 +49,7 @@ export function App() {
       <ErrorBoundary key={route}>
       {route === "athlete" && <Suspense fallback={<p>Loading Athlete…</p>}><Athlete /></Suspense>}
       {route === "athena" && <Suspense fallback={<p>Loading Athena…</p>}><Athena /></Suspense>}
+      {route === "skills" && <Suspense fallback={<Loading />}><Skills /></Suspense>}
       {route === "sanctuary" && <Sanctuary />}
       {route === "device" && (
         <>

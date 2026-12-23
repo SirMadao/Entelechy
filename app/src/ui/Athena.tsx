@@ -4,14 +4,13 @@
  * (#/athena?book=…), so Back works and other modules can link straight in.
  */
 import { liveQuery } from "dexie";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { chapterLabel, readingRows, searchAthena, siteOf, trail, type AthenaData, type Entry, type EntryType, type Folder, type ReadingRow, type Source } from "../../../shared/src/athena";
 import { addDays } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
-import { needsSettling } from "../../../shared/src/timer";
 import { loadAthena, remove, saveFolder, startReading } from "../db/athena";
-import { LAST_SEEN, loadSessions, type SessionView } from "../db/timer";
-import { deviceId, getMeta, setMeta } from "../db/write";
+import { loadSessions, type SessionView } from "../db/timer";
+import { deviceId } from "../db/write";
 import { db, sync } from "../state";
 import { AddDialog, type AddRequest } from "./AthenaAdd";
 import { BookPage, SourceDialog } from "./AthenaBook";
@@ -23,6 +22,7 @@ import { duration } from "./format";
 import { Icon } from "./Icon";
 import { useNamePage } from "./pageTitle";
 import { Loading } from "./Shell";
+import { useStillHere } from "./stillHere";
 import "./Athena.css";
 
 export interface Ath extends AthenaData {
@@ -72,7 +72,6 @@ export default function Athena() {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<{ text: string; href: string } | null>(null);
   const [adding, setAdding] = useState<AddRequest | null>(null);
-  const settled = useRef(false);
 
   useEffect(() => {
     // Asked for first: it is made on first use, and a live query may only read.
@@ -83,23 +82,7 @@ export default function Athena() {
     return () => { live = false; sub?.unsubscribe(); };
   }, []);
 
-  // A session left running a while ago is settled in Sanctuary, as from Cockpit. Otherwise note that Dan is here.
-  const open = data?.open;
-  useEffect(() => {
-    if (!open) return;
-    let timer: ReturnType<typeof setInterval> | undefined, live = true;
-    const mark = () => void setMeta(db, LAST_SEEN, Date.now());
-    void (async () => {
-      const lastSeen = await getMeta<number>(db, LAST_SEEN);
-      if (!live) return;
-      if (!settled.current && lastSeen !== undefined && needsSettling(open.events, lastSeen, Date.now())) { location.hash = "#/sanctuary"; return; }
-      settled.current = true;
-      mark();
-      timer = setInterval(() => document.visibilityState === "visible" && mark(), 15_000);
-      document.addEventListener("visibilitychange", mark);
-    })();
-    return () => { live = false; clearInterval(timer); document.removeEventListener("visibilitychange", mark); };
-  }, [open?.id]);
+  useStillHere(data?.open);
 
   const add = useCallback((request: AddRequest = {}) => setAdding(request), []);
   useEffect(() => {

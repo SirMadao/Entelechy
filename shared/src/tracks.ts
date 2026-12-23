@@ -55,6 +55,9 @@ export type TrackNow =
 
 const newer = (a: EntRecord, b: EntRecord | undefined) => !b || a.createdAt > b.createdAt || (a.createdAt === b.createdAt && a.id > b.id);
 
+/** A plan set up from Entelechy's own starters (skill-plans.ts). */
+export const isStarter = (id: string) => id.startsWith("00000000-0000-7000-8000-0000000b");
+
 export function foldTracks(records: readonly EntRecord[]): Track[] {
   const bodies = new Map<string, EntRecord<"track.set">>();
   const results = new Map<string, EntRecord<"track.result">>();
@@ -65,7 +68,9 @@ export function foldTracks(records: readonly EntRecord[]): Track[] {
       if (newer(r, results.get(key))) results.set(key, r as EntRecord<"track.result">);
     }
   }
-  return [...bodies].map(([id, r]) => ({
+  // A plan of Dan's own replaces the starter of the same name.
+  const own = new Set([...bodies].filter(([id]) => !isStarter(id)).map(([, r]) => r.body.name.toLowerCase()));
+  return [...bodies].filter(([id, r]) => !isStarter(id) || !own.has(r.body.name.toLowerCase())).map(([id, r]) => ({
     ...r.body, id,
     passedAt: r.body.steps.map((_, i) => { const x = results.get(`${id}/${i}`); return x?.body.passed ? x.createdAt : null; }),
   })).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
