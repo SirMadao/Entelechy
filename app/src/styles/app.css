@@ -523,18 +523,9 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 .cockpit .badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .cockpit .badge svg { width: 100%; height: 100%; margin: 0; }
 .cockpit .badge:is(:active, :focus-visible, [data-lit="true"]) {
-  --rim-light: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 9px #51deff88);
   --gold-light: drop-shadow(0 0 7px var(--xp));
 }
-@media (hover: hover) and (pointer: fine) {
-  .cockpit .badge:hover {
-    --rim-light: drop-shadow(0 0 3px #51deffcc) drop-shadow(0 0 8px #51deff66);
-  }
-}
-.cockpit .badge svg > g { filter: var(--rim-light, none); }
 .cockpit .badge svg { overflow: visible; }
-:where(:root:not([data-motion="reduced"])) .cockpit .badge :is(svg > g, .level-arc) { transition: transform .16s ease-out; }
-:where(:root:not([data-motion="reduced"])) .cockpit .badge:is(:active, [data-lit="true"]) :is(svg > g, .level-arc) { transition-duration: .06s; }
 .cockpit .badge span { color: var(--xp); font: 700 clamp(22px, 2vw, 32px) var(--font-mono); text-shadow: 0 0 12px #ffc15a66; }
 .cockpit .level-arc { filter: var(--gold-light, drop-shadow(0 0 4px #ffc15a66)); }
 .cockpit .xp-line { display: flex; align-items: baseline; gap: 10px; }

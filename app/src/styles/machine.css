@@ -55,7 +55,6 @@ h1, .display, .num, .big-num, .stats strong, .holo { font-family: var(--font-mon
 /* ---------- Servo dial ---------- */
 .servo-hand { color: var(--xp); }
 .dial .servo-jaws { color: var(--accent); opacity: .8; }
-.badge .servo-jaws { color: var(--xp); opacity: .75; }
 /* Use one scale for both level displays. The real XP width stays on the fill. */
 .charge { position: relative; }
 .charge :is(.segments,.od-meter) {
@@ -123,16 +122,14 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   & .nav-lock { transition: transform var(--enter) var(--glide), opacity var(--quick); }
 
   /* Dial: the spiral turns steadily, the gold hand shows the seconds. */
-  & .reactor :is(.vortex, .servo-jaws), & .badge .servo-jaws { transform-box: view-box; transform-origin: center; }
+  & .reactor :is(.vortex, .servo-jaws) { transform-box: view-box; transform-origin: center; }
   & .reactor .vortex { animation: hud-tick 14s linear infinite; }
   & .reactor .servo-jaws { animation: servo-turn 12s 1; }
-  /* One turn on entry. Wake the counter-ring again on interaction. */
-  & .badge .spin { animation-duration: 12s; animation-iteration-count: 1; }
-  & .badge:is(:hover, :focus-visible, [data-lit="true"]) .spin.reverse,
+  /* Pointer movement never resets the instruments. */
+  & .badge .spin { animation-duration: 40s; animation-iteration-count: 1; }
   & .profile-crest:is(:hover, :active) .od-counter {
     animation: servo-turn calc(3 * var(--enter)) 1;
   }
-  & .badge .servo-jaws { animation: servo-turn 7s 2 reverse; }
   & .servo-hand { transform-origin: center; animation: hud-tick 60s linear infinite; }
 
   /* Emblem */
@@ -170,7 +167,6 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   /* Retain one signature layer per instrument while secondary rings rest. */
   &:not([data-graphics=Performance]) .frame .panel :is(
     .reactor .vortex, .badge .scale-ring, .profile-crest .od-orbit,
-    .badge:is(:hover, :focus-visible, [data-lit="true"]) .spin.reverse,
     .profile-crest:is(:hover, :active) .od-counter
   ) {
     animation-play-state: running;

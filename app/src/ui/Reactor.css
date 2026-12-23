@@ -19,9 +19,7 @@
 .cockpit .reactor-bezel { pointer-events: none; }
 :root:not([data-motion=reduced],[data-lite],[data-graphics=Performance]) {
   & .reactor-bezel { animation: bezel-seat calc(2 * var(--enter)) var(--glide); }
-  & .reactor:hover .reactor-bezel { animation: bezel-check var(--enter) var(--glide); }
   & .badge[data-lit=true] .level-arc { animation: badge-flash var(--enter) var(--glide); }
 }
 @keyframes bezel-seat { from { transform: rotate(-40deg) scale(.88); opacity: 0; } }
-@keyframes bezel-check { 48% { transform: rotate(9deg) scale(.96); } }
 @keyframes badge-flash { 40% { opacity: .35; } }
