@@ -59,8 +59,19 @@ export function ChessPage({ sk }: { sk: Sk; q: URLSearchParams }) {
       <h3>{tried ? `${solved} of ${tried} solved` : "None logged yet this week"}</h3>
       {drill && <Aside title="Next drill"><p><a href={drill.url} target="_blank" rel="noreferrer">{drill.drill} ↗</a> to work on “{drill.name.toLowerCase()}”.</p></Aside>}</Panel>}
     <Reading sk={sk} onEdit={() => setEditing({ kind: "account" })} />
-    {log.length > 0 && <Panel title="Your log" side={plural(log.length, "entry", "entries")}><ul className="sk-list">{log.slice(0, shown).map((e) =>
-      <li key={e.id}><div><strong>{e.url ? <a href={e.url} target="_blank" rel="noreferrer">{e.title} ↗</a> : e.title}</strong><small>{monthDay(e.on)} · {e.text}</small></div>{e.right && <b className="sk-score">{e.right}</b>}{e.game && <NotesLink sk={sk} game={e.game} />}<button aria-label={`Edit ${e.title} from ${monthDay(e.on)}`} onClick={e.edit}>Edit</button></li>)}</ul>
+    {log.length > 0 && <Panel title="Your log" side={plural(log.length, "entry", "entries")}><ul className="sk-list chess-log">
+        {log.slice(0, shown).map((e) => <li key={e.id} data-result={e.game?.result ?? "other"}>
+          <div className="chess-entry">
+            <strong>{e.url ? <a href={e.url} target="_blank" rel="noreferrer">{e.title} ↗</a> : e.title}</strong>
+            <small>{monthDay(e.on)} · {e.text}</small>
+          </div>
+          {e.right !== null && <b className="sk-score"><span>Rating</span>{e.right}</b>}
+          <div className="chess-actions">
+            {e.game && <NotesLink sk={sk} game={e.game} />}
+            <button aria-label={`Edit ${e.title} from ${monthDay(e.on)}`} onClick={e.edit}>Edit</button>
+          </div>
+        </li>)}
+      </ul>
       {log.length > 5 && <div className="acts">{shown < log.length && <button onClick={() => setShown(shown + 20)}>Show more</button>}{shown > 5 && <button onClick={() => setShown(5)}>Show fewer</button>}</div>}</Panel>}
     {editing?.kind === "game" && <GameDialog sk={sk} game={editing.game} ratingOnly={!!editing.ratingOnly} onClose={() => setEditing(null)} />}
     {editing?.kind === "puzzles" && <PuzzlesDialog sk={sk} log={editing.log} onClose={() => setEditing(null)} />}
