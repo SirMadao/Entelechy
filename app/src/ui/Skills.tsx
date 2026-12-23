@@ -101,7 +101,7 @@ export default function Skills() {
   );
 }
 
-const OPEN: Record<Skill, string> = { piano: "Open piano", chess: "Open chess", electronics: "Open electronics", speaking: "Open talks" };
+const OPEN: Record<Skill, string> = { piano: "Open piano", chess: "Open chess", electronics: "Open electronics", speaking: "Open public speaking" };
 
 function Home({ sk }: { sk: Sk }) {
   useNamePage(null);
@@ -130,11 +130,11 @@ function Home({ sk }: { sk: Sk }) {
           </div>
           <div className="sk-card-next">
             <div><p className="sk-cap">{now?.state === "before" ? `First practice · plan starts ${monthDay(track!.start)}` : mine.length ? "Next practice" : "First practice"}</p><p>{task}</p></div>
-            <div className="acts">{!track && <a className="button" href={hrefs.plan(s)}>Set up plan</a>}<a className="button" href={hrefs.skill(s)}>{OPEN[s]}</a></div>
+            <div className="acts">{!track && <a className="button" aria-description={SKILL_INFO[s].name} href={hrefs.plan(s)}>Set up plan</a>}<a className="button sk-open" href={hrefs.skill(s)}>{OPEN[s]}</a></div>
           </div>
         </article>
       );
     })}</div>
-    <p className="sk-foot mono">{total ? `${duration(total)} practised this week` : "No practice yet this week"}</p>
+    <p className={total ? "sk-foot mono" : "empty-state mono"}>{total ? `${duration(total)} practised this week` : "No practice yet this week"}</p>
   </>;
 }
