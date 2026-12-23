@@ -19,6 +19,9 @@
       "migrations_dir": "worker/migrations"
     }
   ],
+  // Every minute, for focus timer notifications (D-075).
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "APP_ORIGIN": "https://entelechy.sirmadaoofficial.workers.dev" },
   // PAIRING_PASSPHRASE, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and ANTHROPIC_API_KEY are secrets, set in the Cloudflare dashboard
   // or with `npx wrangler secret put NAME`. Never put them in this file.
   "observability": { "enabled": false }
