@@ -138,8 +138,34 @@ const LISTEN_ERRORS: Record<string, string> = {
   "language-not-supported": "British English speech isn't available on this browser.",
 };
 
-/** Starts listening. Call from a tap: browsers only allow the microphone after a user gesture. */
-export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boolean; privacy?: ListenPrivacy } = {}): Listening {
+/** With no new word for this long, what was heard is taken as finished, even if the browser never says so. */
+const SETTLED_MS = 1500;
+/** Short answers that are complete as they stand don't need that wait. "No" does, because "no, make it five" is common. */
+const QUICK_MS = 500;
+const QUICK = /^(?:yes|yeah|yep|yup|confirm|undo(?: that| it)?|stop|never ?mind|thats all|thats it|thanks|thank you)(?: sir| nexus)?$/;
+export const settleMs = (heard: string) => (QUICK.test(heard.toLowerCase().replace(/[’'.,!?]/g, "").trim()) ? QUICK_MS : SETTLED_MS);
+
+/**
+ * True if what was heard is only Nexus's own voice coming back through the
+ * speakers: three or more words in a row from the line it has just spoken, or
+ * a longer stretch with nearly every word from it, since some get misheard.
+ */
+export function isEcho(heard: string, spoken: string): boolean {
+  const plain = (s: string) => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const h = plain(heard);
+  const words = h.split(" ");
+  if (words.length < 3) return false;
+  if (` ${plain(spoken)} `.includes(` ${h} `)) return true;
+  const said = new Set(plain(spoken).split(" "));
+  return words.length >= 5 && words.filter((w) => said.has(w)).length / words.length >= 0.8;
+}
+
+/**
+ * Starts listening. Call from a tap: browsers only allow the microphone after a user gesture.
+ * `keepOpen` holds one microphone session open for that many milliseconds instead of
+ * ending at the first silence, the way "Hey Nexus" listens.
+ */
+export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boolean; privacy?: ListenPrivacy; keepOpen?: number } = {}): Listening {
   const R = recognitionClass();
   // While this tap still counts as a gesture, start the one-off on-device
   // download, so later taps (and "Hey Nexus") work without the online service.
@@ -148,14 +174,26 @@ export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boo
   const rec = new R();
   rec.lang = LANG;
   rec.interimResults = true;
-  rec.continuous = false;
+  // iPhones never reliably end a continuous session, so they keep to one phrase at a time.
+  const iphone = /iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent ?? "");
+  rec.continuous = !!opts.keepOpen && !iphone;
   rec.maxAlternatives = 1;
   if (opts.onDevice !== false && "processLocally" in rec) rec.processLocally = true;
 
   let finalText = "";
   let interim = "";
   let cancelled = false;
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  let closing: ReturnType<typeof setTimeout> | undefined;
   const result = new Promise<string>((resolve, reject) => {
+    const heard = () => (finalText + interim).trim();
+    /** Take what was heard. Desktop doesn't wait for the microphone to close; iPhones do, or the reply comes out quietly. */
+    const take = () => {
+      if (cancelled) return;
+      if (!iphone) resolve(heard());
+      try { rec.stop(); } catch { /* already stopping */ }
+    };
+    if (opts.keepOpen) closing = setTimeout(take, opts.keepOpen);
     rec.onresult = (e) => {
       interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -163,13 +201,13 @@ export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boo
         if (r.isFinal) finalText += r[0]!.transcript;
         else interim += r[0]!.transcript;
       }
-      opts.onHeard?.((finalText + interim).trim());
-      // Desktop browsers take a moment to close the microphone after the last word is settled; don't wait
-      // for it. iPhones do wait: a reply spoken while the microphone is still open comes out quietly.
-      if (!cancelled && !/iPhone|iPad|iPod/.test(globalThis.navigator?.userAgent ?? "") && finalText.trim() && !interim && e.results[e.results.length - 1]?.isFinal) {
-        resolve(finalText.trim());
-        try { rec.stop(); } catch { /* already stopping */ }
-      }
+      opts.onHeard?.(heard());
+      clearTimeout(settle);
+      clearTimeout(closing);
+      if (!heard()) return;
+      // Desktop browsers take a moment to close the microphone after the last word is settled; don't wait for it.
+      if (!iphone && finalText.trim() && !interim && e.results[e.results.length - 1]?.isFinal) take();
+      else settle = setTimeout(take, settleMs(heard()));
     };
     rec.onerror = (e) => {
       if (e.error === "no-speech" || e.error === "aborted") return; // onend resolves with what there is
@@ -182,12 +220,12 @@ export function listen(opts: { onHeard?: (soFar: string) => void; onDevice?: boo
       }
       reject(new ListenError(LISTEN_ERRORS[e.error] ?? `Listening stopped (${e.error}).`));
     };
-    rec.onend = () => resolve(cancelled ? "" : (finalText + interim).trim());
+    rec.onend = () => { clearTimeout(settle); clearTimeout(closing); resolve(cancelled ? "" : heard()); };
   });
   rec.start();
   return {
     stop: () => rec.stop(),
-    cancel: () => { cancelled = true; rec.abort(); },
+    cancel: () => { cancelled = true; clearTimeout(settle); clearTimeout(closing); rec.abort(); },
     result,
   };
 }
@@ -308,6 +346,13 @@ export const voiceLevel = () => paidLevel() ?? speechLevel(performance.now());
 
 /** Counts lines started or stopped, so a line still loading knows it is no longer wanted. */
 let turn = 0;
+let line = "";
+let last = { line: "", at: 0 };
+/** What Nexus said in the last few seconds: the browser can take that long to report hearing it. */
+const ECHO_MS = 3000;
+export const recentLine = () => line || (Date.now() - last.at < ECHO_MS ? last.line : "");
+/** What Nexus is saying now, or "" when it is silent. */
+export const speakingLine = () => line;
 
 /** Gets a line ready that will be spoken next, so there is no gap before it. */
 export function prepareSpeech(text: string) { if (canSpeak() && !prefs.free) preparePaid(text); }
@@ -320,12 +365,14 @@ export async function speak(text: string, opts: { rate?: number; voice?: string 
   stopSpeaking();
   const mine = turn;
   const wanted = () => mine === turn;
+  line = text;
+  const quiet = () => { if (wanted()) hush(); opts.onEnd?.(); };
   if (!prefs.free) {
     unlockPaid();
-    if (await playPaid(text, clampRate(opts.rate ?? prefs.rate), wanted, opts.onStart)) return opts.onEnd?.();
+    if (await playPaid(text, clampRate(opts.rate ?? prefs.rate), wanted, opts.onStart)) return quiet();
   }
   const v = pickVoice(await loadVoices(), opts.voice ?? prefs.name);
-  if (!wanted()) return opts.onEnd?.();
+  if (!wanted()) return quiet();
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
     if (v) u.voice = v;
@@ -336,7 +383,7 @@ export async function speak(text: string, opts: { rate?: number; voice?: string 
       if (done) return;
       done = true;
       voiceState.since = voiceState.lastWord = voiceState.words = 0;
-      opts.onEnd?.();
+      quiet();
       resolve();
     };
     u.onstart = () => {
@@ -356,15 +403,29 @@ export async function speak(text: string, opts: { rate?: number; voice?: string 
   });
 }
 
+function hush() {
+  if (line) last = { line, at: Date.now() };
+  line = "";
+}
 export function stopSpeaking() {
   turn++;
+  hush();
   stopPaid();
   if (canSpeak()) speechSynthesis.cancel();
 }
 
 /* ---------- "Hey Nexus" ---------- */
 
+/** "Stop", said on its own while Nexus is talking. */
+export const isStop = (heard: string) =>
+  /^(?:(?:hey |yo )?nexus )?(?:stop|stop it|stop talking|be quiet|quiet|enough|thats enough|hold on|wait)(?: nexus| sir| please)?$/.test(heard.toLowerCase().replace(/[’'.,!?]/g, "").trim());
+
 export interface WakeListener {
+  /**
+   * Takes the next thing Dan says as meant for Nexus, with no "Hey Nexus", for this many milliseconds.
+   * The microphone is already open, so nothing is missed while it changes hands. False if it isn't listening.
+   */
+  hear(ms: number): boolean;
   stop(): void;
 }
 
@@ -376,6 +437,11 @@ export interface WakeOptions {
   /** Shown while he is talking after the wake phrase. */
   onHeard?: (soFar: string) => void;
   onError?: (message: string) => void;
+  /** While this gives the line Nexus is speaking, "stop" on its own calls `onStop`, and Nexus's own voice is ignored. */
+  speaking?: () => string;
+  /** What Nexus has just said, which may still be coming back through the microphone. */
+  recent?: () => string;
+  onStop?: () => void;
   /**
    * Listening all the time is only switched on where speech stays on the
    * device (D-057). Pass true to allow the browser's online service too; the
@@ -409,6 +475,7 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
   let rec: Recognition | null = null;
   let failures = 0;
   let running = false;
+  let settle: ReturnType<typeof setTimeout> | undefined;
 
   const begin = () => {
     if (stopped || running || document.visibilityState !== "visible") return;
@@ -419,25 +486,43 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
     r.continuous = true;
     r.interimResults = true;
     if (privacy === "on-device" && "processLocally" in r) r.processLocally = true;
+    /** Results before this one have been acted on, even if the browser goes on revising them. */
+    let taken = 0;
+    const take = (i: number, command: string) => {
+      clearTimeout(settle);
+      taken = i + 1;
+      awakeUntil = 0;
+      opts.onCommand(command);
+    };
     r.onresult = (e) => {
+      if (stopped) return;
       failures = 0;
+      clearTimeout(settle);
       for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (i < taken) continue;
         const res = e.results[i]!;
         const text = res[0]!.transcript;
         const wake = splitWake(text);
         const awake = Date.now() < awakeUntil;
+        if (isEcho(text, opts.recent?.() ?? "")) continue;
+        if (opts.speaking?.() && isStop(text)) { taken = i + 1; opts.onStop?.(); continue; }
         if (!res.isFinal) {
           if (wake.woke && !awake) { awakeUntil = Date.now() + WAKE_WINDOW_MS; opts.onWake(); }
-          if (wake.woke || awake) opts.onHeard?.(wake.woke ? wake.command : text.trim());
+          const soFar = wake.woke ? wake.command : text.trim();
+          if (wake.woke || awake) opts.onHeard?.(soFar);
+          if ((wake.woke || awake) && soFar) {
+            // Never cut off mid-sentence, and don't wait on a browser that is slow to call the words final.
+            awakeUntil = Math.max(awakeUntil, Date.now() + SETTLED_MS * 2);
+            settle = setTimeout(() => { if (!stopped) take(i, soFar); }, settleMs(soFar));
+          }
           continue;
         }
         if (wake.woke) {
           if (!awake) opts.onWake();
-          if (wake.command) { awakeUntil = 0; opts.onCommand(wake.command); }
+          if (wake.command) take(i, wake.command);
           else awakeUntil = Date.now() + WAKE_WINDOW_MS;
         } else if (awake && text.trim()) {
-          awakeUntil = 0;
-          opts.onCommand(text.trim());
+          take(i, text.trim());
         }
       }
     };
@@ -460,8 +545,14 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
   document.addEventListener("visibilitychange", onVisible);
   begin();
   return {
+    hear(ms) {
+      if (stopped) return false;
+      awakeUntil = Date.now() + ms;
+      return true;
+    },
     stop() {
       stopped = true;
+      clearTimeout(settle);
       document.removeEventListener("visibilitychange", onVisible);
       rec?.abort();
     },

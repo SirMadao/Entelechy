@@ -9,6 +9,8 @@
 const CACHE = "entelechy-app-v4";
 // What the focus timer's notifications should say, kept by the app (app/src/alerts.ts).
 const ALERTS = "entelechy-alerts";
+// Lines Nexus has already spoken, kept by the app (app/src/nexus/paidVoice.ts).
+const VOICE = "entelechy-voice";
 
 /** Saves the page and the scripts and styles it names. */
 async function savePage(cache) {
@@ -26,7 +28,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ALERTS).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => ![CACHE, ALERTS, VOICE].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 

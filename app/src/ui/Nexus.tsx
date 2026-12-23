@@ -6,13 +6,13 @@ import { useWake } from "./NexusSettings";
 import { motion } from "./motionBudget";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { describeAction, nexusWorld, saidFromUrl, tidy, type NexusAction } from "../../../shared/src/nexus";
+import { describeAction, nexusWorld, saidFromUrl, splitWake, tidy, WAKE_WINDOW_MS, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
 import { noteAsked } from "../nexus/briefing";
 import { readyCalendar } from "../nexus/calendar";
-import { canSpeak, listen, listenPrivacy, prepareSpeech, setVoicePrefs, speak, stopSpeaking, unlockSpeech, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
+import { canSpeak, isEcho, listen, listenPrivacy, prepareSpeech, setVoicePrefs, speak, stopSpeaking, unlockSpeech, VOICE_KEY, type Listening, type VoicePrefs } from "../nexus/speech";
 import { Mic, Orb as OrbView } from "./NexusOrb";
 import { NexusSchedule } from "./NexusSchedule";
 import { Source } from "./NexusSource";
@@ -37,7 +37,7 @@ const YES=/^(?:yes|yeah|yep|yup|confirm|confirm (?:it|that|them|all)|save (?:it|
 const NO=/^(?:no|nope|no thanks|cancel (?:it|that)|drop (?:it|that)|dont save (?:it|that))$/;
 const UNDO=/^(?:undo|undo (?:that|it))$/;
 
-function Proposal({ turn, voice }: {turn:Turn; voice:RefObject<ByVoice|null>|undefined}) {
+function Proposal({ turn, voice, unsettled }: {turn:Turn; voice:RefObject<ByVoice|null>|undefined; unsettled:RefObject<Set<Turn>>}) {
   const {answer,world}=turn;
   const [kept,setKept]=useState(answer.actions);
   const [choices,setChoices]=useState(answer.choose);
@@ -77,6 +77,13 @@ function Proposal({ turn, voice }: {turn:Turn; voice:RefObject<ByVoice|null>|und
     };
     return ()=>{ voice.current=null; };
   });
+  // Something here still needs Dan's eyes or hands, so Nexus won't close by itself.
+  const open=!receipt ? kept.length>0 || !!choices?.length || answer.problems.length>0 || !!error : !!receipt.skipped.length || !!error;
+  useLayoutEffect(()=>{
+    const all=unsettled.current;
+    if(open) all.add(turn);
+    return ()=>{ all.delete(turn); };
+  },[open,turn,unsettled]);
   if(turn.spoken && !kept.length && !choices?.length && !answer.problems.length && !receipt && !error) return null;
   return <article className="nx-turn">
     {!turn.spoken && <p className="nx-you">{turn.said}</p>}
@@ -104,14 +111,21 @@ export function openNexus(said="") {
   location.hash="/nexus"+(said?"?said="+encodeURIComponent(said):"");
 }
 
-/** Silent listening windows after a spoken reply before Nexus stops listening. */
-const FOLLOW_UP_TRIES=4;
+/** How long Nexus listens for a reply after it has spoken. */
+const FOLLOW_UP_MS=20_000;
+/** With nothing to say yet after this long, Nexus says it is looking. */
+const FILLER_MS=1500;
+const FILLERS=["One moment, sir.","Let me see, sir.","Just a moment, sir."];
+let filler=0;
 
 export function Nexus() {
   const dialog=useRef<HTMLDialogElement>(null);
   const session=useRef(0);
   const mic=useRef<Listening|undefined>(undefined);
   const byVoice=useRef<ByVoice|null>(null);
+  /** Nexus's last reply, so its own voice in the room isn't taken for an answer. */
+  const answered=useRef("");
+  const unsettled=useRef(new Set<Turn>());
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
   const [ready,setReady]=useState(false);
@@ -134,19 +148,26 @@ export function Nexus() {
   // A dismissed wake prompt must not keep its follow-up window.
   const [wakeCycle,rearmWake]=useState(0);
   const [waiting,setWaiting]=useState(false);
-  useWake(!open||waiting||phase==="Ready",{
-    onWake:()=>{ setError(""); show(); setInput(""); setWaiting(true); setPhase("Listening"); },
-    onHeard:setInput,
+  const waitFor=useRef(0);
+  // On whenever Nexus's own microphone isn't, so "Hey Nexus" or "stop" can cut in while it talks.
+  const wake=useWake(!open||waiting||phase!=="Listening",{
+    onStop:()=>{ void talk(Date.now()+FOLLOW_UP_MS); },
+    onWake:()=>{ reset(); setError(""); show(); setInput(""); waitForDan(WAKE_WINDOW_MS); },
+    onHeard:said=>{ setInput(said); if(waitFor.current) waitForDan(WAKE_WINDOW_MS); },
     onCommand:said=>{ show(said,true); }
   },wakeCycle);
   // Dan's chosen voice and speed (Settings → Nexus).
   useEffect(()=>{ void getMeta<VoicePrefs>(db,VOICE_KEY).then(setVoicePrefs).catch(()=>{}); },[]);
-  useEffect(()=>{
-    if(!waiting) return;
-    const timeout=setTimeout(()=>{setWaiting(false);setPhase("Ready");},8500);
-    return ()=>clearTimeout(timeout);
-  },[waiting]);
+  /** "Hey Nexus" already has the microphone: wait this long for what Dan says. */
+  function waitForDan(ms:number){
+    clearTimeout(waitFor.current);
+    waitFor.current=window.setTimeout(()=>{reset();finished();},ms+500);
+    setWaiting(true);
+    setPhase("Listening");
+  }
   function reset(){
+    clearTimeout(waitFor.current);
+    waitFor.current=0;
     setWaiting(false);
     setReview("");
     session.current++;
@@ -173,11 +194,19 @@ export function Nexus() {
     let begun=false;
     function sayNext(sentence:string){
       if(!spoken||session.current!==id) return;
+      if(!begun) answered.current="";
       begun=true;
+      answered.current+=" "+sentence;
       setPhase("Speaking");
       prepareSpeech(sentence);
       speech=speech.then(()=>session.current===id?speak(sentence):undefined).catch(()=>{});
     }
+    const slow=setTimeout(()=>{
+      if(begun||!spoken||session.current!==id) return;
+      const line=FILLERS[filler++%FILLERS.length]!;
+      prepareSpeech(line);
+      speech=speech.then(()=>begun||session.current!==id?undefined:speak(line)).catch(()=>{});
+    },FILLER_MS);
     try {
       const settled=await byVoice.current?.(tidy(said).replace(/,/g,"").replace(/ (?:nexus|sir)$/,""));
       if(settled){
@@ -185,7 +214,7 @@ export function Nexus() {
         if(spoken){
           sayNext(settled);
           await speech;
-          if(session.current===id) return void talk(FOLLOW_UP_TRIES);
+          if(session.current===id) return void talk(Date.now()+FOLLOW_UP_MS);
         }
         return;
       }
@@ -199,11 +228,16 @@ export function Nexus() {
         if(!begun) sayNext(answer.reply);
         await speech;
         // A conversation: once Nexus has finished speaking, listen for the reply straight away.
-        if(session.current===id && !answer.end) return void talk(FOLLOW_UP_TRIES);
+        if(session.current===id) return answer.end ? finished() : void talk(Date.now()+FOLLOW_UP_MS);
       }
     } catch {
       if(session.current===id){setError("I couldn’t process that, sir. Please try again.");setInput(said);}
-    } finally { if(session.current===id) setPhase("Ready"); }
+    } finally { clearTimeout(slow); if(session.current===id) setPhase("Ready"); }
+  }
+  /** The conversation is over: put Nexus away, unless something on screen still needs Dan. */
+  function finished(){
+    if(unsettled.current.size) setPhase("Ready");
+    else close();
   }
   /** A schedule photo is being read: stop listening, show Thinking, then say what was found. */
   function readingPhoto(){
@@ -226,26 +260,38 @@ export function Nexus() {
     if(said) void ask(said,voice);
   }
   /**
-   * Listens once. `followUp` is how many more silent tries are left while
-   * keeping the conversation open after Nexus spoke (about half a minute in
-   * all); silence then ends it quietly rather than with an error.
+   * Listens once. After Nexus has spoken, `until` is when to stop waiting for
+   * a reply. The microphone may close early, so it is opened again until
+   * then; silence ends the conversation quietly rather than with an error.
    */
-  async function talk(followUp=0){
+  async function talk(until=0){
     reset();
     unlockSpeech();
     const id=session.current;
-    setInput(""); setError(""); setPhase("Listening");
+    setInput(""); setError("");
+    const wait=until?until-Date.now():WAKE_WINDOW_MS;
+    if(wake.current?.hear(wait)) return waitForDan(wait);
+    setPhase("Listening");
     try {
       const mode=await listenPrivacy();
       if(session.current!==id) return;
-      const active=listen({onDevice:mode==="on-device",privacy:mode,onHeard:s=>{if(session.current===id)setInput(s);}});
+      const began=Date.now();
+      const active=listen({onDevice:mode==="on-device",privacy:mode,...(until?{keepOpen:Math.max(1000,until-began)}:{}),onHeard:s=>{if(session.current===id)setInput(s);}});
       mic.current=active;
       const said=await active.result;
       if(session.current!==id) return;
       mic.current=undefined;
-      if(said.trim()) return void ask(said,true);
-      if(followUp>1) return void talk(followUp-1);
-      if(!followUp) setError("I didn’t catch that, sir.");
+      const called=splitWake(said);
+      const command=called.woke?called.command:said.trim();
+      if(command && !isEcho(command,answered.current)) return void ask(command,true);
+      if(called.woke) until=Date.now()+FOLLOW_UP_MS;
+      if(until>Date.now()){
+        // A microphone that closes at once is still busy with the last session: give it a moment.
+        if(Date.now()-began<1000) await new Promise(done=>setTimeout(done,300));
+        return session.current===id ? void talk(until) : undefined;
+      }
+      if(until) return finished();
+      setError("I didn’t catch that, sir.");
     } catch(e) {
       if(session.current!==id) return;
       setError(e instanceof Error?e.message.replace(/, or type here| Type to Nexus instead\./gi,"").replace("tap the mic again","reopen Nexus"):"Microphone unavailable.");
@@ -362,14 +408,14 @@ export function Nexus() {
       <div className="nx-inner">
         <button className="nx-close" aria-label="Close Nexus" onClick={close}>Close <span aria-hidden="true">×</span></button>
         {/* Tapping the orb talks to Nexus again (always works, even without "Hey Nexus"). */}
-        <button className="nx-orb-tap" title="Talk to Nexus" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}>{ready && <Orb phase={phase} onPaint={setPainted}/>}</button>
+        <button className="nx-orb-tap" title="Talk to Nexus" aria-label="Talk to Nexus" onClick={()=>{if(phase!=="Listening"||waiting)void talk();}}>{ready && <Orb phase={phase} onPaint={setPainted}/>}</button>
         <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i}>{c}</span>)}</div>
         <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>{phase === "Ready" ? "Tap the core to talk" : "At your service, sir."}</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {review && <button onClick={close}>Stop reading</button>}
         {input && <p className="nx-heard">{input}</p>}
         {open && ready && <NexusSchedule disabled={phase==="Thinking"} onReading={readingPhoto}/>}
         <div ref={log} className="nx-log" aria-live="polite">
-          {turns.map((turn,i)=><Proposal key={i} turn={turn} voice={i===turns.length-1?byVoice:undefined}/>)}
+          {turns.map((turn,i)=><Proposal key={i} turn={turn} voice={i===turns.length-1?byVoice:undefined} unsettled={unsettled}/>)}
         </div>
         {error && <p role="alert">{error}</p>}
 

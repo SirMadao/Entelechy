@@ -42,6 +42,12 @@ test("Nexus uses the paid voice, shows what is left, and goes back to the free o
   expect(asked).toHaveLength(1);
   expect(await free(page)).toEqual([]);
 
+  // The same line again comes from this device, without asking the server.
+  await settings.getByRole("button", { name: "Hear Nexus" }).click();
+  await page.waitForTimeout(600);
+  expect(asked).toHaveLength(1);
+
+  await page.evaluate(() => caches.delete("entelechy-voice"));
   out = true;
   await settings.getByRole("button", { name: "Hear Nexus" }).click();
   await expect(settings).toContainText("credits have run out. Nexus used this device’s own voice.");

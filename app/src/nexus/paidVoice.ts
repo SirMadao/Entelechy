@@ -3,7 +3,7 @@
  * that goes wrong (no key, no credits, offline, slow) returns false, and
  * `speak` carries on with the browser's free voice.
  */
-import { MAX_LINE } from "../../../shared/src/nexus/voice";
+import { MAX_LINE, PAID_VOICE } from "../../../shared/src/nexus/voice";
 
 /** How long Nexus waits for a line before using the free voice. */
 export const PATIENCE_MS = 3000;
@@ -27,13 +27,32 @@ export function pauseFor(status: number, resetsAt: number | null, now: number): 
   return status === 502 || status === 500 ? 60_000 : 10 * 60_000;
 }
 
+/** Lines this device has already spoken, so saying them again starts at once. The service worker keeps this cache (sw.js). */
+const KEPT = "entelechy-voice";
+const MAX_KEPT = 200;
+const keptAt = (text: string) => `/voice/${PAID_VOICE.id}/${encodeURIComponent(text)}`;
+const kept = async (text: string) => (typeof caches === "undefined" ? undefined : (await (await caches.open(KEPT)).match(keptAt(text)))?.arrayBuffer());
+async function keep(text: string, audio: ArrayBuffer): Promise<void> {
+  if (typeof caches === "undefined" || text.length > 200) return;
+  const cache = await caches.open(KEPT);
+  await cache.put(keptAt(text), new Response(audio, { headers: { "content-type": "audio/mpeg" } }));
+  const all = await cache.keys(); // oldest first
+  await Promise.all(all.slice(0, Math.max(0, all.length - MAX_KEPT)).map((old) => cache.delete(old)));
+}
+
 /** Lines asked for but not yet spoken, so the next sentence is ready when this one ends. */
 const ready = new Map<string, Promise<ArrayBuffer | null>>();
 
 async function load(text: string): Promise<ArrayBuffer | null> {
+  const mine = await kept(text).catch(() => undefined);
+  if (mine?.byteLength) return mine;
   try {
     const res = await fetch("/api/nexus/voice", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
-    if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) return await res.arrayBuffer();
+    if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) {
+      const audio = await res.arrayBuffer();
+      void keep(text, audio.slice(0)).catch(() => undefined); // decoding the original empties it
+      return audio;
+    }
     const data = (await res.json().catch(() => ({}))) as { error?: string; resetsAt?: number | null };
     // A line it can't take (400) says nothing about the next one.
     if (res.status !== 400) pause(pauseFor(res.status, data.resetsAt ?? null, Date.now()), data.error ?? "The voice service isn't available.");
@@ -121,9 +140,11 @@ export async function playPaid(text: string, rate: number, wanted: () => boolean
       .catch(() => undefined); // the steady glow is fine
   }
   let heard = false;
+  let watch: ReturnType<typeof setInterval> | undefined;
   await new Promise<void>((resolve) => {
     const finish = () => {
       if (stopCurrent !== finish) return;
+      clearInterval(watch);
       stopCurrent = null;
       el.onended = el.onerror = null;
       el.pause();
@@ -132,6 +153,14 @@ export async function playPaid(text: string, rate: number, wanted: () => boolean
     stopCurrent = finish;
     el.onended = finish;
     el.onerror = finish;
+    // Nexus listens for a reply once the line ends, so a missing "ended" must never leave it stuck.
+    let last = -1;
+    let still = 0;
+    watch = setInterval(() => {
+      still = el.currentTime === last ? still + 1 : 0;
+      last = el.currentTime;
+      if (still >= 4) finish();
+    }, 400);
     el.play().then(() => {
       if (stopCurrent !== finish) return;
       heard = true;

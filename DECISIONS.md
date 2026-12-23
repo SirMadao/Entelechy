@@ -52,6 +52,19 @@ Consequences: what this commits us to.
 
 ---
 
+## D-093: Nexus keeps listening through a conversation, and puts itself away
+Date: 2026-12-23 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("how about we improve like the overall flow of nexus?", "yh doesnet hear after it finishes speaking")
+Decision:
+1. **One microphone for the whole conversation.** Where "Hey Nexus" is on, its on-device microphone stays open while Nexus thinks and speaks, and takes the reply. Before, it was closed and a second one opened after every reply. Elsewhere, Nexus opens the microphone after it speaks and reopens it if the browser closes it early, for 20 seconds.
+2. **Dan can cut in.** "Stop", "Hey Nexus" or a tap on the core stops Nexus talking, and it listens.
+3. **Nexus closes itself** after 20 quiet seconds or "that's all", unless something on screen still needs Dan, such as a record to confirm.
+4. **Less waiting.** A phrase counts as finished after 1.5 seconds without a new word, or half a second for answers such as "yes". If the AI has said nothing after 1.5 seconds, Nexus says "One moment, sir."
+5. **Corrections work.** What Nexus has just proposed is sent with the next question to the AI, so "make it four sets" makes sense. To-dos, the timer and sleep are still not sent.
+6. **Repeated lines are kept on the device** (the last 200 short ones), so they play at once and cost no credits.
+
+What would make it wrong: Nexus could hear itself through the speakers. Words that match the line it is saying are ignored, but this has only been checked with a stand-in microphone.
+Consequences: the microphone is on while Nexus speaks, on devices where "Hey Nexus" is on. That sound still stays on the device.
+
 ## D-092: Recorded talks get feedback, and strengths and weaknesses are counted
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("yh feedback of speaking", "I want it to show what i did well what i could improve on and what my strengths and weaknesses r")
 Decision:

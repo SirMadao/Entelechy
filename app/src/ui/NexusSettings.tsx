@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { db } from "../state";
 import { getMeta, setMeta } from "../db/write";
 import { languageLayerOn, nexusStatus, setLanguageLayer, type NexusStatus } from "../nexus/nexus";
-import { canSpeak, clampRate, listenPrivacy, listenForWakeWord, loadVoices, MAX_RATE, MIN_RATE, pickVoice, prepareOnDevice, setVoicePrefs, speak, VOICE_KEY, voiceChoices, voicePrefs, type ListenPrivacy, type VoicePrefs, type WakeOptions, type WakeListener } from "../nexus/speech";
+import { canSpeak, clampRate, listenPrivacy, listenForWakeWord, loadVoices, MAX_RATE, MIN_RATE, pickVoice, prepareOnDevice, setVoicePrefs, recentLine, speak, speakingLine, VOICE_KEY, voiceChoices, voicePrefs, type ListenPrivacy, type VoicePrefs, type WakeOptions, type WakeListener } from "../nexus/speech";
 import { briefingMode, setBriefingMode, type BriefingMode } from "../nexus/briefing";
 import { spending } from "./NexusSource";
 import { paidVoiceProblem, retryPaidVoice } from "../nexus/paidVoice";
@@ -23,10 +23,11 @@ function usePreference(){
   return useSyncExternalStore(subscribe,()=>wake);
 }
 
-export function useWake(active:boolean, handlers:Pick<WakeOptions,"onWake"|"onCommand"|"onHeard">, wakeCycle:number) {
+export function useWake(active:boolean, handlers:Pick<WakeOptions,"onWake"|"onCommand"|"onHeard"|"onStop">, wakeCycle:number) {
   const callbacks=useRef(handlers);
   callbacks.current=handlers;
   const {enabled}=usePreference();
+  const listener=useRef<WakeListener|null>(null);
   useEffect(()=>{
     let live=true;
     void getMeta<boolean>(db,key).then(async stored=>{
@@ -47,10 +48,14 @@ export function useWake(active:boolean, handlers:Pick<WakeOptions,"onWake"|"onCo
       onWake:()=>{if(!stopped) callbacks.current.onWake();},
       onHeard:s=>{if(!stopped) callbacks.current.onHeard?.(s);},
       onCommand:s=>{if(!stopped) callbacks.current.onCommand(s);},
+      speaking:speakingLine,
+      recent:recentLine,
+      onStop:()=>{if(!stopped) callbacks.current.onStop?.();},
       onError:fail
-    }).then(w=>{if(stopped) w?.stop(); else watcher=w;}).catch(()=>fail("Could not start listening."));
-    return ()=>{stopped=true;watcher?.stop();};
+    }).then(w=>{if(stopped) w?.stop(); else listener.current=watcher=w;}).catch(()=>fail("Could not start listening."));
+    return ()=>{stopped=true;listener.current=null;watcher?.stop();};
   },[enabled,active,wakeCycle]);
+  return listener;
 }
 
 const PAID="paid";
