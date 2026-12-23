@@ -109,9 +109,13 @@ export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), 
     const plan = await doDeed(db, deed, now);
     if (plan) return { ...plan, source: { where: "device" }, problems: [], did: true };
   }
-  if (core) return { ...core, source: { where: "device" }, problems: [] };
   if (now - recent.at > RECALL_MS) recent = { at: 0, asked: null, turns: [] };
   const before = recent.asked;
+  if (core) {
+    // Remembered so the language layer can follow "make it four sets" (D-093).
+    if (core.actions.length) remember(now, said, core.reply, before);
+    return { ...core, source: { where: "device" }, problems: [] };
+  }
   const question = parseQuestion(said, now) ?? (before?.about === "day" && before.q.ask === "day" ? parseQuestion(asDay(said), now) : null);
   if (question) {
     const facts = dayFacts(records, needsCalendar(question) ? await calendarNow() : null, now);

@@ -110,7 +110,8 @@ test("Everyday actions happen at once by voice, and yes confirms a proposal, wit
   await ask("I'm going to sleep", "Sleep well, sir.");
   await ask("undo that", "The sleep button is off again, sir.");
   await ask("start chess for 30 minutes", "Chess, 30 minutes, starting now, sir.");
-  await page.getByRole("button", { name: "Close Nexus" }).click();
+  // Nothing left to say or confirm, so Nexus puts itself away.
+  await expect(page.getByRole("dialog", { name: "Nexus" })).toBeHidden();
   await expect(page.locator(".todos-today")).toContainText("Milk");
   await page.goto("/#/sanctuary");
   await expect(page.getByTestId("active-activity")).toHaveText("Chess");
