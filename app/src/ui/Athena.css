@@ -308,3 +308,19 @@
   15%, 60% { opacity: 1; }
   to { transform: rotate(150deg); opacity: 0; }
 }
+
+@media (min-width: 931px) and (max-width: 1360px) {
+  .lib-hero { grid-template-columns: minmax(0, 1fr) 38%; }
+  .lib-hero .star-map { min-width: 0; padding: 1vw; }
+  .lib-hero .star-map figcaption { white-space: normal; overflow-wrap: anywhere; }
+  .now-reading {
+    grid-template-columns: clamp(104px, 14vw - 26px, 160px) minmax(0, 1fr);
+    gap: 1.5vw;
+    padding: 1.4vw;
+  }
+  .now-reading > * { min-width: 0; overflow-wrap: anywhere; }
+  .now-reading .cover { width: 100%; padding: 10px 6px 8px 13px; }
+  .now-reading .cover b { font-size: clamp(12px, 1.2vw, 16px); }
+  .now-reading h3 { font-size: clamp(20px, 2.1vw, 28px); }
+  .now-reading .acts { flex-wrap: wrap; gap: var(--space-2); }
+}
