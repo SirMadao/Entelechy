@@ -29,3 +29,16 @@
 .chronos2 .legend {flex-wrap:wrap;row-gap:var(--space-2);padding-bottom:var(--space-3)}
 .chronos2 .selection .save-destination {line-height:1.5;color:var(--accent-bright);padding-block:var(--space-2)}
 .chronos2 .inputs small {color:var(--text-muted);font-weight:600}
+
+.overview .tick-key { color: var(--text-muted); font-size: 14px; line-height: 1.5; }
+.overview .scope .cap { min-width: 10ch; color: var(--accent); }
+.overview .row.filters { gap: var(--space-2); }
+.overview .next li { border-left: 2px solid var(--panel-edge); }
+.overview .next li:first-child { border-color: var(--accent); background: var(--strip); }
+@media (max-width:600px) {
+  .overview .row.filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .overview .row.filters button { padding: var(--space-1); }
+  .overview .subjects .row { gap: var(--space-2); }
+  .overview .subjects .row button { flex: 1 1 44%; padding-inline: var(--space-2); }
+  .overview .subjects button[aria-pressed]:nth-child(3) { flex-basis: 100%; }
+}

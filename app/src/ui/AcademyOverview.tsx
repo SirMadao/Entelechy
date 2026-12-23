@@ -1,3 +1,4 @@
+import { EmptyState } from "./Shell";
 import "./Readability.css";
 import "./PanelStacks.css";
 import "./StudyLayout.css";
@@ -96,7 +97,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet,
               <i className="dot" style={{ background: COLOURS[s.id] }} />{s.name}
             </button>
           ))}
-          <button className="end" onClick={onSheet}>Sheet →</button>
+          <button className="end" onClick={onSheet}>Revision sheet →</button>
           <button className="primary" onClick={onPapers}>Past papers →</button>
         </div>
       </section>
@@ -129,7 +130,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet,
         <section className="panel" aria-labelledby="next-title">
           <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}{strand ? ` / ${spec.strands?.[strand]?.name}` : ""}</h2></div>
           <p className="muted small">Topics losing you marks in past papers come first, then topics by time since you revised them.</p>
-          {!next.length && <p className="reading-note">No suggestions for this paper yet. Choose a topic below to record a review.</p>}
+          {!next.length && <EmptyState>No suggestions for this paper yet. Choose a topic below to record a review.</EmptyState>}
           <ol className="next" data-testid="revise-next">
             {next.map((n) => (
               <li key={n.code} className={n.group}>
@@ -167,7 +168,8 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet,
               </button>
             ))}
           </div>
-          {!groups.length && <p className="reading-note">No topics match this filter. Select All to see the full list.</p>}
+          {!groups.length && <EmptyState>No topics match this filter. Select All to see the full list.</EmptyState>}
+          {groups.length > 0 && <p className="tick-key">Use ✓ to mark a topic revised today. Select it again to undo.</p>}
           <div className="topic-list">
             {groups.map((g) => (
               <div key={g.section}>
