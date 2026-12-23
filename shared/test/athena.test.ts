@@ -132,6 +132,9 @@ describe("the star map and chapter grid", () => {
     for (const p of [...b.stars, ...b.loose, ...b.stars.flatMap((s) => s.around)]) expect(Math.hypot(p.x - 200, p.y - 200)).toBeLessThan(200);
     for (const s of a.stars) expect(b.stars.find((o) => o.source.id === s.source.id)).toMatchObject({ x: s.x, y: s.y });
     expect(starMap(many(40).sources, []).stars).toHaveLength(MAP_STARS);
+    // An empty map marks where the first books will go.
+    expect(starMap([], []).places[0]).toEqual({ x: a.stars[0]!.x, y: a.stars[0]!.y });
+    expect([a.places.length, b.places.length]).toEqual([1, 0]);
   });
   it("shows a whole book's chapters, or the stretch around where Dan is", () => {
     const at = (chapters: number | null, chapter: number | null) => {
