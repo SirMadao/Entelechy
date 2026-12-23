@@ -20,6 +20,6 @@ export function MotionPanel() {
     </p>
     <label className="row"><input type="checkbox" role="switch" checked={fps}
       onChange={(e) => setFrameCounter(e.target.checked)}/>Show frame rate</label>
-    <p className="muted">A small counter in the corner. "Blocked" counts moments the app's own code held the screen up; slow frames with nothing blocked come from Windows, Edge or the graphics card.</p>
+    <p className="muted">The counter shows frames per second and the slowest frame in the last five seconds. “Blocked” counts long tasks reported by the browser. It cannot identify the cause of a stutter.</p>
   </section>;
 }

@@ -30,29 +30,48 @@ export function monitorMotion(){
   };
 }
 
+const SAMPLE_MS = 700;
 const SLOW_FRAME_MS = 24;
 let slowChanges = 0;
 
-/**
- * Times the frames of one module change. Two slow changes in a row mean this
- * device can't keep up, so <html data-lite> rests the instruments and simplifies the entrance until the app is reopened (see machine.css).
- */
+// Count elapsed time lost to stalls as well as sustained low frame rates.
+// A single 200 ms freeze can disappear entirely in a median of 16 ms frames.
+export function slowTransition(gaps: readonly number[]) {
+  let elapsed = 0, lost = 0, slow = 0;
+  for (const ms of gaps) {
+    elapsed += ms;
+    if (ms > SLOW_FRAME_MS) {
+      slow++;
+      lost += ms - SLOW_FRAME_MS;
+    }
+  }
+  return elapsed >= SAMPLE_MS && (slow * 2 >= gaps.length || lost >= elapsed / 4);
+}
+
+/** Only two consecutive slow, foreground switches trigger the existing lite mode. */
 export function watchFrames(){
   const root = document.documentElement;
-  if("lite" in root.dataset) return () => {};
-  const gaps:number[] = [];
-  let last = performance.now(), frame = 0;
-  const began = last;
-  const tick = () => {
+  if ("lite" in root.dataset || document.hidden) return () => {};
+  const gaps: number[] = [];
+  const began = performance.now();
+  let last = began, frame = 0;
+  function stop() {
+    cancelAnimationFrame(frame);
+    document.removeEventListener("visibilitychange", stop);
+  }
+  function tick() {
     const now = performance.now();
-    gaps.push(now-last);
+    gaps.push(now - last);
     last = now;
-    if(now-began < 700){ frame=requestAnimationFrame(tick); return; }
-    if(document.hidden) return;
-    const typical = gaps.sort((a,b)=>a-b)[gaps.length>>1]!;
-    slowChanges = typical > SLOW_FRAME_MS ? slowChanges+1 : 0;
-    if(slowChanges >= 2) root.dataset.lite="";
-  };
-  frame=requestAnimationFrame(tick);
-  return ()=>cancelAnimationFrame(frame);
+    if (now - began < SAMPLE_MS) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    stop();
+    slowChanges = slowTransition(gaps) ? slowChanges + 1 : 0;
+    if (slowChanges >= 2) root.dataset.lite = "";
+  }
+  document.addEventListener("visibilitychange", stop);
+  frame = requestAnimationFrame(tick);
+  return stop;
 }

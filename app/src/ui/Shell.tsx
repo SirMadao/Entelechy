@@ -86,6 +86,7 @@ function Groups({ route, onPick }: { route: Route; onPick?: () => void }) {
   const [closed, setClosed] = useState<Set<string>>(new Set());
   useEffect(() => {
     setClosed(previous => {
+      if (!previous.has(GROUP_OF[route])) return previous;
       const next = new Set(previous);
       next.delete(GROUP_OF[route]);
       return next;
@@ -121,13 +122,17 @@ function NavLock({ route }: { route: Route }) {
     const lock = ref.current!, nav = lock.parentElement!;
     const place = () => {
       const link = nav.querySelector<HTMLElement>("a[aria-current]");
-      lock.toggleAttribute("data-on", !!link);
-      if (!link) return;
-      lock.style.height = `${link.offsetHeight}px`;
-      lock.style.transform = `translateY(${link.offsetTop}px)`;
+      if (!link) {
+        lock.removeAttribute("data-on");
+        return;
+      }
+      const { offsetHeight, offsetTop } = link;
+      lock.style.height = `${offsetHeight}px`;
+      lock.style.transform = `translateY(${offsetTop}px)`;
+      lock.toggleAttribute("data-on", true);
     };
-    place();
-    // Opening or closing a group moves the links.
+    // ResizeObserver delivers the initial measurement after layout and before
+    // paint. Reading offsets during React's commit would force an extra layout.
     const size = new ResizeObserver(place);
     size.observe(nav);
     return () => size.disconnect();
