@@ -17,14 +17,14 @@ export interface PageBody { skill: Skill; title: string; text: string; /** Null,
 export interface NoteSection extends SectionBody { id: string }
 export interface Page extends PageBody { id: string; at: number; savedAt: number }
 
-/** The IDs are fixed, so add new sections at the end and never change `book`. */
-const start = (skill: Skill, book: number, names: string[]): NoteSection[] =>
-  names.map((name, i) => ({ id: `00000000-0000-7000-8000-0000000c${String(book).padStart(2, "0")}${String(i + 1).padStart(2, "0")}`, skill, name, order: (i + 1) * 10 }));
+/** The IDs are fixed, so add new sections at the end and never change `book`. `first` names one added later that still shows at the top. */
+const start = (skill: Skill, book: number, names: string[], first?: string): NoteSection[] =>
+  names.map((name, i) => ({ id: `00000000-0000-7000-8000-0000000c${String(book).padStart(2, "0")}${String(i + 1).padStart(2, "0")}`, skill, name, order: name === first ? 5 : (i + 1) * 10 }));
 /** What each notebook opens with. Dan can rename, move or delete any of them. */
 export const START_SECTIONS: Record<Skill, readonly NoteSection[]> = {
   chess: start("chess", 0, ["Roadmap", "Openings", "Middlegames", "Endgames", "Tactics and patterns", "Repertoire", "Game reviews"]),
-  piano: start("piano", 1, ["Pieces", "Technique", "Theory", "Ideas"]),
-  electronics: start("electronics", 2, ["Projects", "Components", "Circuits", "Code"]),
+  piano: start("piano", 1, ["Pieces", "Technique", "Theory", "Ideas", "Roadmap"], "Roadmap"),
+  electronics: start("electronics", 2, ["Projects", "Components", "Circuits", "Code", "Roadmap"], "Roadmap"),
   speaking: start("speaking", 3, ["Roadmap", "Stories", "Answers and talks", "Practice"]),
   philosophy: start("philosophy", 4, ["Roadmap", "How to think", "Big questions", "Great books", "Thought experiments", "My thinking"]),
 };

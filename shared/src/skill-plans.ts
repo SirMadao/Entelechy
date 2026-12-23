@@ -37,20 +37,21 @@ const CHESS: Row[] = [
   ["Mate in two", "Solve two mates in two. Name the best defence before your first move.", "Solve three of five full lines without a hint.", lichess("Mate in two puzzles", "mateIn2")],
   ["Mixed tactics", "Solve five puzzles with no theme shown. Tag each miss with the pattern you did not see.", "Solve seven of ten in one week.", ["Mixed puzzles", "https://lichess.org/training"]],
 ];
-const wokwi = (name: string, part: string): [string, string] => [name, `https://docs.wokwi.com/parts/wokwi-${part}`];
+/** One step of the electronics roadmap each: its core lessons, then a test. */
+const LESSONS: [string, string] = ["Paul McWhorter's Arduino tutorials", "https://toptechboy.com/?p=91"];
 const ELECTRONICS: Row[] = [
-  ["Blink", "Make the built-in LED blink in a simulator. Change the delay and predict the new speed.", "Count five full blinks in five seconds.", ["Arduino Blink", "https://docs.arduino.cc/built-in-examples/basics/Blink"]],
-  ["Wire an LED", "Wire an LED and a resistor to pin 8 in the simulator. Move Blink to that pin.", "Rebuild it from a blank diagram and explain what the resistor does.", wokwi("Wokwi LED", "led")],
-  ["Button", "Add a button that lights the LED while it is pressed. Use INPUT_PULLUP.", "Get five clean presses and explain why a press reads LOW.", ["Arduino pull-up example", "https://docs.arduino.cc/built-in-examples/digital/InputPullupSerial/"]],
-  ["Read a dial", "Read a dial on A0 and print its value. Write down the lowest, middle and highest.", "See readings near 0, 512 and 1023 in order.", wokwi("Wokwi potentiometer", "potentiometer")],
-  ["Thresholds", "Turn the LED on when the dial passes a value you choose. Change the value and predict what happens.", "Predict the LED correctly for six dial positions."],
-  ["Servo", "Move a servo to 20, 90 and 160 degrees, one second apart.", "Show two full cycles that stop at 90 degrees.", wokwi("Wokwi servo", "servo")],
-  ["Steering", "Turn the servo with the dial. Map 0 to 1023 onto 20 to 160 degrees.", "Reach both ends and the middle within a few degrees."],
-  ["Distance", "Read a distance sensor and print centimetres ten times a second.", "Read 10, 30 and 100 cm, each within 1 cm.", wokwi("Wokwi HC-SR04", "hc-sr04")],
-  ["Sensor test", "Log ten readings at one distance. Note any that jump and decide how to ignore them.", "Show ten steady readings in a row at two distances."],
-  ["Auto gate", "Open the servo when something is closer than 15 cm. Test the gate at 10 cm and 30 cm.", "At 30, 10 and 30 cm the gate closes, opens and closes. Repeat three times."],
-  ["Stability", "Stop the gate twitching at the edge. Open below 15 cm and close above 20 cm.", "Move slowly between 12 and 22 cm with no twitching."],
-  ["Demo", "Show the whole build in 30 seconds. Draw sensor, decision and motor.", "Explain every part while it runs."],
+  ["Blink", "Watch lessons 1 and 2 and build along. Then set both delays to 500 and say how fast it will blink before you upload.", "Count five full blinks in five seconds, and say which leg of an LED goes towards plus.", LESSONS],
+  ["Breadboard", "Lessons 3 and 4. Build an LED and resistor on the breadboard, with the pin and the delay in named variables.", "Take it apart and rebuild it without the video. Say what the resistor does.", LESSONS],
+  ["Brightness", "Lessons 8 and 9. Fade an LED with analogWrite, then work out its current with Ohm's law.", "Show four brightnesses. Work out the current for a red LED, 5 V and 330 ohm: about 9 mA.", LESSONS],
+  ["Read a voltage", "Lessons 10 and 11. Read a voltage on A0 and print it. Turn the reading into volts.", "Say what 0, 512 and 1023 mean in volts, then check one on the screen.", LESSONS],
+  ["Dial and decide", "Lessons 12 and 13. Read a dial and light an LED past a value you choose. Change the value and predict what happens.", "Predict the LED correctly for six dial positions.", LESSONS],
+  ["Dimmer", "Lessons 14 and 15. Set an LED's brightness with the dial. Then blink it with a for loop.", "The dial goes smoothly from off to full. A loop blinks exactly five times.", LESSONS],
+  ["Night light", "Lesson 25. Read the light sensor and write down its value in light and in shade. Pick a limit between them.", "Cover and uncover the sensor three times. The LED is right every time.", LESSONS],
+  ["Button", "Lessons 27 and 28. Make one button turn an LED on, then off.", "Ten presses, ten changes. Explain why a press reads LOW with a pull-up.", LESSONS],
+  ["Servo", "Lessons 30 and 31. Move the servo, then steer it with the dial from 20 to 160 degrees.", "Reach both ends and the middle within a few degrees.", LESSONS],
+  ["Distance", "Lessons 53 and 55. Read the distance sensor and print centimetres ten times a second.", "Read 10, 30 and 100 cm, each within 1 cm.", LESSONS],
+  ["Automatic gate", "No lesson: join the sensor and the servo. Open below 15 cm, close above 20 cm, and ignore a reading of 0.", "At 25, 17, 12, 17 and 22 cm the gate is closed, closed, open, open, closed.", ["Smoothing readings", "https://docs.arduino.cc/built-in-examples/analog/Smoothing/"]],
+  ["Make it yours", "Change the gate in one way nobody told you to, such as a button that holds it open or a buzzer that warns.", "Show it in 30 seconds. Say what it senses, decides and does.", ["Arduino examples", "https://docs.arduino.cc/built-in-examples/"]],
 ];
 const SPEAKING: Row[] = [
   ["Introduction", "Record a 30-second introduction. Say your name, one interest and why it matters to you.", "Finish in 25 to 35 seconds without a script."],
