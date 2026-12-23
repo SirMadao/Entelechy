@@ -1,5 +1,4 @@
 import { InstrumentLayer, ReactorSweep, ServoJaws } from "./ReactorSweep";
-import { Count } from "./HudEffects";
 import "./Sanctuary.css";
 import { liveQuery } from "dexie";
 import { ROUND, type Round } from "./rounds";
@@ -375,7 +374,7 @@ export function Sanctuary() {
       <section className="panel">
         <h2>Today’s focus</h2>
         <div className="focus-sum">
-          <strong data-testid="focus-today"><Count value={Math.floor(todayTotal / 60000)}/>m</strong>
+          <strong data-testid="focus-today">{duration(todayTotal)}</strong>
           <span className="gold">+{Math.floor(todayTotal / 60000) * XP_PER_MIN} XP</span>
         </div>
         <div className="day-track" aria-hidden="true">

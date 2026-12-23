@@ -128,13 +128,13 @@ export const paperKey = (subjectId: string, component: string) => `${subjectId}/
 
 /** "16h", "1h 45m" or "30m". */
 export function hours(ms: number): string {
-  const m = Math.max(0, Math.round(ms / 60_000));
+  const m = Math.max(0, Math.floor(ms / 60_000));
   const h = Math.floor(m / 60);
-  return h === 0 ? `${m}m` : m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
+  return h === 0 ? `${m}m` : m % 60 ? `${h}h ${String(m % 60).padStart(2, "0")}m` : `${h}h`;
 }
 /** "3 hours", "1 hour 30 minutes" or "30 minutes", for sentences. */
 export function hoursInWords(ms: number): string {
-  const m = Math.max(0, Math.round(ms / 60_000));
+  const m = Math.max(0, Math.floor(ms / 60_000));
   const h = Math.floor(m / 60);
   const part = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? "" : "s"}` : "");
   return [part(h, "hour"), part(m % 60, "minute")].filter(Boolean).join(" ") || "0 minutes";

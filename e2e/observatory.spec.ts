@@ -157,6 +157,7 @@ test("a past week is not called this week, and gym time is left out of both focu
   await show(page, "Weekly review");
   await expect(page.getByTestId("review-focus")).toHaveText("10h 30m");
   await expect(page.getByText("10h 30m actual")).toBeVisible();
+  await expect(page.getByText("1h 00m more on the timer for gym, reading and other activities.")).toBeVisible();
   await page.getByRole("button", { name: "Week before" }).click();
   await expect(page.getByText(/score rose from .* that week\./)).toBeVisible();
   await show(page, "Focus");

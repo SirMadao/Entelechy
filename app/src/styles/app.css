@@ -284,6 +284,7 @@ option, optgroup { background-color: var(--field); color: var(--text); }
 .subjects { padding: 14px 20px; }
 .subjects .row { gap: 12px; }
 .subjects .end { margin-left: auto; }
+section[aria-label="Nexus settings"] > button { margin-block: var(--space-2); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 9px; }
 .scope { margin-bottom: 16px; gap: 8px; }
 .scope .cap { margin-right: 6px; }
@@ -315,7 +316,8 @@ button.tick.done { background: #12402f; border-color: #5ee0a8; color: #5ee0a8; }
   .overview-grid { grid-template-columns: 1fr; }
   .subjects .row { gap: 8px; }
   .subjects button { min-height: 38px; font-size: 14px; padding: 0 10px; }
-  .subjects .end { margin-left: 0; width: 100%; }
+  .subjects .end { margin-left: 0; }
+  .subjects .end, .subjects .end + .primary { flex: 1 0 40%; }
   .stats-row { gap: 28px; }
   .big-num { font-size: 32px; }
   .exams li { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -637,7 +639,7 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 .cockpit .xp-value { font-size: 25px; font-weight: bold; }
 .cockpit .xp-line { flex-wrap: wrap; gap: 2px 10px; }
 
-.cockpit .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+.cockpit .split { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 6px 0 12px; }
 .cockpit .split strong { display: block; color: var(--accent); font-size: clamp(22px, 1.9vw, 34px); margin-top: 6px; }
 .cockpit .split > :first-child strong { color: #5ee0a8; }
 .cockpit .lane { background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px), radial-gradient(#28516a 1px, transparent 1px); background-size: calc(100% / 6) 100%, 10px 10px; }
