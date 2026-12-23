@@ -11,7 +11,7 @@ import { BLOCK_SUBJECTS, londonInstant, SUBJECT_ACTIVITIES } from "../chronos";
 import { dayKey } from "../day";
 import { STRETCH_KINDS, type Exercise, type WorkoutSet } from "../athlete";
 import { subject, SUBJECTS, topicOnComponent } from "../academy/subjects";
-import { checkAction, exerciseName, findActivity, findTest, loggedAt, quoteAction, resolveClock, resolveDay, type NexusAction, type NexusWorld } from "./actions";
+import { checkAction, exerciseName, findActivity, findTest, loggedAt, quoteAction, resolveClock, resolveDay, resolvePastDay, type NexusAction, type NexusWorld } from "./actions";
 import { topicCandidates } from "./commands";
 
 export const NEXUS_SYSTEM = `You are Nexus, the guide inside Entelechy, Dan's personal operating system ("The art of becoming").
@@ -149,7 +149,7 @@ const optStr = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : u
 const int = (v: unknown) => (Number.isInteger(v) ? (v as number) : undefined);
 
 function atOf(input: Record<string, unknown>, now: number): number | null {
-  const day = resolveDay(optStr(input.day), now);
+  const day = resolvePastDay(optStr(input.day), now);
   if (!day) return null;
   const t = optStr(input.time);
   const clock = t ? resolveClock(t) : null;
@@ -205,7 +205,7 @@ export function fromTool(call: ToolCall, world: NexusWorld): FromTool {
     case "tick_revision": {
       const spec = subject(String(input.subject ?? ""));
       const topic = optStr(input.topic);
-      const on = resolveDay(optStr(input.day), world.now);
+      const on = resolvePastDay(optStr(input.day), world.now);
       if (!spec || !topic || !on || on > dayKey(world.now)) return { ok: false, problem: "bad revision tick" };
       const exact = spec.topics.find(([code]) => code.toLowerCase() === topic.toLowerCase() && Object.keys(spec.components).some((c) => topicOnComponent(spec, c, code)));
       if (exact) return done({ type: "revision", body: { subject: spec.id, topic: exact[0], on } });

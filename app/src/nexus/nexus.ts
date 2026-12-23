@@ -9,15 +9,15 @@
  * device like any record before Dan sees it.
  */
 import { newId } from "../../../shared/src/ids";
-import { foldActivities, foldBlocks } from "../../../shared/src/chronos";
+import { addDays, foldActivities, foldBlocks } from "../../../shared/src/chronos";
 import { foldSkills } from "../../../shared/src/skills";
 import { foldTodos } from "../../../shared/src/todos";
 import { foldTracks } from "../../../shared/src/tracks";
 import type { EntRecord } from "../../../shared/src/records";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
-  ACTION_KINDS, actionsFromTools, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, findTodos, followUp, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseDeed, parseQuestion,
-  parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts,
+  ACTION_KINDS, actionsFromTools, amend, another, bare, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, weekday, describeAction, findTodos, followUp, isChange, isRepeat, pickOne, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseDeed, parseQuestion,
+  parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts,
 } from "../../../shared/src/nexus";
 import type { EntelechyDb } from "../db/db";
 import { foldSessions } from "../db/timer";
@@ -35,6 +35,8 @@ export interface NexusAnswer extends NexusPlan {
   problems: string[];
   /** Nexus did something there and then, so there may be records to sync. */
   did?: boolean;
+  /** These proposals are the ones still waiting, corrected: they take their place. */
+  replaces?: boolean;
 }
 
 export interface NexusStatus {
@@ -72,11 +74,24 @@ export async function nexusStatus(): Promise<NexusStatus | null> {
 /** How long a conversation stays in mind. */
 const RECALL_MS = 5 * 60_000;
 /** This conversation, in memory only: the last question Core answered, and the turns the language layer may see. */
-let recent: { at: number; asked: Asked | null; turns: Turn[] } = { at: 0, asked: null, turns: [] };
+let recent: Recent = { at: 0, asked: null, turns: [], reply: "" };
+interface Recent {
+  at: number;
+  asked: Asked | null;
+  turns: Turn[];
+  /** What Nexus last said, to say again. Kept here only: a to-do in it is never sent. */
+  reply: string;
+  /** The AI asked something, so a plain "yes" or "no" is meant for it. */
+  asking?: boolean | undefined;
+  /** The list a to-do was just added to or read from, for "and eggs". */
+  list?: { list: "day" | "week"; on: string } | undefined;
+  /** To-dos just offered, for "the first one". */
+  which?: string[] | undefined;
+}
 
 function remember(at: number, said: string, reply: string, asked: Asked | null) {
   const clip = (s: string) => s.trim().slice(0, HISTORY_LIMITS.text);
-  recent = { at, asked, turns: [...recent.turns, { said: clip(said), reply: clip(reply) }].slice(-HISTORY_LIMITS.turns) };
+  recent = { ...recent, at, asked, turns: [...recent.turns, { said: clip(said), reply: clip(reply) }].slice(-HISTORY_LIMITS.turns) };
 }
 
 function studyFrom(records: readonly EntRecord[], now: number) {
@@ -89,34 +104,44 @@ function studyFrom(records: readonly EntRecord[], now: number) {
 /** "And tomorrow?" after a question about a day, read as that question again. */
 const asDay = (said: string) => said.trim().replace(/^(?:(?:hey )?nexus,? )?(?:and |but )?(?:(?:what|how) about |and )?/i, "what have I got ");
 
-/**
- * Asks Nexus. Everyday actions said plainly are done at once (D-090). Anything else only
- * comes back as a proposal: pass the actions Dan confirms to `applyActions`.
- * `onSentence` hears each sentence of an AI reply as soon as it is written, so
- * Nexus can start speaking before the whole answer is in.
- */
-export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), onSentence?: (sentence: string) => void): Promise<NexusAnswer> {
-  const records = await db.records.toArray();
+/** Answers on the device, or null when only the language layer might understand. */
+async function onDevice(db: EntelechyDb, said: string, now: number, records: readonly EntRecord[]): Promise<NexusAnswer | null> {
   const world = nexusWorld(records, now);
+  const before = recent.asked;
+  const done = async (deed: Deed): Promise<NexusAnswer | null> => {
+    const plan = await doDeed(db, deed, now);
+    if (!plan) return null;
+    recent = { ...recent, at: now, list: deed.ask === "todo.add" || deed.ask === "todo.list" ? { list: deed.list, on: deed.on } : undefined, which: plan.which };
+    return { ...plan, source: { where: "device" }, problems: [], did: true };
+  };
+  if (recent.which) {
+    const i = pickOne(said, recent.which);
+    if (i !== null) return done({ ask: "todo.tick", title: recent.which[i]!, sure: true });
+  }
   const deed = parseDeed(said, now, world.activities);
   // "Done 20 sit-ups" and "tick off integration" are commands too, so a tick that doesn't name the list gives way to them,
-  // unless a to-do has exactly the name of what would be a revision tick.
+  // unless a to-do has exactly the name of what would be a revision tick, or holds the words when no topic's title does.
   const loose = deed?.ask === "todo.tick" && !deed.sure;
   const core = deed && !loose ? null : parseCommand(said, world);
-  const command = !!core && (core.actions.length > 0 || !!core.choose?.length);
-  const revision = [...(core?.actions ?? []), ...(core?.choose ?? [])].every((a) => a.type === "revision");
-  if (deed && (!command || (revision && deed.ask === "todo.tick" && findTodos(deed.title, foldTodos(records), now).exact))) {
-    const plan = await doDeed(db, deed, now);
-    if (plan) return { ...plan, source: { where: "device" }, problems: [], did: true };
+  const offered = [...(core?.actions ?? []), ...(core?.choose ?? [])];
+  const isTodo = () => {
+    if (deed?.ask !== "todo.tick" || !offered.every((a) => a.type === "revision")) return false;
+    const { exact, found } = findTodos(deed.title, foldTodos(records), now);
+    return exact || (found.length > 0 && pickOne(deed.title, offered.map((a) => describeAction(a, world))) === null && !core?.choose?.length);
+  };
+  if (deed && (!offered.length || isTodo())) {
+    const answer = await done(deed);
+    if (answer) return answer;
   }
-  if (now - recent.at > RECALL_MS) recent = { at: 0, asked: null, turns: [] };
-  const before = recent.asked;
   if (core) {
-    // Remembered so the language layer can follow "make it four sets" (D-093).
+    // Remembered so the language layer can follow a change Core can't make itself (D-093).
     if (core.actions.length) remember(now, said, core.reply, before);
     return { ...core, source: { where: "device" }, problems: [] };
   }
-  const question = parseQuestion(said, now) ?? (before?.about === "day" && before.q.ask === "day" ? parseQuestion(asDay(said), now) : null);
+  const day = before?.about === "day" && before.q.ask === "day" ? before.q.day : null;
+  const question = parseQuestion(said, now)
+    ?? (day && /^(?:(?:and|what about|how about) )*the (?:next day|day after(?: that)?)[.?]?$/i.test(said.trim()) ? parseQuestion(`what have I got on ${weekday(addDays(day, 1))}`, now) : null)
+    ?? (day ? parseQuestion(asDay(said), now) : null);
   if (question) {
     const facts = dayFacts(records, needsCalendar(question) ? await calendarNow() : null, now);
     const plan = answerQuestion(question, facts);
@@ -130,6 +155,49 @@ export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), 
     const plan = answerStudyQuestion(study.q, studyFrom(records, now));
     remember(now, said, plan.reply, study);
     return { ...plan, source: { where: "device" }, problems: [] };
+  }
+  return null;
+}
+
+/** Said after the AI asks something, these are its answer and not the end of the conversation. */
+const SHORT = /^(?:yes|yeah|yep|yup|no|nope|ok|okay|cool|great|perfect|nice|alright|confirm)(?:,? (?:please|thanks|sir|nexus))?[.!]?$/i;
+
+/**
+ * Asks Nexus. Everyday actions said plainly are done at once (D-090). Anything else only
+ * comes back as a proposal: pass the actions Dan confirms to `applyActions`.
+ * `onSentence` hears each sentence of an AI reply as soon as it is written, so
+ * Nexus can start speaking before the whole answer is in. `pending` is the
+ * proposal still waiting on screen, which "make it four sets" changes (D-094).
+ */
+export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), onSentence?: (sentence: string) => void, pending: readonly NexusAction[] = []): Promise<NexusAnswer> {
+  if (now - recent.at > RECALL_MS) recent = { at: 0, asked: null, turns: [], reply: "" };
+  const answer = await think(db, said, now, onSentence, pending);
+  recent = { ...recent, at: now, reply: answer.reply };
+  return answer;
+}
+
+async function think(db: EntelechyDb, said: string, now: number, onSentence: ((sentence: string) => void) | undefined, pending: readonly NexusAction[]): Promise<NexusAnswer> {
+  if (recent.reply && isRepeat(said)) return { actions: [], reply: recent.reply, source: { where: "device" }, problems: [] };
+  const records = await db.records.toArray();
+  const world = nexusWorld(records, now);
+  const { list } = recent;
+  if (!(recent.asking && SHORT.test(said.trim()))) {
+    const amended = amend(said, pending, world);
+    if (amended) {
+      remember(now, said, amended.reply, recent.asked);
+      return { ...amended, source: { where: "device" }, problems: [], replaces: true };
+    }
+    const short = bare(said);
+    const local = await onDevice(db, said, now, records) ?? (short ? await onDevice(db, short, now, records) : null);
+    if (local) {
+      recent = { ...recent, asking: false, ...(local.did ? {} : { list: undefined, which: undefined }) };
+      return local;
+    }
+    const more = list ? another(said) : null;
+    if (list && more) {
+      const plan = await doDeed(db, { ask: "todo.add", title: more[0]!.toUpperCase() + more.slice(1), ...list, reminder: false }, now);
+      if (plan) return { ...plan, source: { where: "device" }, problems: [], did: true };
+    }
   }
 
   const device = (reply: string): NexusAnswer => ({ actions: [], reply, source: { where: "device" }, problems: [] });
@@ -147,8 +215,11 @@ export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), 
   const { actions, problems } = actionsFromTools(r.data.tools, world);
   const reply = r.data.reply || (actions.length ? "Ready to confirm, sir." : "I'm not sure what to make of that, sir.");
   remember(now, said, reply, null);
+  recent = { ...recent, asking: !actions.length && reply.trim().endsWith("?"), list: undefined, which: undefined };
   return {
     actions, reply, problems,
+    // The AI was told to send a change as the whole corrected record.
+    ...(actions.length && actions.length === pending.length && isChange(said) && actions.every((a, i) => a.type === pending[i]!.type) ? { replaces: true } : {}),
     source: { where: "sent", provider: r.data.source.provider, model: r.data.source.model, costPence: r.data.costPence, spentPence: r.data.spentPence, capPence: r.data.capPence },
   };
 }

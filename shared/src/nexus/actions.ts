@@ -140,6 +140,12 @@ export function resolveDay(text: string | undefined | null, now: number): string
   return null;
 }
 
+/** A day something already happened: "on Tuesday" is then the last one, not the next. */
+export function resolvePastDay(text: string | undefined | null, now: number): string | null {
+  const day = resolveDay(text, now);
+  return day && day > dayKey(now) && /(?:mon|tues|wednes|thurs|fri|satur|sun)(?:day)?$/i.test((text ?? "").trim()) ? shift(day, -7) : day;
+}
+
 function shift(day: string, n: number): string {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);

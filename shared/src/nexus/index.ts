@@ -9,6 +9,7 @@ export * from "./mapping";
 export * from "./schedule";
 export * from "./study";
 export * from "./summary";
+export * from "./talk";
 export * from "./tools";
 export * from "./world";
 export * from "./wake";

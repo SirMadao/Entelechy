@@ -52,6 +52,19 @@ Consequences: what this commits us to.
 
 ---
 
+## D-094: Nexus follows a conversation on the device
+Date: 2026-12-23 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("how about we improve like the overall flow of nexus?"), after most short replies in sample conversations were found to go to the AI
+Decision:
+1. **Short replies are understood on the device,** at once and free: "and eggs" after a to-do, "the first one" after "Which one, sir?", "say that again", "no thanks", and anything said after "okay", "and" or "so".
+2. **A proposal still waiting can be changed by voice:** sets, reps, weight, time, length or day. The corrected one takes the old one's place, and nothing is saved until Dan confirms it.
+3. **Nexus says back what it is about to save** ("Four sets of 15 push-ups, ready to confirm, sir."), so a misheard number can be caught by ear.
+4. **"Yes" and "no" reach the newest proposal still waiting,** even if Dan asked something else in between. If the AI has just asked a question, they answer that instead.
+5. **"Thanks" and "okay" end the conversation.**
+6. **A weekday in something already done is the last one:** "log 20 push-ups on Tuesday" used to be saved as today.
+
+What would make it wrong: a short reply taken for the wrong thing. Each needs the whole phrase to fit; anything else still goes to the AI.
+Consequences: fewer requests to the AI, so the £2 cap lasts longer. To-dos, the timer and sleep are still never sent to it.
+
 ## D-093: Nexus keeps listening through a conversation, and puts itself away
 Date: 2026-12-23 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("how about we improve like the overall flow of nexus?", "yh doesnet hear after it finishes speaking")
 Decision:

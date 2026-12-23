@@ -222,7 +222,7 @@ export function dayBriefing(f: DayFacts): string {
 /* ---------- questions ---------- */
 
 export type Question =
-  | { ask: "briefing" | "next" | "exam" | "revise" | "time" | "thanks" | "hello" | "enough" | "goodnight" }
+  | { ask: "briefing" | "next" | "exam" | "revise" | "time" | "thanks" | "hello" | "enough" | "goodnight" | "date" | "how" | "help" | "nothing" }
   | { ask: "day"; day: string; evening: boolean };
 
 const DAY = "(today|tonight|this evening|tomorrow|(?:on |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)";
@@ -237,9 +237,13 @@ export function parseQuestion(said: string, now: number): Question | null {
   if (/^(?:whens|when is|whats|what is) my next exam$|^how (?:long|many days)(?: is it)?(?: left)? (?:until|till|to|before) my (?:next )?exams?$/.test(t)) return { ask: "exam" };
   if (/^what should i (?:revise|study)(?: next| today| now| tonight)?$/.test(t)) return { ask: "revise" };
   if (/^(?:what time is it|whats the time)$/.test(t)) return { ask: "time" };
-  if (/^(?:thanks|thank you|cheers|ta)(?: very much| a lot| so much)?$/.test(t)) return { ask: "thanks" };
+  if (/^(?:whats|what is) (?:the |todays )date(?: today)?$|^(?:what day is it|whats today)(?: today)?$/.test(t)) return { ask: "date" };
+  if (/^(?:how are you|how are you doing|hows it going|you ok(?:ay)?|are you ok(?:ay)?)(?: today)?$/.test(t)) return { ask: "how" };
+  if (/^(?:help|help me|what (?:can you )?do|what can i (?:say|ask)(?: you)?)$/.test(t)) return { ask: "help" };
+  if (/^(?:yes|yeah|yep|yup|confirm|confirm it)$/.test(t)) return { ask: "nothing" };
+  if (/^(?:(?:great|ok|okay|perfect|lovely|brilliant|nice|cool|amazing|alright|yes|yeah) )?(?:thanks|thank you|cheers|ta)(?: very much| a lot| so much)?$/.test(t)) return { ask: "thanks" };
   if (/^(?:hello|hi|hey|you there|are you there|you up)$/.test(t)) return { ask: "hello" };
-  if (/^(?:never ?mind|thats all|that is all|thats it|nothing|stop|stop listening|forget it|cancel|go away)$/.test(t)) return { ask: "enough" };
+  if (/^(?:never ?mind|thats all|that is all|thats it|nothing|stop|stop listening|forget it|cancel|go away|no|nope|(?:no )?nothing else|(?:no|nope) (?:thanks|thank you|im good|im done)|im done|im good|(?:(?:no|nope|ok|okay) )?thats (?:all|it|everything|fine|great|perfect)(?: for now)?(?: thanks| thank you| cheers)?|all good|ok|okay|cool|great|perfect|nice|alright|lovely|brilliant|(?:good)?bye(?: bye)?|see you(?: later)?)$/.test(t)) return { ask: "enough" };
   if (/^(?:good ?night|night)$/.test(t)) return { ask: "goodnight" };
   if (/^(?:what have i got on|what do i have on|whats on)$/.test(t)) return { ask: "day", day: dayKey(now), evening: false };
   const m = DAY_QUESTION.exec(t);
@@ -260,7 +264,11 @@ export function answerQuestion(q: Question, f: DayFacts): NexusPlan {
   switch (q.ask) {
     case "briefing": return reply(dayBriefing(f));
     case "time": return reply(`${spokenClock(f.now)}, sir.`);
-    case "thanks": return reply(pick(["My pleasure, sir.", "Not at all, sir.", "All part of the service, sir."], today + minuteOfDay(f.now)));
+    case "thanks": return reply(pick(["My pleasure, sir.", "Not at all, sir.", "All part of the service, sir."], today + minuteOfDay(f.now)), true);
+    case "date": return reply(`${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }).format(f.now).replace(",", "")}, sir.`);
+    case "how": return reply("All systems steady, sir. And yours to command.");
+    case "help": return reply("I can log workouts, plan your day, run the timer, keep your lists and tell you what's next, sir.");
+    case "nothing": return reply("Nothing is waiting for a yes, sir.");
     case "hello": return reply(pick(["At your service, sir.", "Present and correct, sir.", "Always, sir."], today + minuteOfDay(f.now)));
     case "enough": return reply("Very good, sir.", true);
     case "goodnight": return reply(say("Good night, Daniel.", tomorrowLine(f)), true);
