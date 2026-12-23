@@ -1,3 +1,4 @@
+import { EmptyState } from "./Shell";
 import { savedMode, saveMode } from "../planMode";
 import "./Training.css";
 import { useEffect, useRef, useState } from "react";
@@ -86,12 +87,12 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
         <strong className="ath-number">{clock(routineSeconds(routine.moves))}</strong>
         <p>{routine.custom?"Custom":"Recommended"} · {routine.moves.length} moves · {days.current} day streak · Best {days.best}</p>
         <div className="ath-row"><button className="primary" onClick={() => play({ kind:k,moves:routine.moves })}>Start {k}</button>
-          <button onClick={() => { setGuides({}); edit(k); setMoves(routine.moves); }}>Edit routine</button>
-          {!days.doneNow && <button onClick={async () => {
+          <button aria-description={k + " stretches"} onClick={() => { setGuides({}); edit(k); setMoves(routine.moves); }}>Edit routine</button>
+          {!days.doneNow && <button aria-description={k + " stretches"} onClick={async () => {
             try { await logStretch(db,k); sync.soon(); setError(""); } catch { setError("Could not log routine. Please retry."); }
           }}>Mark done</button>}
         </div>
-        {routine.moves.map((m,i) => <div className="ath-row ath-item" key={i}>{m.name}<b>{clock(m.seconds)}</b></div>)}
+        {routine.moves.map((m,i) => <div className="ath-row ath-item" key={i}><span className="move-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{m.name}<b>{clock(m.seconds)}</b></div>)}
       </section>;
     })}</div>
     {kind && <Form title={"Edit " + kind + " routine"} close={() => edit(null)} save={async () => {
@@ -129,6 +130,7 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
       <button type="button" disabled={moves.length>=30} onClick={() => setMoves([...moves,{name:"",seconds:30}])}>Add move</button>
     </Form>}
     <details className="panel"><summary>Stretch history · {log.stretches.length}</summary>
+      {!log.stretches.length && <EmptyState>Complete a routine to see it here.</EmptyState>}
       {[...log.stretches].reverse().map(s => <div className="ath-row" key={s.id}>{dated(s.at)} · {s.kind}
         <Remove label="Delete entry" action={() => deleteAthleteLog(db,s.id)} /></div>)}
     </details>
@@ -218,7 +220,7 @@ export function Training({ log, launch, matches = [] }: { log:AthleteData; launc
   <section className="panel ath-history">
     <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => { setPlan(undefined); edit(null); }}>Log workout</button></div>
     <p>{weeks.current} week streak · Best {weeks.best} · +30 XP for each of your first two workouts a day</p>
-    {!log.workouts.length && <p className="muted">Your logged workouts will appear here with each exercise and set.</p>}
+    {!log.workouts.length && <EmptyState>Your logged workouts will appear here with each exercise and set.</EmptyState>}
     {[...log.workouts].reverse().map(w => <article className="ath-item" id={"workout-"+w.id} key={w.id} tabIndex={-1}>
       <strong>{w.title || "Workout"} · {dated(w.at)} {w.minutes && " · "+w.minutes+" min"}</strong>
       {w.exercises.map((ex,i) => <div key={i}>{ex.name} · {ex.sets.map(showSet).join(" / ")}</div>)}

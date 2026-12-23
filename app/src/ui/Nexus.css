@@ -21,8 +21,8 @@
 .nx-heard {overflow-wrap:anywhere;color:var(--accent)}
 .nx-inner:has(article) .nx-orb {width:min(44vw,43dvh,446px)}
 .nx-hud {position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,24%);justify-content:space-between;align-content:center;gap:clamp(22px,9vh,96px);padding:24px;pointer-events:none;perspective:1200px}
-.nx-card {position:relative;display:grid;gap:10px;padding:20px;min-width:0;background:linear-gradient(110deg,#0e3754a6,#05132275);border:1px solid #48d8ff59;box-shadow:inset 0 0 24px #1b9eff0d;transform:translate(var(--nx-x,0),var(--nx-y,0)) rotateY(14deg);overflow-wrap:anywhere}
-.nx-card:nth-child(even) {transform:translate(var(--nx-x,0),var(--nx-y,0)) rotateY(-14deg)}
+.nx-card {position:relative;display:grid;gap:10px;padding:20px;min-width:0;background:linear-gradient(110deg,#0e3754a6,#05132275);border:1px solid #48d8ff59;box-shadow:inset 0 0 24px #1b9eff0d;transform:rotateY(14deg);overflow-wrap:anywhere}
+.nx-card:nth-child(even) {transform:rotateY(-14deg)}
 .nx-card:before,.nx-card:after {content:"";position:absolute;width:12px;height:12px;border:solid var(--accent);border-width:1px 0 0 1px;left:-1px;top:-1px}
 .nx-card:after {inset:auto -1px -1px auto;transform:rotate(180deg)}
 .nx-card small {color:var(--xp);text-transform:uppercase;font:700 12px var(--font-mono);letter-spacing:2px}
@@ -45,15 +45,13 @@
 .nx[data-phase=Thinking] .nx-gyro path {stroke:currentColor}
 @keyframes nx-orbit {to{transform:rotate(360deg)}}
 @keyframes nx-settle {from{transform:translateY(9%) scale(1.24)}}
-:where(:root:not([data-motion="reduced"])) .nx-gyro {animation:nx-orbit 41s linear infinite}
+:where(:root:not([data-motion="reduced"])) .nx-gyro {animation:nx-orbit 1s linear 1}
 :where(:root:not([data-motion="reduced"])) .nx-inner:has(article) .nx-orb {animation:nx-settle .48s cubic-bezier(.2,.75,.22,1)}
 .nx-line {display:flex;align-items:center;gap:9px;width:100%;justify-content:space-between}
 .nx-line {padding-top:8px;border-top:1px solid var(--line)}
 
 @keyframes nx-arrive {from{opacity:0;transform:translateY(8px)}}
 :where(:root:not([data-motion="reduced"])) .nx-name span,:where(:root:not([data-motion="reduced"])) .nx-turn,:where(:root:not([data-motion="reduced"])) .nx-card {animation:nx-arrive .32s backwards}
-:where(:root:not([data-motion="reduced"])) .nx-card {animation-delay:.08s;transition:transform .22s ease-out}
-:where(:root:not([data-motion="reduced"])) .nx-card:nth-child(n+3){animation-delay:.16s}
 @media(max-width:930px),(max-height:580px){
  .nx[open] {display:flex;flex-direction:column}
  .nx-inner {width:100%;max-width:540px;flex:none;max-height:none;padding:10px;box-sizing:border-box}
@@ -93,7 +91,7 @@
 .nx-track {position:absolute;inset:4%;border-radius:50%;pointer-events:none;
  background:repeating-conic-gradient(from 9deg,#5beaff 0deg 11deg,#12679a 11deg 17deg,transparent 17deg 28deg,#ffaa51 28deg 30deg,transparent 30deg 60deg);
  mask-image:radial-gradient(closest-side,transparent 98%,black 98.3% 99%,transparent 99.5%)}
-:root:not([data-motion="reduced"]) .nx-track {animation:nx-orbit 33s linear infinite reverse}
+:root:not([data-motion="reduced"]) .nx-track {animation:nx-orbit 1s linear 1 reverse}
 .nx-orb {background:radial-gradient(circle,#087ec370,#03214280 48%,transparent 70%)}
 .nx .nx-sights {opacity:.75;transition:opacity 200ms}
 .nx:is([data-phase=Listening],[data-phase=Speaking]) .nx-sights {opacity:1}
@@ -153,10 +151,6 @@
 
 /* The core is visible on the first painted frame. Only the lettering trails it. */
 :root:not([data-motion=reduced]) .nx-name span {animation-duration:.16s}
-:root:not([data-motion=reduced]) .nx-name span:nth-child(n+3) {animation-delay:.04s}
-:root:not([data-motion=reduced]) .nx-name span:nth-child(n+5) {animation-delay:.08s}
-:root:not([data-motion=reduced]) .nx-name span:nth-child(n+7) {animation-delay:.12s}
-:root:not([data-motion=reduced]) .nx-name span:nth-child(n+9) {animation-delay:.16s}
 
 /* Cover first, then hold the module name until the core has drawn. */
 .nx-blackout, body .nx-intro {
@@ -195,8 +189,26 @@ body .nx-intro {
 @keyframes nx-focus {from{opacity:0;transform:scale(1.35)}}
 @keyframes nx-deploy {from{opacity:0;transform:translateX(var(--nx-from)) scale(.92)}}
 :root:not([data-motion="reduced"]) .nx::backdrop {animation:nx-dim .2s ease-out}
-:root:not([data-motion="reduced"]) .nx-echo {animation:nx-ignite .8s .06s cubic-bezier(.16,1,.3,1) backwards}
+:root:not([data-motion="reduced"]) .nx-echo {animation:nx-ignite var(--enter) cubic-bezier(.16,1,.3,1) backwards}
 :root:not([data-motion="reduced"]) .nx-sights {animation:nx-focus .6s cubic-bezier(.16,1,.3,1) backwards}
-:root:not([data-motion="reduced"]) .nx-card {--nx-from:34%;animation:nx-deploy .5s calc(.12s + var(--nx-turn,0s)) cubic-bezier(.16,1,.3,1) backwards}
+:root:not([data-motion="reduced"]) .nx-card {--nx-from:34%;animation:nx-deploy var(--enter) var(--glide) backwards}
 :root:not([data-motion="reduced"]) .nx-card:nth-child(even) {--nx-from:-34%}
 :root:not([data-motion="reduced"]) .nx-card:nth-child(n+3) {--nx-turn:.07s}
+
+.nx .nx-close, .nx .nx-photo {
+  background: var(--socket);
+  color: var(--accent-bright);
+  border: 1px solid var(--line-control);
+  min-height: var(--target);
+  font: 600 15px var(--font-body);
+  gap: var(--space-2);
+}
+.nx .nx-close span { font-size: 21px; }
+.nx .nx-card, .nx .nx-turn {
+  background: var(--glass);
+  border-color: var(--panel-edge);
+  box-shadow: inset 3px 0 var(--panel-edge);
+}
+.nx .nx-card small { font-size: 13px; letter-spacing: .1em; }
+.nx .nx-phase span + span { font-size: 14px; letter-spacing: .12em; }
+.nx .nx-orb-tap:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: -3px; }

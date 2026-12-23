@@ -2,3 +2,14 @@
 .award-filter select { min-width:170px; }
 .od-task .od-action { display:flex; width:fit-content; margin-top:10px; }
 .od-task .od-line button.link { color:var(--text-muted); font-size:14px; min-height:44px; }
+
+.frame .odyssey .od-profile {
+  background: radial-gradient(ellipse at 12% 40%, #ffc15a16, transparent 55%), var(--glass);
+  border-top-color: var(--xp);
+}
+.odyssey .od-offers article { background: var(--field); padding: var(--space-3); border-radius: var(--radius); }
+.odyssey .od-offers article small { display: inline-block; font: 600 14px var(--font-mono); }
+.odyssey .od-offers article strong { color: var(--accent-bright); }
+.odyssey .od-offers summary { padding-block: var(--space-3); cursor: pointer; }
+.odyssey .od-task button.link { min-height: var(--target); }
+.odyssey .od-pair .empty-state + a { margin-top: var(--space-3); }

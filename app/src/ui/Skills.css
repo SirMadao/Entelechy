@@ -138,3 +138,20 @@
   .sk-list li { flex-wrap: wrap; gap: 8px 12px; } .sk-list li > div { flex-basis: 55%; } .sk-log li { grid-template-columns: 1fr; gap: 4px; }
   .sk-scores { grid-template-columns: repeat(5, 1fr); } .sk-dialog { padding: 18px 16px; }
 }
+
+.frame .skills .sk-card {
+  background: radial-gradient(ellipse at 85% 18%, color-mix(in srgb,var(--skill) 12%,transparent),transparent 56%),var(--glass);
+  border-top-color: var(--skill);
+}
+.skills .sk-card h3 a { display: inline-flex; align-items: center; min-height: var(--target); }
+.skills .sk-card h3 a:hover { color: var(--skill); text-decoration: underline; }
+.frame .shell .skills .sk-card a.sk-open {
+  background: var(--strip);
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  white-space: normal;
+}
+.skills .sk-card-next .acts { flex: 0 1 auto; gap: var(--space-2); }
+@media (max-width: 600px) {
+  .skills .sk-card-next .acts a.button { flex: 1 1 120px; }
+}
