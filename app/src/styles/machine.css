@@ -127,17 +127,11 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   & .reactor .servo-jaws { animation: servo-turn 12s 1; }
   /* Pointer movement never resets the instruments. */
   & .badge .spin { animation-duration: 40s; animation-iteration-count: 1; }
-  & .profile-crest:is(:hover, :active) .od-counter {
-    animation: servo-turn calc(3 * var(--enter)) 1;
-  }
   & .servo-hand { transform-origin: center; animation: hud-tick 60s linear infinite; }
 
   /* Emblem */
   & .od-identity .od-crest { animation: none; }
-  & .profile-crest .od-orbit { animation: od-spin 16s linear 1; }
-  & .profile-crest .od-counter { animation: od-spin 16s linear 1 reverse; }
-  & .profile-crest .crest-claws { animation: servo-turn 7s 2; }
-  & .profile-crest .crest-hex { animation: crest-turn 9s ease-in-out 1; }
+  & .profile-crest .od-orbit { animation: od-spin 34s linear 1; }
   & .od-scan { animation: machine-scan var(--enter) linear both; }
 
   /* The Sanctuary dial sweeps once and rests. Starting the timer powers it up;
@@ -166,8 +160,7 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   & .frame :is(.instrument-layer, .servo-hand, .profile-crest > svg, .reactor-core, .dial-light, .ath-layer) { animation-play-state: paused; will-change: auto; }
   /* Retain one signature layer per instrument while secondary rings rest. */
   &:not([data-graphics=Performance]) .frame .panel :is(
-    .reactor .vortex, .badge .scale-ring, .profile-crest .od-orbit,
-    .profile-crest:is(:hover, :active) .od-counter
+    .reactor .vortex, .badge .scale-ring, .profile-crest .od-orbit
   ) {
     animation-play-state: running;
   }
@@ -175,7 +168,7 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 }
 
 /* Everything an instrument moves is a painted layer, so nothing repaints. */
-:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .panel:not([data-sleep]) :is(.vortex, .servo-jaws, .servo-hand, .profile-crest > svg, .od-scan) { will-change: transform; }
+:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .panel:not([data-sleep]) :is(.vortex, .servo-jaws, .servo-hand, .profile-crest .od-orbit, .od-scan) { will-change: transform; }
 
 @keyframes machine-panel { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes machine-slide { from { opacity: 0; transform: translateX(-14px); } }
@@ -196,8 +189,4 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   34%, 60% { transform: rotate(45deg); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
   72% { transform: rotate(93deg); animation-timing-function: ease-in-out; }
   76%, 100% { transform: rotate(90deg); }
-}
-@keyframes crest-turn {
-  0%, 100% { transform: perspective(520px) rotateY(-24deg) rotateX(5deg); }
-  50% { transform: perspective(520px) rotateY(24deg) rotateX(-5deg); }
 }
