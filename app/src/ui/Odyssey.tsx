@@ -1,3 +1,4 @@
+import { playReward } from "./InterfaceSounds";
 import "./PanelStacks.css";
 import { Count } from "./HudEffects";
 import { PRACTICE_ACTIVITY } from "../../../shared/src/practice";
@@ -411,6 +412,8 @@ function Unlocks({ prog }: { prog: Progression }) {
   const [queue, setQueue] = useState<{ label: string; title: string; href: string; art?: string }[]>([]);
   const [gain,setGain]=useState<{at:number; amount:number}>();
   const head = queue[0];
+  useEffect(() => { if (head) playReward(); }, [head]);
+  useEffect(() => { if (gain) playReward(); }, [gain]);
   useEffect(() => {
     const previous = last.current;
     last.current = prog;
