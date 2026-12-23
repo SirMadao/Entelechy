@@ -67,7 +67,7 @@ describe("Google connection (D-052)", () => {
     expect((await call(`/api/google/callback?code=c1&state=${state}`)).headers.get("location")).toMatch(/expired/);
     expect(await (await call("/api/google/status", { cookie })).json()).toEqual({ configured: true, connected: true, account: "dan@example.com" });
     const stored = await env.DB.prepare("SELECT refresh_enc FROM google_auth").first<{ refresh_enc: string }>();
-    expect(stored!.refresh_enc).not.toContain("r1");
+    expect(stored!.refresh_enc).not.toContain("fake-refresh-token");
   });
 
   it("adds a block once, lists events from every shown calendar, and deletes", async () => {
