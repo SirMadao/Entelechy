@@ -175,6 +175,7 @@ test("a page is typed on where it is read, and the marks show only at the caret"
   await go(page, "&view=notes&page=new");
   await nb(page).getByLabel("Title").fill("Plans");
   await nb(page).getByLabel("Title").press("Enter");
+  await expect(text(page)).toBeFocused();
   // Typed one key at a time, as Dan would.
   await page.keyboard.type("# Pawn breaks\n- Push **c5** early\nThen castle\n\n[ ] not a box\n> Slow down\n\nDone");
   await expect(text(page).locator(".nb-item")).toHaveCount(2);
@@ -239,4 +240,19 @@ test("a link to a position shows its board, and pressing a picture button adds a
   await nb(page).getByLabel("Pictures to add").setInputFiles([{ name: "words.txt", mimeType: "text/plain", buffer: Buffer.from("no") }]);
   await expect(page.getByText("could not be opened as a picture")).toBeVisible();
   await shot(page, "nb-board");
+});
+
+test.describe("on a slow connection", () => {
+  test.use({ serviceWorkers: "block" });
+  test("the caret goes into the text as soon as the editor is there", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    await page.route(/NotebookText.*\.js/, async (r) => { await held; await r.continue(); });
+    await go(page, "&view=notes&page=new");
+    await nb(page).getByLabel("Title").fill("Slow");
+    await nb(page).getByLabel("Title").press("Enter");
+    await expect(page.locator(".cm-content")).toHaveCount(0);
+    release();
+    await expect(text(page)).toBeFocused();
+  });
 });

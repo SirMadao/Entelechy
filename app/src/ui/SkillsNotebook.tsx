@@ -19,7 +19,8 @@ import { useNamePage } from "./pageTitle";
 import { dayOf, FormDialog, hrefs, monthDay, Panel, plural, type Sk } from "./SkillsParts";
 import "./SkillsNotebook.css";
 
-const PageText = lazy(() => loadModule(() => import("./NotebookText")));
+const loadEditor = () => import("./NotebookText");
+const PageText = lazy(() => loadModule(loadEditor));
 
 const NONE = "none";
 const RESULT = { win: "Win", draw: "Draw", loss: "Loss" };
@@ -44,6 +45,8 @@ export function NotebookPanel({ sk: all, skill }: { sk: Sk; skill: Skill }) {
 
 export function NotebookPage({ sk: all, skill, q }: { sk: Sk; skill: Skill; q: URLSearchParams }) {
   const sk = bookOf(all, skill);
+  // Fetched as soon as the notebook opens, so a page is ready to type on at once.
+  useEffect(() => { void loadEditor().catch(() => undefined); }, []);
   const page = q.get("page"), section = q.get("section");
   const open = page ? sk.pages.find((p) => p.id === page) : undefined;
   const here = open ? open.section ?? NONE : section;
@@ -158,6 +161,8 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
     return { skill: sk.book, title: linkable(q.get("title") ?? (game ? gameName(game) : "")).slice(0, MAX_PAGE_TITLE), text: "", section: sk.sections.some((s) => s.id === place) ? place : null, game: game?.id ?? null };
   });
   const [state, setState] = useState<"saved" | "typing" | "empty" | "failed">(saved ? "saved" : "empty");
+  /** Whether the caret starts in the text once the editor is there. */
+  const [startInText, setStartInText] = useState(isNew && !!draft?.title);
   const [taken, setTaken] = useState(0);
   const latest = useRef(draft);
   const dirty = useRef(false);
@@ -235,10 +240,10 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
         <span className="nb-state" data-state={state} role="status">{{ saved: "✓ Saved", typing: "Saving…", empty: "", failed: "Not saved. Keep this page open." }[state]}</span>
       </div>
       <textarea className="nb-title" aria-label="Title" placeholder="Title" rows={1} autoFocus={isNew && !draft.title} maxLength={MAX_PAGE_TITLE} value={draft.title} onChange={(e) => change({ title: e.target.value.replace(/\n/g, " ") })} onBlur={() => void settleName()}
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.closest(".nb-page")?.querySelector<HTMLElement>(".cm-content")?.focus(); } }} />
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); const words = e.currentTarget.closest(".nb-page")?.querySelector<HTMLElement>(".cm-content"); if (words) words.focus(); else setStartInText(true); } }} />
       {same && <p className="error">You already have a page with this name, so a link could open either one.</p>}
       <Suspense fallback={<p className="muted nb-wait" role="status">Opening the page…</p>}>
-        <PageText book={sk.book} pages={sk.pages} id={id} section={draft.section} text={draft.text} taken={taken} autoFocus={isNew && !!draft.title} onChange={(text) => change({ text })} onLeave={() => void commit()} /></Suspense>
+        <PageText book={sk.book} pages={sk.pages} id={id} section={draft.section} text={draft.text} taken={taken} autoFocus={startInText} onChange={(text) => change({ text })} onLeave={() => void commit()} /></Suspense>
       {game && <p className="nb-game">About a game: {game.from ? <a href={game.from.url} target="_blank" rel="noreferrer">{gameName(game)} ↗</a> : gameName(game)}</p>}
     </section>
     {back.length > 0 && <Panel title="Linked from" side={plural(back.length, "page")}><PageList pages={back} sk={sk} where /></Panel>}
