@@ -4,14 +4,14 @@ import type { RecordBodies } from "../../../shared/src/records";
 import { starterId, starterPlan } from "../../../shared/src/skill-plans";
 import { foldSkills, SKILL_KINDS, testLog, type Skill, type SkillBodies, type SkillData, type SkillSessionBody, type TestResult } from "../../../shared/src/skills";
 import { foldTracks, type Track } from "../../../shared/src/tracks";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { startSession } from "./timer";
 import { write } from "./write";
 
 export interface SkillStore extends SkillData { tracks: Track[]; tests: Map<string, TestResult[]> }
 
 export async function loadSkills(db: EntelechyDb): Promise<SkillStore> {
-  const records = await db.records.where("kind").anyOf([...SKILL_KINDS, "track.set", "track.result"]).toArray();
+  const records = await byKind(db, [...SKILL_KINDS, "track.set", "track.result"]);
   const tracks = foldTracks(records);
   return { ...foldSkills(records), tracks, tests: new Map(tracks.map((t) => [t.id, testLog(records, t.id)])) };
 }

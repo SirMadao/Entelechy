@@ -471,7 +471,7 @@ export function Cockpit() {
 
       <div className="cards lower">
         <section className="panel schedule" aria-labelledby="sch-title">
-          <div className="panel-head"><h2 id="sch-title">Today's schedule</h2><a className="button od-chronos" href="#/chronos">Open Chronos →</a></div>
+          <div className="panel-head"><h2 id="sch-title">Today’s schedule</h2><a className="button od-chronos" href="#/chronos">Open Chronos →</a></div>
           {plan.length === 0 ? <EmptyState>Nothing planned today. Plan blocks in Chronos.</EmptyState> : (
             <ul>
               {plan.map((p) => {
