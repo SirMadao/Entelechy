@@ -106,8 +106,7 @@ describe("Questions answered on the device", () => {
   });
 
   it("ends the conversation when Dan has finished", () => {
-    for (const s of ["that's all", "never mind", "good night"]) expect(answerQuestion(parseQuestion(s, f.now)!, f).end, s).toBe(true);
-    expect(answerQuestion(parseQuestion("thanks", f.now)!, f).end).toBeUndefined();
+    for (const s of ["that's all", "never mind", "good night", "no thanks", "thanks", "okay"]) expect(answerQuestion(parseQuestion(s, f.now)!, f).end, s).toBe(true);
   });
 
   it("leaves everything else alone: other questions, days not read yet, and commands", () => {

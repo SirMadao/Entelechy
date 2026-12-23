@@ -6,7 +6,7 @@ import { useWake } from "./NexusSettings";
 import { motion } from "./motionBudget";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { describeAction, nexusWorld, saidFromUrl, splitWake, tidy, WAKE_WINDOW_MS, type NexusAction } from "../../../shared/src/nexus";
+import { describeAction, nexusWorld, pickOne, saidFromUrl, splitWake, tidy, WAKE_WINDOW_MS, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
@@ -23,7 +23,7 @@ import { Reply } from "./Reply";
 const Orb=memo(OrbView);
 
 /** Spoken turns show only controls, receipts and problems. */
-type Turn = { said:string; answer:NexusAnswer; world:ReturnType<typeof nexusWorld>; spoken:boolean };
+type Turn = { key:number; said:string; answer:NexusAnswer; world:ReturnType<typeof nexusWorld>; spoken:boolean };
 type Receipt = Awaited<ReturnType<typeof applyActions>>;
 type Phase = "Ready"|"Listening"|"Thinking"|"Speaking";
 const deletes = {
@@ -32,12 +32,18 @@ const deletes = {
 } as const;
 
 /** Answers "yes", "no" or "undo that" about the proposal on screen, or null when it was something else. */
-type ByVoice = (heard:string)=>Promise<string|null>;
+/** What the proposals on screen can be told aloud, oldest first. */
+interface ByVoice {
+  turn:Turn;
+  /** What still waits for a yes. */
+  pending:NexusAction[];
+  answer:(heard:string,latest:boolean)=>Promise<string|null>;
+}
 const YES=/^(?:yes|yeah|yep|yup|confirm|confirm (?:it|that|them|all)|save (?:it|that|them)|go ahead|do it|yes (?:confirm|save it|do it|go ahead))$/;
 const NO=/^(?:no|nope|no thanks|cancel (?:it|that)|drop (?:it|that)|dont save (?:it|that))$/;
 const UNDO=/^(?:undo|undo (?:that|it))$/;
 
-function Proposal({ turn, voice, unsettled }: {turn:Turn; voice:RefObject<ByVoice|null>|undefined; unsettled:RefObject<Set<Turn>>}) {
+function Proposal({ turn, voice, unsettled }: {turn:Turn; voice:RefObject<Map<Turn,ByVoice>>; unsettled:RefObject<Set<Turn>>}) {
   const {answer,world}=turn;
   const [kept,setKept]=useState(answer.actions);
   const [choices,setChoices]=useState(answer.choose);
@@ -65,17 +71,22 @@ function Proposal({ turn, voice, unsettled }: {turn:Turn; voice:RefObject<ByVoic
     finally { setBusy(false); }
   }
   useLayoutEffect(()=>{
-    if(!voice) return;
-    voice.current=async heard=>{
+    const all=voice.current;
+    const answer=async (heard:string,latest:boolean)=>{
       const failed="I couldn’t save that change, sir. Please try again.";
+      if(!receipt && choices?.length){
+        const i=pickOne(heard,choices.map(label));
+        if(i!==null){ setKept([...kept,choices[i]!]); setChoices(undefined); return "Ready to confirm, sir."; }
+        if(NO.test(heard)){ setKept([]); setChoices(undefined); return "Dropped, sir."; }
+      }
       if(!receipt && kept.length && !choices?.length){
         if(YES.test(heard)) return await commit() ? "Saved, sir." : failed;
         if(NO.test(heard)){ setKept([]); return "Dropped, sir."; }
       }
-      if(receipt?.saved.length && !undone && UNDO.test(heard)) return await commit() ? "Undone, sir." : failed;
+      if(latest && receipt?.saved.length && !undone && UNDO.test(heard)) return await commit() ? "Undone, sir." : failed;
       return null;
     };
-    return ()=>{ voice.current=null; };
+    all.set(turn,{turn,pending:receipt||choices?.length?[]:kept,answer});
   });
   // Something here still needs Dan's eyes or hands, so Nexus won't close by itself.
   const open=!receipt ? kept.length>0 || !!choices?.length || answer.problems.length>0 || !!error : !!receipt.skipped.length || !!error;
@@ -84,6 +95,7 @@ function Proposal({ turn, voice, unsettled }: {turn:Turn; voice:RefObject<ByVoic
     if(open) all.add(turn);
     return ()=>{ all.delete(turn); };
   },[open,turn,unsettled]);
+  useLayoutEffect(()=>{ const all=voice.current; return ()=>{ all.delete(turn); }; },[turn,voice]);
   if(turn.spoken && !kept.length && !choices?.length && !answer.problems.length && !receipt && !error) return null;
   return <article className="nx-turn">
     {!turn.spoken && <p className="nx-you">{turn.said}</p>}
@@ -122,9 +134,10 @@ export function Nexus() {
   const dialog=useRef<HTMLDialogElement>(null);
   const session=useRef(0);
   const mic=useRef<Listening|undefined>(undefined);
-  const byVoice=useRef<ByVoice|null>(null);
+  const byVoice=useRef(new Map<Turn,ByVoice>());
   /** Nexus's last reply, so its own voice in the room isn't taken for an answer. */
   const answered=useRef("");
+  const lastKey=useRef(0);
   const unsettled=useRef(new Set<Turn>());
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
@@ -208,7 +221,12 @@ export function Nexus() {
       speech=speech.then(()=>begun||session.current!==id?undefined:speak(line)).catch(()=>{});
     },FILLER_MS);
     try {
-      const settled=await byVoice.current?.(tidy(said).replace(/,/g,"").replace(/ (?:nexus|sir)$/,""));
+      const heard=tidy(said).replace(/,/g,"").replace(/ (?:nexus|sir)$/,"");
+      const cards=[...byVoice.current.values()].sort((a,b)=>b.turn.key-a.turn.key);
+      let settled:string|null=null;
+      // If Nexus has just asked something else, a yes is meant for that.
+      const asked=answered.current.trim().endsWith("?") && !cards.some(c=>c.turn.key===lastKey.current && c.turn.answer.actions.length+(c.turn.answer.choose?.length??0));
+      if(!asked) for(const card of cards) if((settled=await card.answer(heard,card.turn.key===lastKey.current))) break;
       if(settled){
         if(session.current!==id) return;
         if(spoken){
@@ -218,12 +236,14 @@ export function Nexus() {
         }
         return;
       }
-      const [answer,records]=await Promise.all([askNexus(db,said,Date.now(),sayNext),db.records.toArray()]);
+      const open=cards.find(c=>c.pending.length);
+      const [answer,records]=await Promise.all([askNexus(db,said,Date.now(),sayNext,open?.pending),db.records.toArray()]);
       if(answer.did) sync.soon();
       void noteAsked(db,said).catch(()=>{});
       if(session.current!==id) return;
       // Drawn before Nexus speaks, so an instant "yes" always finds the proposal it answers.
-      flushSync(()=>setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now()),spoken}]));
+      const key=++lastKey.current;
+      flushSync(()=>setTurns(old=>[...(answer.replaces&&open?old.filter(t=>t!==open.turn):old),{key,said,answer,world:nexusWorld(records,Date.now()),spoken}]));
       if(spoken){
         if(!begun) sayNext(answer.reply);
         await speech;
@@ -415,7 +435,7 @@ export function Nexus() {
         {input && <p className="nx-heard">{input}</p>}
         {open && ready && <NexusSchedule disabled={phase==="Thinking"} onReading={readingPhoto}/>}
         <div ref={log} className="nx-log" aria-live="polite">
-          {turns.map((turn,i)=><Proposal key={i} turn={turn} voice={i===turns.length-1?byVoice:undefined} unsettled={unsettled}/>)}
+          {turns.map(turn=><Proposal key={turn.key} turn={turn} voice={byVoice} unsettled={unsettled}/>)}
         </div>
         {error && <p role="alert">{error}</p>}
 

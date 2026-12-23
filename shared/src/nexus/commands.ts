@@ -12,7 +12,8 @@ import { dayKey } from "../day";
 import { searchTopics } from "../academy/search";
 import { SUBJECTS, type SubjectSpec } from "../academy/subjects";
 import type { Exercise, StretchKind } from "../athlete";
-import { checkAction, exerciseName, findActivity, loggedAt, quoteAction, resolveClock, resolveDay, type NexusAction, type NexusWorld } from "./actions";
+import { sayProposal } from "./talk";
+import { checkAction, exerciseName, findActivity, loggedAt, quoteAction, resolveClock, resolveDay, resolvePastDay, type NexusAction, type NexusWorld } from "./actions";
 
 /** What Nexus proposes in answer to one thing Dan said. */
 export interface NexusPlan {
@@ -24,18 +25,21 @@ export interface NexusPlan {
   reply: string;
   /** Dan has finished: do not listen for a follow-up. */
   end?: boolean;
+  /** Names Nexus has just offered, so "the first one" can be understood. */
+  which?: string[];
 }
 
-const DAY_WORDS = /\b(today|tonight|tomorrow|yesterday|this (?:morning|evening)|(?:on |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/;
+export const DAY_WORDS = /\b(today|tonight|tomorrow|yesterday|this (?:morning|evening)|(?:on |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/;
 
-function dayIn(text: string, now: number): string {
+function dayIn(text: string, now: number, past = false): string {
   const m = DAY_WORDS.exec(text);
-  return (m && resolveDay(m[1], now)) ?? dayKey(now);
+  return (m && (past ? resolvePastDay : resolveDay)(m[1], now)) ?? dayKey(now);
 }
 
 /** Tidies what speech recognition hands over: case, filler words and number words. */
 export function tidy(said: string): string {
   const NUMBERS: Record<string, string> = {
+    thirteen: "13", fourteen: "14", sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19", seventy: "70", eighty: "80", ninety: "90",
     one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
     eleven: "11", twelve: "12", fifteen: "15", twenty: "20", thirty: "30", forty: "40", fifty: "50", sixty: "60", hundred: "100",
   };
@@ -45,7 +49,14 @@ export function tidy(said: string): string {
     .replace(/[.!?]+$/g, "")
     .replace(/^(hey |ok |okay )?nexus[,:]?\s*/, "")
     .replace(/\b(please|can you|could you|i want to|i'd like to|id like to)\b/g, " ")
-    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|hundred)\b/g, (w) => NUMBERS[w]!)
+    .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](one|two|three|four|five|six|seven|eight|nine)\b/g, (_, a: string, b: string) => String(Number(NUMBERS[a]) + Number(NUMBERS[b])))
+    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/g, (w) => NUMBERS[w]!)
+    // Clock times as they are said or written down: "4 p.m.", "half past four", "quarter to five", "four o'clock".
+    .replace(/(\d) ?([ap])\.? ?m\b\.?/g, "$1$2m")
+    .replace(/\bhalf past (\d{1,2})\b/g, "$1:30")
+    .replace(/\b(?:a )?quarter past (\d{1,2})\b/g, "$1:15")
+    .replace(/\b(?:a )?quarter to (\d{1,2})\b/g, (_, h: string) => `${Number(h) === 1 ? 12 : Number(h) - 1}:45`)
+    .replace(/\b(\d{1,2}) o ?clock\b/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -84,7 +95,7 @@ function stretch(text: string, world: NexusWorld): NexusPlan | null {
   const m = /\b(morning|night|evening|bedtime)\s+stretch(?:es|ing)?\b/.exec(text);
   if (!m || /\b(plan|put|schedule|book|add .* at)\b/.test(text)) return null;
   const kind: StretchKind = m[1] === "morning" ? "morning" : "night";
-  const at = loggedAt(dayIn(text, world.now), null, world.now);
+  const at = loggedAt(dayIn(text, world.now, true), null, world.now);
   return one({ type: "stretch", body: { kind, at } }, world, `${kind === "morning" ? "Morning" : "Night"} stretch, ready to confirm, sir.`);
 }
 
@@ -99,6 +110,9 @@ const SUBJECT_WORDS: [RegExp, (typeof BLOCK_SUBJECTS)[number], string][] = [
 function blockSubject(text: string): (typeof BLOCK_SUBJECTS)[number] | null {
   return SUBJECT_WORDS.find(([re]) => re.test(text))?.[1] ?? null;
 }
+
+/** A time said without am or pm that most likely means the afternoon: "4", "half past 4"; but 6:30 may be a morning workout. */
+export const afternoon = (clock: string, minute: number) => !/am|pm|^\s*0/.test(clock) && minute < (/[:.]/.test(clock) ? 6 : 7) * 60;
 
 function block(text: string, world: NexusWorld): NexusPlan | null {
   const m = /^(?:put|plan|schedule|book|add|block out|block)\s+(?:in\s+)?(?:a |an |some |my )?(.+?)\s+(?:at|from|for)\s+(.+)$/.exec(text);
@@ -128,7 +142,7 @@ function block(text: string, world: NexusWorld): NexusPlan | null {
     end = start !== null ? start + len : null;
   }
   // A bare "at 4" for something in the afternoon or evening most likely means 16:00.
-  if (start !== null && single && !/(am|pm|:|\.)/.test(range ? range[1]! : single[1]!) && start < 7 * 60) {
+  if (start !== null && single && afternoon(range ? range[1]! : single[1]!, start)) {
     start += 12 * 60;
     if (end !== null && !range) end += 12 * 60;
     else if (end !== null && end <= start) end += 12 * 60;
@@ -136,11 +150,8 @@ function block(text: string, world: NexusWorld): NexusPlan | null {
   if (start === null || end === null || end <= start || end > 24 * 60) return null;
   const day = dayIn(text, world.now);
   const subjectFor = act.subject ? act.subject : act.kind === "revision" || act.kind === "paper" ? subjectLabel : null;
-  return one(
-    { type: "block", body: { activityId: act.id, subject: subjectFor, start: londonInstant(day, start), end: londonInstant(day, end) } },
-    world,
-    "Block ready, sir. Confirm and it goes on Chronos and your calendar.",
-  );
+  const action: NexusAction = { type: "block", body: { activityId: act.id, subject: subjectFor, start: londonInstant(day, start), end: londonInstant(day, end) } };
+  return one(action, world, sayProposal(action, world));
 }
 
 /* ---------- revision ticks ---------- */
@@ -172,12 +183,12 @@ function revision(text: string, world: NexusWorld): NexusPlan | null {
   const hint = hintM?.[1] ?? "";
   if (hintM) q = q.slice(0, hintM.index).trim();
   if (q.length < 2) return null;
-  const on = dayIn(text, world.now);
+  const on = dayIn(text, world.now, true);
   const found = topicCandidates(q, hint);
   if (found.length === 0) return { actions: [], reply: `I can't find a topic called "${q}", sir. A few words from its title, or its code, should do it.` };
   const acts: NexusAction[] = found.map((f) => ({ type: "revision", body: { subject: f.subject.id, topic: f.code, on } }));
   if (acts.length === 1) return one(acts[0]!, world, "Revision tick ready to confirm, sir.");
-  return { actions: [], choose: acts, reply: "That topic appears in more than one subject, sir. Which did you mean?" };
+  return { actions: [], choose: acts, reply: `Which one, sir: ${found.map((f) => f.subject.name.replace(/^(?:AQA|OCR|Edexcel) /, "")).join(", or ")}?` };
 }
 
 /* ---------- workouts ---------- */
@@ -193,8 +204,9 @@ function workout(text: string, world: NexusWorld): NexusPlan | null {
     exercises.push(ex);
   }
   if (exercises.length === 0) return null;
-  const at = loggedAt(dayIn(text, world.now), null, world.now);
-  return one({ type: "workout", body: { at, title: "", exercises } }, world, "Workout ready to confirm, sir.");
+  const at = loggedAt(dayIn(text, world.now, true), null, world.now);
+  const action: NexusAction = { type: "workout", body: { at, title: "", exercises } };
+  return one(action, world, sayProposal(action, world));
 }
 
 const KG = /\s*(?:@|at|with)\s*(\d{1,3}(?:\.\d+)?)\s*(?:kg|kilos?)\b/;
@@ -210,6 +222,8 @@ function exercise(piece: string, known: readonly string[]): Exercise | null {
   if (m) return { name: exerciseName(singular(m[3]!), known), sets: Array.from({ length: Number(m[1]) }, () => withKg(0, Number(m![2]))) };
   m = /^(\d{1,2})\s*(?:sets? of|x|×|lots of)\s*(\d{1,4})\s*(?:reps? (?:of )?)?(.+)$/.exec(p);
   if (m) return { name: exerciseName(m[3]!, known), sets: Array.from({ length: Number(m[1]) }, () => withKg(Number(m![2]))) };
+  m = /^(\d{1,4})\s*(?:second|sec)\s+(.+)$/.exec(p);
+  if (m) return { name: exerciseName(singular(m[2]!), known), sets: [withKg(0, Number(m[1]))] };
   m = /^(.+?)\s+(?:for\s+)?(\d{1,4})\s*(?:seconds|second|secs|sec|s)$/.exec(p);
   if (m) return { name: exerciseName(m[1]!, known), sets: [withKg(0, Number(m[2]))] };
   m = /^(\d{1,4})\s*(?:reps? (?:of )?)?(.+)$/.exec(p);
