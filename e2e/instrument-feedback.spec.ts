@@ -31,3 +31,20 @@ test("automatic slowdown keeps the spiral, level rim and gold orbit moving", asy
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(gold).toHaveCSS("animation-name", "none");
 });
+
+test("the cockpit rim turns steadily and pointing at the reactor never jolts its bezel", async ({page, isMobile}) => {
+  await page.goto("/#/cockpit");
+  const rim = page.locator(".badge .scale-ring");
+  await expect(rim).toHaveCSS("animation-duration", "40s");
+  await expect(rim).toHaveCSS("animation-direction", "reverse");
+  if (isMobile) return;
+  await expect(page.locator(".flight")).toHaveCount(0);
+  const bezel = page.locator(".reactor-bezel");
+  await expect(bezel).toHaveCSS("transform", "none");
+  const name = await bezel.evaluate(el => getComputedStyle(el).animationName);
+  await page.locator(".reactor").hover();
+  await expect(bezel).toHaveCSS("animation-name", name);
+  await expect(bezel).toHaveCSS("transform", "none");
+  await page.locator(".badge").hover();
+  await expect(rim).toHaveCSS("animation-name", "spin");
+});

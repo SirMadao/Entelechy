@@ -2,7 +2,7 @@ import "./Reactor.css";
 import { AddPractice, DailyWords } from "./CockpitExtras";
 import { loadPractice } from "../db/practice";
 import { PRACTICE_ACTIVITY, type PracticeItem } from "../../../shared/src/practice";
-import { InstrumentLayer, ReactorSweep, SecondHand, ServoJaws, Vortex } from "./ReactorSweep";
+import { InstrumentLayer, ReactorSweep, SecondHand, Vortex } from "./ReactorSweep";
 import { Count } from "./HudEffects";
 import { NexusBrief } from "./NexusBrief";
 import "./DayRecap.css";
@@ -87,19 +87,14 @@ function CounterRing() {
   );
 }
 
-/** The level badge's rim. Only the scale and sweep move, never the readout. */
+/** Only the fine outer scale turns. The gold arc stays aligned with the XP meter. */
 function InstrumentRim() {
   return (
-    <>
-      <InstrumentLayer>
-        <g>
-          <circle cx="100" cy="100" r="98" opacity=".22" />
-          <circle cx="100" cy="100" r="90" opacity=".35" />
-        </g>
-      </InstrumentLayer>
-      <InstrumentLayer motion="spin scale-ring"><ScaleRing /></InstrumentLayer>
-      <InstrumentLayer motion="spin reverse"><CounterRing /></InstrumentLayer>
-    </>
+    <InstrumentLayer motion="spin scale-ring reverse">
+      <circle cx="100" cy="100" r="97" opacity=".3" />
+      <circle cx="100" cy="100" r="92" pathLength="96" strokeDasharray=".18 .82" strokeWidth="6" opacity=".74" />
+      <circle cx="100" cy="100" r="85" pathLength="120" strokeDasharray="7 2 1 2 3 5" strokeWidth="2.5" opacity=".65" />
+    </InstrumentLayer>
   );
 }
 
@@ -152,11 +147,10 @@ const LevelBadge = memo(function LevelBadge({ level, fraction }: { level: number
     <button type="button" className="badge link" aria-label={`Illuminate level ${level} badge`}
       data-lit={lit} onClick={() => setPulse(n => n + 1)}>
       <InstrumentRim />
-      <ServoJaws radius={56} />
       <svg viewBox="0 0 200 200" fill="none">
-        <circle cx="100" cy="100" r="68" stroke="var(--line)" strokeWidth="11" />
-        <circle className="level-arc" cx="100" cy="100" r="68" transform="rotate(-90 100 100)"
-          pathLength="1" stroke="var(--xp)" strokeWidth="11" strokeDasharray={`${fraction} 1`} />
+        <circle cx="100" cy="100" r="72" stroke="var(--line)" strokeWidth="10" />
+        <circle className="level-arc" cx="100" cy="100" r="72" transform="rotate(-90 100 100)"
+          pathLength="1" stroke="var(--xp)" strokeWidth="10" strokeDasharray={`${fraction} 1`} />
       </svg>
       <span>{level}</span>
     </button>
