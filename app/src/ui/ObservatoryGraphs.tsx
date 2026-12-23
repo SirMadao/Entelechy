@@ -231,15 +231,17 @@ function Week({ g }: { g: Graphs }) {
   const [back, setBack] = useState(0);
   const [by, setBy] = useState<GraphGroup>("kind");
   const monday = addDays(thisMonday, -7 * back);
-  const w = weekHours(g.all, monday, by, g.input.now);
+  const w = weekHours(g.all, monday, by, g.input.now, g.input.nights);
   const parts = [
     ...w.shares.map((s) => ({ ...s, colour: g.colours.get(s.name)! })),
+    { name: "Sleep", ms: w.sleep, colour: "#4f6fd8" },
+    { name: "In bed", ms: w.bed, colour: "#3d559e" },
     { name: "Untracked", ms: w.untracked, colour: "#2b4a62" },
     { name: "Still to come", ms: w.left, colour: "#12263a" },
   ].filter((p) => p.ms > 0);
   let at = 0;
   return (
-    <GraphPanel title="Your 168-hour week" note="Every hour of the week. Entelechy doesn’t record sleep, so it counts as untracked."
+    <GraphPanel title="Your 168-hour week" note={g.input.nights?.length ? "Every hour of the week, with sleep from your iPhone." : "Every hour of the week. Sleep counts as untracked until your iPhone sends it: set that up in Device and data."}
       table={{ head: ["", "Time", "Share"], rows: parts.map((p) => [p.name, time(p.ms), percent(p.ms, w.total)]) }}>
       <div className="og-controls">
         <Step label="Week" text={`${rowDate(monday)} – ${rowDate(addDays(monday, 6))}`} onBack={() => setBack(back + 1)} onNext={back ? () => setBack(back - 1) : null} />

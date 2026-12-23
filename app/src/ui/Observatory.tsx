@@ -14,6 +14,7 @@ import {
 } from "../../../shared/src/observatory";
 import { liveSession } from "../../../shared/src/xp";
 import { loadTemplate } from "../db/chronos";
+import { loadHealth } from "../db/health";
 import { loadSport } from "../db/sport";
 import { getMeta, setMeta } from "../db/write";
 import { db, onNewRecords, useNow } from "../state";
@@ -35,8 +36,8 @@ function tabFromHash(): Tab {
 const linkTo = (tab: Tab) => `#/observatory${tab === "overview" ? "" : `?tab=${tab}`}`;
 
 const load = async () => {
-  const [review, sport, template, paper] = await Promise.all([loadReview(), loadSport(db), loadTemplate(db), getMeta<string>(db, PAPER_KEY)]);
-  return { review, results: sport.results, template, paper: paper ?? null };
+  const [review, sport, template, paper, health] = await Promise.all([loadReview(), loadSport(db), loadTemplate(db), getMeta<string>(db, PAPER_KEY), loadHealth(db)]);
+  return { review, results: sport.results, template, paper: paper ?? null, nights: health.nights };
 };
 type Data = Awaited<ReturnType<typeof load>>;
 
@@ -453,7 +454,7 @@ export default function Observatory() {
   const input = useMemo((): ObservatoryInput | null => data && {
     day: monday, now, sessions: data.review.sessions.map((s) => liveSession(s, now) ?? s), activities: data.review.activities.all, blocks: data.review.blocks,
     papers: data.review.academy.papers, attempts: data.review.academy.attempts, exams: data.review.academy.exams,
-    workouts: data.review.athlete.workouts, athlete: data.review.athlete.events, results: data.results, template: data.template, paper: data.paper,
+    workouts: data.review.athlete.workouts, athlete: data.review.athlete.events, results: data.results, template: data.template, paper: data.paper, nights: data.nights,
   }, [data, monday, now]);
   // The chosen paper is for the Study screen; the others show the one that matters most.
   const o = useMemo(() => input && observe(tab === "study" ? input : { ...input, paper: null }), [input, tab]);

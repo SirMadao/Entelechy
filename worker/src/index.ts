@@ -5,6 +5,7 @@
 import { publicKey, sendDueAlerts, setAlerts } from "./alerts";
 import { listDevices, pair, recognise, revokeDevice } from "./auth";
 import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disconnect, finishConnect, GoogleError, listEvents, status, updateEvent } from "./google";
+import { dropHealthKey, healthStatus, makeHealthKey, receiveHealth } from "./health";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
 import { command, commandStream, mapping, NexusError, nexusStatus, schedule, summary } from "./nexus";
 import { linkSheet, sheetStatus, sheetTable, syncSheet, syncSheetQuietly, touchesSheet, unlinkSheet } from "./sheet";
@@ -60,6 +61,11 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
     if (!configured(env)) return Response.redirect(`${url.origin}/#/chronos?google=not-set-up`, 302);
     return Response.redirect(await finishConnect(env, url, now, f), 302);
   }
+  // The iPhone Shortcut has no cookie and sends no origin: it is checked by its own key, which can only add samples (D-084).
+  if (path === "/api/iphone" && method === "POST") {
+    const { status, message } = await receiveHealth(env.DB, request, now);
+    return json({ message }, status);
+  }
   if (method !== "GET" && !sameOrigin(request)) return json({ error: "cross-site request refused" }, 403);
 
   if (path === "/api/pair" && method === "POST") {
@@ -92,6 +98,9 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
     const ok = await setAlerts(env.DB, device.id, await body(request), now);
     return ok ? json({ ok }) : json({ error: "bad alerts" }, 400);
   }
+  if (path === "/api/iphone/key" && method === "GET") return json(await healthStatus(env.DB));
+  if (path === "/api/iphone/key" && method === "POST") return json({ key: await makeHealthKey(env.DB, now) });
+  if (path === "/api/iphone/key" && method === "DELETE") { await dropHealthKey(env.DB); return json({ ok: true }); }
   if (path === "/api/devices" && method === "GET") return json({ devices: await listDevices(env.DB) });
   const revoke = path.match(/^\/api\/devices\/([0-9a-f-]{36})\/revoke$/);
   if (revoke && method === "POST") return json({ revoked: await revokeDevice(env.DB, revoke[1]!, now) });

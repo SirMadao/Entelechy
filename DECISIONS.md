@@ -31,6 +31,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
 | D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
+| D-008 and R4/R7: Apple Health needs a native iPhone app, and waits | [D-084](#d-084-sleep-steps-and-resting-heart-rate-come-from-an-iphone-shortcut): an iPhone Shortcut sends it |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -46,6 +47,20 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-084: Sleep, steps and resting heart rate come from an iPhone Shortcut
+Date: 2026-12-23 · Status: built on Dan's request ("health"); the details are Claude's and open to change · Source: Dan, from a list that described it as an iPhone Shortcut filling in the 168-hour week
+Decision:
+1. **A Shortcut Dan builds once reads Apple Health and posts it to the Worker.** It costs nothing and needs no app of our own.
+2. **It runs when Dan opens an app he picks,** not at a set time. Apple closes health data ten minutes after the iPhone locks ([Platform Security](https://support.apple.com/guide/security/sec88be9900f/web)), so a timed run often finds nothing. Each run sends the last few days again, so a missed one is caught up.
+3. **The Shortcut has its own key.** It can add health samples and do nothing else. Only its hash is stored. Dan makes, replaces or turns it off in Device and data.
+4. **One record per day for each of sleep, steps and resting heart rate.** Sleep keeps its stages when a watch records them. Resting heart rate is used because it gives one meaningful figure a day; raw readings run to hundreds.
+5. **The 168-hour week shows sleep.** Timed sessions win where they overlap. A night where the iPhone only knows Dan was in bed is shown as "In bed", not as sleep.
+6. **Nexus does not see health data,** and it earns no XP (Q19).
+
+Options considered: a native iPhone app (about £79 a year, Q36); a paid export app (another company handles the data); importing Apple's full export by hand (large, and stale at once).
+What would make this wrong: Apple changing Shortcuts, or the Shortcut failing quietly. The panel shows when the iPhone was last heard from.
+Consequences: Health data is stored on Dan's Worker and paired devices, and is in his export, like every other record. Screens beyond the 168-hour week wait for their design. Not yet tried on a real iPhone.
 
 ## D-082: Skills holds practice for piano, chess, electronics and public speaking
 Date: 2026-12-23 · Status: built on Dan's request ("i reallly like the designs"); the details are Claude's and open to change · Source: ChatGPT's Skills pictures and specification, sent by Dan

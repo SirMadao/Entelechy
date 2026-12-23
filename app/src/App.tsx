@@ -12,6 +12,7 @@ import { Cockpit } from "./ui/Cockpit";
 import { AttentionPanel } from "./ui/AttentionPanel";
 import { DataPanel } from "./ui/DataPanel";
 import { DevicesPanel } from "./ui/DevicesPanel";
+import { HealthPanel } from "./ui/HealthPanel";
 import { MotionPanel } from "./ui/MotionPanel";
 import { watchAlerts } from "./alerts";
 import { watchRounds } from "./ui/rounds";
@@ -56,6 +57,7 @@ export function App() {
           <PairPanel />
           <AttentionPanel />
           <DevicesPanel />
+          <HealthPanel />
           <NexusSettings />
           <MotionPanel />
           <DataPanel />
