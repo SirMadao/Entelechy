@@ -11,16 +11,18 @@
 import { newId } from "../../../shared/src/ids";
 import { foldActivities, foldBlocks } from "../../../shared/src/chronos";
 import { foldSkills } from "../../../shared/src/skills";
+import { foldTodos } from "../../../shared/src/todos";
 import { foldTracks } from "../../../shared/src/tracks";
 import type { EntRecord } from "../../../shared/src/records";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
-  ACTION_KINDS, actionsFromTools, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, followUp, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseQuestion,
+  ACTION_KINDS, actionsFromTools, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, findTodos, followUp, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseDeed, parseQuestion,
   parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts,
 } from "../../../shared/src/nexus";
 import type { EntelechyDb } from "../db/db";
 import { foldSessions } from "../db/timer";
 import { calendarNow } from "./calendar";
+import { doDeed } from "./deeds";
 import { askStream } from "./stream";
 import { getMeta, setMeta, write } from "../db/write";
 
@@ -31,6 +33,8 @@ export interface NexusAnswer extends NexusPlan {
   source: NexusSource;
   /** Things the model proposed that failed the checks; shown, never saved. */
   problems: string[];
+  /** Nexus did something there and then, so there may be records to sync. */
+  did?: boolean;
 }
 
 export interface NexusStatus {
@@ -86,14 +90,25 @@ function studyFrom(records: readonly EntRecord[], now: number) {
 const asDay = (said: string) => said.trim().replace(/^(?:(?:hey )?nexus,? )?(?:and |but )?(?:(?:what|how) about |and )?/i, "what have I got ");
 
 /**
- * Asks Nexus. Never saves anything: pass the actions Dan confirms to `applyActions`.
+ * Asks Nexus. Everyday actions said plainly are done at once (D-090). Anything else only
+ * comes back as a proposal: pass the actions Dan confirms to `applyActions`.
  * `onSentence` hears each sentence of an AI reply as soon as it is written, so
  * Nexus can start speaking before the whole answer is in.
  */
 export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), onSentence?: (sentence: string) => void): Promise<NexusAnswer> {
   const records = await db.records.toArray();
   const world = nexusWorld(records, now);
-  const core = parseCommand(said, world);
+  const deed = parseDeed(said, now, world.activities);
+  // "Done 20 sit-ups" and "tick off integration" are commands too, so a tick that doesn't name the list gives way to them,
+  // unless a to-do has exactly the name of what would be a revision tick.
+  const loose = deed?.ask === "todo.tick" && !deed.sure;
+  const core = deed && !loose ? null : parseCommand(said, world);
+  const command = !!core && (core.actions.length > 0 || !!core.choose?.length);
+  const revision = [...(core?.actions ?? []), ...(core?.choose ?? [])].every((a) => a.type === "revision");
+  if (deed && (!command || (revision && deed.ask === "todo.tick" && findTodos(deed.title, foldTodos(records), now).exact))) {
+    const plan = await doDeed(db, deed, now);
+    if (plan) return { ...plan, source: { where: "device" }, problems: [], did: true };
+  }
   if (core) return { ...core, source: { where: "device" }, problems: [] };
   if (now - recent.at > RECALL_MS) recent = { at: 0, asked: null, turns: [] };
   const before = recent.asked;

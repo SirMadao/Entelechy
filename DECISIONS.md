@@ -35,6 +35,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-008 and R4/R7: Apple Health needs a native iPhone app, and waits | [D-084](#d-084-sleep-steps-and-resting-heart-rate-come-from-an-iphone-shortcut): an iPhone Shortcut sends it |
 | D-081 (3): Sanctuary's own row for the subject or practice, and "one activity for each subject" turned down | [D-089](#d-089-each-subject-is-an-activity-in-one-list): subjects are activities, in one list with the rest |
 | D-061: the list of what the AI provider may see | [D-083](#d-083-nexus-answers-study-and-skills-questions-and-follows-a-conversation): adds focus minutes by subject, Skills steps, chess ratings and the last few turns |
+| D-057: Dan confirms every record Nexus makes | [D-090](#d-090-nexus-does-everyday-actions-at-once-when-asked-aloud): to-dos, the focus timer and the sleep button happen at once, and can be undone |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -50,6 +51,33 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-091: Nexus speaks with a paid ElevenLabs voice, and falls back to the free one
+Date: 2026-12-23 · Status: the service, plan and voice are Dan's choice; the details are Claude's and open to change · Source: Dan ("i want more natural voices like a human is speaking", "yh ill pay 1 dollar for first month", "bought it i like this")
+Decision:
+1. **ElevenLabs Starter** ($1 for the first month, then $6) speaks Nexus's replies, briefings and the weekly review. The voice is "Jarvis" from its Voice Library.
+2. **No copies of actors.** ElevenLabs only lets people share a [verified clone of their own voice](https://elevenlabs.io/docs/help-center/product/voices/voice-cloning/can-i-create-a-professional-voice-clone-of-someone-elses-voice), so this is its uploader's own voice in that style.
+3. **The key is a Worker secret** (`ELEVENLABS_API_KEY`) and never reaches a device or this repository. Only paired devices can ask for speech.
+4. **Only the words to be spoken are sent.** What Dan says is not, and nor are his records.
+5. **Made to last:** the cheapest model (Flash v2.5), and lines already paid for are kept in D1 (up to 40 MB, two months unused) so repeats are free. Settings shows the credits left.
+6. **The free voice takes over** when the credits run out, or a line fails or takes over 3 seconds. Picking a free voice in Settings turns the paid one off on that device.
+
+Options considered: the browser's voices (free, but not natural enough for Dan); open voices run by Entelechy (needs a computer that is always on, or a large download on each device); ElevenLabs' George and Daniel (they [stop on 31 December 2026](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)).
+What would make it wrong: the voice may carry a credit multiplier set by its owner, which would use the month up faster. Checked against a stand-in only, so the first real lines need listening to.
+Consequences: names, times and to-dos in Nexus's replies reach ElevenLabs, which may keep them in the account's history.
+
+## D-090: Nexus does everyday actions at once when asked aloud
+Date: 2026-12-23 · Status: built on Dan's request ("let nexus do more by voice"); the details are Claude's and open to change
+Decision:
+1. **Done at once, with no Confirm button:** adding, ticking and reading to-dos; starting, pausing, resuming and stopping the focus timer; the sleep button. Each does only what one tap in the app does.
+2. **"Undo that"** takes the last one back for five minutes. A stopped session and a finished sleep can't be reopened this way.
+3. **"Yes"** confirms a proposal on screen and "no" drops it. Everything else Nexus logs or plans still waits for that (D-057).
+4. **Read on the device only.** Core acts when it understands every word. The AI can't do these, and to-dos, the running timer and sleep are not sent to it.
+5. **When unsure, Nexus asks or refuses:** two to-dos that fit, a session running for over three hours, or a sleep button left on for over 14 hours.
+
+Options considered: a Confirm button for these too (needs a hand, which defeats speaking); letting the AI do them (costs money, and a misread would act).
+What would make it wrong: speech recognition mishearing a to-do. Nexus says back what it did, and "undo that" removes it.
+Consequences: "remind me to..." makes a to-do, and Nexus says it won't sound an alarm.
 
 ## D-089: Each subject is an activity, in one list
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("theres repeats of FM - further maths M - maths [and] CS is [comp] science", "even repeats of piano", "just move everything here into [activities]")
