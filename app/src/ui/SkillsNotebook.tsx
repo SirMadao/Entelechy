@@ -45,6 +45,8 @@ export function NotebookPanel({ sk: all, skill }: { sk: Sk; skill: Skill }) {
 
 export function NotebookPage({ sk: all, skill, q }: { sk: Sk; skill: Skill; q: URLSearchParams }) {
   const sk = bookOf(all, skill);
+  const [browse, setBrowse] = useState(false);
+  useEffect(() => setBrowse(false), [q]);
   // Fetched as soon as the notebook opens, so a page is ready to type on at once.
   useEffect(() => { void loadEditor().catch(() => undefined); }, []);
   const page = q.get("page"), section = q.get("section");
@@ -56,11 +58,14 @@ export function NotebookPage({ sk: all, skill, q }: { sk: Sk; skill: Skill; q: U
   return <>
     <div className="sk-bar"><a className="button" href={hrefs.skill(skill)}>Back to {SKILL_INFO[skill].name.toLowerCase()}</a>{(page || section) && <a className="button" href={hrefs.notes(sk.book)}>All sections</a>}</div>
     <div className="nb">
-      <nav className="panel nb-side" aria-label="Notebook">
+      <button className="nb-browse" aria-expanded={browse} aria-controls="notebook-files" onClick={() => setBrowse(!browse)}>
+        {browse ? "Hide folders" : "Browse folders"}
+      </button>
+      <nav id="notebook-files" className="panel nb-side" aria-label="Notebook" data-expanded={browse}>
         <a className="nb-top" href={hrefs.notes(sk.book)} aria-current={!page && !section ? "page" : undefined}>All sections</a>
-        <ul>{[...sk.sections, ...(inSection(sk, NONE).length ? [{ id: NONE, name: "No section" }] : [])].map((s) => { const pages = inSection(sk, s.id); return <li key={s.id}>
-          <a href={hrefs.notes(sk.book, `&section=${s.id}`)} aria-current={here === s.id && !page ? "page" : undefined} data-here={here === s.id || undefined}><span>{s.name}</span><b>{pages.length || ""}</b></a>
-          {here === s.id && pages.length > 0 && <ul>{[...pages].sort((a, b) => titleOf(a).localeCompare(titleOf(b), "en-GB", { numeric: true })).map((p) => <li key={p.id}><a href={hrefs.page(sk.book, p.id)} aria-current={p.id === page ? "page" : undefined}>{titleOf(p)}</a></li>)}</ul>}</li>; })}</ul>
+        <ul>{[...sk.sections, ...(inSection(sk, NONE).length ? [{ id: NONE, name: "No section" }] : [])].map(s =>
+          <Folder key={s.id} sk={sk} folder={s} active={here === s.id} current={id} />
+        )}</ul>
       </nav>
       <div className="nb-main">
         {id ? <PageView key={id} sk={sk} id={id} isNew={isNew} q={q} />
@@ -70,8 +75,45 @@ export function NotebookPage({ sk: all, skill, q }: { sk: Sk; skill: Skill; q: U
   </>;
 }
 
+function RemovePage({ sk, page }: { sk: Book; page: Page }) {
+  const name = titleOf(page);
+  return <button className="nb-remove" aria-label={`Delete “${name}”`} title={`Delete “${name}”`} onClick={() => {
+    if (window.confirm(`Delete “${name}”?`)) void sk.run(() => deleteSkill(db, page.id));
+  }}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+    </svg>
+  </button>;
+}
+
+function Folder({ sk, folder, active, current }: {
+  sk: Book; folder: Pick<NoteSection, "id" | "name">; active: boolean; current: string | null;
+}) {
+  const [expanded, setExpanded] = useState(active);
+  useEffect(() => { if (active) setExpanded(true); }, [active, current]);
+  const pages = inSection(sk, folder.id);
+  return <li>
+    <div className="nb-folder" data-active={active}>
+      <button aria-expanded={expanded} aria-label={`${expanded ? "Collapse" : "Expand"} ${folder.name}`} onClick={() => setExpanded(!expanded)}>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="m7 4 6 6-6 6" /></svg>
+      </button>
+      <a href={hrefs.notes(sk.book, `&section=${folder.id}`)} aria-current={active && !current ? "page" : undefined} onClick={() => setExpanded(true)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2 5h8l2 3h10v12H2ZM2 11h20" /></svg>
+        <span>{folder.name}</span><b>{pages.length}</b>
+      </a>
+    </div>
+    {expanded && (pages.length ? <ul className="nb-files">
+      {pages.sort((a, b) => titleOf(a).localeCompare(titleOf(b), "en-GB", { numeric: true })).map(p =>
+        <li key={p.id}>
+          <a href={hrefs.page(sk.book, p.id)} aria-current={current === p.id ? "page" : undefined}>{titleOf(p)}</a>
+          {current !== p.id && <RemovePage sk={sk} page={p} />}
+        </li>)}
+    </ul> : <p className="nb-empty">No pages yet</p>)}
+  </li>;
+}
+
 const PageList = ({ pages, sk, where }: { pages: readonly Page[]; sk: Book; where?: boolean }) => <ul className="sk-list nb-list">{pages.map((p) => { const t = ticksIn(p.text);
-  return <li key={p.id}><div><a href={hrefs.page(sk.book, p.id)}><strong>{titleOf(p)}</strong></a><small>{[where && (sk.sections.find((s) => s.id === p.section)?.name ?? "No section"), t.of > 0 && `${t.done} of ${t.of} ticked`, dayOf(p.savedAt)].filter(Boolean).join(" · ")}</small></div></li>; })}</ul>;
+  return <li key={p.id}><div><a href={hrefs.page(sk.book, p.id)}><strong>{titleOf(p)}</strong></a><small>{[where && (sk.sections.find((s) => s.id === p.section)?.name ?? "No section"), t.of > 0 && `${t.done} of ${t.of} ticked`, dayOf(p.savedAt)].filter(Boolean).join(" · ")}</small></div><RemovePage sk={sk} page={p} /></li>; })}</ul>;
 
 function Overview({ sk }: { sk: Book }) {
   useNamePage(`${sk.book === "speaking" ? "Speaking" : SKILL_INFO[sk.book].name} notebook`);
@@ -238,6 +280,13 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
       <div className="nb-bar">
         <label className="sk-inline">Section<select value={draft.section ?? ""} onChange={(e) => change({ section: e.target.value || null }, true)}><option value="">No section</option>{sk.sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <span className="nb-state" data-state={state} role="status">{{ saved: "✓ Saved", typing: "Saving…", empty: "", failed: "Not saved. Keep this page open." }[state]}</span>
+        {saved && <button className="nb-delete" onClick={() => {
+          if (!window.confirm(`Delete “${titleOf(draft)}”?`)) return;
+          clearTimeout(timer.current);
+          dirty.current = false;
+          named.current = linkable(latest.current!.title);
+          void sk.run(() => deleteSkill(db, id)).then((ok) => { if (ok) location.hash = hrefs.notes(sk.book, draft.section ? `&section=${draft.section}` : ""); });
+        }}>Delete page</button>}
       </div>
       <textarea className="nb-title" aria-label="Title" placeholder="Title" rows={1} autoFocus={isNew && !draft.title} maxLength={MAX_PAGE_TITLE} value={draft.title} onChange={(e) => change({ title: e.target.value.replace(/\n/g, " ") })} onBlur={() => void settleName()}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); const words = e.currentTarget.closest(".nb-page")?.querySelector<HTMLElement>(".cm-content"); if (words) words.focus(); else setStartInText(true); } }} />
@@ -247,13 +296,7 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
       {game && <p className="nb-game">About a game: {game.from ? <a href={game.from.url} target="_blank" rel="noreferrer">{gameName(game)} ↗</a> : gameName(game)}</p>}
     </section>
     {back.length > 0 && <Panel title="Linked from" side={plural(back.length, "page")}><PageList pages={back} sk={sk} where /></Panel>}
-    {saved && <div className="nb-foot"><button onClick={() => {
-      if (!window.confirm(`Delete “${titleOf(draft)}”?`)) return;
-      clearTimeout(timer.current);
-      dirty.current = false;
-      named.current = linkable(latest.current!.title);
-      void sk.run(() => deleteSkill(db, id)).then((ok) => { if (ok) location.hash = hrefs.notes(sk.book, draft.section ? `&section=${draft.section}` : ""); });
-    }}>Delete page</button></div>}
+
   </>;
 }
 
