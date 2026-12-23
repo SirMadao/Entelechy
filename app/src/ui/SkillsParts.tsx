@@ -13,10 +13,13 @@ import speaking from "../assets/skills/speaking.webp";
 import { media, type Photo, type Take } from "../db/media";
 import type { SkillStore } from "../db/skills";
 import type { SessionView } from "../db/timer";
+import type { ChessReading } from "./chessReading";
 import { duration } from "./format";
 import { useNamePage } from "./pageTitle";
 
 export interface Sk extends SkillStore {
+  /** Games read from Chess.com and Lichess. */
+  chess: ChessReading;
   /** Finished practice in every skill, newest first. */
   rows: PracticeRow[];
   /** This device's unfinished session, whatever it is for. */
@@ -36,6 +39,7 @@ const at = (skill: Skill, more = "") => `#/skills?skill=${skill}${more}`;
 export const hrefs = {
   home: "#/skills", skill: (s: Skill) => at(s), plan: (s: Skill) => at(s, "&view=plan"), practice: (s: Skill) => at(s, "&view=practice"),
   finished: (s: Skill, session: string) => at(s, `&view=practice&done=${session}`), project: (id: string) => at("electronics", `&project=${id}`),
+  notes: (more = "") => at("chess", `&view=notes${more}`), page: (id: string) => at("chess", `&view=notes&page=${id}`), newPage: (more = "") => at("chess", `&view=notes&page=new${more}`),
   logTalk: (seconds: number) => at("speaking", `&log=${seconds}`),
 };
 

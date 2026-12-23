@@ -23,6 +23,8 @@ import { Art, hrefs, monthDay, taskOf, type Sk } from "./SkillsParts";
 import { PianoPage } from "./SkillsPiano";
 import { PlanPage } from "./SkillsPlan";
 import { PracticePage } from "./SkillsPractice";
+import { useChessReading } from "./chessReading";
+import { NotebookPage } from "./SkillsNotebook";
 import { SpeakingPage } from "./SkillsSpeaking";
 import { useStillHere } from "./stillHere";
 import "./Skills.css";
@@ -67,6 +69,7 @@ export default function Skills() {
     return () => { live = false; sub?.unsubscribe(); };
   }, []);
   useStillHere(data?.open);
+  const chess = useChessReading(data?.account);
 
   const run = useCallback(async (work: () => Promise<unknown>) => {
     setError("");
@@ -76,7 +79,7 @@ export default function Skills() {
   if (!data) return error ? <p role="alert" className="error">{error}</p> : <Loading />;
   const minutesFor = (s: Skill) => data.minutes[s] ?? SKILL_INFO[s].minutes;
   const sk: Sk = {
-    ...data, today, run, minutesFor,
+    ...data, chess, today, run, minutesFor,
     setMinutes: (s, n) => void run(() => setMeta(db, MINUTES, { ...data.minutes, [s]: n })),
     start: (s, minutes = minutesFor(s)) => {
       const at = Date.now();
@@ -96,6 +99,7 @@ export default function Skills() {
       {!skill || !Page ? <Home sk={sk} />
         : q.get("view") === "plan" ? <PlanPage key={skill} sk={sk} skill={skill} />
         : q.get("view") === "practice" ? <PracticePage key={skill} sk={sk} skill={skill} done={q.get("done")} />
+        : skill === "chess" && q.get("view") === "notes" ? <NotebookPage sk={sk} q={q} />
         : <Page key={skill} sk={sk} q={q} />}
     </div>
   );

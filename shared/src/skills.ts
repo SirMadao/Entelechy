@@ -8,6 +8,7 @@
  */
 import { ACTIVITIES, addDays, mondayOf, type Activity } from "./chronos";
 import { dayKey } from "./day";
+import { CHESS_SECTIONS, MAX_PAGE_TEXT, MAX_PAGE_TITLE, MAX_SECTION, type NoteSection, type Page, type PageBody, type SectionBody } from "./notebook";
 import type { EntRecord } from "./records";
 import { creditedSpans, LONG_SESSION_MS, startedAt, type CountedSession } from "./timer";
 import { trackNow, type Track, type TrackResultBody } from "./tracks";
@@ -71,6 +72,10 @@ export interface GameBody {
   /** The one main mistake, or empty if the game was not reviewed. */
   mistake: string;
 }
+/** A game read from Chess.com or Lichess (chess-sync.ts). `ref` is made from its link. Dan's own changes are a `game.set` on the same `ref`, and win. */
+export interface ImportBody extends Omit<GameBody, "mistake"> { /** When it ended. */ at: number; white: boolean; opponent: string; opening: string; url: string }
+/** Dan's public usernames, empty if he has none there. Latest wins; `ref` is the record's own ID. */
+export interface ChessAccountBody { chesscom: string; lichess: string }
 export interface PuzzlesBody { on: string; solved: number; tried: number }
 /** The rating Dan is aiming for, or null. Latest wins; `ref` is the record's own ID. */
 export interface ChessGoalBody { rating: number | null }
@@ -88,10 +93,15 @@ export interface SkillBodies {
   "chess.goal": ChessGoalBody;
   "project.set": ProjectBody;
   "talk.set": TalkBody;
-  /** Remove a piece, game, puzzle log, project or talk. `ref` is its ID. */
+  "game.import": ImportBody;
+  "chess.account": ChessAccountBody;
+  /** The chess notebook (notebook.ts). */
+  "notebook.section": SectionBody;
+  "notebook.page": PageBody;
+  /** Remove a piece, game, puzzle log, project, talk, or a notebook section or page. `ref` is its ID. */
   "skill.delete": Record<string, never>;
 }
-export const SKILL_KINDS = ["skill.session", "piece.set", "game.set", "puzzles.set", "chess.goal", "project.set", "talk.set", "skill.delete"] as const satisfies readonly (keyof SkillBodies)[];
+export const SKILL_KINDS = ["skill.session", "piece.set", "game.set", "puzzles.set", "chess.goal", "project.set", "talk.set", "game.import", "chess.account", "notebook.section", "notebook.page", "skill.delete"] as const satisfies readonly (keyof SkillBodies)[];
 
 const FIELDS: Record<keyof SkillBodies, string[]> = {
   "skill.session": ["skill", "track", "step", "note"],
@@ -101,6 +111,10 @@ const FIELDS: Record<keyof SkillBodies, string[]> = {
   "chess.goal": ["rating"],
   "project.set": ["title", "stage", "outcome", "next", "step"],
   "talk.set": ["title", "on", "seconds", "score", "improve", "line"],
+  "game.import": ["on", "at", "platform", "control", "rating", "result", "white", "opponent", "opening", "url"],
+  "chess.account": ["chesscom", "lichess"],
+  "notebook.section": ["name", "order"],
+  "notebook.page": ["title", "text", "section", "game"],
   "skill.delete": [],
 };
 const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -108,6 +122,8 @@ const isText = (v: unknown, max: number): v is string => typeof v === "string" &
 const isDay = (v: unknown) => typeof v === "string" && /^20[2-9]\d-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
 const oneOf = (v: unknown, list: readonly unknown[]) => list.includes(v);
 const orNull = (v: unknown, ok: (v: unknown) => boolean) => v === null || ok(v);
+/** A Chess.com or Lichess username, or empty. */
+export const isUser = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{0,30}$/.test(v);
 const isStep = (v: unknown) => orNull(v, (x) => isInt(x, 0, 51));
 
 /** What is wrong with a Skills record's body, or null. `isId` is passed in, as records.ts owns it. */
@@ -134,6 +150,20 @@ export function skillProblem(kind: keyof SkillBodies, b: Record<string, unknown>
       if (!orNull(b.result, (v) => oneOf(v, GAME_RESULTS))) return "bad result";
       if (b.rating === null && b.result === null) return "nothing logged";
       return isText(b.mistake, 40) ? null : "bad mistake";
+    case "game.import":
+      if (!isDay(b.on) || !isInt(b.at, 1, 1e14)) return "bad day";
+      if (!oneOf(b.platform, PLATFORMS) || !oneOf(b.control, CONTROLS)) return "bad rating pool";
+      if (!orNull(b.rating, (v) => isInt(v, 1, MAX_RATING)) || !oneOf(b.result, GAME_RESULTS)) return "bad result";
+      if (typeof b.white !== "boolean" || !isText(b.opponent, 60) || !isText(b.opening, 100)) return "bad game";
+      return isText(b.url, 300) && /^https:\/\/(www\.chess\.com|lichess\.org)\//.test(b.url) ? null : "bad link";
+    case "chess.account":
+      return isUser(b.chesscom) && isUser(b.lichess) ? null : "bad username";
+    case "notebook.section":
+      return !isText(b.name, MAX_SECTION) || !b.name ? "bad name" : typeof b.order === "number" && Number.isFinite(b.order) ? null : "bad order";
+    case "notebook.page":
+      if (!isText(b.title, MAX_PAGE_TITLE)) return "bad title";
+      if (typeof b.text !== "string" || b.text.length > MAX_PAGE_TEXT || !(b.title || b.text.trim())) return "bad text";
+      return orNull(b.section, isId) && orNull(b.game, isId) ? null : "bad place";
     case "puzzles.set":
       return !isDay(b.on) ? "bad day" : !isInt(b.tried, 1, MAX_PUZZLES) || !isInt(b.solved, 0, b.tried) ? "bad puzzle count" : null;
     case "chess.goal":
@@ -156,15 +186,22 @@ export function skillProblem(kind: keyof SkillBodies, b: Record<string, unknown>
 
 /** `at` is when it was first saved and `savedAt` when it last was. */
 export type Saved<T> = T & { id: string; at: number; savedAt: number };
+/** `from` is there when the game was read from its site. */
+export type Game = Saved<GameBody> & { from?: ImportBody };
 export interface SkillData {
   about: Map<string, SkillSessionBody>;
   /** Current piece first. */
   pieces: Saved<PieceBody>[];
   /** Oldest day first, as are puzzles and talks: they are read as a line through time. */
-  games: Saved<GameBody>[];
+  games: Game[];
   puzzles: Saved<PuzzlesBody>[];
   talks: Saved<TalkBody>[];
   goal: number | null;
+  account: ChessAccountBody;
+  /** In Dan's order. */
+  sections: NoteSection[];
+  /** Last written first. */
+  pages: Page[];
   /** Last saved first, each with every version it has had, newest first. */
   projects: (Saved<ProjectBody> & { log: (ProjectBody & { at: number })[] })[];
 }
@@ -185,10 +222,25 @@ export function foldSkills(records: readonly EntRecord[]): SkillData {
   });
   const recent = (a: Saved<unknown>, b: Saved<unknown>) => b.savedAt - a.savedAt || (a.id < b.id ? 1 : -1);
   const byDay = (a: Saved<{ on: string }>, b: Saved<{ on: string }>) => a.on.localeCompare(b.on) || a.at - b.at || (a.id < b.id ? -1 : 1);
+  const imported = all("game.import"), mine = new Map(all("game.set").map(({ value }) => [value.id, value]));
+  const games: Game[] = imported.map(({ recs, value }) => {
+    const set = mine.get(value.id);
+    mine.delete(value.id);
+    const from = recs.at(-1)!.body as ImportBody;
+    const { on, platform, control, rating, result } = from;
+    // Ordered by when it was played, not by when it was read.
+    return { on, platform, control, rating, result, mistake: "", ...set, id: value.id, at: from.at, savedAt: (set ?? value).savedAt, from };
+  });
+  const own = new Map(all("notebook.section").map(({ value }) => [value.id, { id: value.id, name: value.name, order: value.order }]));
+  const sections = [...CHESS_SECTIONS.filter((s) => !own.has(s.id) && !deleted.has(s.id)), ...own.values()].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+  const known = new Set(sections.map((s) => s.id));
   return {
+    account: all("chess.account").map((x) => x.value).sort(recent).map(({ chesscom, lichess }) => ({ chesscom, lichess }))[0] ?? { chesscom: "", lichess: "" },
+    sections,
+    pages: all("notebook.page").map(({ value }) => ({ ...value, section: value.section && known.has(value.section) ? value.section : null })).sort(recent),
     about: new Map(all("skill.session").map(({ value }) => [value.id, { skill: value.skill, track: value.track, step: value.step, note: value.note }])),
     pieces: all("piece.set").map((x) => x.value).sort(recent),
-    games: all("game.set").map((x) => x.value).sort(byDay),
+    games: [...games, ...mine.values()].sort(byDay),
     puzzles: all("puzzles.set").map((x) => x.value).sort(byDay),
     talks: all("talk.set").map((x) => x.value).sort(byDay),
     goal: all("chess.goal").map((x) => x.value).sort(recent)[0]?.rating ?? null,
@@ -281,6 +333,12 @@ export const barsText = ([from, to]: readonly [number, number]) => (from === to 
 /* ---------- Chess ---------- */
 
 export const poolOf = (g: Pick<GameBody, "platform" | "control">) => `${g.platform} · ${g.control}`;
+/** The ratings Dan plays for most among his last 50 rated games, the latest if two are level. One stray blitz game doesn't change the page. */
+export function mainPool(games: readonly GameBody[]): string | null {
+  const n = new Map<string, number>();
+  for (const g of games.filter((x) => x.rating !== null).slice(-50).reverse()) n.set(poolOf(g), (n.get(poolOf(g)) ?? 0) + 1);
+  return [...n].reduce<[string, number] | null>((best, x) => (!best || x[1] > best[1] ? x : best), null)?.[0] ?? null;
+}
 /** The last rating logged in each week, oldest first, within one pool so the points compare. */
 export function ratingWeeks(games: readonly Saved<GameBody>[], pool: string, max = 6): { on: string; rating: number }[] {
   const weeks = new Map<string, { on: string; rating: number }>();

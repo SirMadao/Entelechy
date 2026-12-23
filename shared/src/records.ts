@@ -501,6 +501,10 @@ export function validateRecord(input: unknown): Validation {
     case "chess.goal":
     case "project.set":
     case "talk.set":
+    case "game.import":
+    case "chess.account":
+    case "notebook.section":
+    case "notebook.page":
     case "skill.delete": {
       const problem = skillProblem(kind as keyof SkillBodies, body, isId);
       if (problem) return { ok: false, problem };
