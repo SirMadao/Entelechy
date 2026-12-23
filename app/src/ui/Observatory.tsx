@@ -308,7 +308,7 @@ function SleepWeek({ o, nights }: { o: Figures; nights: readonly Night[] }) {
     <Panel wide title="Sleep" side={weekSide(o)}>
       {!slept.length ? <Thin row={{ title: "Hours slept", note: "None logged", text: "Tap Going to sleep on Cockpit at night, and I’m awake in the morning.", href: "#/cockpit", go: "Open Cockpit" }} /> : <>
         <h3 data-testid="sleep-mean">{slept.length === 1 ? `You slept ${hours(mean)} on the one night logged.` : `You slept ${hours(mean)} a night on average.`}</h3>
-        <WeekColumns label="Sleep each night" days={days.map((d) => ({ name: d.name, future: d.future && !d.night, ms: d.night?.ms ?? 0, tone: "violet" }))} />
+        <WeekColumns label="Sleep each night" days={days.map((d) => ({ name: d.name, future: d.future && !d.night, unlogged: !d.night, ms: d.night?.ms ?? 0, tone: "violet" }))} />
         <p className="obs-note">{plural(slept.length, "night")} logged, each shown on the morning you woke. Naps count towards their day.</p>
       </>}
     </Panel>

@@ -1,12 +1,12 @@
 /** Athena storage (D-078): sources, entries, folders and sections, kept as records. */
 import { ATHENA_KINDS, foldAthena, READING_ACTIVITY, type AthenaData, type EntryBody, type FolderBody, type PlaceBody, type SectionBody, type Source, type SourceBody } from "../../../shared/src/athena";
 import { newId } from "../../../shared/src/ids";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { startSession } from "./timer";
 import { write } from "./write";
 
 export async function loadAthena(db: EntelechyDb): Promise<AthenaData> {
-  return foldAthena(await db.records.where("kind").anyOf([...ATHENA_KINDS]).toArray());
+  return foldAthena(await byKind(db, ATHENA_KINDS));
 }
 
 /** Only the stored fields, so a folded source or entry can be passed straight back with a change. */
