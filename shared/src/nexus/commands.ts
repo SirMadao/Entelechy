@@ -7,7 +7,7 @@
  * Core never guesses: a phrase it is unsure of returns null rather than a
  * wrong record. Everything it proposes still waits for Dan's confirmation.
  */
-import { BLOCK_SUBJECTS, londonInstant } from "../chronos";
+import { BLOCK_SUBJECTS, londonInstant, SUBJECT_ACTIVITIES } from "../chronos";
 import { dayKey } from "../day";
 import { searchTopics } from "../academy/search";
 import { SUBJECTS, type SubjectSpec } from "../academy/subjects";
@@ -107,7 +107,8 @@ function block(text: string, world: NexusWorld): NexusPlan | null {
   const rest = `${m[2]}`;
   const subjectLabel = blockSubject(what);
   const words = what.replace(/\b(further maths|computer science|comp sci|maths|math|aqa|fm|cs|computing|edexcel|ocr)\b/g, "").trim() || (subjectLabel ? "revision" : "");
-  const act = findActivity(words, world.activities);
+  // Without a Revision activity, "maths" plans Maths itself.
+  const act = findActivity(words, world.activities) ?? (words === "revision" ? SUBJECT_ACTIVITIES.find((a) => a.subject === subjectLabel) : undefined);
   if (!act) return null;
 
   // "4pm", "4 to 5pm", "16:00-17:30", optional "for 90 minutes".
@@ -134,7 +135,7 @@ function block(text: string, world: NexusWorld): NexusPlan | null {
   }
   if (start === null || end === null || end <= start || end > 24 * 60) return null;
   const day = dayIn(text, world.now);
-  const subjectFor = act.kind === "revision" || act.kind === "paper" ? subjectLabel : null;
+  const subjectFor = act.subject ? act.subject : act.kind === "revision" || act.kind === "paper" ? subjectLabel : null;
   return one(
     { type: "block", body: { activityId: act.id, subject: subjectFor, start: londonInstant(day, start), end: londonInstant(day, end) } },
     world,

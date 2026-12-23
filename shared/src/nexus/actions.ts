@@ -9,7 +9,7 @@
  * same validation every record passes, before it is shown and again when it
  * is saved.
  */
-import { blockTitle, londonInstant, minuteOfDay, showClock, type Activity, type BlockBody } from "../chronos";
+import { blockTitle, londonInstant, minuteOfDay, showClock, subjectNamed, type Activity, type BlockBody } from "../chronos";
 import { dayKey } from "../day";
 import { validateRecord, type RecordBodies, type RecordKind } from "../records";
 import { formatValue, type MatchBody, type ResultBody, type SportTest } from "../sport";
@@ -169,7 +169,8 @@ export function loggedAt(day: string, clock: number | null, now: number): number
 /** Finds an activity by name ("revision", "past paper", "workout"), Dan's own included. */
 export function findActivity(name: string, activities: readonly Activity[]): Activity | undefined {
   const n = norm(name);
-  return activities.find((a) => norm(a.name) === n) ?? activities.find((a) => norm(a.name).startsWith(n) || n.startsWith(norm(a.name)));
+  const subject = subjectNamed(name);
+  return (subject && activities.find((a) => a.id === subject.id)) ?? activities.find((a) => norm(a.name) === n) ?? activities.find((a) => norm(a.name).startsWith(n) || n.startsWith(norm(a.name)));
 }
 
 /** Finds a test by name, loosely ("30m sprint", "sprint 30 m"). */

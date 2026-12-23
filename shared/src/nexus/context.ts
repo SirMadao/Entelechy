@@ -19,7 +19,7 @@
  * The Worker checks the same shape again (checkContext) and refuses anything
  * extra, so a bug on a device cannot widen what is sent.
  */
-import { blocksOnDay, foldActivities, foldBlocks, minuteOfDay, showClock, blockTitle, addDays } from "../chronos";
+import { sessionTopic, subjectTwins, blocksOnDay, foldActivities, foldBlocks, minuteOfDay, showClock, blockTitle, addDays } from "../chronos";
 import { dayKey } from "../day";
 import { foldAthlete, exerciseNames, lastNumbers, type WorkoutSet } from "../athlete";
 import { foldSport, formatValue, testSummary, withWorkouts } from "../sport";
@@ -164,6 +164,7 @@ function paperScores(papers: ReturnType<typeof foldPapers>, attempts: ReturnType
 
 /** Finished, kept Sanctuary sessions that started on or after `from`, newest first, with overlapping time counted once (timer.ts). */
 function focusSessions(records: readonly EntRecord[], from: string): { activityId: string | null; start: number; minutes: number }[] {
+  const twins = subjectTwins(records);
   const byRef = new Map<string, EntRecord[]>();
   for (const r of records) if (r.kind.startsWith("timer.")) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
   const sessions: (CountedSession & { activityId: string | null })[] = [];
@@ -175,7 +176,10 @@ function focusSessions(records: readonly EntRecord[], from: string): { activityI
     if (!events.length || !checkEvents(events).ok || sessionState(events) !== "finished") continue;
     const trims = recs.filter((r): r is EntRecord<"timer.trim"> => r.kind === "timer.trim")
       .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
-    sessions.push({ id, events, trimEnd: trims.at(-1)?.body.end ?? null, activityId: evRecs[0]!.body.activityId ?? null });
+    const subjects = recs.filter((r): r is EntRecord<"timer.subject"> => r.kind === "timer.subject")
+      .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+    const { activityId } = sessionTopic(evRecs[0]!.body.activityId ?? null, subjects.at(-1)?.body.subject, twins);
+    sessions.push({ id, events, trimEnd: trims.at(-1)?.body.end ?? null, activityId });
   }
   const credited = creditedSpans(sessions);
   return sessions
