@@ -95,3 +95,29 @@ test("Nothing waits in view or jumps when a module opens", async ({page})=>{
   const gap=await page.locator(".top").evaluate(el=>el.getBoundingClientRect().right-el.querySelector(".top-scan")!.getBoundingClientRect().right);
   expect(Math.abs(gap)).toBeLessThan(2);
 });
+
+test("A new module stays behind black until the doors have met", async ({page})=>{
+  await page.goto("/#/chronos");
+  await expect(page.locator(".shell .panel").first()).toBeVisible();
+  const seen=await page.evaluate(async()=>{
+    const root=document.documentElement, frame=()=>new Promise(requestAnimationFrame);
+    const opacity=()=>Number(getComputedStyle(document.querySelector(".module-transition")!,"::before").opacity);
+    location.hash="#/academy";
+    while(!root.dataset.switching) await new Promise(r=>setTimeout(r));
+    const cover=getComputedStyle(document.querySelector(".module-black")!).display, during=document.title;
+    while(!document.querySelector(".module-transition")) await frame();
+    const uncovered=!("switching" in root.dataset);
+    const moving=document.getAnimations().filter((a):a is CSSAnimation=>a instanceof CSSAnimation && ["module-black","module-split"].includes(a.animationName));
+    const at=(share:number)=>{moving.forEach(a=>{a.pause();a.currentTime=share*Number(a.effect!.getComputedTiming().endTime);});return opacity();};
+    const gap=()=>{const [left,right]=[...document.querySelectorAll(".module-door")].map(d=>d.getBoundingClientRect());return right!.left-left!.right;};
+    const closing=[0,.1,.2,.3].map(at);
+    at(.38); const met=gap();
+    return {cover,during,uncovered,closing,met,opening:at(.6)};
+  });
+  expect(seen.cover).toBe("block");
+  expect(seen.during).toContain("Chronos"); // black comes before the new module is drawn
+  expect(seen.uncovered).toBe(true);
+  expect(seen.closing).toEqual([1,1,1,1]);
+  expect(Math.abs(seen.met)).toBeLessThan(2);
+  expect(seen.opening).toBe(0);
+});

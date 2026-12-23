@@ -59,6 +59,21 @@
   pointer-events: none;
   color: var(--accent-bright);
 }
+/* Black from the click until the doors have met, so the new module is first seen as they open. */
+.module-black { display: none; position: fixed; inset: 0; z-index: 200; background: var(--bg); }
+:root[data-switching] .module-black { display: block; animation: module-cover 1ms; }
+@keyframes module-cover { from { opacity: 1; } }
+.module-transition::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  animation: module-black var(--identify) both;
+}
+@keyframes module-black { 0%, 39% { opacity: 1; } 39.1%, 100% { opacity: 0; } }
+/* The lighter mode has no doors, so the black itself fades. */
+:root[data-lite] .module-transition::before { animation-name: module-black-fade; }
+@keyframes module-black-fade { 0%, 56% { opacity: 1; } 84%, 100% { opacity: 0; } }
 .module-door {
   position: absolute;
   inset: 0 50% 0 0;
