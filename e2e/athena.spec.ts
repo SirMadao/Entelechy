@@ -191,3 +191,21 @@ test("the star map rests once it has opened, and only something new flies in", a
     await expect(map.locator("figcaption")).toContainText("The Salt Archive");
   }
 });
+
+test("the owl replays one sweep and respects reduced motion", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("entelechy.motion", "system"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page);
+  const owl = page.getByRole("button", { name: "Replay star map animation" });
+  await owl.focus();
+  await owl.press("Enter");
+  await expect(owl).toBeFocused();
+  const sweep = page.locator(".map-sweep");
+  await expect(sweep).toHaveCSS("animation-name", "map-scan");
+  await expect(sweep).toHaveCSS("animation-iteration-count", "1");
+  await expect.poll(() => sweep.evaluate(el => el.getAnimations().every(a => a.playState === "finished"))).toBe(true);
+  await expect(sweep).toHaveCSS("opacity", "0");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(owl).toBeHidden();
+  await expect(sweep).toHaveCSS("animation-name", "none");
+});

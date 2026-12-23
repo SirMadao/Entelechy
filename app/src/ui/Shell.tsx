@@ -143,7 +143,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
     <div className="frame">
       <Atmosphere />
       <FrameCounter />
-      <ModuleTransition name={CRUMBS[route]} />
+      <ModuleTransition name={CRUMBS[route]} icon={route} />
       <aside className="side-nav">
         <a className="brand" href="#/cockpit"><img src="/logo.svg" alt="" width="34" height="34" />Entelechy</a>
         <nav aria-label="Modules">
