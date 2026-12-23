@@ -32,12 +32,12 @@ Notes and characters can be personal. No Athena record is on the list of what Ne
 
 ## Left out for now
 
-- **Real covers.** Open Library serves them free, limits ISBN lookups to 100 every five minutes for each address, bars bulk downloading and would like a link back ([covers API](https://openlibrary.org/dev/docs/api/covers)). It would fit, but each lookup tells another site what Dan reads, so it is his choice.
+- **Real covers.** Covers are drawn from each book's ID instead ([D-080](../DECISIONS.md)). Open Library serves them free, limits ISBN lookups to 100 every five minutes for each address, bars bulk downloading and would like a link back ([covers API](https://openlibrary.org/dev/docs/api/covers)). It would fit, but each lookup tells another site what Dan reads, so it is his choice.
 - **Formatting.** Plain text is the simplest thing to export and to edit on a phone.
 - **Copying article text.** Athena keeps the link and Dan's notes, not the article.
 - **Imports.** Euly's quotes would come in through a file Dan loads.
 
 ## What could go wrong
 
-- **Unfiled notes pile up.** Search covers titles, notes and quotes, and "Not filed" is always listed.
+- **Unfiled notes pile up.** Search covers titles, notes and quotes, and "No folder" is always listed.
 - **Every save of a long note keeps a full copy** in the history. With pauses in typing this is small for text, but it is the first thing to check if storage grows.

@@ -6,7 +6,8 @@ import { markReached } from "../db/athena";
 import { finishSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
 import { write } from "../db/write";
 import { db, useNow } from "../state";
-import { dayName, hrefs, type Ath } from "./Athena";
+import { dayName, hrefs, placeText, type Ath } from "./Athena";
+import { Cover } from "./AthenaArt";
 import { SourceSelect } from "./AthenaAdd";
 import { duration } from "./format";
 import { Icon } from "./Icon";
@@ -28,7 +29,7 @@ export function ReadingPage({ ath }: { ath: Ath }) {
       : reading ? <Now ath={ath} session={ath.open!} source={ath.sources.find((s) => s.id === about?.source) ?? null} onFinish={setReached} />
       : <section className="panel start"><h2>{ath.open ? "Timer in use" : "Ready to read"}</h2>
         {ath.open ? <><p>Another session is running. Finish it in Sanctuary first.</p><a className="button" href="#/sanctuary">Open Sanctuary</a></>
-          : recent.length ? <><p>Pick one to start the timer.</p><div className="acts">{recent.map((s) => <button key={s.id} onClick={() => ath.read(s)}><Icon name="play" />{s.title}</button>)}</div></>
+          : recent.length ? <><p>Pick one to start the timer.</p><div className="read-picks">{recent.map((s) => <button key={s.id} onClick={() => ath.read(s)}><Cover source={s} /><span><strong>{s.title}</strong><small>{placeText(s)}</small></span><Icon name="play" /></button>)}</div></>
           : <><p>Add a book or article to time your reading.</p><button onClick={() => ath.add({ kind: "book" })}>Add a book</button></>}
       </section>}
     <section className="panel"><h2>Past sessions</h2>
@@ -59,7 +60,7 @@ function Now({ ath, session, source, onFinish }: { ath: Ath; session: SessionVie
       <Icon name="athena" /></div>
     <div><h2>{running ? "Reading now" : "Paused"}</h2>
       {source ? <p className="reading-title">{source.title}{source.chapter ? ` · Chapter ${source.chapter}` : ""}</p>
-        : <SourceSelect ath={ath} label="What are you reading?" none="What are you reading?" value={null} onChange={(id) => { if (id) void ath.run(() => write(db, "reading.set", session.id, { source: id, chapter: ath.sources.find((s) => s.id === id)?.chapter ?? null })); }} />}
+        : <label>What are you reading?<SourceSelect ath={ath} none="Choose a book or article" value={null} onChange={(id) => { if (id) void ath.run(() => write(db, "reading.set", session.id, { source: id, chapter: ath.sources.find((s) => s.id === id)?.chapter ?? null })); }} /></label>}
       <div className="reading-clock" role="timer" aria-live="off">{clock(ms)}</div>
       <div className="acts">
         <button onClick={() => { const at = Date.now(); void ath.run(() => (running ? pauseSession : resumeSession)(db, session.id, at)); }}>{running ? "Pause" : "Resume"}</button>

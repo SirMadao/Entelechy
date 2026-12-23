@@ -15,7 +15,8 @@ import { deviceId, getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
 import { AddDialog, type AddRequest } from "./AthenaAdd";
 import { BookPage, SourceDialog } from "./AthenaBook";
-import { NotePage } from "./AthenaNote";
+import { Cover, StarMap } from "./AthenaArt";
+import { Desk } from "./AthenaNote";
 import { QuotesPage } from "./AthenaQuotes";
 import { ReadingPage } from "./AthenaReading";
 import { duration } from "./format";
@@ -146,11 +147,10 @@ export default function Athena() {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div role="status" className="lib-saved">{saved && <>{saved.text} <a href={saved.href} onClick={() => setSaved(null)}>Open</a></>}</div>
-      {note ? <NotePage key={n} ath={ath} q={q} />
+      {note || tab === "notes" ? <Desk ath={ath} q={q} n={n} />
         : source ? <BookPage key={source.id} ath={ath} source={source} />
         : folder ? <FolderPage key={folder} ath={ath} id={folder} />
         : tab === "library" ? <Library ath={ath} />
-        : tab === "notes" ? <Notes ath={ath} />
         : tab === "quotes" ? <QuotesPage key={q.get("quote") ?? ""} ath={ath} focus={q.get("quote")} />
         : tab === "reading" ? <ReadingPage ath={ath} />
         : <Home ath={ath} />}
@@ -171,23 +171,20 @@ export { day as dayName };
 
 const KIND: Record<EntryType, string> = { note: "Note", character: "Character", quote: "Quote" };
 
-/** Newest writing first, with a button for more so a long library stays quick. */
+/** Newest writing first as cards, with a button for more so a long library stays quick. */
 export function Writing({ ath, entries, empty, showSource = true }: { ath: Ath; entries: readonly Entry[]; empty: string; showSource?: boolean }) {
-  const [shown, setShown] = useState(30);
+  const [shown, setShown] = useState(24);
   if (!entries.length) return <p className="muted">{empty}</p>;
   return <>
-    <ul className="writing">{entries.slice(0, shown).map((e) => {
+    <ul className="cards">{entries.slice(0, shown).map((e) => {
       const s = ath.sources.find((x) => x.id === e.source);
       const from = [showSource && s?.title, chapterLabel(e.chapter), e.type === "quote" && e.credit].filter(Boolean).join(" · ");
       return <li key={e.id} data-type={e.type}>
         <a href={entryHref(e)}>
-          <span className="kind">{KIND[e.type]}</span>
-          <span className="body">
-            {e.title && <strong>{e.title}</strong>}
-            {e.text.trim() && <span className="excerpt">{e.type === "quote" ? `“${e.text}”` : e.text.slice(0, 400)}</span>}
-            {from && <small>{from}</small>}
-          </span>
-          <time>{day(e.updatedAt)}</time>
+          <span className="card-kind"><Icon name={e.type} />{KIND[e.type]}<time>{day(e.updatedAt)}</time></span>
+          {e.type !== "quote" && <strong>{headOf(e)}</strong>}
+          {e.type === "quote" ? <span className="excerpt said">“{e.text}”</span> : e.title && e.text.trim() && <span className="excerpt">{e.text.slice(0, 400)}</span>}
+          {from && <small>{from}</small>}
         </a>
       </li>;
     })}</ul>
@@ -195,10 +192,8 @@ export function Writing({ ath, entries, empty, showSource = true }: { ath: Ath; 
   </>;
 }
 
-export function Cover({ source }: { source: Source }) {
-  const tint = [...source.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
-  return <span className="cover" data-tint={tint} data-type={source.type} aria-hidden="true"><b>{source.title}</b><i>{source.author || siteOf(source.url)}</i></span>;
-}
+/** What to call a piece of writing in a list: its title, or how it starts. */
+export const headOf = (e: Entry) => e.title || e.text.trim().split("\n")[0]!.slice(0, 90) || "Untitled";
 
 export const placeText = (s: Source) => s.done ? "Finished" : s.chapter ? `Chapter ${s.chapter}${s.chapters ? ` of ${s.chapters}` : ""}` : s.type === "book" ? "Not started" : siteOf(s.url) || "Article";
 
@@ -248,28 +243,29 @@ function Home({ ath }: { ath: Ath }) {
   return <>
     <Search value={query} onChange={setQuery} label="Search titles, notes and quotes" />
     {query.trim() ? <Results ath={ath} query={query} /> : <>
-      {now ? <section className="panel lib-reading">
-        <div className="now-reading">
-          <h2>Pick up where you left it</h2>
-          <h3><a href={hrefs.book(now.id)}>{now.title}</a></h3>
-          {now.author && <p className="muted">{now.author}</p>}
-          <Trail ath={ath} source={now} />
-          <strong className="place">{placeText(now)}</strong>
-          <div className="acts">
-            <button className="primary" onClick={() => ath.read(now)}><Icon name="play" />{readingNow ? "Open the timer" : "Start reading"}</button>
-            <a className="button" href={hrefs.newNote("note", now.id, now.chapter)}>Add note</a>
-            <button onClick={() => ath.add({ kind: "quote", source: now.id })}>Quote</button>
+      <section className="panel lib-hero">
+        {now ? <div className="now-reading">
+          <a href={hrefs.book(now.id)} tabIndex={-1}><Cover source={now} /></a>
+          <div>
+            <h2>Now reading</h2>
+            <h3><a href={hrefs.book(now.id)}>{now.title}</a></h3>
+            {now.author && <p className="muted">{now.author}</p>}
+            <Trail ath={ath} source={now} />
+            <strong className="place">{placeText(now)}</strong>
+            <div className="acts">
+              <button className="primary" onClick={() => ath.read(now)}><Icon name="play" />{readingNow ? "Open the timer" : "Start reading"}</button>
+              <a className="button" href={hrefs.newNote("note", now.id, now.chapter)}>Write a note</a>
+              <button onClick={() => ath.add({ kind: "quote", source: now.id })}>Save a quote</button>
+            </div>
           </div>
-        </div>
-        <ul className="others">
-          {others.slice(0, 2).map((s) => <li key={s.id}><div><strong><a href={hrefs.book(s.id)}>{s.title}</a></strong><small>{s.author}</small></div>
-            <button onClick={() => ath.read(s)} aria-label={`Read ${s.title}`}>Read</button><Trail ath={ath} source={s} /><span className="place">{placeText(s)}</span></li>)}
-          <li className="all"><a href={hrefs.library}>All books and articles →</a></li>
-        </ul>
-      </section> : <section className="panel start"><h2>What are you reading?</h2>
-        <p>Add a book or a link and your notes, characters and quotes will gather around it. You can also just write.</p>
-        <div className="acts"><button className="primary" onClick={() => ath.add({ kind: "book" })}>Add a book</button><button onClick={() => ath.add({ kind: "link" })}>Add a link</button><a className="button" href={hrefs.newNote("note")}>Just write</a></div>
-      </section>}
+        </div> : <div className="start"><h2>What are you reading?</h2>
+          <p>Add a book or a link and your notes, characters and quotes will gather around it. You can also just write.</p>
+          <div className="acts"><button className="primary" onClick={() => ath.add({ kind: "book" })}>Add a book</button><button onClick={() => ath.add({ kind: "link" })}>Add a link</button><a className="button" href={hrefs.newNote("note")}>Just write</a></div>
+        </div>}
+        <StarMap sources={ath.sources.filter((s) => !s.deleted)} entries={ath.entries} />
+      </section>
+      {others.length > 0 && <section className="panel"><div className="panel-head"><h2>Also reading</h2><a href={hrefs.library}>All books and articles →</a></div>
+        <Sources sources={others.slice(0, 8)} /></section>}
       <div className="lib-lower">
         <Recent ath={ath} title="Recent writing" entries={ath.entries} empty="Notes, characters and quotes you save show up here." />
         <div>
@@ -297,7 +293,7 @@ function Folders({ ath }: { ath: Ath }) {
     {name !== null && <form className="inline-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void ath.run(() => saveFolder(db, { name })).then((ok) => ok && setName(null)); }}>
       <input autoFocus aria-label="Folder name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       <button className="primary" disabled={!name.trim()}>Save</button><button type="button" onClick={() => setName(null)}>Cancel</button></form>}
-    <ul className="folders">{[...ath.folders, { id: "none", name: "Not filed" } as Folder].map((f) =>
+    <ul className="folders">{[...ath.folders, { id: "none", name: "No folder" } as Folder].map((f) =>
       <li key={f.id}><a href={hrefs.folder(f.id)}>{f.name}<span>{count(f.id)}</span></a></li>)}</ul>
   </section>;
 }
@@ -306,21 +302,21 @@ function FolderPage({ ath, id }: { ath: Ath; id: string }) {
   const folder = ath.folders.find((f) => f.id === id);
   const [name, setName] = useState<string | null>(null);
   const { sources, entries } = inFolder(ath, id);
-  const title = id === "none" ? "Not filed" : folder?.name ?? "Folder";
+  const title = id === "none" ? "No folder" : folder?.name ?? "Folder";
   useNamePage(title);
-  if (!folder && id !== "none") return <section className="panel"><p>This folder has been deleted. What was in it is under <a href={hrefs.folder("none")}>Not filed</a>.</p></section>;
+  if (!folder && id !== "none") return <section className="panel"><p>This folder has been deleted. What was in it is under <a href={hrefs.folder("none")}>No folder</a>.</p></section>;
   return <section className="panel">
     <div className="panel-head"><h2>{sources.length + entries.length} in here</h2>{folder && name === null && <div className="acts">
       <button onClick={() => setName(folder.name)}>Rename</button>
-      <button className="danger" onClick={() => { if (window.confirm(`Delete the folder ${folder.name}? Everything in it is kept, under Not filed.`)) void ath.run(() => remove(db, "folder", id)).then(() => { location.hash = hrefs.home; }); }}>Delete</button></div>}</div>
+      <button className="danger" onClick={() => { if (window.confirm(`Delete the folder ${folder.name}? Everything in it is kept, under No folder.`)) void ath.run(() => remove(db, "folder", id)).then(() => { location.hash = hrefs.home; }); }}>Delete</button></div>}</div>
     {name !== null && <form className="inline-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void ath.run(() => saveFolder(db, { name }, id)).then((ok) => ok && setName(null)); }}>
       <input autoFocus aria-label="Folder name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /><button className="primary" disabled={!name.trim()}>Save</button></form>}
     {sources.length > 0 && <Sources sources={sources} />}
-    {(entries.length > 0 || !sources.length) && <Writing ath={ath} entries={entries} empty="Nothing here yet. Choose this folder in a book's or note's details." />}
+    {(entries.length > 0 || !sources.length) && <Writing ath={ath} entries={entries} empty="Nothing here yet. Choose this folder when you edit a book, or in a note's ⋯ menu." />}
   </section>;
 }
 
-/* ---------- Library and Notes ---------- */
+/* ---------- Library ---------- */
 
 const SHELVES = [["book", "Books"], ["article", "Articles"], ["done", "Finished"]] as const;
 function Library({ ath }: { ath: Ath }) {
@@ -336,19 +332,5 @@ function Library({ ath }: { ath: Ath }) {
       {shelf !== "done" && <button onClick={() => setEditing(true)}>{shelf === "book" ? "Add a book" : "Add an article"}</button>}</div>
     {list.length ? <Sources sources={list} /> : <p className="muted">{shelf === "done" ? "Books and articles you finish move here." : shelf === "book" ? "No books yet." : "No articles yet. Paste a Substack link with + Add."}</p>}
     {editing && <SourceDialog ath={ath} source={null} type={shelf === "article" ? "article" : "book"} onClose={() => setEditing(false)} />}
-  </section>;
-}
-
-function Notes({ ath }: { ath: Ath }) {
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState<"all" | "note" | "character">("all");
-  useNamePage("Notes");
-  const found = query.trim() ? searchAthena(ath, query).entries : ath.entries;
-  return <section className="panel">
-    <div className="panel-head"><div className="scope kinds" role="group" aria-label="Show">
-      {FILTERS.slice(0, 3).map(([t, label]) => <button key={t} aria-pressed={type === t} onClick={() => setType(t as typeof type)}>{label}</button>)}</div>
-      <div className="acts"><a className="button" href={hrefs.newNote("note")}>New note</a><a className="button" href={hrefs.newNote("character")}>New character</a></div></div>
-    <Search value={query} onChange={setQuery} label="Search notes" />
-    <Writing key={type + query} ath={ath} entries={found.filter((e) => e.type !== "quote" && (type === "all" || e.type === type))} empty={query.trim() ? "Nothing matches those words." : "Nothing written yet."} />
   </section>;
 }

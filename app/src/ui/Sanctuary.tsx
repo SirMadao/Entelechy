@@ -4,7 +4,7 @@ import "./Sanctuary.css";
 import { liveQuery } from "dexie";
 import { ROUND, type Round } from "./rounds";
 import { ActivityEditor } from "./Chronos";
-import { addDays, londonInstant, minuteOfDay, BLOCK_SUBJECTS, type Activity, type BlockView } from "../../../shared/src/chronos";
+import { addDays, londonInstant, minuteOfDay, ACTIVITIES, BLOCK_SUBJECTS, type Activity, type BlockView } from "../../../shared/src/chronos";
 import { createActivity, editActivity, deleteActivity, loadBlocks } from "../db/chronos";
 import { parsePlannedLength } from "../../../shared/src/timer";
 import "./TimerLength.css";
@@ -219,14 +219,14 @@ export function Sanctuary() {
   const pomodoro = open ? round?.id === open.id : pomo;
   const rest = pomodoro && !open ? Math.max(0, (round?.restUntil ?? 0) - now) : 0;
 
-  // Which subject this is (D-080): what Dan tapped, else the Chronos block on now. Only study has one.
+  // Which subject this is (D-081): what Dan tapped, else the Chronos block on now. Only study has one.
   const studying = !subject || subject.kind === "revision" || subject.kind === "paper";
   const block = blocks.find(b => !b.deleted && b.subject && b.start <= now && b.end > now);
   const studySubject = !studying ? null : open ? open.subject : picked === undefined ? block?.subject ?? null : picked;
   // "Further Maths" says more than "General focus"; a chosen activity keeps its name beside it.
   const title = studySubject ? [subject?.name, shortSubject(studySubject)].filter(Boolean).join(" · ") : name;
   // Practice (chess, piano, any practice activity Dan or a module adds) is the session's activity itself, so it is fixed once started.
-  const practice = activities?.active.filter(a => a.kind === "practice") ?? [];
+  const practice = (activities?.active ?? ACTIVITIES).filter(a => a.kind === "practice");
   function pickSubject(value: string | null) {
     setPicked(value);
     if (!open && !studying) setActivityId("");

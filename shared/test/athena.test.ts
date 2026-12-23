@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  chapterRows, creditOf, foldAthena, folderOf, progressOf, randomQuote, READING_ACTIVITY, readingRows, searchAthena, SECTIONS, tidyUrl, titleFromUrl, trail,
+  chapterGrid, chapterRows, creditOf, foldAthena, folderOf, MAP_STARS, progressOf, randomQuote, READING_ACTIVITY, readingRows, searchAthena, SECTIONS, starMap, tidyUrl, titleFromUrl, trail,
   type EntryBody, type SourceBody,
 } from "../src/athena";
 import { ACTIVITIES } from "../src/chronos";
@@ -117,5 +117,32 @@ describe("what the screens show", () => {
     });
     const rows = readingRows([s("other", 0, 30, null), s("mine", 20, 30, READING_ACTIVITY), s("long", 100, 200, READING_ACTIVITY)], new Map([["mine", { source: B, chapter: 4 }]]));
     expect(rows.map((r) => [r.id, r.ms / 60_000, r.source, r.held])).toEqual([["long", 200, null, true], ["mine", 20, B, false]]);
+  });
+});
+
+describe("the star map and chapter grid", () => {
+  const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+  const many = (n: number) => foldAthena([
+    ...Array.from({ length: n }, (_, i) => rec("source.set", id(i + 1), book())),
+    ...Array.from({ length: 60 }, (_, i) => rec("entry.set", id(500 + i), entry({ source: i < 30 ? id(1) : null, text: "x" }))),
+  ]);
+  it("keeps every point on the map and each star where it was as books are added", () => {
+    const small = many(5), big = many(MAP_STARS);
+    const a = starMap(small.sources, small.entries), b = starMap(big.sources, big.entries);
+    for (const p of [...b.stars, ...b.loose, ...b.stars.flatMap((s) => s.around)]) expect(Math.hypot(p.x - 200, p.y - 200)).toBeLessThan(200);
+    for (const s of a.stars) expect(b.stars.find((o) => o.source.id === s.source.id)).toMatchObject({ x: s.x, y: s.y });
+    expect(starMap(many(40).sources, []).stars).toHaveLength(MAP_STARS);
+  });
+  it("shows a whole book's chapters, or the stretch around where Dan is", () => {
+    const at = (chapters: number | null, chapter: number | null) => {
+      const d = foldAthena([rec("source.set", B, book({ chapters })), rec("source.place", B, { chapter, done: false }), rec("entry.set", N, entry({ source: B, chapter: 2, text: "x" }))]);
+      return chapterGrid(d.sources[0]!, d.entries);
+    };
+    const all = at(10, 4);
+    expect(all).toHaveLength(10);
+    expect([all[1]!.note?.id, all[1]!.read, all[3]!.here, all[3]!.read]).toEqual([N, true, true, false]);
+    const long = at(300, 290);
+    expect([long.length, long[0]!.chapter, long.some((c) => c.here)]).toEqual([40, 261, true]);
+    expect(at(null, null).map((c) => c.chapter)).toEqual([1, 2]);
   });
 });

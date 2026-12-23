@@ -19,7 +19,7 @@ export interface SessionView {
   trimEnd: number | null;
   confirmed: boolean;
   discarded: boolean;
-  /** The subject Dan picked, or null when he left it (D-080). */
+  /** The subject Dan picked, or null when he left it (D-081). */
   subject: string | null;
 }
 

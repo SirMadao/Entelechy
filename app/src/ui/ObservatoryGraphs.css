@@ -1,4 +1,4 @@
-/* Observatory's study graphs (D-080). Nothing here moves by itself (D-071). */
+/* Observatory's study graphs (D-081). Nothing here moves by itself (D-071). */
 .obs h4 { margin: var(--space-5) 0 0; font: 700 13px var(--font-mono); letter-spacing: 2px; text-transform: uppercase; color: var(--xp); }
 .og-controls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0; }
 .og-choice { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line-control); }

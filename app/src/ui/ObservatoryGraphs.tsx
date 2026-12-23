@@ -1,5 +1,5 @@
 /**
- * Observatory's graphs of how long Dan studied (D-080): a year of days, each
+ * Observatory's graphs of how long Dan studied (D-081): a year of days, each
  * day's sessions, where the time went, the 168-hour week and hours by month.
  * The figures come from shared/src/focus-graphs.ts. Every graph also prints
  * its values, or offers them as a table.

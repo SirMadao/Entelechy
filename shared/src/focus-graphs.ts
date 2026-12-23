@@ -1,5 +1,5 @@
 /**
- * The figures behind Observatory's graphs (D-080): every finished or running
+ * The figures behind Observatory's graphs (D-081): every finished or running
  * session cut into coloured pieces, then added up by day, week, month or year.
  * They draw from the first session on and make no claims, so none of
  * Observatory's minimums apply here.

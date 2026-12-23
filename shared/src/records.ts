@@ -60,7 +60,7 @@ export interface RecordBodies {
   "timer.confirm": Record<string, never>;
   /** Leave a session out of all totals, e.g. the loser of an overlap. `ref` is the session ID. */
   "timer.discard": Record<string, never>;
-  /** Which subject a session was for, or null to clear it (D-080). `ref` is the session ID. Latest wins. */
+  /** Which subject a session was for, or null to clear it (D-081). `ref` is the session ID. Latest wins. */
   "timer.subject": { subject: string | null };
   /** A new paper and its mapping. `ref` is the paper ID (D-027: re-sits reuse it). */
   "paper.create": PaperBody;

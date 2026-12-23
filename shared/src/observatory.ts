@@ -36,7 +36,7 @@ export const RUN_TESTS: ReadonlySet<string> = new Set([0x107, 0x108, 0x109, 0x20
 /** Planned sessions that are runs, though they are logged as workouts. */
 const RUN_SESSIONS = new Set(["aerobic", "engine"]);
 
-/** A session with the subject Dan picked in Sanctuary, if he did (D-080). */
+/** A session with the subject Dan picked in Sanctuary, if he did (D-081). */
 export type TimedSession = ProgSession & { subject?: string | null };
 
 export interface ObservatoryInput {
