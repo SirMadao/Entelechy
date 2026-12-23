@@ -6,7 +6,7 @@ import { newId } from "../../../shared/src/ids";
 import { foldAttempts, foldPapers, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
 import { foldExams, foldTicks, type ExamDate, type Tick } from "../../../shared/src/academy/revision";
 import type { EntRecord, MistakeType, PaperBody, SatCondition } from "../../../shared/src/records";
-import { byKind, type EntelechyDb } from "./db";
+import { folded, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export interface AcademyData {
@@ -16,9 +16,21 @@ export interface AcademyData {
   exams: ExamDate[];
 }
 
+// Kept apart, so ticking a topic doesn't make the papers look new, and nothing worked out from them is worked out again.
+const loadPapers = folded(["paper.create", "paper.edit", "paper.delete"], foldPapers);
+const loadAttempts = folded(["attempt.create", "attempt.marks", "attempt.delete"], foldAttempts);
+const loadTicks = folded(["revision.tick", "revision.delete"], foldTicks);
+const loadExams = folded(["exam.set"], foldExams);
+
+/** Everything in Academy that can earn XP: all but the revision ticks, which never do. */
+export async function loadMarks(db: EntelechyDb): Promise<Omit<AcademyData, "ticks">> {
+  const [papers, attempts, exams] = await Promise.all([loadPapers(db), loadAttempts(db), loadExams(db)]);
+  return { papers, attempts, exams };
+}
+
 export async function loadAcademy(db: EntelechyDb): Promise<AcademyData> {
-  const records: EntRecord[] = await byKind(db, ["paper.create", "paper.edit", "paper.delete", "attempt.create", "attempt.marks", "attempt.delete", "revision.tick", "revision.delete", "exam.set"]);
-  return { papers: foldPapers(records), attempts: foldAttempts(records), ticks: foldTicks(records), exams: foldExams(records) };
+  const [marks, ticks] = await Promise.all([loadMarks(db), loadTicks(db)]);
+  return { ...marks, ticks };
 }
 
 export async function createPaper(db: EntelechyDb, body: PaperBody, now = Date.now()): Promise<string> {

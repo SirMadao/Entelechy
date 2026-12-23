@@ -16,7 +16,7 @@ import { QuestSummary } from "./Odyssey";
  * Cockpit: today at a glance (D-046, design/v1 cockpit). Everything here is
  * worked out from records on this device; nothing is stored.
  */
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { rankingInputs } from "../../../shared/src/academy/papers";
 import { rank } from "../../../shared/src/academy/ranking";
 import { daysBetween, lastRevised, reviseNext, type ExamDate } from "../../../shared/src/academy/revision";
@@ -24,8 +24,7 @@ import { SUBJECTS, subject as subjectById } from "../../../shared/src/academy/su
 import { activity, addDays, blocksOnDay, blockTitle, londonInstant, minuteOfDay, showClock, type ActivityList, type BlockView } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
-import { progression } from "../../../shared/src/progression";
-import { liveSession, levelFor, xpBetween, xpTotals } from "../../../shared/src/xp";
+import { heldXp, ledgerTotals, levelFor, liveSession, xpBetween } from "../../../shared/src/xp";
 import { SleepBar } from "./SleepBar";
 import { loadHealth } from "../db/health";
 import type { Health } from "../../../shared/src/health";
@@ -36,8 +35,8 @@ import { TodosToday } from "./Todos";
 import { loadTodos } from "../db/todos";
 import type { Todo } from "../../../shared/src/todos";
 import { loadActivities, loadBlocks } from "../db/chronos";
-import { loadProgressionChoices, type ProgressionChoices } from "../db/progression";
-import { currentSession, finishSession, LAST_SEEN, loadSessions, openSession, pauseSession, resumeSession, type SessionView } from "../db/timer";
+import { loadProgressionChoices, progressOf, type ProgressionChoices } from "../db/progression";
+import { currentSession, finishSession, LAST_SEEN, loadSessions, pauseSession, resumeSession, type SessionView } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { googleStatus, listEvents, type CalEvent } from "../google";
 import { db, onNewRecords, sync } from "../state";
@@ -208,11 +207,24 @@ export function Cockpit() {
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
 
+  const asked = useRef(0);
+  const shown = useRef(0); // which refresh is on screen; 0 before the first
   const refresh = useCallback(async () => {
+    const turn = ++asked.current;
     // Read together and shown together: XP, quests and titles are worked out once, not after each read.
     const [timer, blocks, acts, academy, items, choices, athlete, todos, library, health] = await Promise.all([
       loadSessions(db), loadBlocks(db), loadActivities(db), loadAcademy(db), loadPractice(db), loadProgressionChoices(db), loadAthlete(db), loadTodos(db), loadAthena(db), loadHealth(db),
     ]);
+    if (shown.current === 0) {
+      const [lastSeen, own] = await Promise.all([getMeta<number>(db, LAST_SEEN), deviceId(db)]);
+      // A session left running here for a while is settled in Sanctuary, which asks how to finish it.
+      const left = timer.sessions.find((s) => s.deviceId === own && s.state !== "finished" && !s.discarded);
+      if (left && lastSeen !== undefined && needsSettling(left.events, lastSeen, Date.now())) { location.hash = "#/sanctuary"; return; }
+      setMe(own);
+    }
+    // A slower, earlier read must not put back what a later one has replaced.
+    if (turn < shown.current) return;
+    shown.current = turn;
     setLibrary(library);
     setHealth(health);
     setSessions(timer.sessions);
@@ -223,18 +235,9 @@ export function Cockpit() {
     setChoices(choices);
     setAthlete(athlete);
     setTodos(todos);
+    setLoaded(true);
   }, []);
-  useEffect(() => {
-    void (async () => {
-      // A session left running here for a while is settled in Sanctuary, which asks how to finish it.
-      const lastSeen = await getMeta<number>(db, LAST_SEEN);
-      const own = await openSession(db);
-      if (own && lastSeen !== undefined && needsSettling(own.events, lastSeen, Date.now())) { location.hash = "#/sanctuary"; return; }
-      setMe(await deviceId(db));
-      await refresh();
-      setLoaded(true);
-    })();
-  }, [refresh]);
+  // Its first call, as soon as the records have been counted, is what fills the screen.
   useEffect(() => onNewRecords(() => void refresh()), [refresh]);
   useEffect(() => {
     let live = true;
@@ -261,30 +264,22 @@ export function Cockpit() {
   const mine = open && open.deviceId === me ? open : null;
   const openMs = open ? focusMs(open.events, now) : 0;
   const credited = useMemo(() => creditedSpans(finished), [finished]);
-  const byDay = useMemo(() => focusByDay(finished), [finished]);
+  const byDay = useMemo(() => focusByDay(finished, undefined, credited), [finished, credited]);
   const dayMs = (d: string) => (byDay.get(d) ?? 0) + (open && dayKey(open.events[0]!.at) === d ? openMs : 0);
   const todayMs = dayMs(today);
   // A running session counts as it goes (up to 3 hours until it is checked), so the level moves while Dan works.
   // XP is earned per focused minute, so the totals only need a new "now" once a minute.
   // Working them out every second blocked the page long enough to stall the animations.
   const minute = Math.floor(now / 60_000) * 60_000;
-  const counted = useMemo(() => {
-    const live = open ? liveSession(open, minute) : null;
-    return live ? [...finished, live] : finished;
-  }, [finished, open, minute]);
-  const xpInputs = useMemo(
-    () => [counted, new Map((academy?.papers ?? []).map((p) => [p.id, p])), academy?.attempts ?? [], blocks] as const,
-    [counted, academy, blocks],
-  );
+  const live = useMemo(() => (open ? liveSession(open, minute) : null), [open, minute]);
   // Titles, quests and achievements (D-054); quest rewards count towards the level. Their screens are ChatGPT's to design.
-  const prog = useMemo(() => progression({
-    sessions: counted, papers: academy?.papers ?? [], attempts: academy?.attempts ?? [], blocks, quests: choices.quests,
-    exams: academy?.exams ?? [], athlete: athlete?.events ?? [], todos, worn: choices.worn, now: minute,
-  }), [counted, academy, blocks, choices, athlete, todos, minute]);
-  // Quest, Athlete and to-do gains (D-054, D-055, D-065) on top of focus, papers and plans.
-  const questXp = useMemo(() => prog.ledger.filter((g) => g.source === "quest" || g.source === "athlete" || g.source === "todo"), [prog]);
-  const xpParts = useMemo(() => xpTotals(...xpInputs, questXp), [xpInputs, questXp]);
-  const xpToday = useMemo(() => xpBetween(prog.ledger, londonInstant(today, 0)), [prog, today]);
+  const prog = useMemo(() => academy && athlete && progressOf({
+    sessions, papers: academy.papers, attempts: academy.attempts, exams: academy.exams, blocks, athlete: athlete.events, todos, choices,
+  }, live ? minute : Math.max(minute, Date.now()), live), [sessions, academy, blocks, choices, athlete, todos, minute, live]);
+  // The ledger already holds every gain (D-054, D-055, D-065); time still to be checked isn't one yet.
+  const held = useMemo(() => heldXp(live ? [...finished, live] : finished), [finished, live]);
+  const xpParts = useMemo(() => ledgerTotals(prog?.ledger ?? [], held), [prog, held]);
+  const xpToday = useMemo(() => xpBetween(prog?.ledger ?? [], londonInstant(today, 0)), [prog, today]);
   const xp = xpParts.total;
   const level = levelFor(xp);
   const fraction = level.into / level.cost;
@@ -342,7 +337,7 @@ export function Cockpit() {
   };
   const clockNow = showClock(minuteOfDay(now));
 
-  if (!loaded) return <Loading />;
+  if (!loaded || !prog) return <Loading />;
 
   const winFrom = londonInstant(today, 0);
   const winTo = londonInstant(addDays(today, 1), 0);

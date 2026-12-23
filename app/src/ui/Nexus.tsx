@@ -1,6 +1,7 @@
 import { reducedMotion } from "../motion";
 import { NexusHud, warmHud } from "./NexusHud";
 import { orbReady, warmOrb } from "./orbEngine";
+import { prepare } from "../idle";
 import { useWake } from "./NexusSettings";
 import { motion } from "./motionBudget";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
@@ -120,8 +121,9 @@ export function Nexus() {
   useEffect(()=>{
     // Prepared while the app is idle, so opening Nexus has nothing left to load.
     const cancel=warmOrb();
-    const timer=setTimeout(()=>{if(!document.querySelector("dialog.nx[open]"))void warmHud();},4000);
-    return ()=>{cancel();clearTimeout(timer);};
+    // Not waited for: it may be asking Google for today's events.
+    const forget=prepare(()=>{if(!document.querySelector("dialog.nx[open]"))void warmHud();});
+    return ()=>{cancel();forget();};
   },[]);
   const [phase,setPhase]=useState<Phase>("Ready");
   const [input,setInput]=useState("");

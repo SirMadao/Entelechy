@@ -24,19 +24,21 @@ export function useNow(ms = 1000): number {
  * Calls `fn` when this device has records it did not have at the last call,
  * whether a sync brought them or they were written here (by another screen, tab
  * or Nexus), so it works offline too. Records are only ever added, so the same
- * number means nothing changed and no screen rereads for nothing.
+ * number means nothing changed and no screen rereads for nothing. The first call
+ * comes from a count of its own, because a live query waits for a timer to start.
  */
 export function onNewRecords(fn: () => void): () => void {
   let seen: number | null = null;
-  const sub = liveQuery(() => db.records.count()).subscribe({
-    next: (n) => {
-      if (n === seen) return;
-      seen = n;
-      fn();
-    },
-    error: (err) => console.error("Could not watch for new records", err),
-  });
-  return () => sub.unsubscribe();
+  let live = true;
+  const count = (n: number) => {
+    if (!live || n === seen) return;
+    seen = n;
+    fn();
+  };
+  const failed = (err: unknown) => console.error("Could not watch for new records", err);
+  db.records.count().then((n) => { if (seen === null) count(n); }, failed);
+  const sub = liveQuery(() => db.records.count()).subscribe({ next: count, error: failed });
+  return () => { live = false; sub.unsubscribe(); };
 }
 
 export function useSyncStatus(): SyncStatus {

@@ -2,16 +2,12 @@
 import { foldActivities, foldBlocks, type ActivityBody, type ActivityList, type BlockBody, type BlockView } from "../../../shared/src/chronos";
 import { foldTemplate, missingActivities, parseWeekFile, resolveWeek, type Slot } from "../../../shared/src/week-template";
 import { newId } from "../../../shared/src/ids";
-import { byKind, type EntelechyDb } from "./db";
+import { folded, type EntelechyDb } from "./db";
 import { write } from "./write";
 
-export async function loadBlocks(db: EntelechyDb): Promise<BlockView[]> {
-  return foldBlocks(await byKind(db, ["block.create", "block.edit", "block.delete", "activity.create", "activity.edit"]));
-}
+export const loadBlocks: (db: EntelechyDb) => Promise<BlockView[]> = folded(["block.create", "block.edit", "block.delete", "activity.create", "activity.edit"], foldBlocks);
 
-export async function loadActivities(db: EntelechyDb): Promise<ActivityList> {
-  return foldActivities(await byKind(db, ["activity.create", "activity.edit", "activity.delete"]));
-}
+export const loadActivities: (db: EntelechyDb) => Promise<ActivityList> = folded(["activity.create", "activity.edit", "activity.delete"], foldActivities);
 
 /** `id` is made by the caller, so the new block can be selected straight away. */
 export async function createBlock(db: EntelechyDb, id: string, body: BlockBody, now = Date.now()): Promise<void> {
@@ -54,9 +50,7 @@ export async function editActivity(db: EntelechyDb, id: string, body: ActivityBo
 }
 
 
-export async function loadTemplate(db: EntelechyDb): Promise<Slot[][]> {
-  return foldTemplate(await byKind(db, ["template.day", "activity.create", "activity.edit"]));
-}
+export const loadTemplate: (db: EntelechyDb) => Promise<Slot[][]> = folded(["template.day", "activity.create", "activity.edit"], foldTemplate);
 
 /** Saves one weekday of the weekly routine (D-068). */
 export async function saveTemplateDay(db: EntelechyDb, dow: number, slots: Slot[], now = Date.now()): Promise<void> {

@@ -4,6 +4,7 @@ import { NexusSettings } from "./ui/NexusSettings";
 import { lazy, Suspense } from "react";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { loadModule } from "./update";
+import { prepare } from "./idle";
 import { Odyssey } from "./ui/Odyssey";
 import { useEffect } from "react";
 import { db, sync } from "./state";
@@ -29,8 +30,6 @@ const observatory = () => import("./ui/Observatory");
 const Observatory = lazy(() => loadModule(observatory));
 const skills = () => import("./ui/Skills");
 const Skills = lazy(() => loadModule(skills));
-/** Fetch these soon after opening, so they also open offline and after an update replaces their files. */
-const PRELOAD_MS = 4000;
 
 export function App() {
   const route = useRoute();
@@ -38,10 +37,8 @@ export function App() {
   useEffect(watchAlerts, []);
   useEffect(watchRounds, []);
   useEffect(() => sync.start(), []);
-  useEffect(() => {
-    const timer = setTimeout(() => { for (const load of [athlete, observatory, athena, skills]) void load().catch(() => undefined); }, PRELOAD_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  // Fetched soon after opening, one by one, so they also open offline and after an update replaces their files.
+  useEffect(() => prepare(athlete, observatory, athena, skills), []);
   useEffect(() => {
     void navigator.storage?.persist?.();
     db.open().catch((err) => console.error("Could not open the device database", err));

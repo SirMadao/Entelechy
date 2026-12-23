@@ -2,12 +2,10 @@
 import { newId } from "../../../shared/src/ids";
 import { foldTodos, type Todo, type TodoBody } from "../../../shared/src/todos";
 import { editBlock, loadBlocks } from "./chronos";
-import { byKind, type EntelechyDb } from "./db";
+import { folded, type EntelechyDb } from "./db";
 import { write } from "./write";
 
-export async function loadTodos(db: EntelechyDb): Promise<Todo[]> {
-  return foldTodos(await byKind(db, ["todo.create", "todo.edit", "todo.tick", "todo.delete"]));
-}
+export const loadTodos: (db: EntelechyDb) => Promise<Todo[]> = folded(["todo.create", "todo.edit", "todo.tick", "todo.delete"], foldTodos);
 
 export async function createTodo(db: EntelechyDb, body: TodoBody, now = Date.now()): Promise<string> {
   const id = newId(now);

@@ -8,8 +8,7 @@ import { loadActivities, loadBlocks } from "../db/chronos";
 import { loadTodos } from "../db/todos";
 import { loadAcademy } from "../db/academy";
 import { loadAthlete } from "../db/athlete";
-import { loadProgressionChoices } from "../db/progression";
-import { progression } from "../../../shared/src/progression";
+import { loadProgressionChoices, progressOf } from "../db/progression";
 import { dayKey } from "../../../shared/src/day";
 import { blocksOnDay, blockTitle, londonInstant, addDays } from "../../../shared/src/chronos";
 import { SUBJECTS, subject } from "../../../shared/src/academy/subjects";
@@ -23,8 +22,7 @@ async function snapshot(){
     loadSessions(db),loadActivities(db),loadBlocks(db),loadAcademy(db),loadAthlete(db),loadProgressionChoices(db),loadTodos(db)
   ]);
   const {papers,attempts,exams,ticks}=academy;
-  const prog=progression({sessions:sessions.filter(s=>!s.discarded && s.state==="finished"),
-    papers,attempts,exams,athlete:athlete.events,todos,blocks,...choices,now});
+  const prog=progressOf({sessions,papers,attempts,exams,athlete:athlete.events,todos,blocks,choices},now);
   const quest=prog.quests.find(q=>q.state==="active");
   const exam=exams.filter(e=>e.day && e.day>=today).sort((a,b)=>a.day!.localeCompare(b.day!))[0];
   const spec=(exam && subject(exam.subject)) || SUBJECTS[0]!;
