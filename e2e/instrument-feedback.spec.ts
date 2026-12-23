@@ -50,3 +50,12 @@ test("the cockpit rim turns steadily and pointing at the reactor never jolts its
   await page.locator(".badge").hover();
   await expect(rim).toHaveCSS("animation-name", "spin");
 });
+
+test("Sanctuary turns the outer ring once with a steady idle readout", async ({ page }) => {
+  await page.goto("/#/sanctuary");
+  const rim = page.locator(".dial .spin.reverse");
+  await moving(rim);
+  await expect(rim).toHaveCSS("animation-duration", "56s");
+  await expect(rim).toHaveCSS("animation-iteration-count", "1");
+  await expect(page.locator(".dial-time")).toHaveCSS("transform", "none");
+});

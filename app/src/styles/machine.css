@@ -137,10 +137,9 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   /* The Sanctuary dial sweeps once and rests. Starting the timer powers it up;
      after the first turn only the sweep keeps going, for hours if need be. */
   & .dial .servo-jaws { transform-origin: center; }
-  & .shell .dial .hud-second { animation-iteration-count: 1; }
-  & .dial .spin.reverse { animation-duration: 24s; animation-iteration-count: 1; animation-play-state: paused; }
-  & .focus[data-running=true] .hud-second { animation-iteration-count: infinite; }
-  & .focus[data-running=true] .dial .spin.reverse { animation-play-state: running; }
+  & .shell .dial .hud-second { animation-iteration-count: 1; animation-play-state: paused; }
+  & .dial .spin.reverse { animation-duration: 56s; animation-iteration-count: 1; }
+  & .focus[data-running=true] .hud-second { animation-play-state: running; animation-iteration-count: infinite; }
   & .focus[data-running=true] .servo-jaws { animation: servo-turn 8s 3; }
   & .shell .focus[data-running=true] .dial-light { animation-iteration-count: 6; }
 
