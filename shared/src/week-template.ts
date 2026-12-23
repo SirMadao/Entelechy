@@ -130,10 +130,12 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 const KINDS = ["revision", "paper", "practice", "other"];
 
 /** Reads a routine file. Throws, in plain words, on the first thing wrong: a file loads whole or not at all. */
-export function parseWeekFile(text: string): WeekFile {
+export function parseWeekFile(text: string, fileName = "That"): WeekFile {
+  // Names the file, because the wrong one is easily picked from a folder of downloads.
+  const notRoutine = `${fileName} is not a routine file. Choose the .json file made for your week.`;
   let raw: unknown;
-  try { raw = JSON.parse(text); } catch { throw new Error("That is not a routine file."); }
-  if (!isObject(raw) || raw.format !== WEEK_FILE || raw.version !== 1 || !Array.isArray(raw.days) || !Array.isArray(raw.activities)) throw new Error("That is not a routine file.");
+  try { raw = JSON.parse(text); } catch { throw new Error(notRoutine); }
+  if (!isObject(raw) || raw.format !== WEEK_FILE || raw.version !== 1 || !Array.isArray(raw.days) || !Array.isArray(raw.activities)) throw new Error(notRoutine);
   const activities = raw.activities.map((a: unknown): ActivityBody => {
     if (!isObject(a) || !isTrimmed(a.name, MAX_ACTIVITY_NAME) || !a.name || typeof a.colour !== "string" || !/^#[0-9a-f]{6}$/.test(a.colour)
       || !KINDS.includes(a.kind as string) || !Number.isInteger(a.defaultMin) || (a.defaultMin as number) < 1 || (a.defaultMin as number) > 1440) throw new Error("The routine file has a bad activity.");

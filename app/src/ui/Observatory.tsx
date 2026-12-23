@@ -48,6 +48,9 @@ const weekText = (monday: string, month: "short" | "long" = "short") => {
   return monday.slice(0, 7) === sunday.slice(0, 7) ? `${Number(monday.slice(8))}–${end}` : `${date(monday, { day: "numeric", month })} – ${end}`;
 };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Dan can page back, so the wording follows the week on show. */
+const thatWeek = (o: Figures) => (o.current ? "this week" : "that week");
+const weekSide = (o: Figures) => (o.current ? "This week so far" : "That week");
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
@@ -176,7 +179,7 @@ function Overview({ o, input }: { o: Figures; input: ObservatoryInput }) {
         <p>Other commitments may differ on those days.</p>
         <CompareBars c={c} />
         <p className="obs-note">Average daily study · {plural(c.trained.days + c.rest.days, "day")} with study logged</p>
-        <Go text="Compare this week’s study." href={linkTo("body")} go="Compare days" />
+        <Go text={`Compare ${thatWeek(o)}’s study.`} href={linkTo("body")} go="Compare days" />
       </Panel>,
     );
   } else thin.push({ ...bodyThin(o), title: "Body" });
@@ -219,7 +222,7 @@ function Study({ o, onPaper }: { o: Figures; onPaper: (key: string) => void }) {
             <p className="obs-note">{p.scores.length} timed papers.{skippedNote(p)}</p>
           </>}
         </Panel>
-        <Panel title="Revision by subject" side={o.current ? "This week so far" : "This week"}>
+        <Panel title="Revision by subject" side={weekSide(o)}>
           {revision.ms <= 0 ? <Thin row={{ title: "Revision hours", note: "None logged", text: "Use the timer for revision or a past paper to see hours here.", href: "#/sanctuary", go: "Open Sanctuary" }} /> : <>
             <div className="obs-figure"><strong className="cyan">{hours(revision.ms)}</strong><span>{plural(revision.sessions, "study session")}</span></div>
             <Bars label="Study by subject" rows={revision.rows.map((r, i) => ({ label: r.subject ?? "Unassigned", share: r.ms / max, value: hours(r.ms), tone: r.subject ? tones[i % 3]! : "dim" }))} />
@@ -246,7 +249,7 @@ function Focus({ o }: { o: Figures }) {
   const planRow: ThinRow = { title: "Planned and actual", note: "No planned blocks", text: "Set a focus block to compare your plan with recorded time.", href: "#/chronos", go: "Plan a block" };
   if (!hasPlan(o) && !f.busiest) {
     return <div className="obs-grid"><ThinPanel title="Focus" rows={[
-      { title: "Daily focus", note: `${hours(f.ms)} logged`, text: f.sessions ? `${plural(f.sessions, "session")} on ${plural(f.loggedDays, "day")}. The other days have no entries.` : "No focus sessions this week.", href: "#/sanctuary", go: "View sessions" },
+      { title: "Daily focus", note: `${hours(f.ms)} logged`, text: f.sessions ? `${plural(f.sessions, "session")} on ${plural(f.loggedDays, "day")}. The other days have no entries.` : `No focus sessions ${thatWeek(o)}.`, href: "#/sanctuary", go: "View sessions" },
       timeThin(o), planRow,
     ]} /></div>;
   }
@@ -277,7 +280,7 @@ function Focus({ o }: { o: Figures }) {
           <p className="obs-note">Each row covers two hours.{quiet}</p>
         </>}
       </Panel>
-      <Panel wide title="This week’s plan">
+      <Panel wide title={`${capital(thatWeek(o))}’s plan`}>
         {!hasPlan(o) ? <Thin row={planRow} /> : <>
           <h3>{names.length ? `${listOf(names)} reached your planned hours.` : "No day reached its planned hours."}</h3>
           <p>{names.length} of {plural(plannedDays, "daily total")} reached. Matching totals don’t show whether you followed the planned times.</p>
@@ -298,7 +301,7 @@ function Body({ o }: { o: Figures }) {
   const football = o.focus.days.filter((d, i) => b.rows[3]!.days[i] && d.studyMs > 0 && d !== best)[0];
   return (
     <div className="obs-grid">
-      <Panel title="Training log" side={o.current ? "This week so far" : "This week"}>
+      <Panel title="Training log" side={weekSide(o)}>
         <div className="obs-figures">
           <div><strong className="cyan" data-testid="training-days">{b.trainingDays}</strong><span>{b.trainingDays === 1 ? "Training day" : "Training days"}</span></div>
           <div><strong className="green">{plural(b.stretchStreak, "day")}</strong><span>Stretch streak</span></div>
@@ -325,13 +328,13 @@ function Body({ o }: { o: Figures }) {
           <p className="obs-note">Different schedules may explain some of the gap. This comparison cannot tell you why.</p>
         </>}
       </Panel>
-      <Panel wide title="Study this week" side={plural(o.focus.days.filter((d) => d.studyMs > 0).length, "study day")}>
+      <Panel wide title={`Study ${thatWeek(o)}`} side={plural(o.focus.days.filter((d) => d.studyMs > 0).length, "study day")}>
         {best.studyMs <= 0 ? <Thin row={{ title: "Study by day", note: "None logged", text: "Use the timer for revision to compare your days.", href: "#/sanctuary", go: "Open Sanctuary" }} /> : (
           <div className="obs-split">
             <div>
               <h3>{longDay(best.day)} had the most study time.</h3>
               <p>You logged {hours(best.studyMs)} on {longDay(best.day)}.{football ? ` ${longDay(football.day)} included football and ${hours(football.studyMs)} of study.` : ""}</p>
-              <Go text="Check next week’s fixtures." href={`#/chronos?day=${addDays(o.monday, 7)}`} go="Open Chronos" />
+              <Go text={o.current ? "Check next week’s fixtures." : "See the week after in Chronos."} href={`#/chronos?day=${addDays(o.monday, 7)}`} go="Open Chronos" />
             </div>
             <WeekColumns label="Study each day" training days={o.focus.days.map((d) => ({ name: d.name, ms: d.studyMs, future: d.future, tone: d.trained ? "cyan" : "violet" }))} />
           </div>
@@ -400,11 +403,11 @@ function Weekly({ o, input, data, now }: { o: Figures; input: ObservatoryInput; 
       <div className="obs-grid">
         <Panel title="What went well" side={rise ? `${rise.paper.subject} · ${plural(rise.paper.scores.length, "timed paper")}` : undefined}>
           {rise ? <>
-            <h3>Your {rise.paper.name} score rose from {rise.before.pct}% to {rise.after.pct}% this week.</h3>
+            <h3>Your {rise.paper.name} score rose from {rise.before.pct}% to {rise.after.pct}% {thatWeek(o)}.</h3>
             <ScoreLine p={rise.paper} />
             <p className="obs-note">{rise.before.available === rise.after.available ? `The two latest papers were each marked out of ${rise.after.available}.` : `The two latest papers were marked out of ${rise.before.available} and ${rise.after.available}.`}{skippedNote(rise.paper)}</p>
           </> : good ? <><h3>{good.head}</h3><p>{good.text}</p></>
-            : <Thin row={{ title: "Nothing logged yet", note: "No records this week", text: "Focus, papers and training all count here.", href: "#/sanctuary", go: "Open Sanctuary" }} />}
+            : <Thin row={{ title: "Nothing logged yet", note: `No records ${thatWeek(o)}`, text: "Focus, papers and training all count here.", href: "#/sanctuary", go: "Open Sanctuary" }} />}
         </Panel>
         <Panel title="Focus against plan" side={`${plural(f.loggedDays, "day")} · ${plural(f.sessions, "session")}`}>
           {!hasPlan(o) ? <Thin row={{ title: "Planned focus", note: "No planned blocks", text: f.ms ? `There is no plan to compare with your ${hours(f.ms)} of focus.` : "Plan a block to compare it with your focus.", href: "#/chronos", go: "Open Chronos" }} /> : <>

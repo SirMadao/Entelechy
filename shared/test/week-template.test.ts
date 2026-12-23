@@ -77,6 +77,7 @@ describe("routine files", () => {
   it("refuses a file with anything wrong in it", () => {
     const bad = (change: object) => () => parseWeekFile(JSON.stringify({ ...good, ...change }));
     expect(() => parseWeekFile("hello")).toThrow("not a routine file");
+    expect(() => parseWeekFile("{}", "backup.json")).toThrow("backup.json is not a routine file");
     expect(bad({ format: "x" })).toThrow("not a routine file");
     expect(bad({ days: [...good.days, ...good.days] })).toThrow("bad day");
     expect(bad({ days: [{ dow: 0, slots: [{ start: "9am", end: "10:00", title: "A" }] }] })).toThrow("Monday");

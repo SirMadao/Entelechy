@@ -28,7 +28,7 @@ describe("weekly review", () => {
   it("adds up focus by day, splits practice out and compares with this time last week", () => {
     const r = review({ sessions: [
       session("a", at(0, 18 * H), 60), session("b", at(0, 20 * H), 30, CHESS), session("c", at(2, 18 * H), 45),
-      session("last", at(-7, 18 * H), 50),
+      session("last", at(-7, 18 * H), 50), session("gym", at(3, 7 * H), 60, GYM), session("last-gym", at(-6, 7 * H), 60, GYM), // Timed, but not focus.
       session("last-later", at(-1, 20 * H), 90), // Sunday evening last week, after 18:30: not compared yet.
     ] });
     expect(r.focus.studyMs / 60_000).toBe(105);

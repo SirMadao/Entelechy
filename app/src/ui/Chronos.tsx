@@ -19,7 +19,7 @@ import {
 import { dayKey } from "../../../shared/src/day";
 import { newId } from "../../../shared/src/ids";
 import { readChronosLink, type Idea } from "../../../shared/src/ideas";
-import { createActivity, createBlock, deleteActivity, deleteBlock, editActivity, editBlock, loadActivities, loadBlocks } from "../db/chronos";
+import { createActivity, createBlock, createBlocks, deleteActivity, deleteBlock, deleteBlocks, editActivity, editBlock, loadActivities, loadBlocks } from "../db/chronos";
 import { getMeta, setMeta } from "../db/write";
 import {
   CONNECT_RESULT, connectGoogle, deleteEvent, disconnectGoogle, googleStatus, listEvents, mirrorGoogle, updateEvent, type CalEvent, type GoogleStatus,
@@ -490,13 +490,14 @@ export function Chronos() {
     const mine = (await loadBlocks(db)).filter((b) => !b.deleted);
     // Google's copies of deleted blocks are about to go, so only events that are not Entelechy's count as busy.
     const events = connected ? (await listEvents(from, to)).filter((e) => !e.allDay && !e.blockId) : [];
-    const made: string[] = [];
+    const made: { id: string; body: BlockBody }[] = [];
     let clashes = 0;
     for (const d of days) {
       const plan = planDay(template[dowOf(d)]!, d, [...mine, ...events], Date.now());
       clashes += plan.clashes;
-      for (const body of plan.blocks) { const id = newId(); await createBlock(db, id, body); made.push(id); }
+      for (const body of plan.blocks) made.push({ id: newId(), body });
     }
+    if (made.length) await createBlocks(db, made);
     await refresh();
     const left = clashes ? ` ${clashes} left out because something is already there.` : "";
     if (!made.length) { notify(clashes ? `Nothing added.${left}` : "Nothing left to add: those slots have passed."); return; }
@@ -505,7 +506,7 @@ export function Chronos() {
       message,
       undo: () => {
         setToast(null);
-        void (async () => { for (const id of made) await deleteBlock(db, id); await refresh(); if (connected) await toGoogle(); else sync.soon(); })().catch(fail);
+        void (async () => { await deleteBlocks(db, made.map((b) => b.id)); await refresh(); if (connected) await toGoogle(); else sync.soon(); })().catch(fail);
       },
     });
     if (connected) void toGoogle().then((problem) => { if (problem) setGError((e) => e ?? problem); });

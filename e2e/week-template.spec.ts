@@ -47,6 +47,8 @@ test("a routine file loads, is edited, and is copied onto the plan once", async 
   await expect(page.locator(".toast")).toContainText("2 blocks added from your routine.");
   await expect(page.getByRole("button", { name: /Revision · AQA Maths.*18:00 – 18:50/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Pottery.*20:00 – 20:40/ })).toBeVisible();
+  const undo = (await page.getByRole("button", { name: "Undo", exact: true }).boundingBox())!;
+  expect(undo.width, "Undo reads across, not one letter a line").toBeGreaterThan(undo.height);
   await panel.getByRole("button", { name: /^Copy Wed,? 14 Apr$/ }).click();
   await expect(page.locator(".toast")).toContainText("Nothing added. 2 left out");
   await panel.getByRole("button", { name: "Copy the rest of the week" }).click();
@@ -62,6 +64,6 @@ test("a file with a mistake changes nothing and says what is wrong", async ({ pa
   await page.goto("/#/chronos");
   const panel = page.locator(".week-template");
   await panel.getByLabel("Routine file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
-  await expect(panel.getByRole("alert")).toHaveText("That is not a routine file.");
+  await expect(panel.getByRole("alert")).toHaveText("x.json is not a routine file. Choose the .json file made for your week.");
   await expect(panel.getByText("Your ideal week goes here.")).toBeVisible();
 });
