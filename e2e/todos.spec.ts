@@ -97,3 +97,17 @@ test("a long list scrolls inside its panel instead of covering the footer", asyn
   for (let i = 1; i <= 8; i++) await addTodo(page, `Task number ${i}`);
   await expect.poll(spill).toBeLessThanOrEqual(1);
 });
+
+test("a to-do can be added from Cockpit", async ({ page }) => {
+  await page.clock.install({ time: T });
+  await page.goto("/#/cockpit");
+  const panel = page.locator(".todos-today");
+  await expect(panel).toContainText("No to-dos for today.");
+  await panel.getByLabel("New to-do for Today").fill("Print papers");
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("checkbox", { name: "Print papers" })).toBeVisible();
+  await expect(panel.getByLabel("New to-do for Today")).toHaveValue("");
+  await page.goto("/#/chronos");
+  await page.getByRole("tab", { name: "Today" }).click();
+  await expect(row(page, "Print papers")).toBeVisible();
+});

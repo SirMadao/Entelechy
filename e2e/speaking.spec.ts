@@ -81,6 +81,16 @@ test("a recorded talk gets feedback in Dan's own words, and three show strengths
   await expect(page.getByRole("region", { name: "Strengths", exact: true })).toContainText("Strong in 3 of 3");
   await expect(page.getByRole("region", { name: "Weaknesses", exact: true })).toContainText("Storytelling");
   await tidy(page, "traits");
+
+  // A talk's own page can be edited, and leads to the one before.
+  await page.getByRole("link", { name: "See the feedback" }).click();
+  await expect(page.getByRole("link", { name: "Newer talk" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit talk" }).click();
+  await dialog(page).getByLabel("What was it about?").fill("Why all maps lie");
+  await dialog(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".sk-hero h3")).toHaveText("Why all maps lie");
+  await page.getByRole("link", { name: "Older talk" }).click();
+  await expect(page.locator(".sk-hero h3")).toHaveText("The last bus");
 });
 
 test("a failure keeps what was paid for, and a talk can be kept to this device", async ({ page }) => {

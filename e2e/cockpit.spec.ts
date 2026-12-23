@@ -78,3 +78,41 @@ test("gym time on the timer is shown apart from study", async ({ page }) => {
   await expect(summary).toContainText("Study20 min");
   await expect(summary).toContainText("Other65 min");
 });
+
+test("a study or practice block on now starts from Cockpit, for the time it has left", async ({ page }) => {
+  await page.addInitScript(() => { window.open = (() => null) as typeof window.open; });
+  await page.clock.install({ time: T });
+  await page.goto("/#/chronos");
+  await page.getByRole("option", { name: /Chess/ }).click();
+  await page.getByLabel("Start").fill("16:15");
+  await page.getByRole("button", { name: "Save block" }).click();
+  await expect(page.locator(".toast")).toContainText("saved");
+  await page.goto("/#/cockpit");
+  // Sanctuary has it chosen already, unless Dan came to choose something else.
+  await page.goto("/#/sanctuary");
+  await expect(page.locator(".activity-picker")).toHaveText("Activity · Chess");
+  await page.goto("/#/cockpit");
+  const bar = page.locator(".session-bar");
+  await bar.getByRole("link", { name: "Choose an activity" }).click();
+  await expect(page.locator(".activity-picker")).toHaveText("Choose a subject");
+  await page.goto("/#/cockpit");
+  await bar.getByRole("button", { name: "Start Chess, 13 min" }).click();
+  await expect(bar).toContainText("Active session");
+  await expect(bar).toContainText("/ 13 min");
+  await bar.getByRole("button", { name: "End" }).click();
+  await expect(bar.getByRole("button", { name: /^Start Chess/ })).toBeVisible();
+});
+
+test("a topic can be ticked as revised on Cockpit, and unticked", async ({ page }) => {
+  await page.clock.install({ time: T });
+  await page.goto("/#/cockpit");
+  const academy = page.locator(".acad");
+  const first = academy.getByRole("button", { name: /^Mark .* revised today$/ }).first();
+  const topic = (await first.getAttribute("aria-label"))!.slice(5, -14);
+  await first.click();
+  await expect(academy).toContainText("Revised today");
+  await expect(academy.getByRole("button", { name: `Mark ${topic} revised today` })).toHaveCount(0);
+  await academy.getByRole("button", { name: `Undo: revised ${topic} today` }).click();
+  await expect(academy.getByRole("button", { name: `Mark ${topic} revised today` })).toBeVisible();
+  await expect(academy).not.toContainText("Revised today");
+});

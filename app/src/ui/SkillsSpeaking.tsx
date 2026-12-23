@@ -12,7 +12,8 @@ const length = (s: number) => (s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min$
 
 export function SpeakingPage({ sk, q }: { sk: Sk; q: URLSearchParams }) {
   const talk = q.get("talk");
-  return talk ? <TalkPage key={talk} sk={sk} id={talk} /> : <Talks sk={sk} q={q} />;
+  const [editing, setEditing] = useState<Talk | null>(null);
+  return talk ? <><TalkPage key={talk} sk={sk} id={talk} onEdit={setEditing} />{editing && <TalkDialog sk={sk} talk={editing} seconds={0} onClose={() => setEditing(null)} />}</> : <Talks sk={sk} q={q} />;
 }
 
 function Talks({ sk, q }: { sk: Sk; q: URLSearchParams }) {
@@ -64,7 +65,7 @@ function TalkDialog({ sk, talk, seconds: timed, onClose }: { sk: Sk; talk: Talk 
   const seconds = Number.isInteger(m) && Number.isInteger(s) && m >= 0 && m <= 239 && s >= 0 && s < 60 ? m * 60 + s : 0;
   return <FormDialog title={talk ? "Edit talk" : "Log a talk"} ready={!!title.trim() && seconds > 0 && score !== null && !!on && on <= sk.today} onClose={onClose}
     save={() => sk.run(() => saveSkill(db, "talk.set", { title: title.trim(), on, seconds, score: score!, improve: improve.trim(), line: line.trim() }, talk?.id))}
-    remove={talk ? { text: "Delete talk", ask: `Delete ${talk.title}? Its feedback goes too, and any recording on this device.`, go: async () => { const ok = await sk.run(() => deleteSkill(db, talk.id)); if (ok) await deleteRecording(talk.id); return ok; } } : undefined}>
+    remove={talk ? { text: "Delete talk", ask: `Delete ${talk.title}? Its feedback goes too, and any recording on this device.`, go: async () => { const ok = await sk.run(() => deleteSkill(db, talk.id)); if (ok) { await deleteRecording(talk.id); location.hash = hrefs.skill("speaking"); } return ok; } } : undefined}>
     <label>What was it about?<input autoFocus={!talk} maxLength={MAX_TITLE} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
     <div className="sk-fields"><label>Minutes<input inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} /></label><label>Seconds<input inputMode="numeric" value={sec} onChange={(e) => setSec(e.target.value)} /></label>
       <label>Date<input type="date" max={sk.today} value={on} onChange={(e) => setOn(e.target.value)} /></label></div>

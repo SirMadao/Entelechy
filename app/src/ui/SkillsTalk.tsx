@@ -119,7 +119,7 @@ function Points({ sk, points, steps, onPlay }: { sk: Sk; points: Point[]; steps?
   </li>)}</ol>;
 }
 
-export function TalkPage({ sk, id }: { sk: Sk; id: string }) {
+export function TalkPage({ sk, id, onEdit }: { sk: Sk; id: string; onEdit: (talk: Talk) => void }) {
   const talk = sk.talks.find((t) => t.id === id);
   const feedback = sk.feedback.get(id);
   const recording = useMedia().find((m) => m.kind === "talk" && m.owner === id);
@@ -130,6 +130,7 @@ export function TalkPage({ sk, id }: { sk: Sk; id: string }) {
   const bar = <div className="sk-bar"><a className="button" href={hrefs.skill("speaking")}>Back to talks</a><a className="button" href={hrefs.plan("speaking")}>View plan and tests</a></div>;
   if (!talk) return <>{bar}<Panel title="Talk not found"><h3>This talk isn’t here.</h3><p className="muted">It may have been deleted, or this device hasn’t synced it yet.</p></Panel></>;
 
+  const place = sk.talks.indexOf(talk), older = sk.talks[place - 1], newer = sk.talks[place + 1];
   const play = recording && url ? (at: number) => { const a = audio.current; if (!a) return; a.currentTime = Math.max(0, at - 0.3); void a.play().catch(() => undefined); } : null;
   const ask = () => void getFeedback(talk, goalFor(sk.talks, id), feedback);
   const busy = !!progress && progress.stage !== "failed";
@@ -137,7 +138,10 @@ export function TalkPage({ sk, id }: { sk: Sk; id: string }) {
   const good = [...(feedback?.review?.good ?? []), ...(counted?.good ?? [])], improve = [...(feedback?.review?.improve ?? []), ...(counted?.improve ?? [])];
   return <>
     {bar}
-    <Hero skill="speaking" cap={`Talk · ${monthDay(talk.on)}`} title={talk.title} acts={recording && url ? <audio ref={audio} className="tk-audio" controls src={url} onLoadedMetadata={(e) => fixLength(e.currentTarget)} /> : <p className="muted">The recording isn’t on this device.</p>}>
+    <Hero skill="speaking" cap={`Talk · ${monthDay(talk.on)}`} title={talk.title} acts={<>
+      {recording && url ? <audio ref={audio} className="tk-audio" controls src={url} onLoadedMetadata={(e) => fixLength(e.currentTarget)} /> : <p className="muted tk-nosound">The recording isn’t on this device.</p>}
+      <button onClick={() => onEdit(talk)}>Edit talk</button>
+      {older && <a className="button" href={hrefs.talk(older.id)}>Older talk</a>}{newer && <a className="button" href={hrefs.talk(newer.id)}>Newer talk</a>}</>}>
       {clock(talk.seconds)} long · You gave it {talk.score}/10</Hero>
     {busy && <div className="panel tk-status" role="status"><strong>{progress.stage === "words" ? "Turning your talk into text" : "Reading what you said"}</strong><p className="muted">This usually takes under a minute. You can leave this page.</p></div>}
     {progress?.stage === "failed" && <div className="panel tk-status"><p className="error" role="alert">{progress.problem}</p>{(feedback || recording) && <div className="acts"><button onClick={ask}>Try again</button></div>}</div>}
@@ -210,7 +214,8 @@ export function TalkRadar({ sk }: { sk: Sk }) {
       <div aria-live="polite">
         <p className="sk-cap">{AREA_INFO[at.area].name}</p>
         <div className="tk-radar-mark"><strong data-mark={at.mark}>{at.mark ? MARK_WORD[at.mark] : "Not marked yet"}</strong><Marks marks={at.marks} /></div>
-        {at.mark ? said && <><p>{said.point.text}</p><p className="muted">From <a href={hrefs.talk(said.talk.id)}>{said.talk.title}</a></p></>
+        {at.mark ? said ? <><p>{said.point.text}</p><p className="muted">From <a href={hrefs.talk(said.talk.id)}>{said.talk.title}</a></p></>
+          : <p>{at.marks.length === 1 ? "This was marked in one talk" : `This was marked in ${at.marks.length} talks`}, with no comment written about it.</p>
           : <p>{at.area === "story" ? "Tell a short story in your next talk and it will be marked." : "Your next talk with feedback will fill this in."}</p>}
         {at.mark !== "strong" && <StepLink sk={sk} area={at.area} />}
         <p className="muted tk-radar-note">The inner ring is weak, the middle is OK and the edge is strong. Tap an area to see why.{of < TALKS_NEEDED && " It settles after three talks."}</p>

@@ -25,6 +25,7 @@ export function ChessPage({ sk }: { sk: Sk; q: URLSearchParams }) {
   const change = now && first ? now.rating - first.rating : 0;
   const mistakes = mistakeCounts(sk.games), reviewed = mistakes.reduce((n, m) => n + m.games, 0);
   const drill = nextDrill(sk.games);
+  const latest = sk.games.filter((g) => g.result).at(-1), untagged = latest && !latest.mistake ? latest : null;
   const week = sk.puzzles.filter((p) => mondayOf(p.on) === mondayOf(sk.today));
   const solved = week.reduce((n, p) => n + p.solved, 0), tried = week.reduce((n, p) => n + p.tried, 0);
   const ratings = points.map((p) => p.rating);
@@ -54,6 +55,7 @@ export function ChessPage({ sk }: { sk: Sk; q: URLSearchParams }) {
           <h3>{!mistakes.length ? "Tag one mistake after each game." : mistakes[0]!.games > 1 ? `${mistakes[0]!.mistake} ${mistakes[1]?.games === mistakes[0]!.games ? "and " + mistakes[1].mistake.toLowerCase() + " come up most often" : `${/s$/.test(mistakes[0]!.mistake) ? "come" : "comes"} up most often`}.` : "Nothing has repeated yet."}</h3>
           <ul className="sk-counts">{mistakes.slice(0, 4).map((m) => <li key={m.mistake}><strong>{m.mistake}</strong><b>{plural(m.games, "game")}</b><div aria-hidden="true"><i style={{ width: `${(100 * m.games) / reviewed}%` }} /></div></li>)}</ul>
           <p className="muted">One main mistake for each reviewed game.</p>
+          {untagged && <div className="acts"><button onClick={() => setEditing({ kind: "game", game: untagged })}>Tag your last game</button></div>}
         </Panel></div>}
     {!nothing && <Panel title="Puzzles this week" side={<button onClick={() => setEditing({ kind: "puzzles", log: null })}>Log puzzle results</button>}>
       <h3>{tried ? `${solved} of ${tried} solved` : "None logged yet this week"}</h3>

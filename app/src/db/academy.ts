@@ -82,6 +82,16 @@ export async function untick(db: EntelechyDb, tickId: string, now = Date.now()):
   await write(db, "revision.delete", tickId, {}, { now });
 }
 
+/**
+ * Marks a topic revised on a day, or clears it if it already was. Another device
+ * or the Sheet can have ticked it that day too, so clearing takes them all.
+ */
+export async function toggleTick(db: EntelechyDb, ticks: readonly Tick[], subject: string, topic: string, on: string): Promise<void> {
+  const same = ticks.filter((t) => t.subject === subject && t.topic === topic && t.on === on);
+  if (!same.length) return tickTopic(db, subject, topic, on);
+  await db.transaction("rw", db.records, db.outbox, db.meta, async () => { for (const t of same) await untick(db, t.id); });
+}
+
 export async function setExamDate(db: EntelechyDb, e: { subject: string; component: string; day: string | null; session: "AM" | "PM" }, now = Date.now()): Promise<void> {
   await write(db, "exam.set", newId(now), e, { now });
 }
