@@ -80,3 +80,12 @@
 .sanctuary-grid .dial .spin:not(.reverse) {animation-duration:22s}
 :root:not([data-motion=reduced]) .finish-wave {position:absolute;inset:14%;pointer-events:none;background:radial-gradient(circle,transparent 40%,#63efffaa 44%,transparent 48%);opacity:0;animation:session-finish .58s}
 @keyframes session-finish {from{transform:scale(.35);opacity:1}to{transform:scale(1.15);opacity:0}}
+/* The subject or practice this session is for (D-081). */
+.study-subject {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:10px}
+.study-subject > span {margin-right:6px}
+.study-subject small {font-size:13px}
+.study-subject button[aria-pressed=true] {color:var(--accent);border-color:currentColor;background:#123447}
+@media (max-width:480px) {
+  .study-subject > span {flex-basis:100%;text-align:center;margin:0}
+  .study-subject button {flex:1 1 auto;padding-inline:5px;font-size:14px}
+}

@@ -18,11 +18,12 @@ import { loadSport } from "../db/sport";
 import { getMeta, setMeta } from "../db/write";
 import { db, onNewRecords, useNow } from "../state";
 import { AreaLine, Bars, Go, Heatmap, Panel, Thin, ThinPanel, WeekColumns, type ThinRow } from "./ObservatoryCharts";
+import { GraphsScreen, useGraphs, YearPanel, type Graphs } from "./ObservatoryGraphs";
 import { loadReview, ReviewWeek } from "./Review";
 import { Loading } from "./Shell";
 import "./Observatory.css";
 
-const TABS = [["overview", "Overview"], ["study", "Study"], ["focus", "Focus"], ["body", "Body"], ["review", "Weekly review"]] as const;
+const TABS = [["overview", "Overview"], ["graphs", "Graphs"], ["study", "Study"], ["focus", "Focus"], ["body", "Body"], ["review", "Weekly review"]] as const;
 type Tab = (typeof TABS)[number][0];
 const PAPER_KEY = "observatory.paper";
 
@@ -124,7 +125,7 @@ const skippedNote = (p: PaperStudy) => (p.scores.some((s) => s.skipped) ? " Skip
 
 /* ---------- screens ---------- */
 
-function Overview({ o, input }: { o: Figures; input: ObservatoryInput }) {
+function Overview({ o, input, g }: { o: Figures; input: ObservatoryInput; g: Graphs }) {
   const p = o.study.paper;
   const f = o.focus;
   const c = o.body.compare;
@@ -186,8 +187,9 @@ function Overview({ o, input }: { o: Figures; input: ObservatoryInput }) {
 
   return (
     <div className="obs-grid">
+      <YearPanel g={g} side={<Go text="See each day’s sessions, your subjects, the 168-hour week and your months." href={linkTo("graphs")} go="All graphs" />} />
       {found}
-      {thin.length > 0 && <ThinPanel title={found.length ? "Still gathering" : "Overview"} rows={thin} />}
+      {thin.length > 0 && <ThinPanel title={found.length ? "Still gathering" : "Patterns"} rows={thin} />}
     </div>
   );
 }
@@ -226,7 +228,7 @@ function Study({ o, onPaper }: { o: Figures; onPaper: (key: string) => void }) {
           {revision.ms <= 0 ? <Thin row={{ title: "Revision hours", note: "None logged", text: "Use the timer for revision or a past paper to see hours here.", href: "#/sanctuary", go: "Open Sanctuary" }} /> : <>
             <div className="obs-figure"><strong className="cyan">{hours(revision.ms)}</strong><span>{plural(revision.sessions, "study session")}</span></div>
             <Bars label="Study by subject" rows={revision.rows.map((r, i) => ({ label: r.subject ?? "Unassigned", share: r.ms / max, value: hours(r.ms), tone: r.subject ? tones[i % 3]! : "dim" }))} />
-            <p className="obs-note">Includes timed papers. Subjects come from the Chronos block at that time{revision.rows.some((r) => r.subject === null) ? ", so time without one is unassigned" : ""}.</p>
+            <p className="obs-note">Includes timed papers. Subjects are the ones you pick in Sanctuary, or the Chronos block at that time{revision.rows.some((r) => r.subject === null) ? ", so time without one is unassigned" : ""}.</p>
           </>}
         </Panel>
         <Panel title="Upcoming exams" side={`As of ${shortDate(o.asOf)}`}>
@@ -423,6 +425,11 @@ function Weekly({ o, input, data, now }: { o: Figures; input: ObservatoryInput; 
   );
 }
 
+/** Works out the graphs' pieces only on the screens that draw them. */
+function WithGraphs({ input, children }: { input: ObservatoryInput; children: (g: Graphs) => React.ReactNode }) {
+  return children(useGraphs(input));
+}
+
 export default function Observatory() {
   const now = useNow(60_000);
   const thisMonday = mondayOf(dayKey(now));
@@ -461,20 +468,21 @@ export default function Observatory() {
         <select className="obs-pick" aria-label="Screen" value={tab} onChange={(e) => { location.hash = linkTo(e.target.value as Tab); }}>
           {TABS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <div className="obs-week" role="group" aria-label="Week">
+        {tab !== "graphs" && <div className="obs-week" role="group" aria-label="Week">
           <button aria-label="Week before" onClick={() => setBack((n) => n + 1)}>‹</button>
           <strong aria-live="polite">{weekText(monday)}</strong>
           <button aria-label="Week after" disabled={back === 0} onClick={() => setBack((n) => Math.max(0, n - 1))}>›</button>
-        </div>
+        </div>}
       </div>
       <div key={tab}>
-        {tab === "overview" && <Overview o={o} input={input} />}
+        {tab === "overview" && <WithGraphs input={input}>{(g) => <Overview o={o} input={input} g={g} />}</WithGraphs>}
+        {tab === "graphs" && <WithGraphs input={input}>{(g) => <GraphsScreen g={g} />}</WithGraphs>}
         {tab === "study" && <Study o={o} onPaper={pickPaper} />}
         {tab === "focus" && <Focus o={o} />}
         {tab === "body" && <Body o={o} />}
         {tab === "review" && <Weekly o={o} input={input} data={data} now={now} />}
       </div>
-      <p className="obs-foot"><span>London time</span><span>{o.current ? "Week so far" : `Week ended ${shortDate(o.sunday)}`}</span></p>
+      <p className="obs-foot"><span>London time</span>{tab !== "graphs" && <span>{o.current ? "Week so far" : `Week ended ${shortDate(o.sunday)}`}</span>}</p>
     </div>
   );
 }

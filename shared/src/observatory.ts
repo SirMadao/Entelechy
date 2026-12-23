@@ -36,12 +36,15 @@ export const RUN_TESTS: ReadonlySet<string> = new Set([0x107, 0x108, 0x109, 0x20
 /** Planned sessions that are runs, though they are logged as workouts. */
 const RUN_SESSIONS = new Set(["aerobic", "engine"]);
 
+/** A session with the subject Dan picked in Sanctuary, if he did (D-081). */
+export type TimedSession = ProgSession & { subject?: string | null };
+
 export interface ObservatoryInput {
   /** Any day of the week to look at. */
   day: string;
   now: number;
   /** Finished sessions, plus a running one as `liveSession` makes it. Discarded sessions left out. */
-  sessions: readonly ProgSession[];
+  sessions: readonly TimedSession[];
   activities: readonly Activity[];
   blocks: readonly BlockView[];
   papers: readonly PaperView[];
@@ -212,27 +215,35 @@ function allPapers(input: ObservatoryInput, asOf: string): PaperStudy[] {
 }
 
 /**
- * Which subject a stretch of study was for. The timer doesn't ask, so it comes
- * from the Chronos block at that time. Two subjects at once, or no block,
- * leave it unassigned; time that ran past a block goes with that block when
- * the block covers at least half of the stretch.
+ * Which subject each part of a stretch of study was for, when Dan didn't pick
+ * one in Sanctuary: it comes from the Chronos block at that time. Two subjects
+ * at once, or no block, leave it unassigned; time that ran past a block goes
+ * with that block when the block covers at least half of the stretch.
  */
-export function studySubjects(span: Span, blocks: readonly BlockView[]): Map<string | null, number> {
-  const out = new Map<string | null, number>();
-  const add = (s: string | null, ms: number) => { if (ms > 0) out.set(s, (out.get(s) ?? 0) + ms); };
+export function subjectSpans(span: Span, blocks: readonly BlockView[]): (Span & { subject: string | null })[] {
   const near = blocks.filter((b) => b.start < span.to && b.end > span.from);
   const cuts = [...new Set([span.from, span.to, ...near.flatMap((b) => [b.start, b.end]).filter((t) => t > span.from && t < span.to)])].sort((a, b) => a - b);
-  let open = 0;
-  for (let i = 1; i < cuts.length; i++) {
-    const [from, to] = [cuts[i - 1]!, cuts[i]!];
-    const on = new Set(near.filter((b) => b.start < to && b.end > from).map((b) => b.subject));
-    if (on.size === 1) add([...on][0]!, to - from);
-    else if (on.size > 1) add(null, to - from);
-    else open += to - from;
+  // `undefined` marks time outside every block until the whole stretch is known.
+  const parts = cuts.slice(1).map((to, i) => {
+    const on = new Set(near.filter((b) => b.start < to && b.end > cuts[i]!).map((b) => b.subject));
+    return { from: cuts[i]!, to, subject: on.size === 0 ? undefined : on.size === 1 ? [...on][0]! : null };
+  });
+  const inside = parts.filter((p) => p.subject !== undefined);
+  const only = new Set(inside.map((p) => p.subject)).size === 1 && sumMs(inside) >= (span.to - span.from) / 2 ? inside[0]!.subject! : null;
+  const out: (Span & { subject: string | null })[] = [];
+  for (const p of parts) {
+    const subject = p.subject === undefined ? only : p.subject;
+    const last = out[out.length - 1];
+    if (last && last.subject === subject) last.to = p.to;
+    else out.push({ from: p.from, to: p.to, subject });
   }
-  const subjects = [...out.keys()];
-  const only = subjects.length === 1 ? subjects[0]! : null;
-  add(only !== null && out.get(only)! >= (span.to - span.from) / 2 ? only : null, open);
+  return out;
+}
+
+/** The same, as time for each subject. */
+export function studySubjects(span: Span, blocks: readonly BlockView[]): Map<string | null, number> {
+  const out = new Map<string | null, number>();
+  for (const p of subjectSpans(span, blocks)) out.set(p.subject, (out.get(p.subject) ?? 0) + p.to - p.from);
   return out;
 }
 
@@ -280,7 +291,7 @@ export function observe(input: ObservatoryInput): Observatory {
   const credited = creditedSpans(input.sessions);
   const days: FocusDay[] = week.map((day, i) => ({ day, name: NAMES[i]!, ms: 0, studyMs: 0, plannedMs: 0, future: day > today, trained: trained.has(day) }));
   const studyByDay = new Map<string, number>();
-  const studySpans: Span[] = [];
+  const studySpans: (Span & { subject: string | null })[] = [];
   const clockSpans: Span[] = [];
   let sessions = 0;
   let studySessions = 0;
@@ -297,7 +308,7 @@ export function observe(input: ObservatoryInput): Observatory {
     sessions++;
     const d = days[dowOf(day)]!;
     d.ms += ms;
-    if (study) { d.studyMs += ms; studySessions++; studySpans.push(...spans); }
+    if (study) { d.studyMs += ms; studySessions++; studySpans.push(...spans.map((x) => ({ ...x, subject: s.subject ?? null }))); }
   }
 
   /* ---------- the plan: focus blocks set before they began, overlaps once, and only the part that has passed ---------- */
@@ -339,7 +350,7 @@ export function observe(input: ObservatoryInput): Observatory {
   const paper = all.find((p) => p.key === input.paper) ?? all[0]!;
   const studyBlocks = live.filter((b) => b.subject !== null && isStudy(b.activityId));
   const bySubject = new Map<string | null, number>();
-  for (const span of studySpans) for (const [s, ms] of studySubjects(span, studyBlocks)) bySubject.set(s, (bySubject.get(s) ?? 0) + ms);
+  for (const span of studySpans) for (const [s, ms] of span.subject ? [[span.subject, span.to - span.from] as const] : studySubjects(span, studyBlocks)) bySubject.set(s, (bySubject.get(s) ?? 0) + ms);
 
   /* ---------- study with and without training, on whole days since the first Athlete log ---------- */
   const last = current ? addDays(today, -1) : sunday;
