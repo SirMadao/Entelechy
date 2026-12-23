@@ -47,6 +47,18 @@ Consequences: what this commits us to.
 
 ---
 
+## D-080: Observatory gets study graphs, and Sanctuary records the subject
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("i want graphs for how much i srtuided like this . want a heatmap aswell . and also 168 hour thin like that", with four screenshots of Euly's charts)
+Decision:
+1. **A Graphs screen in Observatory:** a year of days, each day's sessions, where the focus went, the 168-hour week and hours by month. The year also opens the Overview.
+2. **They draw from the first session.** The minimums in [D-076](#d-076-observatory-shows-patterns-with-their-evidence-and-takes-in-the-weekly-review) stay for its claims; a graph of recorded time claims nothing.
+3. **Sanctuary offers the subject or practice**, one tap and optional. Practice (chess, piano or any practice activity) is the session's activity, as before. For a school subject, a new `timer.subject` record holds it, so it can change while the timer runs or later, in the session log. Without one, the Chronos block at that time still decides.
+4. **A day runs from 04:00 to 04:00** here, as in Sanctuary.
+5. **Sleep is not shown.** Entelechy doesn't record it, so those hours count as untracked, and the panel says so.
+
+Options considered: the subject on the timer's start event (could not be corrected later); one activity for each subject, as in Euly (loses revision against past papers).
+Consequences: gym, stretches and reading are timed but are not focus; they appear only in the 168-hour week. Sleep would need its own record and decision.
+
 ## D-079: The repository is public again
 Date: 2026-12-23 · Status: approved (Dan made it public and chose "Stay public as it is") · Supersedes D-035
 Decision: The repository is public.

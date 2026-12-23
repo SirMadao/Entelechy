@@ -19,6 +19,8 @@ export interface SessionView {
   trimEnd: number | null;
   confirmed: boolean;
   discarded: boolean;
+  /** The subject Dan picked, or null when he left it (D-080). */
+  subject: string | null;
 }
 
 const byTimeThenId = (a: EntRecord, b: EntRecord) =>
@@ -52,6 +54,7 @@ export async function loadSessions(db: EntelechyDb): Promise<{ sessions: Session
       continue;
     }
     const trims = recs.filter((r): r is EntRecord<"timer.trim"> => r.kind === "timer.trim").sort(byCreatedThenId);
+    const subjects = recs.filter((r): r is EntRecord<"timer.subject"> => r.kind === "timer.subject").sort(byCreatedThenId);
     sessions.push({
       id,
       deviceId: eventRecs[0]!.deviceId,
@@ -62,6 +65,7 @@ export async function loadSessions(db: EntelechyDb): Promise<{ sessions: Session
       trimEnd: trims.length ? trims[trims.length - 1]!.body.end : null,
       confirmed: recs.some((r) => r.kind === "timer.confirm"),
       discarded: recs.some((r) => r.kind === "timer.discard"),
+      subject: subjects.length ? subjects[subjects.length - 1]!.body.subject : null,
     });
   }
   sessions.sort((a, b) => a.events[0]!.at - b.events[0]!.at);
@@ -124,6 +128,8 @@ export async function trimSession(db: EntelechyDb, id: string, end: number): Pro
 
 export const confirmSession = (db: EntelechyDb, id: string) => write(db, "timer.confirm", id, {});
 export const discardSession = (db: EntelechyDb, id: string) => write(db, "timer.discard", id, {});
+/** Says which subject a session was for, at any time, or null to clear it. The latest wins. */
+export const setSubject = (db: EntelechyDb, id: string, subject: string | null) => write(db, "timer.subject", id, { subject });
 
 /** When a broken session began, for telling Dan which one it is: its earliest event. */
 export async function brokenSessionStart(db: EntelechyDb, id: string): Promise<number | null> {

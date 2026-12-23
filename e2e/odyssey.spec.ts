@@ -26,6 +26,8 @@ test("a finished session links to First Light without replay on reload", async (
   await page.goto("/#/sanctuary");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.goto("/#/cockpit");
+  // Cockpit must have opened first, or it rightly asks about a session left for ten minutes.
+  await expect(page.getByRole("button", { name: "End", exact: true })).toBeVisible();
   await page.clock.fastForward(600000);
   await page.getByRole("button", { name: "End", exact: true }).click();
   await page.locator(".od-toast a").filter({ hasText: "First Light" }).click();

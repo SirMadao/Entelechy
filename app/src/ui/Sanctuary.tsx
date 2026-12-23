@@ -4,8 +4,8 @@ import "./Sanctuary.css";
 import { liveQuery } from "dexie";
 import { ROUND, type Round } from "./rounds";
 import { ActivityEditor } from "./Chronos";
-import { addDays, londonInstant, minuteOfDay, type Activity } from "../../../shared/src/chronos";
-import { createActivity, editActivity, deleteActivity } from "../db/chronos";
+import { addDays, londonInstant, minuteOfDay, BLOCK_SUBJECTS, type Activity, type BlockView } from "../../../shared/src/chronos";
+import { createActivity, editActivity, deleteActivity, loadBlocks } from "../db/chronos";
 import { parsePlannedLength } from "../../../shared/src/timer";
 import "./TimerLength.css";
 import { loadActivities } from "../db/chronos";
@@ -21,7 +21,7 @@ import { Icon } from "./Icon";
 import { dayKey } from "../../../shared/src/day";
 import { finishAtLastSeen, creditedSpans, focusMs, needsLongCheck, needsSettling } from "../../../shared/src/timer";
 import {
-  confirmSession, finishSession, LAST_SEEN, loadSessions, pauseSession, resumeSession, startSession, trimSession, type SessionView,
+  confirmSession, finishSession, LAST_SEEN, loadSessions, pauseSession, resumeSession, setSubject, startSession, trimSession, type SessionView,
 } from "../db/timer";
 import { deviceId, getMeta, setMeta } from "../db/write";
 import { db, onNewRecords, sync, useNow } from "../state";
@@ -33,6 +33,8 @@ const PLAN = "sanctuary.plannedMin";
 /** XP per focused minute (D-023). The full XP ledger arrives with the progression rules (R6a). */
 const XP_PER_MIN = 1;
 
+/** "Further Maths": the exam board is not needed here. */
+const shortSubject = (s: string) => s.replace(/^\S+ /, "");
 const pad = (n: number) => String(n).padStart(2, "0");
 function dialClock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -85,6 +87,9 @@ function Dial({ fraction, label, clock, sub }: { fraction: number; label: string
 export function Sanctuary() {
   const [activities, setActivities] = useState<Awaited<ReturnType<typeof loadActivities>>>();
   const [activityId, setActivityId] = useState("");
+  /** The subject Dan tapped; undefined until he does, null when he cleared it. */
+  const [picked, setPicked] = useState<string | null | undefined>();
+  const [blocks, setBlocks] = useState<BlockView[]>([]);
   const [manage, setManage] = useState(false);
   const [editor, setEditor] = useState<Activity | null | undefined>();
   const [intervals, setIntervals] = useState(false);
@@ -101,7 +106,11 @@ export function Sanctuary() {
   const [error, setError] = useState<string | null>(null);
   const checkedOnOpen = useRef(false);
 
-  const refresh = useCallback(async () => setSessions((await loadSessions(db)).sessions), []);
+  const refresh = useCallback(async () => {
+    const [timer, planned] = await Promise.all([loadSessions(db), loadBlocks(db)]);
+    setSessions(timer.sessions);
+    setBlocks(planned);
+  }, []);
 
   // On opening: read when the app was last seen BEFORE anything records "now"
   // (the iPhone test page had exactly this bug), then decide whether to ask.
@@ -127,9 +136,11 @@ export function Sanctuary() {
       if (saved && (active ? saved.id === active.id : saved.restUntil && saved.restUntil > Date.now()) && !requested) {
         setPomo(true);
         setActivityId(saved.activityId);
+        setPicked(saved.subject);
       }
       setMe(mine);
       setSessions(all);
+      setBlocks(await loadBlocks(db));
     })();
   }, []);
 
@@ -208,6 +219,23 @@ export function Sanctuary() {
   const pomodoro = open ? round?.id === open.id : pomo;
   const rest = pomodoro && !open ? Math.max(0, (round?.restUntil ?? 0) - now) : 0;
 
+  // Which subject this is (D-080): what Dan tapped, else the Chronos block on now. Only study has one.
+  const studying = !subject || subject.kind === "revision" || subject.kind === "paper";
+  const block = blocks.find(b => !b.deleted && b.subject && b.start <= now && b.end > now);
+  const studySubject = !studying ? null : open ? open.subject : picked === undefined ? block?.subject ?? null : picked;
+  // "Further Maths" says more than "General focus"; a chosen activity keeps its name beside it.
+  const title = studySubject ? [subject?.name, shortSubject(studySubject)].filter(Boolean).join(" · ") : name;
+  // Practice (chess, piano, any practice activity Dan or a module adds) is the session's activity itself, so it is fixed once started.
+  const practice = activities?.active.filter(a => a.kind === "practice") ?? [];
+  function pickSubject(value: string | null) {
+    setPicked(value);
+    if (!open && !studying) setActivityId("");
+    if (open) void act(async () => {
+      await setSubject(db, open.id, value);
+      if (round?.id === open.id) await setMeta(db, ROUND, { ...round, subject: value });
+    });
+  }
+
   function choosePlan(value: number | null) {
     setPomo(false);
     setLengthText(null);
@@ -236,7 +264,7 @@ export function Sanctuary() {
           <span className="timer-icon"><Icon name="sanctuary" /></span>
           <div>
             <h2 id="focus-title">Focus timer</h2>
-            {open ? <strong data-testid="active-activity">{name}</strong> :
+            {open ? <strong data-testid="active-activity">{title}</strong> :
               <a className="activity-picker" href="#subjects" onClick={e => {
                 e.preventDefault();
                 document.getElementById("subjects")?.focus();
@@ -337,8 +365,15 @@ export function Sanctuary() {
       {open && planned && !pomodoro && <span className="muted">{planned} minute session</span>}
       {pomodoro && <p className="muted">25 min focus · 5 min break</p>}
       </div>
+      <div className="study-subject" role="group" aria-label="Working on, optional">
+        <span className="muted">Working on <small>optional</small></span>
+        {BLOCK_SUBJECTS.map(s => <button key={s} aria-label={s} aria-pressed={studySubject === s} disabled={!me || (!!open && !studying)}
+          onClick={() => pickSubject(studySubject === s ? null : s)}>{shortSubject(s)}</button>)}
+        {practice.map(a => <button key={a.id} aria-label={"Practise " + a.name} aria-pressed={subject?.id === a.id} disabled={!me || !!open}
+          onClick={() => setActivityId(activityId === a.id ? "" : a.id)}>{a.name}</button>)}
+      </div>
       {burst && <i key={burst} className="finish-wave" aria-hidden="true"/>}
-      <Dial fraction={rest ? 1 - rest / 300000 : fraction} label={name}
+      <Dial fraction={rest ? 1 - rest / 300000 : fraction} label={title}
         clock={rest ? dialClock(Math.ceil(rest / 1000) * 1000) : clock}
         sub={rest ? "Break" : !open && planned ? planned + " minute session" : sub} />
 
@@ -350,7 +385,8 @@ export function Sanctuary() {
             if (open) return resumeSession(db, open.id, at);
             const next = await db.transaction("rw", db.records, db.meta, db.outbox, async () => {
               const id = await startSession(db, { now: at, ...(planned ? { plannedMin: planned } : {}), ...(activityId ? { activityId } : {}) });
-              const value = pomodoro ? { id, activityId } : null;
+              if (studySubject) await setSubject(db, id, studySubject);
+              const value = pomodoro ? { id, activityId, subject: picked } : null;
               await setMeta(db, ROUND, value);
               return value;
             });
@@ -399,7 +435,7 @@ export function Sanctuary() {
         {rows.map(({ session, activity, ms, parts }) =>
           <div className="focus-row" key={session.id}>
             <span className="muted">{timeOfDay(parts[0]!.start)}</span>
-            <span>{activity?.name ?? "General focus"}{session.id === open?.id ? " · " + status : session.deviceId !== me ? " · other device" : ""}</span>
+            <span>{activity?.name ?? (session.subject ? shortSubject(session.subject) : "General focus")}{activity && session.subject ? ` · ${shortSubject(session.subject)}` : ""}{session.id === open?.id ? " · " + status : session.deviceId !== me ? " · other device" : ""}</span>
             <span className="mono">{duration(ms)}</span>
           </div>
         )}

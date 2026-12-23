@@ -60,6 +60,8 @@ export interface RecordBodies {
   "timer.confirm": Record<string, never>;
   /** Leave a session out of all totals, e.g. the loser of an overlap. `ref` is the session ID. */
   "timer.discard": Record<string, never>;
+  /** Which subject a session was for, or null to clear it (D-080). `ref` is the session ID. Latest wins. */
+  "timer.subject": { subject: string | null };
   /** A new paper and its mapping. `ref` is the paper ID (D-027: re-sits reuse it). */
   "paper.create": PaperBody;
   /** A corrected paper: the whole paper again, latest wins. `ref` is the paper ID. */
@@ -189,6 +191,7 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "timer.trim",
   "timer.confirm",
   "timer.discard",
+  "timer.subject",
   "paper.create",
   "paper.edit",
   "paper.delete",
@@ -402,6 +405,11 @@ export function validateRecord(input: unknown): Validation {
     }
     case "timer.trim": {
       if (!isTime(body.end)) return { ok: false, problem: "bad trim end" };
+      if (Object.keys(body).length !== 1) return { ok: false, problem: "unexpected field" };
+      break;
+    }
+    case "timer.subject": {
+      if (body.subject !== null && !(BLOCK_SUBJECTS as readonly unknown[]).includes(body.subject)) return { ok: false, problem: "unknown subject" };
       if (Object.keys(body).length !== 1) return { ok: false, problem: "unexpected field" };
       break;
     }

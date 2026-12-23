@@ -5,7 +5,7 @@ import { getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
 
 export const ROUND = "sanctuary.round";
-export type Round = { id: string; activityId: string; restUntil?: number };
+export type Round = { id: string; activityId: string; restUntil?: number; subject?: string | null | undefined };
 
 /** Minutes in a Pomodoro round and its break. */
 export const ROUND_MIN = 25;
