@@ -76,9 +76,7 @@
   & .star-map [data-new] { transform-box: fill-box; transform-origin: center; animation: map-fly var(--enter) var(--glide) backwards; }
   & .map-book .ripple { transform-box: fill-box; transform-origin: center; animation: map-ripple var(--enter) var(--glide) backwards; }
 }
-:root:not([data-motion=reduced]) .map-dust { transform: translate(calc(var(--lean-x, 0) * -6px), calc(var(--lean-y, 0) * -6px)); }
-:root:not([data-motion=reduced]) .map-stars { transform: translate(calc(var(--lean-x, 0) * 6px), calc(var(--lean-y, 0) * 6px)); }
-:root:not([data-motion=reduced]) .map-heart { transform: translate(calc(var(--lean-x, 0) * 10px), calc(var(--lean-y, 0) * 10px)); }
+:root:is([data-lite], [data-motion=reduced]) .map-layer { transform: none !important; }
 @keyframes map-orbit { from { transform: rotate(-38deg) scale(.76); opacity: 0; } 35% { opacity: 1; } }
 @keyframes map-spiral { from { transform: rotate(-76deg) scale(.82); opacity: 0; } 30% { opacity: 1; } }
 @keyframes map-unwind { from { transform: rotate(38deg) scale(.95); opacity: 0; } 30% { opacity: 1; } }

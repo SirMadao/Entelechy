@@ -3,7 +3,7 @@
  * the star map of the library. Both are worked out from the ID and stay the
  * same for good, and rest once drawn, so they cost nothing on a still screen.
  */
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { seedOf, siteOf, starMap, type Entry, type EntryType, type Source } from "../../../shared/src/athena";
 import { reducedMotion } from "../motion";
 import { entryHref, hrefs } from "./Athena";
@@ -67,9 +67,19 @@ let seen: Set<string> | null = null;
  * element that turns as a whole, and the dust only drifts under a mouse.
  * The lists also link to every title and entry. The owl replays the sweep.
  */
-export function StarMap({ sources, entries }: { sources: readonly Source[]; entries: readonly Entry[] }) {
-  const map = starMap(sources, entries);
+type MapProps = { sources: readonly Source[]; entries: readonly Entry[] };
+
+export function StarMap({ sources, entries }: MapProps) {
   const [over, setOver] = useState("");
+  return <figure className="star-map">
+    <StarField sources={sources} entries={entries} setOver={setOver} />
+    <figcaption>{over || (sources.length ? `${sources.length} ${sources.length === 1 ? "title" : "titles"} · ${entries.length} written` : "Your star map")}<small>{sources.length ? "Stars are books, dots are what you wrote" : "Every book you add becomes a star"}</small><span className="map-hint">Select the owl to replay</span></figcaption>
+  </figure>;
+}
+
+// Hovering a title only changes the caption. Keep the SVG and its layout intact.
+const StarField = memo(function StarField({ sources, entries, setOver }: MapProps & { setOver: (text: string) => void }) {
+  const map = starMap(sources, entries);
   const [run, setRun] = useState(0);
   const show = (text: string) => ({ onPointerEnter: () => setOver(text), onPointerLeave: () => setOver("") });
 
@@ -81,24 +91,40 @@ export function StarMap({ sources, entries }: { sources: readonly Source[]; entr
   useEffect(() => { seen = new Set(ids); });
   const arrival = (id: string) => born.current.has(id) ? { "data-new": true } : {};
 
-  // The layers lean towards the mouse by different amounts, which gives the map depth.
-  const lean = (e: PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== "mouse" || reducedMotion() || document.documentElement.hasAttribute("data-lite")) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--lean-x", ((e.clientX - box.left) / box.width - 0.5).toFixed(3));
-    e.currentTarget.style.setProperty("--lean-y", ((e.clientY - box.top) / box.height - 0.5).toFixed(3));
+  // Batch pointer events into one read per frame. Write only to the three
+  // moving layers so inherited properties never invalidate the entire galaxy.
+  const dustLayer = useRef<HTMLDivElement>(null);
+  const stars = useRef<SVGSVGElement>(null);
+  const heart = useRef<SVGSVGElement>(null);
+  const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const lean = ({ pointerType, currentTarget, clientX, clientY }: PointerEvent<HTMLElement>) => {
+    if (pointerType !== "mouse" || reducedMotion() || document.documentElement.hasAttribute("data-lite")) return;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const box = currentTarget.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const x = (clientX - box.left) / box.width - 0.5;
+      const y = (clientY - box.top) / box.height - 0.5;
+      const shift = (depth: number) => `translate(${x * depth}px, ${y * depth}px)`;
+      if (dustLayer.current) dustLayer.current.style.transform = shift(-6);
+      if (stars.current) stars.current.style.transform = shift(6);
+      if (heart.current) heart.current.style.transform = shift(10);
+    });
   };
-  const level = (e: PointerEvent<HTMLElement>) => { e.currentTarget.style.removeProperty("--lean-x"); e.currentTarget.style.removeProperty("--lean-y"); };
+  const level = () => {
+    cancelAnimationFrame(frame.current);
+    for (const layer of [dustLayer, stars, heart]) layer.current?.style.removeProperty("transform");
+  };
 
   const dot = ({ entry, x, y }: { entry: Entry; x: number; y: number }, name: string) =>
     <a key={entry.id} className="map-dot" data-type={entry.type} href={entryHref(entry)} tabIndex={-1} {...arrival(entry.id)} {...show(`${name}${entry.title ? ` · ${entry.title}` : ""}`)}>
       <circle className="hit" cx={x} cy={y} r="7" /><circle className="glow" cx={x} cy={y} r="5.5" /><circle className="core" cx={x} cy={y} r="2.4" /></a>;
 
-  return <figure className="star-map" onPointerMove={lean} onPointerLeave={level}>
-    <div className="map-sky">
+  return <div className="map-sky" onPointerMove={lean} onPointerLeave={level} onPointerCancel={level}>
       <button type="button" className="map-replay" aria-label="Replay star map animation" title="Replay star map animation" onClick={() => setRun(run + 1)} />
       <div key={run} aria-hidden="true">
-      <div className="map-layer map-dust"><svg viewBox="0 0 400 400"><g>{DUST.map((d, i) => <path key={i} d={d} />)}</g><defs><radialGradient id="map-arm" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="176"><stop offset=".2" stopOpacity=".5" /><stop offset=".55" /><stop offset="1" stopOpacity="0" /></radialGradient></defs>{[76, 67, 58, 49, 40, 31, 22, 13].map((w) => <path key={w} className="arm" d={ARMS} strokeWidth={w} />)}</svg></div>
+      <div ref={dustLayer} className="map-layer map-dust"><svg viewBox="0 0 400 400"><g>{DUST.map((d, i) => <path key={i} d={d} />)}</g><defs><radialGradient id="map-arm" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="176"><stop offset=".2" stopOpacity=".5" /><stop offset=".55" /><stop offset="1" stopOpacity="0" /></radialGradient></defs>{[76, 67, 58, 49, 40, 31, 22, 13].map((w) => <path key={w} className="arm" d={ARMS} strokeWidth={w} />)}</svg></div>
       <svg className="map-layer map-frame" viewBox="0 0 400 400">
         <circle cx="200" cy="200" r="196" />
         <circle cx="200" cy="200" r="188" pathLength="180" strokeDasharray=".3 .7" strokeWidth="6" />
@@ -109,7 +135,7 @@ export function StarMap({ sources, entries }: { sources: readonly Source[]; entr
         <path className="map-orbit" d="M44 109C-13 211 337 392 365 280C392 179 95 20 44 109Z" />
       </svg>
       <div className="map-layer map-sweep" />
-      <svg className="map-layer map-stars" viewBox="0 0 400 400">
+      <svg ref={stars} className="map-layer map-stars" viewBox="0 0 400 400">
         <defs>{times(5, (i) => <radialGradient key={i} id={`map-glow-${i}`} data-tint={i}><stop offset="0" stopOpacity=".75" /><stop offset=".35" stopOpacity=".22" /><stop offset="1" stopOpacity="0" /></radialGradient>)}</defs>
         {map.places.map((p, i) => <g key={i} className="map-place"><path d={trailOf(p.x, p.y, 0.7)} /><circle cx={p.x} cy={p.y} r="5" /></g>)}
         {map.lines.map((l, i) => <path key={i} className="map-line" d={`M${l.x1} ${l.y1}L${l.x2} ${l.y2}`} />)}
@@ -125,7 +151,7 @@ export function StarMap({ sources, entries }: { sources: readonly Source[]; entr
         </g>; })}
         {map.loose.map((a) => dot(a, KINDS[a.entry.type]))}
       </svg>
-      <svg className="map-layer map-heart" viewBox="0 0 400 400"><defs><radialGradient id="map-heart"><stop offset="0" stopOpacity=".55" /><stop offset=".5" stopOpacity=".16" /><stop offset="1" stopOpacity="0" /></radialGradient></defs>
+      <svg ref={heart} className="map-layer map-heart" viewBox="0 0 400 400"><defs><radialGradient id="map-heart"><stop offset="0" stopOpacity=".55" /><stop offset=".5" stopOpacity=".16" /><stop offset="1" stopOpacity="0" /></radialGradient></defs>
         <circle cx="200" cy="200" r="72" fill="url(#map-heart)" />
         <circle className="map-disc" cx="200" cy="200" r="35" />
         <circle className="map-crown" cx="200" cy="200" r="41" pathLength="360" strokeDasharray="48 5 4 33" />
@@ -136,7 +162,5 @@ export function StarMap({ sources, entries }: { sources: readonly Source[]; entr
         </g>
       </svg>
       </div>
-    </div>
-    <figcaption>{over || (sources.length ? `${sources.length} ${sources.length === 1 ? "title" : "titles"} · ${entries.length} written` : "Your star map")}<small>{sources.length ? "Stars are books, dots are what you wrote" : "Every book you add becomes a star"}</small><span className="map-hint">Select the owl to replay</span></figcaption>
-  </figure>;
-}
+    </div>;
+});
