@@ -32,6 +32,7 @@ export async function healthStatus(db: D1Database) {
   return { key: row };
 }
 
+type DayKind = "health.sleep" | "health.steps" | "health.pulse";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Takes one request from the Shortcut: { key, data }. */
@@ -69,10 +70,10 @@ async function save(db: D1Database, { nights, steps, pulse }: ReturnType<typeof 
     .all<{ kind: string; body: string; at: number }>();
   const had = new Map<string, { body: unknown; at: number }>();
   for (const r of results) { const body = JSON.parse(r.body) as { on: string }; had.set(`${r.kind} ${body.on}`, { body, at: r.at }); }
-  const old = <K extends keyof HealthBodies>(kind: K, on: string) => had.get(`${kind} ${on}`) as { body: HealthBodies[K]; at: number } | undefined;
+  const old = <K extends DayKind>(kind: K, on: string) => had.get(`${kind} ${on}`) as { body: HealthBodies[K]; at: number } | undefined;
 
   const records: EntRecord[] = [];
-  const add = <K extends keyof HealthBodies>(kind: K, body: HealthBodies[K]) => {
+  const add = <K extends DayKind>(kind: K, body: HealthBodies[K]) => {
     if (JSON.stringify(old(kind, body.on)?.body) === JSON.stringify(body)) return;
     const id = newId(now);
     const v = validateRecord({ id, kind, ref: id, deviceId: HEALTH_DEVICE, createdAt: now, body });

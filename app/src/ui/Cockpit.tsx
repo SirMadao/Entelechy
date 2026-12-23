@@ -25,6 +25,9 @@ import { dayKey } from "../../../shared/src/day";
 import { creditedSpans, focusByDay, focusMs, focusSpans, needsSettling } from "../../../shared/src/timer";
 import { progression } from "../../../shared/src/progression";
 import { liveSession, levelFor, xpBetween, xpTotals } from "../../../shared/src/xp";
+import { SleepBar } from "./SleepBar";
+import { loadHealth } from "../db/health";
+import type { Health } from "../../../shared/src/health";
 import { AthleteToday } from "./AthleteToday";
 import { loadAthlete, type AthleteData } from "../db/athlete";
 import { loadAcademy, type AcademyData } from "../db/academy";
@@ -190,16 +193,18 @@ export function Cockpit() {
   const [academy, setAcademy] = useState<AcademyData | null>(null);
   const [choices, setChoices] = useState<ProgressionChoices>({ quests: [], worn: null });
   const [athlete, setAthlete] = useState<AthleteData | null>(null);
+  const [health, setHealth] = useState<Health | null>(null);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
     // Read together and shown together: XP, quests and titles are worked out once, not after each read.
-    const [timer, blocks, acts, academy, items, choices, athlete, todos, library] = await Promise.all([
-      loadSessions(db), loadBlocks(db), loadActivities(db), loadAcademy(db), loadPractice(db), loadProgressionChoices(db), loadAthlete(db), loadTodos(db), loadAthena(db),
+    const [timer, blocks, acts, academy, items, choices, athlete, todos, library, health] = await Promise.all([
+      loadSessions(db), loadBlocks(db), loadActivities(db), loadAcademy(db), loadPractice(db), loadProgressionChoices(db), loadAthlete(db), loadTodos(db), loadAthena(db), loadHealth(db),
     ]);
     setLibrary(library);
+    setHealth(health);
     setSessions(timer.sessions);
     setBlocks(blocks);
     setActs(acts);
@@ -435,6 +440,8 @@ export function Cockpit() {
           ) : !open && <a className="button primary" href="#/sanctuary?pick=1"><Icon name="sanctuary" />Choose an activity</a>}
         </div>
       </section>
+
+      {health && <SleepBar health={health} now={now} changed={refresh} />}
 
       <LearningDay start={winFrom} end={winTo} summary={<>{planLane.length} planned · {duration(windowFocus)} focus</>}>
         <div className="lanes">
