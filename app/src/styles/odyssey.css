@@ -59,8 +59,7 @@
 .cockpit .worn-title .insignia { width:30px; height:30px; flex:none; color:var(--xp); }
 .cockpit .worn-title:is(:focus-visible,:hover) { color:var(--accent); }
 .profile-crest { width:100%; color:var(--xp); background:radial-gradient(circle,#ffc15a33 50%,transparent 72%); }
-.profile-crest .od-orbit { filter:drop-shadow(0 0 2px #ffbd4577); }
-:where(:root:not([data-motion="reduced"])) .od-identity .od-counter { animation:od-spin 32s linear infinite reverse; }
+.od-facets { margin-top: var(--space-1); color: var(--text-muted); font-size: 14px; }
 .od-unlocks { position: fixed; z-index: 50; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(390px, 100% - 32px); }
 .od-toast { display: flex; gap: 12px; align-items: center; border-color: var(--xp); box-shadow: 0 6px 30px #0009; overflow: hidden; }
 .od-toast svg { flex: none; color: var(--xp); }
@@ -130,7 +129,6 @@
 .cockpit .panel-head:has(.od-chronos) { flex-wrap:wrap; }
 .cockpit a.od-chronos { font-size:14px; background:var(--field); color:var(--accent); padding:0 12px; }
 .cockpit a.od-chronos:is(:hover,:focus-visible) { border-color:var(--accent); box-shadow:0 0 12px #51deff30; }
-:where(:root:not([data-motion="reduced"])) .od-identity .od-orbit { animation:od-spin 42s linear infinite; }
 @keyframes od-spin { to { transform:rotate(360deg); } }
 @media (max-width:1100px) {
   .od-pair { grid-template-columns:1fr; }

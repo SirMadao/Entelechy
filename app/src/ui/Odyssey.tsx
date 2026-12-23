@@ -97,9 +97,11 @@ function Plate({ className, children }: { className?: string; children: ReactNod
   return <svg viewBox="-104 -104 208 208" className={className} fill="none" stroke="currentColor">{children}</svg>;
 }
 
+const FACET_COUNT = 12;
+
 function ProfileCrest({ level }: { level: number }) {
   // One new inset per level. The existing progression remains the source of truth.
-  const facets = Math.min(12, level);
+  const facets = Math.min(FACET_COUNT, level);
   return <div aria-hidden="true" className="profile-crest">
     <Plate>
       <defs>
@@ -111,12 +113,12 @@ function ProfileCrest({ level }: { level: number }) {
       <circle r="96" stroke="#263b47" strokeWidth="5" />
       <circle r="87" pathLength="360" strokeWidth="3" strokeDasharray=".7 2.3" opacity=".8" />
       <circle r="74" strokeOpacity=".38" />
-      {Array.from({ length: 12 }, (_, i) => <path key={i} transform={`rotate(${i * 30 + 15})`}
+      {Array.from({ length: FACET_COUNT }, (_, i) => <path key={i} transform={`rotate(${i * 30 + 15})`}
         d="M-5 -69L0 -74L5 -69L0 -65Z" fill={i < facets ? "var(--xp)" : "var(--field)"}
         stroke={i < facets ? "var(--accent-bright)" : "var(--line-control)"} />)}
     </Plate>
     <Plate className="od-orbit">
-      <circle r="96" pathLength="360" strokeWidth="4" strokeDasharray="21 3 2 3 2 14" />
+      <circle r="96" pathLength="360" strokeWidth="4" strokeDasharray="20 2 2 21" />
       <circle r="91" pathLength="360" strokeWidth="1" strokeDasharray="54 4 24 8" />
     </Plate>
     <Plate className="od-counter">
@@ -158,6 +160,7 @@ function Profile({ prog }: { prog: Progression }) {
         </div>
         <b><Count value={into}/> / {cost.toLocaleString("en-GB")} XP</b>
         <div>{(cost - into).toLocaleString("en-GB")} XP to level {level + 1}</div>
+        <div className="od-facets">One diamond lights up per level until all {FACET_COUNT} are lit.</div>
       </div>
       <div className="od-life">
         <div className="od-line">Lifetime XP <b><Count value={prog.total}/></b></div>
