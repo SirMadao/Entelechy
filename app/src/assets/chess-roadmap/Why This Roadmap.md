@@ -15,12 +15,12 @@ What the plan is based on, and how sure it is.
 
 ## How long it takes
 
-A survey of about 400 players by ChessGoals suggests that a young player rated 800 who plays 4 hours a week [typically gained about 240 points in a year](https://www.chess.com/blog/SmarterChess/how-many-rating-points-do-players-gain-annually), with a wide spread. On less time than that, expect less. Reaching 1600 is likely to take years, not months, and more slow games is the best way to speed it up.
+A survey of about 400 players by ChessGoals suggests that a young player rated 800, playing 4 hours a week, [typically gained about 240 points in a year](https://www.chess.com/blog/SmarterChess/how-many-rating-points-do-players-gain-annually), with a wide spread. On less time than that, expect less. Reaching 1600 is likely to take years, not months, and more slow games is the best way to speed it up.
 
 ## What is judgement, not evidence
 
 - The pass marks, such as 8 of 10
-- Which openings are suggested
+- Which openings to play
 - The exact split of the week
 - Where one stage ends and the next begins
 

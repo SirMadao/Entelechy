@@ -25,7 +25,7 @@ It goes round every four weeks, so no part of the game is forgotten.
 
 ## The first 12 weeks
 
-The 12-step chess plan in Skills covers the tactics for Stages 1 and 2, so use it as your puzzle sessions. It leaves out four things that this roadmap adds: a weekly slow game, mating with two rooks and with a rook, discovered attacks and skewers, and choosing your openings.
+The 12-step chess plan in Skills covers the tactics for Stages 1 and 2, so use it as your puzzle sessions. It leaves out four things that this roadmap adds: a weekly slow game, mating with two rooks and with a rook, discovered attacks and skewers, and your openings.
 
 ## With more time
 

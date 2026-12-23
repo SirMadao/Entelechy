@@ -1,7 +1,7 @@
 ---
 section: Openings
 ---
-Black. Answer 1.e4 with 1...e5. Part of the [[Opening Repertoire]].
+Black. Optional: answering 1.e4 with 1...e5, an open alternative to the [[Caro-Kann]].
 
 ## Against the Italian
 

@@ -122,6 +122,8 @@ test("one press adds the chess roadmap, and it doesn't come twice", async ({ pag
   await page.getByRole("link", { name: "Open the roadmap" }).click();
   await expect(nb(page).getByText("0% (0 of")).toBeVisible();
   await shot(page, "roadmap-start");
+  await page.getByRole("link", { name: "All sections" }).first().click();
+  await nb(page).getByRole("link", { name: /^Repertoire/ }).click();
   await nb(page).getByRole("link", { name: "Opening Repertoire" }).first().click();
   await shot(page, "roadmap-repertoire");
   await nb(page).locator(".nb-table a").first().click();

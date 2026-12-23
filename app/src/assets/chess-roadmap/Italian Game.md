@@ -1,7 +1,7 @@
 ---
 section: Openings
 ---
-White. Part of the [[Opening Repertoire]].
+White. Optional: a sharper alternative to the [[Queens Gambit]].
 
 ## Main line
 

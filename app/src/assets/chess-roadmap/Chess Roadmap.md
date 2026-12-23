@@ -47,7 +47,7 @@ How the week works: [[Weekly Chess Routine]]. What to ask before you move: [[Bef
 - [ ] **Tactics:** forks, pins, skewers and discovered attacks, 8 of 10 right on each ([[Tactics Checklist]])
 - [ ] **Tactics:** solve 7 of 10 [mates in two](https://lichess.org/training/mateIn2), naming their best defence first
 - [ ] **Defence:** when they threaten something, find three answers before choosing: move, defend, or make a bigger threat
-- [ ] **Opening:** pick one line as White and one against each of 1.e4 and 1.d4, and know the first 5 moves ([[Opening Repertoire]])
+- [ ] **Opening:** know the first 5 moves of the first three lines in the [[Queens Gambit]] and the [[Caro-Kann]]
 - [ ] **Middlegame:** when you are a piece up, trade pieces and win 5 of those games
 - [ ] **Endgame:** win with king and rook, twice without help
 - [ ] **Reviewing:** 10 games in the [[Game Log]], each with one lesson

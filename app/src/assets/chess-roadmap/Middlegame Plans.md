@@ -26,12 +26,13 @@ The opening is over when your pieces are out. If you don't know what to do next,
 
 | Structure | Where from | Your plan |
 |---|---|---|
-| Closed centre, pawns on e4 and e5 | [[Italian Game]] | Bring the knight round to g3, then break with d4 |
-| Pawns on d4 and d5, c-pawns still there | [[Black against d4]] | Black breaks with ...c5, White with e4 or cxd5 |
-| Lone pawn on d4 | Several openings | With it, be active and attack. Against it, block it and swap pieces |
-| White pawn on e5, Black on d5 | [[London and Caro-Kann]] | Black hits d4 with ...c5, White plays on the king's side |
+| White pawn on e5, Black on d5 | [[Caro-Kann]], they push | Hit d4 with ...c5, ...Nc6 and ...Qb6 |
+| Open c-file, Black pawns on d5 and e6 | [[Caro-Kann]], they swap | Get a rook to the c-file and a knight to a good central square |
+| Pawns on d4 and d5, c-pawns still there | [[Queens Gambit]], [[Black against d4]] | White aims for e4, Black for ...c5 |
+| After White swaps on d5 | [[Queens Gambit]] | White pushes b4 and b5, Black attacks on the king's side |
+| Lone pawn on d4 | Both openings | With it, be active and attack. Against it, block it and swap pieces |
 
-[Closed centre](https://lichess.org/analysis/standard/r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1_w_-_-_2_7) · [Queen's Gambit centre](https://lichess.org/analysis/standard/rnbq1rk1/p1p1bpp1/1p2pn1p/3p4/2PP3B/2N1PN2/PP3PPP/R2QKB1R_w_KQ_-_0_8) · [Lone d4 pawn](https://lichess.org/analysis/standard/r1bq1rk1/pp2bppp/2n1p3/3n4/3P4/2NB1N2/PP3PPP/R1BQ1RK1_w_-_-_4_10) · [Pawn on e5](https://lichess.org/analysis/standard/rn1qkbnr/pp3ppp/4p3/2ppPb2/3P4/5N2/PPP1BPPP/RNBQK2R_w_KQkq_-_0_6)
+[Pawn on e5](https://lichess.org/analysis/standard/rn1qkbnr/pp3ppp/4p3/2ppPb2/3P4/5N2/PPP1BPPP/RNBQK2R_w_KQkq_-_0_6) · [Open c-file](https://lichess.org/analysis/standard/r1bqkb1r/pp2pppp/2n2n2/3p4/3P4/2PB4/PP3PPP/RNBQK1NR_w_KQkq_-_1_6) · [Queen's Gambit centre](https://lichess.org/analysis/standard/r1bq1rk1/pp1nbppp/2p1pn2/3p2B1/2PP4/2NBPN2/PP3PPP/2RQK2R_b_K_-_1_8) · [After the swap on d5](https://lichess.org/analysis/standard/rnbq1rk1/ppp1bppp/5n2/3p2B1/3P4/2NBP3/PP3PPP/R2QK1NR_b_KQ_-_2_7) · [Lone d4 pawn](https://lichess.org/analysis/standard/r1bq1rk1/pp2bppp/2n1p3/3n4/3P4/2NB1N2/PP3PPP/R1BQ1RK1_w_-_-_4_10)
 
 For each one, play the plan against the computer from that position once.
 

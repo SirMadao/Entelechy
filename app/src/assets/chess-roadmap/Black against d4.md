@@ -1,7 +1,7 @@
 ---
 section: Openings
 ---
-Black. Set up with ...d5, ...e6, ...Nf6, ...Be7 and castle. Part of the [[Opening Repertoire]].
+Black. Set up with ...d5, ...e6, ...Nf6, ...Be7 and castle. Part of the [[Opening Repertoire]]. It is your own [[Queens Gambit]] seen from the other side.
 
 ## Against the Queen's Gambit (2.c4)
 
