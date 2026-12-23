@@ -150,3 +150,26 @@ test("thin records say what is missing instead of guessing", async ({ page }) =>
   expect(await fits(page)).toBe(true);
   await shot(page, "9-early-review");
 });
+
+test("a past week is not called this week, and gym time is left out of both focus totals", async ({ page }) => {
+  const gym = focus(at(2, 7), 60).map((r) => (r.kind === "timer.event" && "activityId" in (r.body as object) ? { ...r, body: { ...(r.body as object), activityId: "00000000-0000-7000-8000-000000000005" } } : r));
+  await open(page, [...full(), ...gym]);
+  await show(page, "Weekly review");
+  await expect(page.getByTestId("review-focus")).toHaveText("10h 30m");
+  await expect(page.getByText("10h 30m actual")).toBeVisible();
+  await page.getByRole("button", { name: "Week before" }).click();
+  await expect(page.getByText(/score rose from .* that week\./)).toBeVisible();
+  await show(page, "Focus");
+  await expect(page.getByRole("heading", { name: "That week’s plan" })).toBeVisible();
+  await expect(page.getByText(/this week/i)).toHaveCount(0);
+});
+
+test("Cockpit does not scroll sideways once the XP bar fills", async ({ page }) => {
+  await open(page, full());
+  await page.goto("/#/cockpit");
+  await expect(page.getByRole("meter", { name: "XP to the next level" })).toBeVisible();
+  // Any fill, whatever the records come to.
+  await page.evaluate(() => document.querySelector<HTMLElement>(".charge")!.style.setProperty("--at", "0.95"));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === "machine-charge").map((a) => a.finished)));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

@@ -412,9 +412,9 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 .chronos2 .foot .row { gap: 16px; }
 .chronos2 .foot button:not(.link) { min-height: 30px; height: 30px; font-size: 13px; color: var(--accent); }
 .chronos2 .foot button.link { font-size: 13px; }
-.chronos2 .toast { position: fixed; z-index: 10; bottom: 18px; left: 50%; transform: translateX(-50%); background: #102b40; color: white; border: 1px solid var(--accent); padding: 8px 15px; display: flex; align-items: center; gap: 18px; box-shadow: 0 5px 20px #0009; white-space: nowrap; }
+.chronos2 .toast { position: fixed; z-index: 10; bottom: 18px; left: 50%; transform: translateX(-50%); background: #102b40; color: white; border: 1px solid var(--accent); padding: 8px 15px; display: flex; align-items: center; gap: 18px; box-shadow: 0 5px 20px #0009; white-space: nowrap; width: max-content; max-width: calc(100vw - 32px); }
 .chronos2 .toast:empty { display: none; }
-.chronos2 .toast button { min-height: 32px; height: 32px; color: var(--accent); }
+.chronos2 .toast button { flex: none; min-height: 32px; height: 32px; color: var(--accent); }
 .chronos2 .modal-back { position: fixed; inset: 0; z-index: 20; background: #000a; display: grid; place-items: center; }
 .chronos2 .editor { width: min(360px, 94vw); }
 .chronos2 .editor label { display: block; margin: 18px 0; color: var(--text-muted); }

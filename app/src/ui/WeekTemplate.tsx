@@ -72,7 +72,7 @@ export function WeekTemplate({ day, today, now, acts, planDays, changed, notify 
     sync.soon();
   });
   const load = (f: File) => run(async () => {
-    const days = await importWeek(db, await f.text());
+    const days = await importWeek(db, await f.text(), f.name);
     await Promise.all([refresh(), changed()]);
     sync.soon();
     notify(`Weekly routine loaded: ${days} ${days === 1 ? "day" : "days"}.`);
