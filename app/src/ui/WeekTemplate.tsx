@@ -192,13 +192,13 @@ function SlotForm({ slot, acts, busy, onSave, onDelete, onCancel }: {
   const [subject, setSubject] = useState(slot.subject ?? BLOCK_SUBJECTS[0]);
   const [note, setNote] = useState(slot.note ?? "");
   const a = activity(activityId, acts.all);
-  const asks = a?.kind === "revision" || a?.kind === "paper";
+  const asks = !a?.subject && (a?.kind === "revision" || a?.kind === "paper");
   // A deleted activity stays choosable on the slot that already uses it.
   const options = a && !acts.active.some((x) => x.id === a.id) ? [a, ...acts.active] : acts.active;
   return (
     <form className="wt-form" aria-label="Routine slot" onSubmit={(e) => {
       e.preventDefault();
-      onSave({ start: fromInput(start, false), end: fromInput(end, true), title: title.trim(), activityId: activityId || null, subject: asks ? subject : null, ...(note.trim() ? { note: note.trim() } : {}) });
+      onSave({ start: fromInput(start, false), end: fromInput(end, true), title: title.trim(), activityId: activityId || null, subject: asks ? subject : a?.subject ?? null, ...(note.trim() ? { note: note.trim() } : {}) });
     }}>
       <label className="wide">Name<input required autoFocus maxLength={MAX_SLOT_TITLE} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       <label>From<input type="time" required value={start} onChange={(e) => setStart(e.target.value)} /></label>

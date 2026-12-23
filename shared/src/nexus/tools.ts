@@ -7,7 +7,7 @@
  * The model's output is untrusted: every field is checked here, whatever the
  * tool schema promised.
  */
-import { BLOCK_SUBJECTS, londonInstant } from "../chronos";
+import { BLOCK_SUBJECTS, londonInstant, SUBJECT_ACTIVITIES } from "../chronos";
 import { dayKey } from "../day";
 import { STRETCH_KINDS, type Exercise, type WorkoutSet } from "../athlete";
 import { subject, SUBJECTS, topicOnComponent } from "../academy/subjects";
@@ -190,14 +190,14 @@ export function fromTool(call: ToolCall, world: NexusWorld): FromTool {
       return done({ type: "stretch", body: { kind: input.kind, at } });
     }
     case "plan_block": {
-      const act = findActivity(String(input.activity ?? ""), world.activities);
+      const subj = optStr(input.subject);
+      const act = findActivity(String(input.activity ?? ""), world.activities) ?? SUBJECT_ACTIVITIES.find((a) => a.subject === subj);
       if (!act) return { ok: false, problem: `no activity called "${String(input.activity ?? "")}"` };
       const day = resolveDay(optStr(input.day), world.now);
       const start = resolveClock(optStr(input.start));
       const end = resolveClock(optStr(input.end));
       if (!day || start === null || end === null || end <= start) return { ok: false, problem: "bad day or times" };
-      const subj = optStr(input.subject);
-      const subjectLabel = subj && (BLOCK_SUBJECTS as readonly string[]).includes(subj) && (act.kind === "revision" || act.kind === "paper") ? subj : null;
+      const subjectLabel = act.subject ? act.subject : subj && (BLOCK_SUBJECTS as readonly string[]).includes(subj) && (act.kind === "revision" || act.kind === "paper") ? subj : null;
       return done({ type: "block", body: { activityId: act.id, subject: subjectLabel, start: londonInstant(day, start), end: londonInstant(day, end) } });
     }
     case "tick_revision": {
