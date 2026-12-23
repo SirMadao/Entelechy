@@ -22,7 +22,7 @@
 }
 .frame .shell .panel {
   border-color: var(--panel-edge);
-  box-shadow: inset 0 1px #ceffff0d, inset 0 -1px #51deff0d, 0 5px 14px #0002;
+  box-shadow: inset 0 1px #ceffff0d, inset 0 -1px #51deff0d;
 }
 .frame .shell .panel h2, dialog:not(.nx) h2 {
   font: 600 14px/1.4 var(--font-mono);

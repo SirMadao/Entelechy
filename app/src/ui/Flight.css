@@ -12,7 +12,6 @@
 .xp-spark {width:4px;height:4px;background:var(--xp);box-shadow:0 0 8px var(--xp)}
 .exit-row {background:var(--panel);padding:8px;overflow:hidden;transform-origin:top}
 .shell .od-stat {display:inline-block}
-:root:not([data-motion=reduced]) .shell .panel:has(.reactor) {isolation:isolate}
 @keyframes lift-off {0%,76%{opacity:1}100%{opacity:0}}
 @keyframes register {from{transform:scale(.5) rotate(-50deg);opacity:0}to{transform:rotate(20deg)}}
 @keyframes letter-on {from{opacity:0}}
