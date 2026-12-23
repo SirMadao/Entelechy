@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 async function shot(page: Page, name: string) {
   if (!process.env.HEALTH_SHOTS) return;
+  const skip = page.getByRole("button", { name: "Skip" });
+  if (await skip.isVisible()) await skip.click();
   await page.evaluate(() => { document.documentElement.dataset.motion = "reduced"; });
   await page.screenshot({ path: `${process.env.HEALTH_SHOTS}/${test.info().project.name}-${name}.png` });
 }
@@ -17,6 +19,7 @@ test("one tap to sleep, one to wake, and it reaches Observatory (D-086)", async 
   await page.clock.setSystemTime(new Date("2027-01-20T07:00:00Z"));
   await page.reload();
   expect(await fits(page)).toBe(true);
+  await bar.scrollIntoViewIfNeeded();
   await shot(page, "asleep");
   await bar.getByRole("button", { name: "I’m awake" }).click();
   await expect(page.getByTestId("sleep-now")).toHaveText("7h 50m asleep");
