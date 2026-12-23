@@ -9,7 +9,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 - **Q86 (P2).** Should notes have bold, italics and headings? *Built as plain text, which exports cleanly and is quickest on a phone.*
 - **Q85 (P2).** Should Athena fetch real book covers? *Built with coloured tiles. Open Library offers covers free, but looking one up tells that site which book it is ([R13](research/R13-athena.md)).*
 - **Q84 (P2).** Should Nexus be able to read Athena's notes, for example to discuss a character? *Built as no: it can only save a quote.*
-- **Q83 (P1).** Should the quotes saved in Euly be brought into Athena? *Not done. They would come in through a file Dan loads, never through this repository.*
+- ✅ **Q83 (P1).** Should the quotes saved in Euly be brought into Athena? → No import. Dan will add them by hand.
 
 ## Round 19 (22 December 2026): weekly routine (D-068)
 
