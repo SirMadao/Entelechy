@@ -88,6 +88,17 @@ describe("Nexus's language layer on the Worker (D-057)", () => {
     expect(await (await call("/api/nexus/status", { cookie })).json()).toMatchObject({ configured: true, requests: 1, spentPence: 2 });
   });
 
+  it("passes on the last few turns so a follow-up makes sense, and refuses any other shape", async () => {
+    const { call, cookie, api } = await setup();
+    const context = nexusContext([], NOW);
+    const turn = { said: "what have I got today", reply: "Today: Maths at 1:40, sir." };
+    const send = (history: unknown) => call("/api/nexus/command", { method: "POST", cookie, body: { said: "why so late?", context, history } });
+    expect((await send([turn])).status).toBe(200);
+    expect(api.sent[0]!.body.messages).toEqual([{ role: "user", content: turn.said }, { role: "assistant", content: turn.reply }, { role: "user", content: "why so late?" }]);
+    expect((await send([{ ...turn, role: "system" }])).status).toBe(400);
+    expect(api.sent).toHaveLength(1);
+  });
+
   it("refuses a context with anything extra, before calling the model", async () => {
     const { ask, api } = await setup();
     const ctx = { ...nexusContext([], NOW), recovery: ["knee sore"] };

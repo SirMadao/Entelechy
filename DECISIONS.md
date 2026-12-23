@@ -31,6 +31,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-030 and D-061: Google Calendar events are never sent to the AI provider | [D-062](#d-062-nexus-can-see-google-calendar-event-titles-and-times): titles and times for today and the next three days, read by the Worker |
 | D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
+| D-061: the list of what the AI provider may see | [D-083](#d-083-nexus-answers-study-and-skills-questions-and-follows-a-conversation): adds focus minutes by subject, Skills steps, chess ratings and the last few turns |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -46,6 +47,19 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-083: Nexus answers study and Skills questions, and follows a conversation
+Date: 2026-12-23 · Status: built on Dan's request ("smarter nexus"); the details are Claude's and open to change
+Decision:
+1. **Study time on the device.** "How much maths did I do this week?", "what did I study yesterday?" and "am I studying more than last week?" are answered from the same figures as Observatory's graphs (D-081). Study and practice are given apart. "Maths" also mentions Further Maths, and time with no subject set. A comparison with last week stops at the same moment last week.
+2. **Skills on the device.** How a skill is going, its step, what to practise next and the latest chess rating.
+3. **Follow-ups.** "And last week?", "what about chess?" and "and tomorrow?" change one thing about the last question. This lasts five minutes and is kept in memory only.
+4. **What the AI provider may now see (adds to D-061):** focus minutes by subject, each skill's step with its goal and test, the latest chess ratings, and up to three earlier turns of the same conversation. Commands Core handled, such as saving a quote, are never among those turns.
+5. **Still private from Nexus's AI:** Skills session notes, pieces, projects, talks, game mistakes and any chess notebook; everything in Athena (D-078); health.
+
+Options considered: sending every question to the AI (costs money and can get sums wrong); device only (odd phrasings would get "I can't see that").
+What would make it wrong: Core misreading a question. It answers only when it understands every word, and otherwise passes it on.
+Consequences: workouts and stretches are left out of timer answers, because most are logged without the timer.
 
 ## D-082: Skills holds practice for piano, chess, electronics and public speaking
 Date: 2026-12-23 · Status: built on Dan's request ("i reallly like the designs"); the details are Claude's and open to change · Source: ChatGPT's Skills pictures and specification, sent by Dan

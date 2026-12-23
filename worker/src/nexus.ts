@@ -17,7 +17,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { newId } from "../../shared/src/ids";
 import { dayKey } from "../../shared/src/day";
 import { subject } from "../../shared/src/academy/subjects";
-import { checkContext, renderCalendar, renderContext, type CalendarItem } from "../../shared/src/nexus/context";
+import { checkContext, checkHistory, renderCalendar, renderContext, type CalendarItem } from "../../shared/src/nexus/context";
 import { capMicroUsd, costMicroUsd, NEXUS_MODEL, NEXUS_MODEL_NAME, NEXUS_PROVIDER, pence, spendMonth, worstCaseMicroUsd } from "../../shared/src/nexus/cost";
 import { MAPPING_SYSTEM, MAPPING_TOOL, MAX_PAPER_TEXT, MAX_PDF_BYTES, topicListFor } from "../../shared/src/nexus/mapping";
 import { checkActivityNames, MAX_PHOTO_BYTES, SCHEDULE_SYSTEM, SCHEDULE_TOOL } from "../../shared/src/nexus/schedule";
@@ -141,11 +141,13 @@ export type CalendarReader = () => Promise<readonly CalendarItem[] | null>;
 
 /** What Dan said, with the allowlisted context and his Google events: a reply and proposed tool calls. */
 export async function command(env: NexusEnv, input: unknown, now: number, f: typeof fetch, calendar: CalendarReader = async () => null, live?: Live) {
-  const b = (input ?? {}) as { said?: unknown; context?: unknown };
+  const b = (input ?? {}) as { said?: unknown; context?: unknown; history?: unknown };
   const said = typeof b.said === "string" ? b.said.trim() : "";
   if (!said || said.length > MAX_SAID) throw new NexusError("say something shorter", 400);
   const context = checkContext(b.context);
   if (!context) throw new NexusError("context refused", 400);
+  const history = checkHistory(b.history);
+  if (!history) throw new NexusError("history refused", 400);
   const events = await calendar().catch(() => "failed" as const);
   const facts = `Context:\n${renderContext(context)}\n${renderCalendar(events, now)}`;
   const { message, costMicroUsd: cost } = await run(env, now, f, {
@@ -160,8 +162,11 @@ export async function command(env: NexusEnv, input: unknown, now: number, f: typ
       { type: "text", text: facts },
     ],
     tools: NEXUS_TOOLS as unknown as Anthropic.Tool[],
-    messages: [{ role: "user", content: said }],
-  }, estimate(NEXUS_SYSTEM, facts, said), live);
+    messages: [
+      ...history.flatMap((t) => [{ role: "user" as const, content: t.said }, { role: "assistant" as const, content: t.reply }]),
+      { role: "user", content: said },
+    ],
+  }, estimate(NEXUS_SYSTEM, facts, said, ...history.flatMap((t) => [t.said, t.reply])), live);
   if (message.stop_reason === "refusal") return result(env, now, { reply: "I'm afraid that one is outside what I can help with, sir.", tools: [] }, cost);
   return result(env, now, { reply: textOf(message), tools: toolsOf(message, NEXUS_TOOL_NAMES) }, cost);
 }
