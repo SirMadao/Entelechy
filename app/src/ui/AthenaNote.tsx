@@ -1,28 +1,83 @@
-/** A note or a character: a page to write on. It saves by itself. */
+/**
+ * The writing desk: every note and character down one side, the open one ready
+ * to write in beside it, and its book on a wide screen. Writing saves by itself.
+ * On a phone the list and the page are one at a time.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { chapterLabel, chapterRows, creditOf, MAX_ENTRY_TEXT, MAX_ENTRY_TITLE, randomQuote, wordCount, type EntryBody } from "../../../shared/src/athena";
+import { chapterLabel, creditOf, MAX_ENTRY_TEXT, MAX_ENTRY_TITLE, randomQuote, searchAthena, wordCount, type Entry, type EntryBody } from "../../../shared/src/athena";
 import { newId } from "../../../shared/src/ids";
 import { EMPTY_ENTRY, remove, saveEntry } from "../db/athena";
 import { db, sync } from "../state";
-import { hrefs, type Ath } from "./Athena";
+import { dayName, headOf, hrefs, placeText, Search, type Ath } from "./Athena";
 import { SourceSelect } from "./AthenaAdd";
+import { Cover } from "./AthenaArt";
 import { Icon } from "./Icon";
 import { useNamePage } from "./pageTitle";
 
 /** Each save is a whole new record, so wait for a pause in typing rather than saving every letter. */
 const PAUSE_MS = 4000;
 
-export function NotePage({ ath, q }: { ath: Ath; q: URLSearchParams }) {
-  const asked = q.get("note")!;
+const SHOW = [["all", "All"], ["note", "Notes"], ["character", "Characters"]] as const;
+/** Writing grouped by what it is about, the most recently touched group first. */
+function groups(ath: Ath, list: readonly Entry[]): { id: string; name: string; entries: Entry[] }[] {
+  const by = new Map<string, Entry[]>();
+  for (const e of list) by.set(e.source ?? "", [...(by.get(e.source ?? "") ?? []), e]);
+  return [...by].map(([id, entries]) => ({ id, name: ath.sources.find((s) => s.id === id)?.title ?? "Loose notes", entries }));
+}
+
+export function Desk({ ath, q, n }: { ath: Ath; q: URLSearchParams; n: number }) {
+  const [query, setQuery] = useState("");
+  const [type, setType] = useState<(typeof SHOW)[number][0]>("all");
+  const [shown, setShown] = useState(60);
+  const writing = ath.entries.filter((e) => e.type !== "quote");
+  const asked = q.get("note");
+  // With nothing asked for, the last thing written is open. It is kept, or the page would change under Dan when another device saves.
+  const [latest] = useState(() => writing[0]?.id ?? null);
+  const open = asked ?? (writing.some((e) => e.id === latest) ? latest : writing[0]?.id ?? null);
+  const [here, setHere] = useState<string | null>(null);
+  const found = (query.trim() ? searchAthena(ath, query).entries : writing).filter((e) => e.type !== "quote" && (type === "all" || e.type === type));
+  const listed = groups(ath, found.slice(0, shown));
+  const titled = listed.length > 1 || !!listed[0]?.id;
+  useNamePage("Notes");
+  return <div className="desk" data-open={asked ? "" : undefined}>
+    <aside className="panel desk-list" aria-label="Your notes">
+      <div className="desk-top"><Search value={query} onChange={setQuery} label="Search notes" />
+        <a className="button" href={hrefs.newNote(type === "character" ? "character" : "note")} aria-label={type === "character" ? "New character" : "New note"} title={type === "character" ? "New character" : "New note"}>+</a></div>
+      <div className="desk-show" role="group" aria-label="Show">{SHOW.map(([t, label]) => <button key={t} aria-pressed={type === t} onClick={() => setType(t)}>{label}<small>{t === "all" ? writing.length : writing.filter((e) => e.type === t).length}</small></button>)}</div>
+      <div className="desk-scroll">
+        {listed.map((g) => <section key={g.id}>{titled && <h3>{g.name}</h3>}
+          <ul>{g.entries.map((e) => <li key={e.id} data-type={e.type}><a href={hrefs.note(e.id)} aria-current={(here ?? open) === e.id ? "page" : undefined}>
+            <strong>{headOf(e)}</strong>
+            {e.title && e.text.trim() && <span className="peek">{e.text.trim().slice(0, 160)}</span>}
+            <small><Icon name={e.type === "character" ? "character" : "note"} />{[chapterLabel(e.chapter), dayName(e.updatedAt)].filter(Boolean).join(" · ")}</small></a></li>)}</ul></section>)}
+        {!found.length && <p className="muted">{query.trim() ? "Nothing matches those words." : type === "character" ? "No characters yet. Press + to add one." : "Your notes will line up here."}</p>}
+        {found.length > shown && <button onClick={() => setShown(shown + 120)}>Show more</button>}
+      </div>
+    </aside>
+    {open ? <NotePage key={asked ? n : open} ath={ath} asked={open} q={q} onOpen={setHere} />
+      : <section className="panel desk-empty"><Icon name="note" /><h2>Nothing written yet</h2><p>Start with a thought about a book, a character or something you read. It saves as you type.</p>
+        <div className="acts"><a className="button primary" href={hrefs.newNote("note")}>Write a note</a><a className="button" href={hrefs.newNote("character")}>Describe a character</a></div></section>}
+  </div>;
+}
+
+function NotePage({ ath, q, asked, onOpen }: { ath: Ath; q: URLSearchParams; asked: string; onOpen: (id: string | null) => void }) {
   const [id] = useState(() => (asked === "new" ? newId() : asked));
   const entry = ath.entries.find((e) => e.id === id);
   const [draft, setDraft] = useState<EntryBody | null>(() => entry ?? (asked === "new" ? {
     ...EMPTY_ENTRY, type: q.get("type") === "character" ? "character" : "note",
     source: ath.sources.find((s) => s.id === q.get("book"))?.id ?? null, chapter: Number(q.get("chapter")) || null,
   } : null));
-  const [details, setDetails] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const more = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: PointerEvent) => { if (!more.current?.contains(e.target as Node)) setMenu(false); };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [menu]);
   const [state, setState] = useState<"saved" | "typing" | "empty" | "failed">(entry ? "saved" : "empty");
   const [roll] = useState(() => Math.random());
+  useEffect(() => { onOpen(id); return () => onOpen(null); }, [id, onOpen]);
   const latest = useRef(draft);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -72,51 +127,63 @@ export function NotePage({ ath, q }: { ath: Ath; q: URLSearchParams }) {
   }, [entry]);
 
   const source = ath.sources.find((s) => s.id === draft?.source);
-  const beside = useMemo(() => {
-    if (source?.type === "book") return chapterRows(source, ath.entries).flatMap((r) => (r.note ? [r.note] : [])).slice(0, 6);
-    return ath.entries.filter((e) => e.type !== "quote" && (source ? e.source === source.id : !e.source)).slice(0, 6);
-  }, [ath.entries, source]);
-  const quote = useMemo(() => randomQuote(ath.entries, roll), [ath.entries, roll]);
-  useNamePage(source?.title ?? (draft?.type === "character" ? "Character" : "Note"));
+  const quote = useMemo(() => {
+    const about = source ? ath.entries.filter((e) => e.source === source.id) : [];
+    return randomQuote(about, roll) ?? randomQuote(ath.entries, roll);
+  }, [ath.entries, source?.id, roll]);
+  // Nothing on screen but the page.
+  const [alone, setAlone] = useState(false);
+  useEffect(() => {
+    if (!alone) return;
+    document.documentElement.dataset.writing = "";
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) setAlone(false); };
+    document.addEventListener("keydown", esc);
+    return () => { delete document.documentElement.dataset.writing; document.removeEventListener("keydown", esc); };
+  }, [alone]);
   if (!draft) return <section className="panel"><p>This note has been deleted. <a href={hrefs.notes}>Go to your notes</a></p></section>;
 
   const character = draft.type === "character";
   const next = draft.chapter ? draft.chapter + 1 : null;
   const nextNote = next && ath.entries.find((e) => e.type === "note" && e.source === draft.source && e.chapter === next);
-  return <div className="note-page">
-    <section className="panel note">
-      <div className="panel-head"><h2>{character ? "Character" : chapterLabel(draft.chapter, true) || "Note"}</h2>
-        <span className="save-state" data-state={state} role="status">{{ saved: "✓ Saved", typing: "Saving…", empty: "", failed: "Not saved. Keep this page open." }[state]}</span></div>
-      <input className="note-title" aria-label={character ? "Character's name" : "Title"} placeholder={character ? "Their name" : draft.chapter ? "Name this chapter (optional)" : "Title (optional)"} maxLength={MAX_ENTRY_TITLE}
-        value={draft.title} onChange={(e) => change({ title: e.target.value })} onBlur={() => void commit()} />
-      {source && <p className="note-from">{source.deleted ? source.title : <a href={hrefs.book(source.id)}>{source.title}</a>}{draft.chapter ? ` / ${chapterLabel(draft.chapter, true)}` : ""}</p>}
-      <div className="note-tools">
-        {source && !source.deleted && <button onClick={() => { void commit(); ath.read(source); }}><Icon name="play" />Read</button>}
-        <button onClick={() => { void commit(); ath.add({ kind: "quote", ...(draft.source ? { source: draft.source } : {}) }); }}><Icon name="quote" />Quote</button>
-        <button aria-expanded={details} onClick={() => setDetails(!details)}><Icon name="note" />Details</button></div>
-      {details && <div className="note-details">
-        <label>Kind<select value={draft.type} onChange={(e) => change({ type: e.target.value as "note" | "character" }, true)}><option value="note">Note</option><option value="character">Character</option></select></label>
-        <label>From<SourceSelect ath={ath} value={draft.source} onChange={(id) => change({ source: id, chapter: null }, true)} /></label>
-        {source?.type === "book" && !character && <label>Chapter<input type="number" min={1} max={999} value={draft.chapter ?? ""} onChange={(e) => { const n = Math.floor(Number(e.target.value)); change({ chapter: n > 0 && n < 1000 ? n : null }); }} /></label>}
-        <label>Folder<select value={draft.folder ?? ""} onChange={(e) => change({ folder: e.target.value || null }, true)}><option value="">{source?.folder ? "With its book" : "Not filed"}</option>{ath.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-        {entry && <button className="danger" onClick={() => {
-          if (!window.confirm("Delete this note?")) return;
-          clearTimeout(timer.current);
-          dirty.current = false;
-          void ath.run(() => remove(db, "entry", id)).then((ok) => { if (ok) location.hash = source && !source.deleted ? hrefs.book(source.id) : hrefs.notes; });
-        }}>Delete</button>}
-      </div>}
-      <textarea className="note-text" aria-label={character ? "About them" : "Note"} autoFocus={!entry} maxLength={MAX_ENTRY_TEXT} placeholder="Write freely…" value={draft.text}
-        onChange={(e) => change({ text: e.target.value })} onBlur={() => void commit()} />
-      <div className="note-foot"><span>{wordCount(draft.text)} words</span>
-        {next && source && !source.deleted && !character && <a className="button" href={nextNote ? hrefs.note(nextNote.id) : hrefs.newNote("note", source.id, next)}>{nextNote ? "Next chapter →" : "+ Next chapter"}</a>}</div>
+  return <>
+    <section className="panel note" data-type={draft.type}>
+      <div className="note-bar">
+        <a className="note-back" href={hrefs.notes}><Icon name="back" />Notes</a>
+        <span className="note-kind"><Icon name={draft.type === "character" ? "character" : "note"} />{character ? "Character" : chapterLabel(draft.chapter, true) || "Note"}</span>
+        <span className="save-state" data-state={state} role="status">{{ saved: "✓ Saved", typing: "Saving…", empty: "", failed: "Not saved. Keep this page open." }[state]}</span>
+        <button className="note-alone" aria-pressed={alone} aria-label={alone ? "Leave full screen" : "Write full screen"} title={alone ? "Leave full screen (Esc)" : "Write full screen"} onClick={() => setAlone(!alone)}><Icon name="expand" />{alone ? "Done" : ""}</button>
+        <div className="note-more" ref={more} onKeyDown={(e) => { if (e.key === "Escape" && menu) { e.stopPropagation(); setMenu(false); } }}>
+          <button aria-expanded={menu} aria-label="Note options" title="Note options" onClick={() => setMenu(!menu)}>⋯</button>
+          {menu && <div className="more-menu" role="group" aria-label="Note options">
+            <label>Which book or article is it about?<SourceSelect ath={ath} value={draft.source} onChange={(id) => change({ source: id, chapter: null }, true)} /></label>
+            {source?.type === "book" && !character && <label>Chapter<input type="number" min={1} max={999} value={draft.chapter ?? ""} onChange={(e) => { const n = Math.floor(Number(e.target.value)); change({ chapter: n > 0 && n < 1000 ? n : null }); }} /></label>}
+            <label>Keep it in a folder<select value={draft.folder ?? ""} onChange={(e) => change({ folder: e.target.value || null }, true)}><option value="">{source?.folder ? "Same folder as its book" : "No folder"}</option>{ath.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+            <label>This is a<select value={draft.type} onChange={(e) => change({ type: e.target.value as "note" | "character" }, true)}><option value="note">Note</option><option value="character">Character</option></select></label>
+            {entry && <button className="danger" onClick={() => {
+              if (!window.confirm(`Delete this ${character ? "character" : "note"}?`)) return;
+              clearTimeout(timer.current);
+              dirty.current = false;
+              void ath.run(() => remove(db, "entry", id)).then((ok) => { if (ok) location.hash = source && !source.deleted ? hrefs.book(source.id) : hrefs.notes; });
+            }}>Delete this {character ? "character" : "note"}</button>}
+          </div>}
+        </div>
+      </div>
+      <div className="note-sheet">
+        <input className="note-title" aria-label={character ? "Character's name" : "Title"} placeholder={character ? "Their name" : draft.chapter ? "Name this chapter" : "Title"} maxLength={MAX_ENTRY_TITLE}
+          value={draft.title} onChange={(e) => change({ title: e.target.value })} onBlur={() => void commit()} />
+        {source && <p className="note-from">{source.deleted ? source.title : <a href={hrefs.book(source.id)}>{source.title}</a>}{draft.chapter ? ` / ${chapterLabel(draft.chapter, true)}` : ""}</p>}
+        <textarea className="note-text" aria-label={character ? "About them" : "Note"} autoFocus={asked === "new"} maxLength={MAX_ENTRY_TEXT} placeholder={character ? "Who are they, and what do they want?" : "Write freely…"} value={draft.text}
+          onChange={(e) => change({ text: e.target.value })} onBlur={() => void commit()} />
+      </div>
+      <div className="note-foot"><span>{wordCount(draft.text)} {wordCount(draft.text) === 1 ? "word" : "words"}</span>
+        <div className="acts">
+          {next && source && !source.deleted && !character && <a className="button" href={nextNote ? hrefs.note(nextNote.id) : hrefs.newNote("note", source.id, next)}>{nextNote ? "Next chapter →" : "+ Next chapter"}</a>}</div></div>
     </section>
-    <div>
-      {beside.length > 0 && <section className="panel"><h2>{source?.type === "book" ? "Chapter notes" : source ? "More on this" : "Loose notes"}</h2>
-        {source && <strong className="beside-title">{source.title}</strong>}
-        <ul className="beside">{beside.map((e) => <li key={e.id}><a href={hrefs.note(e.id)} aria-current={e.id === id ? "page" : undefined}>{e.chapter && <span>{chapterLabel(e.chapter)}</span>}{e.title || e.text.trim().slice(0, 60)}</a></li>)}</ul>
-        {source && !source.deleted && <a className="button wide" href={hrefs.book(source.id)}>Open the {source.type} →</a>}</section>}
-      {quote && <section className="panel side-quote"><h2>Transmission</h2><blockquote>“{quote.text}”</blockquote><a href={hrefs.quote(quote.id)}>{creditOf(quote, ath.sources) || "Open quote"}</a></section>}
+    <div className="desk-side">
+      {source && <section className="panel side-book">
+        <a href={source.deleted ? undefined : hrefs.book(source.id)}><Cover source={source} /><strong>{source.title}</strong><small>{placeText(source)}</small></a>
+        {!source.deleted && <button onClick={() => { void commit(); ath.read(source); }}><Icon name="play" />Start reading</button>}</section>}
+      {quote && <section className="panel side-quote"><h2>A quote you saved</h2><blockquote>“{quote.text}”</blockquote><a href={hrefs.quote(quote.id)}>{creditOf(quote, ath.sources) || "Open quote"}</a></section>}
     </div>
-  </div>;
+  </>;
 }
