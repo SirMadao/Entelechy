@@ -56,7 +56,32 @@ h1, .display, .num, .big-num, .stats strong, .holo { font-family: var(--font-mon
 .servo-hand { color: var(--xp); }
 .dial .servo-jaws { color: var(--accent); opacity: .8; }
 .badge .servo-jaws { color: var(--xp); opacity: .75; }
+/* Use one scale for both level displays. The real XP width stays on the fill. */
 .charge { position: relative; }
+.charge :is(.segments,.od-meter) {
+  height: 11px;
+  margin: 10px 0;
+  background: var(--bg);
+  border-radius: 6px;
+  mask-image: repeating-linear-gradient(90deg, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+}
+.charge :is(.segments,.od-meter) > i {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(95deg, #b8a6ff, #4dd3ff 65%, #9bfcff);
+}
+:root:not([data-motion=reduced],[data-graphics=Performance],[data-lite]) .charge i::after {
+  content: "";
+  position: absolute;
+  inset: 0 -28px 0 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 24%, #eaffff80 47%, transparent 65%) 0 0 / 28px 100%;
+  animation: charge-flow 1.3s linear 14;
+}
+@keyframes charge-flow { from { transform: translateX(-28px); } to { transform: none; } }
 /* The pointer sits on the end of the bar, outside the bar's own mask. Its box
    starts a full bar to the left: starting on the bar, it ran past the right
    edge of a phone and let the page scroll sideways. */
@@ -86,11 +111,11 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 :root:not([data-motion=reduced]) {
   /* Animate small elements once. Long pages and off-screen panels stay painted. */
   & .shell .top h1 { animation: machine-slide var(--enter) var(--glide); }
-  & .top-scan { animation: top-scan var(--enter) var(--glide); }
+  & .top-scan { animation: top-scan 5s linear 4; }
+  &[data-graphics=Performance] .top-scan { animation-iteration-count: 1; }
   & .shell :is(.od-meter, .bar, .segments) > i { animation: hud-fill var(--enter) var(--glide); }
   & .shell .charge-tip { animation: machine-charge var(--enter) var(--glide); }
   & .cockpit .week .day i { animation: week-rise var(--enter) var(--glide); }
-  & .cockpit .segments i::after, & .od-identity .od-meter i::before { animation-iteration-count: 2; }
   & .topic-list .status.overdue { animation: none; }
   & .habit .lit { animation-iteration-count: 6; }
   & .cockpit .ss-icon::after { animation: servo-turn 6s 1; }
@@ -160,7 +185,11 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 @keyframes machine-slide { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes machine-charge { from { transform: none; opacity: 0; } }
 /* Lights stay invisible until they move, so nothing sits still while it waits. */
-@keyframes top-scan { from { transform: none; opacity: 0; } 15% { opacity: 1; } }
+@keyframes top-scan {
+  from { transform: none; opacity: 0; }
+  10%, 92% { opacity: 1; }
+  to { opacity: 0; }
+}
 @keyframes machine-scan { 0% { transform: translateX(-100%); opacity: 0; } 6%, 46% { opacity: 1; } 55%, 100% { transform: translateX(340%); opacity: 0; } }
 @keyframes machine-stamp { from { transform: scale(1.35); } }
 @keyframes machine-ping { from { transform: scale(1); opacity: .9; } 60%, to { transform: scale(2.8); opacity: 0; } }
