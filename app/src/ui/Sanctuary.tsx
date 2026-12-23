@@ -2,7 +2,7 @@ import { EmptyState } from "./Shell";
 import { InstrumentLayer, ReactorSweep, ServoJaws } from "./ReactorSweep";
 import "./Sanctuary.css";
 import { liveQuery } from "dexie";
-import { ROUND, type Round } from "./rounds";
+import { PLAN, ROUND, type Round } from "./rounds";
 import { ActivityEditor } from "./Chronos";
 import { addDays, londonInstant, minuteOfDay, SUBJECT_ACTIVITIES, type Activity, type BlockView } from "../../../shared/src/chronos";
 import { createActivity, editActivity, deleteActivity, loadBlocks } from "../db/chronos";
@@ -29,7 +29,6 @@ import { armAlerts } from "../alerts";
 import { TimerAlerts } from "./TimerAlerts";
 import { duration, stoppedAt, timeOfDay } from "./format";
 
-const PLAN = "sanctuary.plannedMin";
 /** XP per focused minute (D-023). The full XP ledger arrives with the progression rules (R6a). */
 const XP_PER_MIN = 1;
 

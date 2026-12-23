@@ -59,7 +59,7 @@ export function parseCommand(said: string, world: NexusWorld): NexusPlan | null 
 
 /** Says what Core understands, for when the language layer is off, offline or over the cap. */
 export const CORE_HINT =
-  'Without the language layer I can still take short commands, sir: "log 3 sets of 15 push-ups", "morning stretch done", "put revision at 4pm tomorrow" or "revised integration by parts".';
+  'Without the language layer I can still take short commands, sir: "log 3 sets of 15 push-ups", "morning stretch done", "put revision at 4pm tomorrow", "add milk to my list" or "start maths for 45 minutes".';
 
 /* ---------- quotes for Athena ---------- */
 

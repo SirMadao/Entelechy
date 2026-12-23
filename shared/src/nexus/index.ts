@@ -4,6 +4,7 @@ export * from "./briefing";
 export * from "./commands";
 export * from "./context";
 export * from "./cost";
+export * from "./deeds";
 export * from "./mapping";
 export * from "./schedule";
 export * from "./study";

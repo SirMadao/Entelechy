@@ -5,6 +5,8 @@ import { getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
 
 export const ROUND = "sanctuary.round";
+/** The timer length Dan last chose, in minutes; null counts up. */
+export const PLAN = "sanctuary.plannedMin";
 export type Round = { id: string; activityId: string; restUntil?: number; subject?: string | null | undefined };
 
 /** Minutes in a Pomodoro round and its break. */
