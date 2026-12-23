@@ -3,8 +3,9 @@
  * the star map of the library. Both are worked out from the ID and stay the
  * same for good, and rest once drawn, so they cost nothing on a still screen.
  */
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { seedOf, siteOf, starMap, type Entry, type EntryType, type Source } from "../../../shared/src/athena";
+import { reducedMotion } from "../motion";
 import { entryHref, hrefs } from "./Athena";
 
 /** 0 to 1, different for each `n`, always the same for one seed. */
@@ -64,7 +65,7 @@ let seen: Set<string> | null = null;
  * it for what Dan has written, and a line between books in the same folder.
  * It sweeps into place on opening and then rests (D-071): each layer is one
  * element that turns as a whole, and the dust only drifts under a mouse.
- * Everything in it can also be reached from the lists, so it is mouse-only.
+ * The lists also link to every title and entry. The owl replays the sweep.
  */
 export function StarMap({ sources, entries }: { sources: readonly Source[]; entries: readonly Entry[] }) {
   const map = starMap(sources, entries);
@@ -73,17 +74,16 @@ export function StarMap({ sources, entries }: { sources: readonly Source[]; entr
   const show = (text: string) => ({ onPointerEnter: () => setOver(text), onPointerLeave: () => setOver("") });
 
   const ids = [...sources, ...entries].map((x) => x.id);
-  // Something new waits for the opening sweep if the map has only just appeared.
-  const born = useRef(new Map<string, string>()), settled = useRef(false);
+  const born = useRef(new Set<string>());
   const fresh = seen ? ids.filter((id) => !seen!.has(id) && !born.current.has(id)) : [];
   // A whole library arriving from another device is not a run of new stars.
-  if (fresh.length <= 4) fresh.forEach((id) => born.current.set(id, settled.current ? "150ms" : "1500ms"));
-  useEffect(() => { seen = new Set(ids); settled.current = true; });
-  const arrival = (id: string) => born.current.has(id) ? { "data-new": true, style: { "--fly": born.current.get(id) } as CSSProperties } : {};
+  if (fresh.length <= 4) fresh.forEach((id) => born.current.add(id));
+  useEffect(() => { seen = new Set(ids); });
+  const arrival = (id: string) => born.current.has(id) ? { "data-new": true } : {};
 
   // The layers lean towards the mouse by different amounts, which gives the map depth.
   const lean = (e: PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || reducedMotion() || document.documentElement.hasAttribute("data-lite")) return;
     const box = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--lean-x", ((e.clientX - box.left) / box.width - 0.5).toFixed(3));
     e.currentTarget.style.setProperty("--lean-y", ((e.clientY - box.top) / box.height - 0.5).toFixed(3));
@@ -94,11 +94,21 @@ export function StarMap({ sources, entries }: { sources: readonly Source[]; entr
     <a key={entry.id} className="map-dot" data-type={entry.type} href={entryHref(entry)} tabIndex={-1} {...arrival(entry.id)} {...show(`${name}${entry.title ? ` · ${entry.title}` : ""}`)}>
       <circle className="hit" cx={x} cy={y} r="7" /><circle className="glow" cx={x} cy={y} r="5.5" /><circle className="core" cx={x} cy={y} r="2.4" /></a>;
 
-  return <figure className="star-map" aria-hidden="true" onPointerMove={lean} onPointerLeave={level}>
-    <div className="map-sky" key={run}>
+  return <figure className="star-map" onPointerMove={lean} onPointerLeave={level}>
+    <div className="map-sky">
+      <button type="button" className="map-replay" aria-label="Replay star map animation" title="Replay star map animation" onClick={() => setRun(run + 1)} />
+      <div key={run} aria-hidden="true">
       <div className="map-layer map-dust"><svg viewBox="0 0 400 400"><g>{DUST.map((d, i) => <path key={i} d={d} />)}</g><defs><radialGradient id="map-arm" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="176"><stop offset=".2" stopOpacity=".5" /><stop offset=".55" /><stop offset="1" stopOpacity="0" /></radialGradient></defs>{[76, 67, 58, 49, 40, 31, 22, 13].map((w) => <path key={w} className="arm" d={ARMS} strokeWidth={w} />)}</svg></div>
-      <svg className="map-layer map-frame" viewBox="0 0 400 400"><circle cx="200" cy="200" r="196" /><circle cx="200" cy="200" r="188" strokeDasharray="1 7.2" strokeWidth="6" />
-        <path d="M200 4V26M200 374V396M4 200H26M374 200H396" /><path className="map-arc" d={`${trailOf(200, 4, 0.9)}${trailOf(200, 396, 0.9)}`} /></svg>
+      <svg className="map-layer map-frame" viewBox="0 0 400 400">
+        <circle cx="200" cy="200" r="196" />
+        <circle cx="200" cy="200" r="188" pathLength="180" strokeDasharray=".3 .7" strokeWidth="6" />
+        <circle className="map-arc" cx="200" cy="200" r="196" pathLength="360" strokeDasharray="32 3 4 51" />
+        <circle cx="200" cy="200" r="178" pathLength="360" strokeDasharray="78 12" />
+        <circle cx="200" cy="200" r="124" strokeDasharray="1 5" />
+        {times(4, i => <path key={i} className="map-bearing" transform={`rotate(${90 * i} 200 200)`} d="M194 8L200 19L206 8Z M200 23V33" />)}
+        <path className="map-orbit" d="M44 109C-13 211 337 392 365 280C392 179 95 20 44 109Z" />
+      </svg>
+      <div className="map-layer map-sweep" />
       <svg className="map-layer map-stars" viewBox="0 0 400 400">
         <defs>{times(5, (i) => <radialGradient key={i} id={`map-glow-${i}`} data-tint={i}><stop offset="0" stopOpacity=".75" /><stop offset=".35" stopOpacity=".22" /><stop offset="1" stopOpacity="0" /></radialGradient>)}</defs>
         {map.places.map((p, i) => <g key={i} className="map-place"><path d={trailOf(p.x, p.y, 0.7)} /><circle cx={p.x} cy={p.y} r="5" /></g>)}
@@ -116,9 +126,17 @@ export function StarMap({ sources, entries }: { sources: readonly Source[]; entr
         {map.loose.map((a) => dot(a, KINDS[a.entry.type]))}
       </svg>
       <svg className="map-layer map-heart" viewBox="0 0 400 400"><defs><radialGradient id="map-heart"><stop offset="0" stopOpacity=".55" /><stop offset=".5" stopOpacity=".16" /><stop offset="1" stopOpacity="0" /></radialGradient></defs>
-        <g onClick={() => setRun(run + 1)}><circle cx="200" cy="200" r="62" fill="url(#map-heart)" /><circle className="map-disc" cx="200" cy="200" r="33" />
-          <path className="map-owl" d="M182 184Q191 190 200 190Q209 190 218 184V206Q218 220 200 226Q182 220 182 206ZM191 201m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0M209 201m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0M200 206V211" /></g></svg>
+        <circle cx="200" cy="200" r="72" fill="url(#map-heart)" />
+        <circle className="map-disc" cx="200" cy="200" r="35" />
+        <circle className="map-crown" cx="200" cy="200" r="41" pathLength="360" strokeDasharray="48 5 4 33" />
+        <g className="map-owl">
+          <path d="M178 181L200 189L222 181L218 208L209 219L200 224L191 219L182 208Z M178 181L194 193L200 201L206 193L222 181 M188 210L200 219L212 210" />
+          <circle cx="190" cy="200" r="6.5" /><circle cx="210" cy="200" r="6.5" />
+          <path className="map-bearing" d="M197 205L200 211L203 205Z M188 200L190 198L192 200L190 202Z M208 200L210 198L212 200L210 202Z" />
+        </g>
+      </svg>
+      </div>
     </div>
-    <figcaption>{over || (sources.length ? `${sources.length} ${sources.length === 1 ? "title" : "titles"} · ${entries.length} written` : "Your star map")}<small>{sources.length ? "Stars are books, dots are what you wrote" : "Every book you add becomes a star"}</small></figcaption>
+    <figcaption>{over || (sources.length ? `${sources.length} ${sources.length === 1 ? "title" : "titles"} · ${entries.length} written` : "Your star map")}<small>{sources.length ? "Stars are books, dots are what you wrote" : "Every book you add becomes a star"}</small><span className="map-hint">Select the owl to replay</span></figcaption>
   </figure>;
 }
