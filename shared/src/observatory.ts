@@ -4,6 +4,7 @@
  * is stored. It says what went together, never what caused what, and below a
  * minimum amount of evidence it says what is missing instead of guessing.
  */
+import type { Night } from "./health";
 import { attemptTotal, marksFor, type AttemptView, type PaperView } from "./academy/papers";
 import { daysBetween, type ExamDate } from "./academy/revision";
 import { sectionOf, subject as subjectById, SUBJECTS } from "./academy/subjects";
@@ -57,6 +58,8 @@ export interface ObservatoryInput {
   template: readonly (readonly Slot[])[];
   /** Which paper the Study screen shows, as `paperKey`, or null to choose. */
   paper?: string | null;
+  /** Nights from the iPhone, for the 168-hour week (D-084). */
+  nights?: readonly Night[];
 }
 
 export interface Score { paperId: string; series: string; on: string; scored: number; available: number; skipped: number; pct: number }

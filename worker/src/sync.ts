@@ -5,6 +5,7 @@
  */
 import { validateRecord, type EntRecord } from "../../shared/src/records";
 import { SHEET_DEVICE } from "../../shared/src/academy/sheet-sync";
+import { HEALTH_DEVICE } from "../../shared/src/health";
 import type { Device } from "./auth";
 
 export const MAX_PUSH = 500;
@@ -28,6 +29,7 @@ export async function push(db: D1Database, device: Device, input: unknown, now: 
     ((await db.prepare("SELECT id FROM devices").all<{ id: string }>()).results).map((r) => r.id),
   );
   known.add(SHEET_DEVICE); // ticks from the revision Sheet, coming back in a restored export (D-064)
+  known.add(HEALTH_DEVICE); // and the iPhone's health samples (D-084)
   const accepted: string[] = [];
   const rejected: PushResult["rejected"] = [];
   const statements: D1PreparedStatement[] = [];
