@@ -69,3 +69,26 @@ test("Once prepared, Nexus opens straight onto its core, with no title to wait f
   }
   expect(await page.evaluate(()=>[(window as unknown as {made:number}).made,(window as unknown as {titles:number}).titles])).toEqual([1,0]);
 });
+
+test("background orb preparation yields to module transitions", async ({page})=>{
+  await page.addInitScript(()=>{
+    const root = document.documentElement;
+    // Record the state at construction even if the worker finishes much later.
+    window.Worker = new Proxy(window.Worker, { construct(target,args) {
+      if (String(args[0]).includes("bloomRenderer")) {
+        document.documentElement.dataset.orbStart = document.documentElement.dataset.arriving ? "busy" : "clear";
+      }
+      return Reflect.construct(target,args);
+    }});
+    if (root) root.dataset.arriving = "true";
+    else document.addEventListener("DOMContentLoaded",()=>document.documentElement.dataset.arriving = "true");
+  });
+  await page.goto("/#/cockpit");
+  await expect(page.locator(".cockpit")).toBeVisible();
+  await page.waitForTimeout(1900);
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-arriving","true");
+  expect(await html.getAttribute("data-orb-start")).toBeNull();
+  await page.evaluate(()=>{delete document.documentElement.dataset.arriving;});
+  await expect(html).toHaveAttribute("data-orb-start","clear",{timeout:10000});
+});

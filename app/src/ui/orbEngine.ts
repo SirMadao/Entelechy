@@ -26,12 +26,27 @@ export function orbEngine(): OrbEngine {
 /** Prepares the renderer once the app has settled, so the first opening is instant too. */
 export function warmOrb(): () => void {
   let idle = 0;
-  const timer = setTimeout(() => {
-    if (typeof requestIdleCallback === "undefined") orbEngine();
-    else idle = requestIdleCallback(() => orbEngine(), { timeout: 4000 });
-  }, 1500);
+  // Idle callbacks can run between animation frames. Avoid starting the
+  // worker and compiling the glow shader while the doors are travelling.
+  function prepare() {
+    idle = 0;
+    if (engine) return;
+    if (document.hidden) {
+      document.addEventListener("visibilitychange", schedule, { once: true });
+    } else if (document.documentElement.dataset.arriving) {
+      timer = window.setTimeout(schedule, 250);
+    } else {
+      orbEngine();
+    }
+  }
+  function schedule() {
+    if (typeof requestIdleCallback === "undefined") prepare();
+    else idle = requestIdleCallback(prepare, { timeout: 4000 });
+  }
+  let timer = window.setTimeout(schedule, 1500);
   return () => {
     clearTimeout(timer);
+    document.removeEventListener("visibilitychange", schedule);
     if (idle) cancelIdleCallback(idle);
   };
 }
