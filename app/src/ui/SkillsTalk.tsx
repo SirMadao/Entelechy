@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { newId } from "../../../shared/src/ids";
 import { starterPlan } from "../../../shared/src/skill-plans";
 import { MAX_TITLE, skillTrack, type Saved, type TalkBody } from "../../../shared/src/skills";
-import { AREA_INFO, fillersPerMinute, isFiller, KEEP_FOR_VOICE, MAX_AUDIO_BYTES, MAX_TALK_FEEDBACK_S, measuredMarks, measuredPoints, mostCredits, pace, TALKS_NEEDED, traits, type Area, type Point, type TalkFeedbackBody, type Trait } from "../../../shared/src/speaking";
+import { AREA_INFO, fillersPerMinute, isFiller, KEEP_FOR_VOICE, MAX_AUDIO_BYTES, MAX_TALK_FEEDBACK_S, measuredMarks, measuredPoints, mostCredits, pace, speakingRadar, TALKS_NEEDED, traits, type Area, type Mark, type Point, type TalkFeedbackBody, type Trait } from "../../../shared/src/speaking";
 import type { VoiceStatus } from "../../../shared/src/nexus/voice";
 import { media, saveRecording } from "../db/media";
 import { saveSkill } from "../db/skills";
@@ -11,6 +11,7 @@ import { db } from "../state";
 import { getFeedback, useTalkProgress } from "../talkFeedback";
 import { useNamePage } from "./pageTitle";
 import { Aside, FormDialog, Hero, hrefs, monthDay, Panel, plural, useBlobUrl, useMedia, type Sk } from "./SkillsParts";
+import { RadarScope } from "./RadarScope";
 import { useRecorder } from "./useRecorder";
 import "./SkillsTalk.css";
 
@@ -181,13 +182,50 @@ function Counts({ f, onPlay }: { f: TalkFeedbackBody; onPlay: ((at: number) => v
 
 /* ---------- over several talks ---------- */
 
+const MARK_WORD: Record<Mark, string> = { weak: "Weak", ok: "OK", strong: "Strong" };
+const Marks = ({ marks }: { marks: readonly Mark[] }) => <span className="tk-marks" aria-hidden="true">{marks.map((m, i) => <i key={i} data-mark={m} />)}</span>;
+
+/** Every area at a glance, from the first talk with feedback. Opens on the weakest one. */
+export function TalkRadar({ sk }: { sk: Sk }) {
+  const [picked, pick] = useState<Area>();
+  const talks = sk.talks.filter((t) => sk.feedback.has(t.id));
+  if (!talks.length) return null;
+  const { of, areas, past } = speakingRadar(talks.map((t) => sk.feedback.get(t.id)!));
+  const weakest = areas.reduce((a, b) => ((b.score ?? 101) < (a.score ?? 101) ? b : a));
+  const at = areas.find((a) => a.area === picked) ?? weakest;
+  // The newest thing said about this area, good or bad.
+  const said = [...talks].reverse().flatMap((talk) => {
+    const f = sk.feedback.get(talk.id)!, counted = measuredPoints(f);
+    const of = (list: Point[] = []) => list.find((p) => p.area === at.area);
+    const lists = [[...(f.review?.improve ?? []), ...counted.improve], [...(f.review?.good ?? []), ...counted.good]];
+    const point = at.mark === "strong" ? of(lists[1]) ?? of(lists[0]) : of(lists[0]) ?? of(lists[1]);
+    return point ? [{ talk, point }] : [];
+  })[0];
+  return <Panel title="Speaking radar" side={of === 1 ? "From 1 talk" : `Last ${of} talks`} className="tk-radar">
+    <div className="tk-radar-pair">
+      <div>
+        <RadarScope axes={areas.map((a) => ({ key: a.area, label: AREA_INFO[a.area].short, score: a.score, text: a.mark ? MARK_WORD[a.mark] : "—", tone: a.mark ?? "none" }))} past={past} rings={3} selected={at.area} onSelect={pick} />
+        {past && <div className="ath-key"><span>● Now</span><span>◌ The talks before</span></div>}
+      </div>
+      <div aria-live="polite">
+        <p className="sk-cap">{AREA_INFO[at.area].name}</p>
+        <div className="tk-radar-mark"><strong data-mark={at.mark}>{at.mark ? MARK_WORD[at.mark] : "Not marked yet"}</strong><Marks marks={at.marks} /></div>
+        {at.mark ? said && <><p>{said.point.text}</p><p className="muted">From <a href={hrefs.talk(said.talk.id)}>{said.talk.title}</a></p></>
+          : <p>{at.area === "story" ? "Tell a short story in your next talk and it will be marked." : "Your next talk with feedback will fill this in."}</p>}
+        {at.mark !== "strong" && <StepLink sk={sk} area={at.area} />}
+        <p className="muted tk-radar-note">The inner ring is weak, the middle is OK and the edge is strong. Tap an area to see why.{of < TALKS_NEEDED && " It settles after three talks."}</p>
+      </div>
+    </div>
+  </Panel>;
+}
+
 export function TraitPanels({ sk }: { sk: Sk }) {
   const judged = sk.talks.flatMap((t) => sk.feedback.get(t.id) ?? []);
   if (!judged.length) return null;
   const { of, strengths, weaknesses } = traits(judged);
   if (of < TALKS_NEEDED) return <Panel title="Strengths and weaknesses" side={`${of} of ${TALKS_NEEDED} talks`}><h3>{plural(TALKS_NEEDED - of, "more recording")} to go.</h3><p className="muted">One talk can be a fluke, so these are worked out once you have feedback on three.</p></Panel>;
   const row = (t: Trait, word: string, steps: boolean) => <li key={t.area}><div><strong>{AREA_INFO[t.area].name}</strong><small>{word} in {t.count} of {t.of}{t.trend === "up" ? " · getting better" : t.trend === "down" ? " · slipping lately" : ""}</small>{steps && <StepLink sk={sk} area={t.area} />}</div>
-    <span className="tk-marks" aria-hidden="true">{t.marks.map((m, i) => <i key={i} data-mark={m} />)}</span></li>;
+    <Marks marks={t.marks} /></li>;
   return <div className="sk-pair">
     <Panel title="Strengths" side={`Last ${of} talks`}>{strengths.length ? <ul className="sk-list">{strengths.map((t) => row(t, "Strong", false))}</ul> : <p className="muted">Nothing is strong every time yet.</p>}</Panel>
     <Panel title="Weaknesses" side={`Last ${of} talks`}>{weaknesses.length ? <ul className="sk-list">{weaknesses.map((t) => row(t, "Weak", true))}</ul> : <Aside title="Good news"><p>Nothing is weak often enough to list.</p></Aside>}</Panel>

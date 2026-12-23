@@ -1,0 +1,53 @@
+/* The radar scope (RadarScope.tsx), shared by Athlete and Public speaking. */
+:is(.ath-radar,.ath-player,.tk-radar) {
+  background:radial-gradient(ellipse at 27% 50%,#19315888,transparent 52%),
+    repeating-linear-gradient(0deg,#235b721c 0 1px,transparent 1px 26px),
+    repeating-linear-gradient(90deg,#235b721c 0 1px,transparent 1px 26px),#081421;
+}
+.ath-scope {width:min(100%,460px); position:relative; margin:12px auto; aspect-ratio:400/352}
+.ath-scope svg {width:100%; height:100%; display:block}
+.ath-scope .ath-axis {
+  position:absolute; transform:translate(-50%,-50%); padding:0; min-width:0; min-height:0;
+  border:none; box-shadow:none; background:transparent; color:#eefaff;
+  font:600 clamp(12px,1vw,14px)/1.2 var(--font-mono); text-shadow:0 1px 4px #020815;
+}
+.ath-scope .ath-axis {width:28%; min-height:44px}
+.ath-scope[data-axes="8"] .ath-axis {width:22%}
+.ath-scope b {display:block; color:var(--accent); font-size:16px}
+.ath-key {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:20px; color:var(--accent); font:14px var(--font-mono)}
+.ath-key span+span {color:var(--violet)}
+.ath-scope .ath-axis {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:radial-gradient(ellipse,#091829 30%,transparent 73%)}
+.ath-scan {color:var(--accent)}
+@keyframes athlete-turn {to {transform:rotate(360deg)}}
+:where(:root:not([data-motion="reduced"])) .ath-ticks,:where(:root:not([data-motion="reduced"])) .ath-orbit,:where(:root:not([data-motion="reduced"])) .ath-scan {transform-origin:0 0; transform-box:view-box; animation:athlete-turn 48s linear 1}
+:where(:root:not([data-motion="reduced"])) .ath-orbit {animation-duration:32s; animation-direction:reverse}
+:where(:root:not([data-motion="reduced"])) .ath-scan {animation-duration:9s}
+:where(:root[data-motion="reduced"]) .ath-scan {display:none}
+
+.ath-scope {isolation:isolate}
+.ath-current {filter:drop-shadow(0 0 3px #4ee7ff88)}
+@keyframes scope-acquire {from {transform:scale(.75);opacity:0}}
+:where(:root:not([data-motion="reduced"])) .ath-rim {animation:athlete-turn 22s linear 1;transform-origin:0 0}
+:where(:root:not([data-motion="reduced"])) .ath-current {animation:scope-acquire 550ms ease-out;transform-origin:0 0}
+
+.ath-scope.ath-scope button.ath-axis {
+  appearance:none; font:600 clamp(12px,1vw,14px)/1.2 var(--font-mono); padding:0; border:0; border-radius:0; box-shadow:none;
+  transform:translate(-50%,-50%); background:radial-gradient(ellipse,#091829 30%,transparent 73%);
+  transition:opacity .18s;
+}
+.ath-scope.ath-scope button.ath-axis::before,.ath-scope.ath-scope button.ath-axis::after {content:none}
+.ath-scope.ath-scope button.ath-axis:is(:hover,:active,[aria-pressed=true]) {
+  color:#b6f7ff; text-shadow:0 0 5px #16ceff,0 0 13px #22daff;
+}
+.ath-scope.ath-scope button.ath-axis:not(:focus-visible) {outline:none}
+.ath-scope.ath-scope button.ath-axis:focus-visible {outline:2px solid var(--accent)}
+/* Independent square layers rotate around the radar centre without
+   invalidating the grid, data paths or hit targets. */
+.ath-scope svg.ath-layer {
+  position:absolute; inset:0; margin:auto; width:88%; height:100%;
+  transform-origin:center; pointer-events:none; transform-box:border-box;
+}
+:where(:root:not([data-motion="reduced"])) .ath-scope .ath-layer {will-change:transform}
+:where(:root[data-motion="reduced"]) .ath-scope svg.ath-scan {display:none}
+.ath-rotations {position:absolute;inset:0;pointer-events:none;overflow:clip}
+@media(max-width:760px){ .ath-scope {margin-block:22px} }

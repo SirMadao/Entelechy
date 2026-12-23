@@ -1,31 +1,12 @@
 import { useState, type ReactNode } from "react";
 import {
   radar, STATS, testSummary, formatValue, personalBests, UNITS,
-  type Section, type SportTest, type SportResult, type TestBody, type Radar, type StatId, type Unit,
+  type Section, type SportTest, type SportResult, type TestBody, type StatId, type Unit,
 } from "../../../shared/src/sport";
 import { db, useNow } from "../state";
 import { addTest, editTest, deleteSport, editResult, logResult, type SportStore } from "../db/sport";
+import { RadarScope } from "./RadarScope";
 import { Form, Remove, Day, Num, field, optional, stamp, dated } from "./SportForm";
-
-function point(i: number, radius: number) {
-  const angle = 2 * Math.PI * i / 5;
-  return { x: radius * Math.sin(angle), y: -radius * Math.cos(angle) };
-}
-function Trace({ chart, past }: { chart: Radar; past: boolean }) {
-  const points = chart.axes.map((a,i) => a.score === null ? null : point(i, a.score * 1.25));
-  return <g className={past?"":"ath-current"} stroke={past ? "var(--violet)" : "var(--accent)"} opacity={past ? .55 : 1}
-    strokeWidth="2.5" strokeDasharray={past ? "5 4" : undefined}>
-    {points.map((p,i) => {
-      if (!p) return null;
-      const next = points[(i+1)%5];
-      return <g key={i}>
-        {next && <path d={`M0 0L${p.x} ${p.y}L${next.x} ${next.y}Z`} fill={past ? "#af9bff14" : "#51deff40"} stroke="none" />}
-        {next && <line x1={p.x} y1={p.y} x2={next.x} y2={next.y} />}
-        <circle cx={p.x} cy={p.y} r={past ? 6 : 4} fill="var(--bg)" />
-      </g>;
-    })}
-  </g>;
-}
 
 function value(test: SportTest, result: SportResult | null) {
   return result ? formatValue(result.value, test.unit) + (test.unit === "s" && result.value < 60 ? " s" : "") : "—";
@@ -40,57 +21,8 @@ function Chart({ sport, section }: { sport: SportStore; section: Section }) {
   const axis=current.axes.find(a=>a.stat===selected);
   return <section className="panel ath-radar">
     <div><h2>{section} · Last 90 days</h2>
-      <div className="ath-scope">
-        <svg viewBox="-200 -176 400 352" aria-hidden="true" fill="none" stroke="#32748e">
-          <defs>
-            <radialGradient id="scope-depth">
-              <stop stopColor="#225487" stopOpacity=".65"/>
-              <stop offset=".83" stopColor="#0a223b" stopOpacity=".4"/>
-              <stop offset="1" stopColor="#27dcff" stopOpacity=".13"/>
-            </radialGradient>
-          </defs>
-          <circle r="138" fill="url(#scope-depth)" stroke="#30607c"/>
-          <circle r="160" strokeOpacity=".5"/>
-          {[0,90,180,270].map(angle=><g key={angle} transform={"rotate("+angle+")"}>
-            <path d="M-4 -163H4L0 -155Z" fill="#87f2ff" stroke="none"/>
-            <path d="M-25 -131H-8M8 -131H25" stroke="#4db9dd"/>
-          </g>)}
-          <circle r="144" strokeOpacity=".5" />
-          {[25,50,75,100,125].map(r => <polygon key={r} strokeDasharray="2 3" points={current.axes.map((_,i) => {
-            const p = point(i,r); return p.x + "," + p.y;
-          }).join(" ")} />)}
-          {current.axes.map((a,i) => { const p = point(i,125);
-            return <line key={a.stat} x2={p.x} y2={p.y} strokeDasharray="2 3" stroke={a.stat===selected?"var(--accent)":"#486588"} />;
-          })}
-          <circle r="3" fill="#acfbff" stroke="none"/>
-          <Trace chart={old} past /><Trace chart={current} past={false} />
-        </svg>
-        <div className="ath-rotations" aria-hidden="true">
-        <svg className="ath-layer ath-scan" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
-          <g stroke="var(--accent)">
-            {Array.from({length:20},(_,i)=><path key={i} transform={"rotate("+(-2*i)+")"} d="M0 0L-4.4 -124H0Z" fill="currentColor" fillOpacity={.21*(1-i/20)} stroke="none"/>)}
-            <path d="M0 0V-138" opacity=".8"/>
-            <path d="M-32 -140A144 144 0 0 1 0 -144" strokeWidth="2"/>
-            <circle cy="-144" r="2.5" fill="currentColor"/>
-          </g>
-        </svg>
-        <svg className="ath-layer ath-ticks" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
-          <circle r="156" strokeDasharray="1 6" strokeWidth="6" stroke="#4696ae" />
-        </svg>
-        <svg className="ath-layer ath-rim" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
-          <circle r="165" pathLength="360" strokeDasharray="18 2 3 2 3 62" strokeWidth="3" stroke="#49daff"/>
-        </svg>
-        <svg className="ath-layer ath-orbit" viewBox="-176 -176 352 352" aria-hidden="true" fill="none" stroke="#32748e">
-          <circle r="149" pathLength="100" strokeDasharray="6 1 1 2" strokeWidth="2" />
-        </svg>
-        </div>
-        {current.axes.map((a,i) => {
-          const p = point(i,149);
-          return <button type="button" className="ath-axis" key={a.stat} aria-pressed={a.stat===selected} onClick={()=>select(a.stat===selected?undefined:a.stat)}
-            style={{ left: (50+p.x/4)+"%", top: (50+p.y/3.52)+"%" }}>
-            {a.label}<b>{a.score === null ? "—" : Math.round(a.score)}</b></button>;
-        })}
-      </div>
+      <RadarScope axes={current.axes.map(a=>({key:a.stat,label:a.label,score:a.score,text:a.score===null?"—":String(Math.round(a.score))}))}
+        past={old.axes.map(a=>a.score)} selected={selected} onSelect={k=>select(k===selected?undefined:k)} />
       <div className="ath-key"><span>● Current</span><span>◌ 90 days ago</span></div>
     </div>
     <div aria-live="polite">{axis ? <><h2>{axis.label} · Score</h2>
