@@ -5,7 +5,6 @@
   & h2 { white-space: nowrap; }
   & a { color: var(--accent); text-decoration: none; }
   & a.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target); padding: 0 15px; border: 1px solid var(--line-control); border-radius: var(--radius); background: var(--field); color: var(--text); font: 550 15px var(--font-body); }
-  & a.button:hover { border-color: var(--accent); outline: 1px solid var(--accent); }
   & a.button.wide { width: 100%; margin-top: var(--space-4); }
   & .panel > a.button:last-child, & .panel > button:last-child { margin-top: var(--space-4); }
   & .panel-head { flex-wrap: wrap; }

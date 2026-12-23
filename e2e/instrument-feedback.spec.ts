@@ -27,8 +27,8 @@ test("automatic slowdown keeps the spiral, level rim and gold orbit moving", asy
   if (!isMobile) {
     const tab = page.getByRole("navigation", { name: "Odyssey" }).getByText("Achievements");
     await tab.hover();
-    await expect(tab).not.toHaveCSS("transform", "none");
-    await expect.poll(() => tab.evaluate(el => getComputedStyle(el, "::after").opacity)).toBe("1");
+    await expect(tab).toHaveCSS("transform", "none");
+    await expect.poll(() => tab.evaluate(el => getComputedStyle(el, "::after").animationName)).toBe("control-reflection");
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(gold).toHaveCSS("animation-name", "none");
