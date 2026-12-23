@@ -119,6 +119,8 @@ export function weekReview(input: ReviewInput): WeekReview {
   const cutoff = current ? londonInstant(addDays(today, -7), minuteOfDay(now)) : from;
   let beforeMs = 0;
   for (const s of input.sessions) {
+    // Gym, stretches and the like are timed but are not focus, as in Observatory, which shows this review.
+    if (s.activityId && activity(s.activityId, activities)?.kind === "other") continue;
     const spans = credited.get(s.id) ?? [];
     const day = dayKey(startedAt(s.events));
     if (day >= addDays(monday, -7) && day < monday) beforeMs += current ? overlap(spans, -Infinity, cutoff) : sumMs(spans);
