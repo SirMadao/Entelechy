@@ -70,7 +70,7 @@ export function QuestSummary({ prog, now }: { prog: Progression; now: number }) 
     <div className="panel-head"><h2>This week’s quests</h2><a className="button od-chronos" href="#/odyssey">Odyssey →</a></div>
     {quests.length ? <div className="od-grid">{quests.map(q =>
       <div key={q.id}><strong>{q.name}</strong> <span className="gold">+{q.reward} XP</span><Progress q={q} /></div>
-    )}</div> : <span className="muted">Choose up to {QUESTS_PER_WEEK} quests before Monday. <a className="button" href="#/odyssey">Pick quests</a></span>}
+    )}</div> : <span className="muted pick-quests">Choose up to {QUESTS_PER_WEEK} quests before Monday. <a className="button" href="#/odyssey">Pick quests</a></span>}
   </section>;
 }
 

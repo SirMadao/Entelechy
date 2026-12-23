@@ -2,15 +2,15 @@
 import { foldActivities, foldBlocks, type ActivityBody, type ActivityList, type BlockBody, type BlockView } from "../../../shared/src/chronos";
 import { foldTemplate, missingActivities, parseWeekFile, resolveWeek, type Slot } from "../../../shared/src/week-template";
 import { newId } from "../../../shared/src/ids";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export async function loadBlocks(db: EntelechyDb): Promise<BlockView[]> {
-  return foldBlocks(await db.records.where("kind").anyOf("block.create", "block.edit", "block.delete", "activity.create", "activity.edit").toArray());
+  return foldBlocks(await byKind(db, ["block.create", "block.edit", "block.delete", "activity.create", "activity.edit"]));
 }
 
 export async function loadActivities(db: EntelechyDb): Promise<ActivityList> {
-  return foldActivities(await db.records.where("kind").anyOf("activity.create", "activity.edit", "activity.delete").toArray());
+  return foldActivities(await byKind(db, ["activity.create", "activity.edit", "activity.delete"]));
 }
 
 /** `id` is made by the caller, so the new block can be selected straight away. */
@@ -55,7 +55,7 @@ export async function editActivity(db: EntelechyDb, id: string, body: ActivityBo
 
 
 export async function loadTemplate(db: EntelechyDb): Promise<Slot[][]> {
-  return foldTemplate(await db.records.where("kind").anyOf("template.day", "activity.create", "activity.edit").toArray());
+  return foldTemplate(await byKind(db, ["template.day", "activity.create", "activity.edit"]));
 }
 
 /** Saves one weekday of the weekly routine (D-068). */

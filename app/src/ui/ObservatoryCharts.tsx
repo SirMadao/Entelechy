@@ -62,12 +62,13 @@ export function Bars({ label, rows, stacked }: { label: string; rows: { label: s
 const HOUR = 3_600_000;
 /** How much of a chart's height a printed figure needs. */
 const FIGURE_SHARE = 0.14;
-const inHours = (ms: number) => String(Math.round((ms / HOUR) * 100) / 100);
+/** `hours` cut short enough to fit a column on a phone: "3h40", "4h", "45m" or "0". */
+const inHours = (ms: number) => (ms < 60_000 ? "0" : hours(ms).replace(/^(\d+h) (\d+)m$/, "$1$2"));
 
 /** One column a day (or a two-hour window), with an optional gold line for the plan. */
 export function WeekColumns({ label, days, plain, legend, training }: {
   label: string;
-  days: { name: string; ms: number; target?: number; future?: boolean; tone?: Tone }[];
+  days: { name: string; ms: number; target?: number; future?: boolean; /** Nothing was logged, which is not the same as none. */ unlogged?: boolean; tone?: Tone }[];
   /** No scale at the side. */
   plain?: boolean;
   legend?: boolean;
@@ -88,11 +89,11 @@ export function WeekColumns({ label, days, plain, legend, training }: {
             <li key={d.name} data-tone={d.tone ?? "cyan"}>
               <div aria-hidden="true">
                 {!d.future && <i style={{ height: at(d.ms) }} />}
-                {!d.future && <b style={{ bottom: at(d.ms) }}>{inHours(d.ms)}</b>}
+                {!d.future && <b style={{ bottom: at(d.ms) }}>{d.unlogged ? "–" : inHours(d.ms)}</b>}
                 {!!d.target && <em style={{ bottom: at(d.target) }} data-under={d.ms - d.target >= FIGURE_SHARE * top * HOUR || undefined}><s>{inHours(d.target)}</s></em>}
               </div>
               <span aria-hidden="true">{d.name}</span>
-              <span className="sr-only">{d.name}: {d.future ? "still to come" : hours(d.ms)}{d.target ? `, ${hours(d.target)} planned` : ""}</span>
+              <span className="sr-only">{d.name}: {d.future ? "still to come" : d.unlogged ? "not logged" : hours(d.ms)}{d.target ? `, ${hours(d.target)} planned` : ""}</span>
             </li>
           ))}
         </ol>

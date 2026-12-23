@@ -6,7 +6,7 @@ import { newId } from "../../../shared/src/ids";
 import { sessionTopic, subjectTwins } from "../../../shared/src/chronos";
 import type { EntRecord } from "../../../shared/src/records";
 import { checkEvents, sessionState, type SessionState, type TimerEvent, type TimerEventType } from "../../../shared/src/timer";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { deviceId, write } from "./write";
 
 export interface SessionView {
@@ -39,7 +39,7 @@ function eventsOf(records: EntRecord[]): TimerEvent[] {
 export async function loadSessions(db: EntelechyDb): Promise<{ sessions: SessionView[]; broken: string[] }> {
   const [timer, own] = await Promise.all([
     db.records.where("kind").startsWith("timer.").toArray(),
-    db.records.where("kind").anyOf("activity.create", "activity.edit").toArray(),
+    byKind(db, ["activity.create", "activity.edit"]),
   ]);
   return foldSessions([...timer, ...own]);
 }
