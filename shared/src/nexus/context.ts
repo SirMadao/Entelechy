@@ -6,10 +6,12 @@
  * activity, subject and times), exam dates, "Revise next" topics (public
  * specification titles), exercise and test names, past-paper scores, recent
  * Sanctuary focus sessions (activity, day, minutes), test personal bests and
- * the last numbers for each exercise, and the time. Nothing from recovery
- * notes (body data), result or match notes, opponents (other people), quotes,
- * tactics boards, practice items or any future journal, health or money
- * record can get in, because nothing here reads them.
+ * the last numbers for each exercise, focus minutes by subject, each skill's
+ * plan step with the latest chess ratings (D-083), and the time. Skills
+ * session notes, pieces, projects, talks and mistakes never go. Nothing from
+ * recovery notes (body data), result or match notes, opponents (other people),
+ * quotes, tactics boards, practice items or any future journal, health or
+ * money record can get in, because nothing here reads them.
  *
  * Google Calendar events never come from the device: the Worker reads them
  * itself and adds only each event's title and time (renderCalendar, D-062).
@@ -48,10 +50,14 @@ export interface NexusContext {
   bests?: { test: string; best: string; latest: string; day: string }[];
   /** The last sets of each exercise, most recently used first. */
   lifts?: { exercise: string; sets: string; day: string }[];
+  /** Focus minutes by subject, as Observatory counts them: today, this week, last week and the four weeks before this one. */
+  study?: { subject: string; today: string; week: string; lastWeek: string; fourWeeks: string }[];
+  /** Each skill's plan: the step it is on, its goal and test, and chess's latest ratings. */
+  skills?: { skill: string; step: string; goal: string; test: string; rating: string }[];
 }
 
 /** Fields added after the first release: optional so a cached older app is still accepted. */
-const LATER_KEYS = ["marks", "focus", "bests", "lifts"] as const;
+const LATER_KEYS = ["marks", "focus", "bests", "lifts", "study", "skills"] as const;
 
 /** The only record kinds the context is built from. A test checks this list stays this narrow. */
 export const CONTEXT_KINDS: readonly RecordKind[] = [
@@ -64,7 +70,7 @@ export const CONTEXT_KINDS: readonly RecordKind[] = [
   "revision.tick", "revision.delete", "exam.set",
 ];
 
-export const LIMITS = { list: 60, text: 120, revise: 9, exams: 12, plan: 30, marks: 12, focus: 20, bests: 30, lifts: 15 } as const;
+export const LIMITS = { list: 60, text: 120, revise: 9, exams: 12, plan: 30, marks: 12, focus: 20, bests: 30, lifts: 15, study: 12, skills: 4 } as const;
 /** How far back Sanctuary sessions are sent. */
 export const FOCUS_DAYS = 14;
 
@@ -214,7 +220,9 @@ export function checkContext(input: unknown): NexusContext | null {
     (!("marks" in input) || list(input.marks, LIMITS.marks, shape(["paper", "day", "condition", "score", "mistakes"]))) &&
     (!("focus" in input) || list(input.focus, LIMITS.focus, shape(["activity", "day", "start", "minutes"]))) &&
     (!("bests" in input) || list(input.bests, LIMITS.bests, shape(["test", "best", "latest", "day"]))) &&
-    (!("lifts" in input) || list(input.lifts, LIMITS.lifts, shape(["exercise", "sets", "day"])));
+    (!("lifts" in input) || list(input.lifts, LIMITS.lifts, shape(["exercise", "sets", "day"]))) &&
+    (!("study" in input) || list(input.study, LIMITS.study, shape(["subject", "today", "week", "lastWeek", "fourWeeks"]))) &&
+    (!("skills" in input) || list(input.skills, LIMITS.skills, shape(["skill", "step", "goal", "test", "rating"])));
   return ok ? (input as unknown as NexusContext) : null;
 }
 
@@ -234,7 +242,21 @@ export function renderContext(c: NexusContext): string {
   if (c.focus) lines.push(`Sanctuary focus, last ${FOCUS_DAYS} days: ${c.focus.map((f) => `${f.day} ${f.start} ${f.activity} ${f.minutes}m`).join("; ") || "none"}.`);
   if (c.bests) lines.push(`Test bests (best / latest): ${c.bests.map((b) => `${b.test} ${b.best} / ${b.latest} on ${b.day}`).join("; ") || "none yet"}.`);
   if (c.lifts) lines.push(`Last sets per exercise: ${c.lifts.map((l) => `${l.exercise} ${l.sets} on ${l.day}`).join("; ") || "none yet"}.`);
+  if (c.study) lines.push(`Focus minutes by subject (today / this week so far / last week / the four weeks before this one): ${c.study.map((s) => `${s.subject} ${s.today} / ${s.week} / ${s.lastWeek} / ${s.fourWeeks}`).join("; ") || "none"}.`);
+  if (c.skills) lines.push(`Skills plans: ${c.skills.map((s) => `${s.skill}, step ${s.step}${s.goal ? `: ${s.goal}` : ""}${s.test ? ` (test: ${s.test})` : ""}${s.rating ? `, rating ${s.rating}` : ""}`).join("; ") || "none set up"}.`);
   return lines.join("\n");
+}
+
+/* ---------- what was just said ---------- */
+
+/** Earlier turns of the same conversation, so "and tomorrow?" makes sense (D-083). */
+export interface Turn { said: string; reply: string }
+export const HISTORY_LIMITS = { turns: 3, text: 1000 } as const;
+/** The turns if they are exactly that shape, none if there were none, or null. */
+export function checkHistory(input: unknown): Turn[] | null {
+  if (input === undefined) return [];
+  const turn = shape(["said", "reply"], HISTORY_LIMITS.text);
+  return list(input, HISTORY_LIMITS.turns, (x): x is Turn => turn(x) && !!x.said.trim() && !!x.reply.trim()) ? input : null;
 }
 
 /* ---------- Google Calendar, added on the Worker (D-062) ---------- */

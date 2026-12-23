@@ -133,8 +133,8 @@ export function spokenTime(at: number): string {
 }
 
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-const count = (n: number) => WORDS[n] ?? String(n);
-const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export const count = (n: number) => WORDS[n] ?? String(n);
+export const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** One of a few lines, the same one all day, so a repeat never sounds random. */
 function pick(lines: readonly string[], day: string): string {
@@ -292,7 +292,7 @@ export function answerQuestion(q: Question, f: DayFacts): NexusPlan {
   }
 }
 
-const weekday = (day: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+export const weekday = (day: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
 /** The full clock time with am or pm, for "what time is it". */
 function spokenClock(at: number): string {

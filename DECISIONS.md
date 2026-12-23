@@ -32,6 +32,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
 | D-008 and R4/R7: Apple Health needs a native iPhone app, and waits | [D-084](#d-084-sleep-steps-and-resting-heart-rate-come-from-an-iphone-shortcut): an iPhone Shortcut sends it |
+| D-061: the list of what the AI provider may see | [D-083](#d-083-nexus-answers-study-and-skills-questions-and-follows-a-conversation): adds focus minutes by subject, Skills steps, chess ratings and the last few turns |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
 Template:
@@ -52,7 +53,7 @@ Consequences: what this commits us to.
 Date: 2026-12-23 · Status: built on Dan's request ("health"); the details are Claude's and open to change · Source: Dan, from a list that described it as an iPhone Shortcut filling in the 168-hour week
 Decision:
 1. **A Shortcut Dan builds once reads Apple Health and posts it to the Worker.** It costs nothing and needs no app of our own.
-2. **It runs when Dan opens an app he picks,** not at a set time. Apple closes health data ten minutes after the iPhone locks ([Platform Security](https://support.apple.com/guide/security/sec88be9900f/web)), so a timed run often finds nothing. Each run sends the last few days again, so a missed one is caught up.
+2. **It runs when Dan opens a chosen app,** not at a set time. Apple closes health data ten minutes after the iPhone locks ([Platform Security](https://support.apple.com/guide/security/sec88be9900f/web)), so a timed run often finds nothing. Each run sends the last few days again, so a missed one is caught up.
 3. **The Shortcut has its own key.** It can add health samples and do nothing else. Only its hash is stored. Dan makes, replaces or turns it off in Device and data.
 4. **One record per day for each of sleep, steps and resting heart rate.** Sleep keeps its stages when a watch records them. Resting heart rate is used because it gives one meaningful figure a day; raw readings run to hundreds.
 5. **The 168-hour week shows sleep.** Timed sessions win where they overlap. A night where the iPhone only knows Dan was in bed is shown as "In bed", not as sleep.
@@ -61,6 +62,19 @@ Decision:
 Options considered: a native iPhone app (about £79 a year, Q36); a paid export app (another company handles the data); importing Apple's full export by hand (large, and stale at once).
 What would make this wrong: Apple changing Shortcuts, or the Shortcut failing quietly. The panel shows when the iPhone was last heard from.
 Consequences: Health data is stored on Dan's Worker and paired devices, and is in his export, like every other record. Screens beyond the 168-hour week wait for their design. Not yet tried on a real iPhone.
+
+## D-083: Nexus answers study and Skills questions, and follows a conversation
+Date: 2026-12-23 · Status: built on Dan's request ("smarter nexus"); the details are Claude's and open to change
+Decision:
+1. **Study time on the device.** "How much maths did I do this week?", "what did I study yesterday?" and "am I studying more than last week?" are answered from the same figures as Observatory's graphs (D-081). Study and practice are given apart. "Maths" also mentions Further Maths, and time with no subject set. A comparison with last week stops at the same moment last week.
+2. **Skills on the device.** How a skill is going, its step, what to practise next and the latest chess rating.
+3. **Follow-ups.** "And last week?", "what about chess?" and "and tomorrow?" change one thing about the last question. This lasts five minutes and is kept in memory only.
+4. **What the AI provider may now see (adds to D-061):** focus minutes by subject, each skill's step with its goal and test, the latest chess ratings, and up to three earlier turns of the same conversation. Commands Core handled, such as saving a quote, are never among those turns.
+5. **Still private from Nexus's AI:** Skills session notes, pieces, projects, talks, game mistakes and any chess notebook; everything in Athena (D-078); health.
+
+Options considered: sending every question to the AI (costs money and can get sums wrong); device only (odd phrasings would get "I can't see that").
+What would make it wrong: Core misreading a question. It answers only when it understands every word, and otherwise passes it on.
+Consequences: workouts and stretches are left out of timer answers, because most are logged without the timer.
 
 ## D-082: Skills holds practice for piano, chess, electronics and public speaking
 Date: 2026-12-23 · Status: built on Dan's request ("i reallly like the designs"); the details are Claude's and open to change · Source: ChatGPT's Skills pictures and specification, sent by Dan

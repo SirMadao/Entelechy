@@ -9,12 +9,17 @@
  * device like any record before Dan sees it.
  */
 import { newId } from "../../../shared/src/ids";
+import { foldActivities, foldBlocks } from "../../../shared/src/chronos";
+import { foldSkills } from "../../../shared/src/skills";
+import { foldTracks } from "../../../shared/src/tracks";
+import type { EntRecord } from "../../../shared/src/records";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
-  ACTION_KINDS, actionsFromTools, answerQuestion, checkAction, CORE_HINT, dayFacts, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseQuestion,
-  weeklySummary, type MappingDraft, type NexusAction, type NexusPlan, type WeekFacts,
+  ACTION_KINDS, actionsFromTools, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, followUp, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseQuestion,
+  parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts,
 } from "../../../shared/src/nexus";
 import type { EntelechyDb } from "../db/db";
+import { foldSessions } from "../db/timer";
 import { calendarNow } from "./calendar";
 import { askStream } from "./stream";
 import { getMeta, setMeta, write } from "../db/write";
@@ -60,6 +65,26 @@ export async function nexusStatus(): Promise<NexusStatus | null> {
   return r.ok ? r.data : null;
 }
 
+/** How long a conversation stays in mind. */
+const RECALL_MS = 5 * 60_000;
+/** This conversation, in memory only: the last question Core answered, and the turns the language layer may see. */
+let recent: { at: number; asked: Asked | null; turns: Turn[] } = { at: 0, asked: null, turns: [] };
+
+function remember(at: number, said: string, reply: string, asked: Asked | null) {
+  const clip = (s: string) => s.trim().slice(0, HISTORY_LIMITS.text);
+  recent = { at, asked, turns: [...recent.turns, { said: clip(said), reply: clip(reply) }].slice(-HISTORY_LIMITS.turns) };
+}
+
+function studyFrom(records: readonly EntRecord[], now: number) {
+  return studyFacts({
+    now, sessions: foldSessions(records).sessions.filter((s) => !s.discarded), activities: foldActivities(records).all,
+    blocks: foldBlocks(records), skills: foldSkills(records), tracks: foldTracks(records),
+  });
+}
+
+/** "And tomorrow?" after a question about a day, read as that question again. */
+const asDay = (said: string) => said.trim().replace(/^(?:(?:hey )?nexus,? )?(?:and |but )?(?:(?:what|how) about |and )?/i, "what have I got ");
+
 /**
  * Asks Nexus. Never saves anything: pass the actions Dan confirms to `applyActions`.
  * `onSentence` hears each sentence of an AI reply as soon as it is written, so
@@ -70,23 +95,39 @@ export async function askNexus(db: EntelechyDb, said: string, now = Date.now(), 
   const world = nexusWorld(records, now);
   const core = parseCommand(said, world);
   if (core) return { ...core, source: { where: "device" }, problems: [] };
-  const question = parseQuestion(said, now);
+  if (now - recent.at > RECALL_MS) recent = { at: 0, asked: null, turns: [] };
+  const before = recent.asked;
+  const question = parseQuestion(said, now) ?? (before?.about === "day" && before.q.ask === "day" ? parseQuestion(asDay(said), now) : null);
   if (question) {
     const facts = dayFacts(records, needsCalendar(question) ? await calendarNow() : null, now);
-    return { ...answerQuestion(question, facts), source: { where: "device" }, problems: [] };
+    const plan = answerQuestion(question, facts);
+    remember(now, said, plan.reply, { about: "day", q: question });
+    return { ...plan, source: { where: "device" }, problems: [] };
+  }
+  const activities = foldActivities(records).all;
+  const direct = parseStudyQuestion(said, now, activities);
+  const study: Asked | null = direct ? { about: "study", q: direct } : before && followUp(said, before, now, activities);
+  if (study?.about === "study") {
+    const plan = answerStudyQuestion(study.q, studyFrom(records, now));
+    remember(now, said, plan.reply, study);
+    return { ...plan, source: { where: "device" }, problems: [] };
   }
 
   const device = (reply: string): NexusAnswer => ({ actions: [], reply, source: { where: "device" }, problems: [] });
   if (!said.trim()) return device("I didn't catch that, sir.");
   if (!(await languageLayerOn(db))) return device(`The language layer is off. ${CORE_HINT}`);
 
-  const r = await askStream({ said: said.trim().slice(0, 1000), context: nexusContext(records, now) }, onSentence);
+  const r = await askStream({
+    said: said.trim().slice(0, 1000), context: { ...nexusContext(records, now), ...studyContext(studyFrom(records, now)) },
+    ...(recent.turns.length ? { history: recent.turns } : {}),
+  }, onSentence);
   if (!r.ok) {
     const why = r.status === 402 ? "This month's £2 limit is reached, so I'm on Core until the 1st." : r.status === 0 ? "I can't reach the server right now." : r.error;
     return device(`${why} ${CORE_HINT}`);
   }
   const { actions, problems } = actionsFromTools(r.data.tools, world);
   const reply = r.data.reply || (actions.length ? "Ready to confirm, sir." : "I'm not sure what to make of that, sir.");
+  remember(now, said, reply, null);
   return {
     actions, reply, problems,
     source: { where: "sent", provider: r.data.source.provider, model: r.data.source.model, costPence: r.data.costPence, spentPence: r.data.spentPence, capPence: r.data.capPence },

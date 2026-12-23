@@ -62,3 +62,30 @@ test("An AI reply is spoken sentence by sentence, and a known question never rea
   await expect.poll(async () => (await spoken(page)).at(-1)).toBe("Very good, sir.");
   expect(asked).toBe(1);
 });
+
+test("Nexus answers study and Skills questions on the device, and follows a conversation", async ({ page }) => {
+  await voice(page);
+  const sent: { said: string; history?: { said: string; reply: string }[]; context: { skills?: unknown[] } }[] = [];
+  const start = Date.now() + 24 * 3_600_000;
+  const work = { title: "Work", start, end: start + 3_600_000, allDay: false, blockId: null };
+  await page.route("**/api/nexus/calendar", (r) => r.fulfill({ json: { events: [work] } }));
+  await page.route("**/api/nexus/command", (r) => {
+    sent.push(r.request().postDataJSON());
+    const done = { reply: "Quite so, sir.", tools: [], source: { provider: "Anthropic", model: "Claude Sonnet 5.5" }, costPence: 1, spentPence: 4, capPence: 200 };
+    return r.fulfill({ contentType: "application/x-ndjson", body: `{"text":"Quite so, sir."}\n{"textEnd":true}\n${JSON.stringify({ done })}\n` });
+  });
+  const ask = async (said: string, answer: RegExp) => {
+    await page.goto(`/#/nexus?said=${encodeURIComponent(said)}`);
+    await expect.poll(async () => (await spoken(page)).at(-1)).toMatch(answer);
+  };
+  await ask("how much maths did I do this week?", /^No Maths on the timer this week yet, sir\.$/);
+  await ask("and last week?", /^No Maths on the timer last week, sir\.$/);
+  await ask("how's my chess going?", /no plan for chess yet/);
+  await ask("what have I got today?", /today|Today/);
+  await ask("and tomorrow?", /^Tomorrow: Work at /);
+  expect(sent).toHaveLength(0);
+  await ask("why is that?", /^Quite so, sir\.$/);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]!.history!.map((t) => t.said)).toEqual(["how's my chess going?", "what have I got today?", "and tomorrow?"]);
+  expect(sent[0]!.context.skills).toEqual([]);
+});
