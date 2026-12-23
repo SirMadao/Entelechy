@@ -21,6 +21,10 @@ import {
 } from "./sport";
 import { MAX_STEPS, trackProblem, type TrackBody, type TrackResultBody } from "./tracks";
 import { slotsProblem, type Slot, type TemplateDayBody } from "./week-template";
+import {
+  ENTRY_TYPES, MAX_CHAPTER, MAX_CREDIT, MAX_EMOJI, MAX_ENTRY_TEXT, MAX_ENTRY_TITLE, MAX_SHELF_NAME, MAX_SOURCE_AUTHOR, MAX_SOURCE_TITLE, SOURCE_TYPES, tidyUrl,
+  type EntryBody, type FolderBody, type PlaceBody, type ReadingBody, type SectionBody, type SourceBody,
+} from "./athena";
 import { MAX_TODO_TITLE, TODO_LISTS, type TodoBody } from "./todos";
 import { ACTIVITY_KINDS, BLOCK_SUBJECTS, MAX_ACTIVITY_NAME, MAX_BLOCK_MS, type ActivityBody, type BlockBody } from "./chronos";
 
@@ -114,6 +118,23 @@ export interface RecordBodies {
   "quote.create": QuoteBody;
   /** Remove a quote. `ref` is the quote ID. */
   "quote.delete": Record<string, never>;
+  /** A book or article in Athena (D-078): all its details again, latest wins. `ref` is the source ID. */
+  "source.set": SourceBody;
+  /** Where Dan is in it, latest wins. */
+  "source.place": PlaceBody;
+  /** Take a source off the shelves. Its writing stays. */
+  "source.delete": Record<string, never>;
+  /** A note, character or quote: the whole entry again, latest wins. `ref` is the entry ID. */
+  "entry.set": EntryBody;
+  "entry.delete": Record<string, never>;
+  /** One of Dan's folders. Deleting it leaves what was in it unfiled. */
+  "folder.set": FolderBody;
+  "folder.delete": Record<string, never>;
+  /** A section of quotes, built-in or Dan's own. */
+  "section.set": SectionBody;
+  "section.delete": Record<string, never>;
+  /** What a focus session was spent reading, and the chapter reached. Latest wins. `ref` is the session ID. */
+  "reading.set": ReadingBody;
   /** Dan accepted a weekly quest (D-054). `ref` is the quest ID. The target is fixed when accepted. */
   "quest.accept": QuestBody;
   /** Dan gave up a quest he accepted; no penalty. `ref` is the quest ID. */
@@ -195,6 +216,16 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "practice.delete",
   "quote.create",
   "quote.delete",
+  "source.set",
+  "source.place",
+  "source.delete",
+  "entry.set",
+  "entry.delete",
+  "folder.set",
+  "folder.delete",
+  "section.set",
+  "section.delete",
+  "reading.set",
   "quest.accept",
   "quest.drop",
   "title.wear",
@@ -316,6 +347,32 @@ function checkBoard(body: Record<string, unknown>): string | null {
     if (t.label !== undefined && (!isTrimmed(t.label, MAX_TOKEN_LABEL) || !t.label)) return "bad label";
   }
   return null;
+}
+
+const isChapter = (v: unknown) => v === null || isInt(v, 1, MAX_CHAPTER);
+const isRef = (v: unknown) => v === null || isId(v);
+
+function checkSource(b: Record<string, unknown>): string | null {
+  if (!onlyKeys(b, ["type", "title", "author", "url", "chapters", "folder"])) return "unexpected field";
+  if (!(SOURCE_TYPES as readonly unknown[]).includes(b.type)) return "bad type";
+  if (!isTrimmed(b.title, MAX_SOURCE_TITLE) || !b.title) return "bad title";
+  if (!isTrimmed(b.author, MAX_SOURCE_AUTHOR)) return "bad author";
+  if (typeof b.url !== "string" || (b.url !== "" && tidyUrl(b.url) !== b.url)) return "bad link";
+  if (!isChapter(b.chapters)) return "bad chapter count";
+  return isRef(b.folder) ? null : "bad folder";
+}
+
+function checkEntry(b: Record<string, unknown>): string | null {
+  if (!onlyKeys(b, ["type", "title", "text", "source", "chapter", "credit", "folder", "section", "favourite"])) return "unexpected field";
+  if (!(ENTRY_TYPES as readonly unknown[]).includes(b.type)) return "bad type";
+  if (!isTrimmed(b.title, MAX_ENTRY_TITLE)) return "bad title";
+  // Only a note's words may end in a space or new line: Dan may still be typing them.
+  if (typeof b.text !== "string" || b.text.length > MAX_ENTRY_TEXT) return "bad text";
+  if (!b.text.trim() && (!b.title || b.type === "quote")) return "nothing written";
+  if (!isRef(b.source) || !isRef(b.folder) || !isRef(b.section)) return "bad link to another record";
+  if (!isChapter(b.chapter)) return "bad chapter";
+  if (!isTrimmed(b.credit, MAX_CREDIT)) return "bad credit";
+  return typeof b.favourite === "boolean" ? null : "bad favourite";
 }
 
 export type Validation = { ok: true; record: EntRecord } | { ok: false; problem: string };
@@ -540,6 +597,31 @@ export function validateRecord(input: unknown): Validation {
       if (!body.note && body.soreness === undefined && body.energy === undefined) return { ok: false, problem: "empty entry" };
       break;
     }
+    case "source.set":
+    case "entry.set": {
+      const problem = kind === "source.set" ? checkSource(body) : checkEntry(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "source.place": {
+      if (!onlyKeys(body, ["chapter", "done"]) || !isChapter(body.chapter) || typeof body.done !== "boolean") return { ok: false, problem: "bad place" };
+      break;
+    }
+    case "reading.set": {
+      if (!onlyKeys(body, ["source", "chapter"]) || !isId(body.source) || !isChapter(body.chapter)) return { ok: false, problem: "bad reading" };
+      break;
+    }
+    case "folder.set":
+    case "section.set": {
+      if (!onlyKeys(body, kind === "folder.set" ? ["name"] : ["name", "emoji"])) return { ok: false, problem: "unexpected field" };
+      if (!isTrimmed(body.name, MAX_SHELF_NAME) || !body.name) return { ok: false, problem: "bad name" };
+      if (kind === "section.set" && !isTrimmed(body.emoji, MAX_EMOJI)) return { ok: false, problem: "bad emoji" };
+      break;
+    }
+    case "source.delete":
+    case "entry.delete":
+    case "folder.delete":
+    case "section.delete":
     case "sport.delete":
     case "athlete.delete":
     case "quest.drop":

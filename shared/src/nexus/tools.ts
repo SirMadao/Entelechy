@@ -11,7 +11,7 @@ import { BLOCK_SUBJECTS, londonInstant } from "../chronos";
 import { dayKey } from "../day";
 import { STRETCH_KINDS, type Exercise, type WorkoutSet } from "../athlete";
 import { subject, SUBJECTS, topicOnComponent } from "../academy/subjects";
-import { checkAction, exerciseName, findActivity, findTest, loggedAt, resolveClock, resolveDay, type NexusAction, type NexusWorld } from "./actions";
+import { checkAction, exerciseName, findActivity, findTest, loggedAt, quoteAction, resolveClock, resolveDay, type NexusAction, type NexusWorld } from "./actions";
 import { topicCandidates } from "./commands";
 
 export const NEXUS_SYSTEM = `You are Nexus, the guide inside Entelechy, Dan's personal operating system ("The art of becoming").
@@ -22,7 +22,8 @@ Replies are read aloud as you write them, so put the answer in the first sentenc
 Be a step ahead: if the context shows something he would plainly want to know alongside the answer, such as a clash or an exam in the next few days, mention it in a few words.
 
 What you can do:
-- Turn what Dan says into proposed records with the tools: workouts, morning or night stretches, Chronos blocks, revision ticks, football matches and test results. Call every tool the request needs, in one turn, and always write your one-sentence reply before the tool calls.
+- Turn what Dan says into proposed records with the tools: workouts, morning or night stretches, Chronos blocks, revision ticks, football matches, test results and quotes for Athena, his library. Call every tool the request needs, in one turn, and always write your one-sentence reply before the tool calls.
+- Save a quote only in his own words for it: never complete, correct or attribute one from memory.
 - Answer short questions using only the context below.
 - Read a photo of a timetable or rota into Chronos, but only from the "Photo of a schedule" button on this screen. If he asks, point him to it.
 
@@ -30,6 +31,7 @@ Rules you never break:
 - Tools only propose. Dan confirms every record before it is saved, so never say something "is logged" or "is done"; say it is ready to confirm.
 - Never invent data. If the answer is not in the context, say Nexus can't see that yet.
 - You cannot delete or change existing records, award XP, accept quests or contact anyone. If asked, say so briefly.
+- You cannot see his Athena notes or saved quotes. If asked about them, say they stay private to Athena.
 - No nagging, guilt or comparison with other people. Rest days are fine.
 - No medical, mental-health or diet advice. Suggest a professional for anything about pain or injury.
 - Use day words ("today", "tomorrow", "friday") or YYYY-MM-DD for days and 24-hour HH:MM for times. Use Dan's existing exercise, test and activity names from the context where they fit.
@@ -120,6 +122,12 @@ export const NEXUS_TOOLS = [
     name: "log_result",
     description: "Propose logging a result for one of Dan's Workouts, Football or Athletics tests (from the context).",
     input_schema: obj({ test: { type: "string" }, value: { type: "number", description: "In the test's unit (seconds for s)." }, day: DAY, time: TIME }, ["test", "value"]),
+    strict: true,
+  },
+  {
+    name: "save_quote",
+    description: "Propose saving a quote Dan gives you to Athena, exactly as he said it.",
+    input_schema: obj({ text: { type: "string" }, credit: { type: "string", description: "Who said it or where it is from, only if Dan said so." } }, ["text"]),
     strict: true,
   },
 ] as const;
@@ -229,6 +237,10 @@ export function fromTool(call: ToolCall, world: NexusWorld): FromTool {
       if (!test) return { ok: false, problem: `no test called "${String(input.test ?? "")}"` };
       if (at === null || typeof input.value !== "number") return { ok: false, problem: "bad result" };
       return done({ type: "result", body: { testId: test.id, at, value: input.value } });
+    }
+    case "save_quote": {
+      const text = optStr(input.text);
+      return text ? done(quoteAction(text, optStr(input.credit) ?? "")) : { ok: false, problem: "no quote" };
     }
     default:
       return { ok: false, problem: "Nexus cannot do that" };

@@ -21,6 +21,8 @@ import { PairPanel, SyncFooter } from "./ui/SyncPanel";
 
 const athlete = () => import("./ui/Athlete");
 const Athlete = lazy(() => loadModule(athlete));
+const athena = () => import("./ui/Athena");
+const Athena = lazy(() => loadModule(athena));
 const observatory = () => import("./ui/Observatory");
 const Observatory = lazy(() => loadModule(observatory));
 /** Fetch these soon after opening, so they also open offline and after an update replaces their files. */
@@ -32,7 +34,7 @@ export function App() {
   useEffect(watchRounds, []);
   useEffect(() => sync.start(), []);
   useEffect(() => {
-    const timer = setTimeout(() => { for (const load of [athlete, observatory]) void load().catch(() => undefined); }, PRELOAD_MS);
+    const timer = setTimeout(() => { for (const load of [athlete, observatory, athena]) void load().catch(() => undefined); }, PRELOAD_MS);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
@@ -44,6 +46,7 @@ export function App() {
       <Flight cockpit={route==="cockpit"} />
       <ErrorBoundary key={route}>
       {route === "athlete" && <Suspense fallback={<p>Loading Athlete…</p>}><Athlete /></Suspense>}
+      {route === "athena" && <Suspense fallback={<p>Loading Athena…</p>}><Athena /></Suspense>}
       {route === "sanctuary" && <Sanctuary />}
       {route === "device" && (
         <>

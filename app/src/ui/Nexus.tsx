@@ -27,7 +27,7 @@ type Receipt = Awaited<ReturnType<typeof applyActions>>;
 type Phase = "Ready"|"Listening"|"Thinking"|"Speaking";
 const deletes = {
   workout:"athlete.delete", stretch:"athlete.delete", block:"block.delete",
-  revision:"revision.delete", match:"sport.delete", result:"sport.delete"
+  revision:"revision.delete", match:"sport.delete", result:"sport.delete", quote: "entry.delete"
 } as const;
 
 function Proposal({ turn }: {turn:Turn}) {

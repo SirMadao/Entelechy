@@ -133,21 +133,45 @@ describe("What Nexus may do is a short, fixed list", () => {
     expect(late.ok && late.actions[0]!.type === "stretch" && late.actions[0]!.body.at).toBe(NOW);
   });
 
-  it("offers the model the six tools, strict, in a fixed order", () => {
-    expect(NEXUS_TOOLS.map((t) => t.name)).toEqual(["log_workout", "log_stretch", "plan_block", "tick_revision", "log_match", "log_result"]);
+  it("offers the model the seven tools, strict, in a fixed order", () => {
+    expect(NEXUS_TOOLS.map((t) => t.name)).toEqual(["log_workout", "log_stretch", "plan_block", "tick_revision", "log_match", "log_result", "save_quote"]);
     expect(NEXUS_TOOLS.every((t) => t.strict && (t.input_schema as { additionalProperties: boolean }).additionalProperties === false)).toBe(true);
+  });
+});
+
+describe("Saving a quote to Athena", () => {
+  const save = (said: string) => { const a = parseCommand(said, world)?.actions[0]; return a?.type === "quote" ? [a.body.text, a.body.credit] : null; };
+  it("keeps Dan's exact words and who said it", () => {
+    expect(save("Hey Nexus, save this quote: We are 3 of One mind by Marcus Aurelius")).toEqual(["We are 3 of One mind", "Marcus Aurelius"]);
+    expect(save("save the quote “Know thyself.” — Socrates")).toEqual(["Know thyself.", "Socrates"]);
+    expect(save("save this quote the soul is dyed by the thoughts")).toEqual(["the soul is dyed by the thoughts", ""]);
+    expect(save("Add quote to Athena: It's a trap")).toEqual(["It's a trap", ""]);
+  });
+  it("asks for the words when there are none, and leaves other sentences alone", () => {
+    expect(parseCommand("save this quote", world)).toMatchObject({ actions: [] });
+    expect(save("add a workout at 4pm")).toBeNull();
+  });
+  it("can only ever make a quote", () => {
+    const r = fromTool({ name: "save_quote", input: { text: "Know thyself", credit: "Socrates" } }, world);
+    expect(r.ok && r.actions[0]).toMatchObject({ type: "quote", body: { type: "quote", credit: "Socrates" } });
+    expect(fromTool({ name: "save_quote", input: { text: " " } }, world).ok).toBe(false);
+    const note = r.ok && r.actions[0]!.type === "quote" ? { type: "quote" as const, body: { ...r.actions[0]!.body, type: "note" as const } } : null;
+    expect(checkAction(note!, NOW).ok).toBe(false);
   });
 });
 
 describe("What may leave the device (R5 level 3, D-030)", () => {
   const PAPER = newId(NOW - 9), ATTEMPT = newId(NOW - 8), SESSION = newId(NOW - 7), DROPPED = newId(NOW - 6);
   const SPRINT = BUILT_IN_TESTS.find((t) => t.name === "30 m sprint")!.id;
-  const SECRET = ["knee", "Sam", "Rovers", "Bushido", "dentist"];
+  const SECRET = ["knee", "Sam", "Rovers", "Bushido", "dentist", "Raskolnikov", "Salt Archive", "tide returned"];
   const all: EntRecord[] = [
     ...records,
     rec("recovery.create", newId(NOW), { on: "2027-01-13", soreness: 4, energy: 2, note: "knee sore after football" }),
     rec("match.create", newId(NOW), { at: NOW - 86_400_000, opponent: "Rovers", minutes: 60, goals: 1, assists: 0, note: "played with Sam" }),
     rec("quote.create", newId(NOW), { text: "Bushido is the way", author: "" }),
+    rec("source.set", newId(NOW), { type: "book", title: "The Salt Archive", author: "", url: "", chapters: 24, folder: null }),
+    rec("entry.set", newId(NOW), { type: "character", title: "Raskolnikov", text: "Wants to be found out", source: null, chapter: null, credit: "", folder: null, section: null, favourite: false }),
+    rec("entry.set", newId(NOW), { type: "quote", title: "", text: "The tide returned every name", source: null, chapter: null, credit: "", folder: null, section: null, favourite: false }),
     rec("block.create", newId(NOW), { activityId: ACTIVITIES[0]!.id, subject: "AQA Maths", start: NOW + 3_600_000, end: NOW + 2 * 3_600_000 }),
     rec("activity.create", newId(NOW), { name: "Football", colour: "#51deff", kind: "other", defaultMin: 60 }),
     rec("paper.create", PAPER, { subject: "aqa-7357", component: "P1", series: "June 2023", parts: [{ label: "1", marks: 5, topics: ["H5"] }, { label: "2a", marks: 3, topics: ["C2"] }] }),
@@ -164,7 +188,7 @@ describe("What may leave the device (R5 level 3, D-030)", () => {
   for (const r of all) expect(validateRecord(r).ok, r.kind).toBe(true);
 
   it("builds the context only from allowlisted kinds", () => {
-    for (const k of ["recovery.create", "recovery.edit", "match.create", "match.edit", "quote.create", "board.set", "practice.create", "routine.set", "quest.accept"]) {
+    for (const k of ["recovery.create", "recovery.edit", "match.create", "match.edit", "quote.create", "board.set", "practice.create", "routine.set", "quest.accept", "source.set", "source.place", "entry.set", "folder.set", "section.set", "reading.set"]) {
       expect(CONTEXT_KINDS).not.toContain(k);
     }
   });
