@@ -41,7 +41,7 @@ const full = (): Rec[] => [
 async function seed(page: Page, records: Rec[]) {
   await page.clock.install({ time: NOW });
   await page.goto("/#/skills");
-  await expect(page.locator(".sk-card")).toHaveCount(4);
+  await expect(page.locator(".sk-card")).toHaveCount(5);
   await page.evaluate((rows) => new Promise<void>((done, fail) => {
     const req = indexedDB.open("entelechy");
     req.onerror = () => fail(req.error);
@@ -59,7 +59,7 @@ const dialog = (page: Page) => page.locator("dialog.sk-dialog");
 const button = (page: Page, name: string | RegExp) => page.locator(".skills").getByRole("button", { name });
 /** Nothing sticks out sideways, and no two buttons sit on each other. */
 async function tidy(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".skills .panel")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.getAttribute("aria-label") ?? p.className))).toEqual([]);
 }
 /** Pictures for the pull request: SKILLS_SHOTS=folder. */

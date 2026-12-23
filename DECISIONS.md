@@ -13,6 +13,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-013 consequence: where revision data lives (Q29) | D-018: moved into Entelechy with a one-off import |
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
 | D-022 (4): no "Today's top three" on Cockpit | [D-065](#d-065-chronos-gets-daily-and-weekly-to-do-lists): Cockpit shows the next three to-dos from the daily list; nothing has to be ranked or picked |
+| D-082 (5): chess ratings are logged by hand | [D-085](#d-085-the-chess-skill-gets-a-free-notebook-a-roadmap-and-games-read-from-chesscom-and-lichess): read from Chess.com and Lichess; logging by hand still works |
 | D-063: the ordered rotation and the Hybrid stretch presets | [D-070](#d-070-athletes-routines-and-sessions-are-fitted-to-dans-week): sessions pinned to weekdays; one recommended morning and night routine |
 | D-070: session contents and the 7:35 / 14:45 stretch routines | [D-073](#d-073-new-stretch-routines-a-workout-for-every-training-day-and-sunday-recovery): rewritten sessions, 10 and 15 minute routines, Sunday recovery |
 | D-017 and D-021 consequences: cap, account and voice open (Q37) | D-021 and D-022 |
@@ -49,6 +50,16 @@ Consequences: what this commits us to.
 
 ---
 
+## D-087: Every skill has a notebook, and Philosophy is the fifth skill
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("research … and build a public speaking roadmap", "I also want you to build a philosopgy roadmap aswell in skills im interested in it")
+Decision:
+1. **The notebook of [D-085](#d-085-the-chess-skill-gets-a-free-notebook-a-roadmap-and-games-read-from-chesscom-and-lichess) is in every skill.** Each has its own sections, and its links stay within it. Dan's own notes come in as `.md` files on his device, never through this repository.
+2. **Public speaking and Philosophy each offer a researched roadmap,** added with one button and Dan's to change, as with chess.
+3. **Philosophy is a skill like the rest:** a 12-step starter plan, practice on the shared timer (30 minutes), and its time in XP, Sanctuary and Observatory. It is a new built-in activity. If Dan already has one of that name, his is used.
+
+Options considered: one notebook shared by all skills (page names would clash, and each skill's pages would be harder to find); letting Dan make skills of his own (each skill has its own picture, page and plan, so this needs its own design).
+Consequences: `notebook.section` and `notebook.page` records name their skill, and one without is chess.
+
 ## D-086: Dan logs sleep with a button
 Date: 2026-12-23 · Status: approved in outline (Dan: "i dont have a sleep tracker we can just build one in entelechy where i click when i sleep and click when im awake"); the details are Claude's and open to change
 Decision:
@@ -60,6 +71,20 @@ Decision:
 
 Options considered: the iPhone's own Sleep schedule ("in bed" times only, and another thing to set up); a sleep activity on the focus timer (it would count as focus, and trip the three-hour check).
 What would make this wrong: a tap records when Dan lies down, not when he falls asleep, so totals run a little long.
+
+## D-085: The chess skill gets a free notebook, a roadmap, and games read from Chess.com and Lichess
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("chess sync. also I want the chess like skill to be like structured kinda like this … where i can make notes on openings etc like in obsidian and like also begging mid and end games", "i want freedom", "there were like these roadmaps I wnt you to research and create the best one", with screenshots of Euly)
+Decision:
+1. **A notebook inside the chess skill.** It starts with Roadmap, Openings, Middlegames, Endgames, Tactics and patterns, Repertoire and Game reviews. Dan can add, rename, move and delete sections. A page needs no title or section and saves by itself.
+2. **Pages link with `[[double brackets]]`,** as in Obsidian. A link to a page that doesn't exist makes it, each page lists what links to it, and renaming a page updates its links. Headings, bold, lists, tick boxes, tables and highlights are plain Markdown text, and `.md` files can be added.
+3. **The researched roadmap is an offer.** One button adds its pages. After that they are Dan's own, and an app update never changes them. A page name Dan already uses is left alone.
+4. **Games and ratings are read automatically** once Dan types a username in the app: when Skills opens, at most every 30 minutes, or on request. This replaces logging ratings by hand (D-082, point 5), which still works.
+5. **The device asks the sites directly.** Both have public, read-only addresses, so there is no password or key. The username is a private synced record, never in this repository. The first read covers 90 days, up to 300 games.
+6. **A game has one identity made from its address,** so two devices never store it twice. Dan's edits win over what the site says, and a deleted game stays deleted.
+
+Options considered: reading games through the Worker (more to run, no gain); fixed fields for each opening (Dan asked for freedom); a separate Obsidian vault (not searchable or linked to games here).
+What would make it wrong: either site blocking requests from other web pages, which could not be tried from the build machine.
+Consequences: new record kinds `game.import`, `chess.account`, `notebook.section` and `notebook.page` in shared/src/skills.ts. Puzzles are still logged by hand, and variants such as Chess960 are left out. Deleting a section keeps its pages.
 
 ## D-084: Sleep, steps and resting heart rate come from an iPhone Shortcut
 Date: 2026-12-23 · Status: built on Dan's request ("health"); the details are Claude's and open to change · Source: Dan, from a list that described it as an iPhone Shortcut filling in the 168-hour week

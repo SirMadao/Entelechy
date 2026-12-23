@@ -1,5 +1,5 @@
 /**
- * Skills: piano, chess, electronics and public speaking, to ChatGPT's design
+ * Skills: piano, chess, electronics, public speaking and philosophy, to ChatGPT's design
  * (D-082). Which page is open is in the address (#/skills?skill=piano&view=plan),
  * so Back works and other modules can link straight in.
  */
@@ -20,9 +20,12 @@ import { Loading } from "./Shell";
 import { ChessPage } from "./SkillsChess";
 import { ElectronicsPage } from "./SkillsElectronics";
 import { Art, hrefs, monthDay, taskOf, type Sk } from "./SkillsParts";
+import { PhilosophyPage } from "./SkillsPhilosophy";
 import { PianoPage } from "./SkillsPiano";
 import { PlanPage } from "./SkillsPlan";
 import { PracticePage } from "./SkillsPractice";
+import { useChessReading } from "./chessReading";
+import { NotebookPage } from "./SkillsNotebook";
 import { SpeakingPage } from "./SkillsSpeaking";
 import { useStillHere } from "./stillHere";
 import "./Skills.css";
@@ -50,7 +53,7 @@ function useQuery(): URLSearchParams {
   return q;
 }
 
-const PAGES = { piano: PianoPage, chess: ChessPage, electronics: ElectronicsPage, speaking: SpeakingPage };
+const PAGES = { piano: PianoPage, chess: ChessPage, electronics: ElectronicsPage, speaking: SpeakingPage, philosophy: PhilosophyPage };
 
 export default function Skills() {
   const q = useQuery();
@@ -67,6 +70,7 @@ export default function Skills() {
     return () => { live = false; sub?.unsubscribe(); };
   }, []);
   useStillHere(data?.open);
+  const chess = useChessReading(data?.account);
 
   const run = useCallback(async (work: () => Promise<unknown>) => {
     setError("");
@@ -76,7 +80,7 @@ export default function Skills() {
   if (!data) return error ? <p role="alert" className="error">{error}</p> : <Loading />;
   const minutesFor = (s: Skill) => data.minutes[s] ?? SKILL_INFO[s].minutes;
   const sk: Sk = {
-    ...data, today, run, minutesFor,
+    ...data, chess, today, run, minutesFor,
     setMinutes: (s, n) => void run(() => setMeta(db, MINUTES, { ...data.minutes, [s]: n })),
     start: (s, minutes = minutesFor(s)) => {
       const at = Date.now();
@@ -96,12 +100,13 @@ export default function Skills() {
       {!skill || !Page ? <Home sk={sk} />
         : q.get("view") === "plan" ? <PlanPage key={skill} sk={sk} skill={skill} />
         : q.get("view") === "practice" ? <PracticePage key={skill} sk={sk} skill={skill} done={q.get("done")} />
+        : q.get("view") === "notes" ? <NotebookPage key={skill} sk={sk} skill={skill} q={q} />
         : <Page key={skill} sk={sk} q={q} />}
     </div>
   );
 }
 
-const OPEN: Record<Skill, string> = { piano: "Open piano", chess: "Open chess", electronics: "Open electronics", speaking: "Open public speaking" };
+const OPEN: Record<Skill, string> = { piano: "Open piano", chess: "Open chess", electronics: "Open electronics", speaking: "Open public speaking", philosophy: "Open philosophy" };
 
 function Home({ sk }: { sk: Sk }) {
   useNamePage(null);

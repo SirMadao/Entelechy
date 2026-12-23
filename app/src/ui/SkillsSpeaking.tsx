@@ -3,6 +3,7 @@ import { useState } from "react";
 import { levelOf, MAX_NOTE, MAX_TITLE, skillTrack, type Saved, type TalkBody } from "../../../shared/src/skills";
 import { deleteSkill, saveSkill } from "../db/skills";
 import { db } from "../state";
+import { NotebookPanel } from "./SkillsNotebook";
 import { Aside, FirstTime, FormDialog, Hero, hrefs, monthDay, Panel, plural, ScoreLine, SkillBar, StartButton, type Sk } from "./SkillsParts";
 
 type Talk = Saved<TalkBody>;
@@ -34,6 +35,7 @@ export function SpeakingPage({ sk, q }: { sk: Sk; q: URLSearchParams }) {
         </Panel></div>}
     {earlier.length > 0 && <Panel title="Earlier talks" side={plural(earlier.length, "talk")}><ul className="sk-list">{earlier.slice(0, all ? undefined : 4).map((t) => <li key={t.id}><div><strong>{t.title}</strong><small>{[monthDay(t.on), length(t.seconds), t.improve].filter(Boolean).join(" · ")}</small></div><b className="sk-score">{t.score}/10</b><button aria-label={`Edit ${t.title}`} onClick={() => setEditing(t)}>Edit</button></li>)}</ul>
       {earlier.length > 4 && <div className="acts"><button onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${earlier.length}`}</button></div>}</Panel>}
+    <NotebookPanel sk={sk} skill="speaking" />
     {editing && <TalkDialog sk={sk} talk={editing === "new" ? null : editing} seconds={timed} onClose={() => { setEditing(null); if (timed) location.replace(hrefs.skill("speaking")); }} />}
   </>;
 }

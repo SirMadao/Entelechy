@@ -37,6 +37,8 @@ export const ACTIVITIES: readonly Activity[] = [
   // Skills (D-082).
   { id: "00000000-0000-7000-8000-00000000000b", name: "Electronics", colour: "#46d6c2", kind: "practice", defaultMin: 40 },
   { id: "00000000-0000-7000-8000-00000000000c", name: "Public speaking", colour: "#ff9f50", kind: "practice", defaultMin: 5 },
+  // Skills (D-087). It shares a colour already in the editor, which has no room for a thirteenth.
+  { id: "00000000-0000-7000-8000-00000000000d", name: "Philosophy", colour: "#af9bff", kind: "practice", defaultMin: 30 },
 ];
 /**
  * What a block made from a to-do counts as (D-065). It is not in the pickers:

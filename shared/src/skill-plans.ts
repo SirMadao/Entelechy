@@ -67,11 +67,27 @@ const SPEAKING: Row[] = [
   ["Final talk", "Give your three-minute talk to someone, or record it in one take.", "Finish in time, with a clear opening, two pauses and a planned last line."],
 ];
 
+const PHILOSOPHY: Row[] = [
+  ["Arguments", "Write one belief as two reasons and a conclusion. Then ask whether the conclusion really follows.", "Explain valid and sound with an example of your own for each.", ["Valid or Invalid?", "https://www.philosophyexperiments.com/validorinvalid"]],
+  ["Socrates on trial", "Read half of Plato's Apology. Mark each place where Socrates gives a reason.", "Give Socrates' main defence in three sentences, then the best objection.", ["Plato's Apology", "https://classics.mit.edu/Plato/apology.html"]],
+  ["Good and God", "Play Talking with God. Then write both sides of the Euthyphro dilemma.", "Explain the dilemma aloud in under a minute.", ["Talking with God", "https://www.philosophyexperiments.com/euthyphro"]],
+  ["Results", "Answer the trolley cases from the gut. Then name the principle behind your answers.", "Give the best case for utilitarianism and the best case against it.", ["Should You Kill the Fat Man?", "https://www.philosophyexperiments.com/fatman"]],
+  ["Duty", "Decide whether you would lie to protect a friend. Answer as Kant, then as a utilitarian.", "Say why Kant thinks lying is wrong even when it helps.", ["Kant's ethics", "https://1000wordphilosophy.com/2014/06/09/introduction-to-deontology-kantian-ethics/"]],
+  ["Flourishing", "Pick one virtue you want. Describe too little and too much of it.", "Explain what Aristotle means by a good life, and why it isn't a feeling.", ["Aristotle's Ethics, Book I", "https://classics.mit.edu/Aristotle/nicomachaen.1.i.html"]],
+  ["Strangers", "Play the Drowning Child. Then choose the premise you would reject and say why.", "Argue for the moral view you like least for two minutes, fairly.", ["The Drowning Child", "https://www.philosophyexperiments.com/singer"]],
+  ["Doubt", "Read Descartes' first Meditation. Stop at the first sentence you disagree with.", "Name one thing you can't doubt and defend it against one attack.", ["Meditations 1 and 2", "https://earlymoderntexts.com/assets/pdfs/descartes1641_1.pdf"]],
+  ["Knowledge", "Read the Gettier essay. Find the piece of luck in each example.", "Invent your own case of a true, justified belief that isn't knowledge.", ["The Gettier Problem", "https://1000wordphilosophy.com/2014/04/10/the-gettier-problem/"]],
+  ["Free will", "Take one choice you made today. Say what caused it, and whether it was still free.", "Explain determinism, libertarianism and compatibilism in a sentence each.", ["Free Will and Free Choice", "https://1000wordphilosophy.com/2014/04/03/free-will-and-free-choice/"]],
+  ["Machines", "Explain the Chinese room in your own words. Then write the best reply to it.", "Say whether a chatbot understands you, with one reason and one objection answered.", ["The Chinese Room Argument", "https://plato.stanford.edu/entries/chinese-room/"]],
+  ["First essay", "Write 500 words on the question you liked most. One claim, one reason, one objection and a reply.", "A reader tells you your claim, your reason and the objection without asking you anything.", ["How to write an essay", "https://1000wordphilosophy.com/teaching/writing-essays/"]],
+];
+
 const PLANS: Record<Skill, { name: string; rows: Row[] }> = {
   piano: { name: "Piano", rows: PIANO },
   chess: { name: "Chess", rows: CHESS },
   electronics: { name: "Electronics", rows: ELECTRONICS },
   speaking: { name: "Public speaking", rows: SPEAKING },
+  philosophy: { name: "Philosophy", rows: PHILOSOPHY },
 };
 const ORDER = Object.keys(PLANS) as Skill[];
 

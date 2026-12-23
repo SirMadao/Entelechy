@@ -8,15 +8,19 @@ import { skillTrack, splitTask, type PracticeRow, type Skill } from "../../../sh
 import { trackNow, type Step, type Track, type TrackNow } from "../../../shared/src/tracks";
 import chess from "../assets/skills/chess.webp";
 import electronics from "../assets/skills/electronics.webp";
+import philosophy from "../assets/skills/philosophy.webp";
 import piano from "../assets/skills/piano.webp";
 import speaking from "../assets/skills/speaking.webp";
 import { media, type Photo, type Take } from "../db/media";
 import type { SkillStore } from "../db/skills";
 import type { SessionView } from "../db/timer";
+import type { ChessReading } from "./chessReading";
 import { duration } from "./format";
 import { useNamePage } from "./pageTitle";
 
 export interface Sk extends SkillStore {
+  /** Games read from Chess.com and Lichess. */
+  chess: ChessReading;
   /** Finished practice in every skill, newest first. */
   rows: PracticeRow[];
   /** This device's unfinished session, whatever it is for. */
@@ -36,6 +40,7 @@ const at = (skill: Skill, more = "") => `#/skills?skill=${skill}${more}`;
 export const hrefs = {
   home: "#/skills", skill: (s: Skill) => at(s), plan: (s: Skill) => at(s, "&view=plan"), practice: (s: Skill) => at(s, "&view=practice"),
   finished: (s: Skill, session: string) => at(s, `&view=practice&done=${session}`), project: (id: string) => at("electronics", `&project=${id}`),
+  notes: (s: Skill, more = "") => at(s, `&view=notes${more}`), page: (s: Skill, id: string) => at(s, `&view=notes&page=${id}`), newPage: (s: Skill, more = "") => at(s, `&view=notes&page=new${more}`),
   logTalk: (seconds: number) => at("speaking", `&log=${seconds}`),
 };
 
@@ -52,7 +57,7 @@ export function taskOf(tracks: readonly Track[], skill: Skill, today: string): {
   return { track, now, index: now ? now.index : 0, step, task, rest };
 }
 
-const ART = { piano, chess, electronics, speaking };
+const ART: Record<Skill, string> = { piano, chess, electronics, speaking, philosophy };
 export const Art = ({ skill }: { skill: Skill }) => <img className="sk-art" src={ART[skill]} alt="" width="194" height="194" />;
 
 export function Panel({ title, side, children, className = "" }: { title: string; side?: ReactNode; children: ReactNode; className?: string }) {
