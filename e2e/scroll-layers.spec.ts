@@ -37,3 +37,13 @@ test("A mouse wheel over the learning day scrolls the page, not the strip", asyn
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top);
   expect(await strip.evaluate((el) => el.scrollLeft)).toBe(before);
 });
+
+test("A module opens at its top, wherever the last one was scrolled to", async ({ page }) => {
+  await page.goto("/#/cockpit");
+  await expect(page.locator(".cockpit .week")).toBeVisible();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await page.evaluate(() => { location.hash = "#/sanctuary"; });
+  await expect(page.locator("main[data-module=sanctuary] .panel").first()).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
