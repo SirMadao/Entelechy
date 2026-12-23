@@ -115,6 +115,10 @@ function start(): OrbEngine {
       return () => { waiting.delete(fn); };
     },
     update(next) {
+      // Keep listening and speaking reactive. Rest the canvas between requests.
+      if (next.phase === "Ready" && document.documentElement.dataset.graphics === "Performance") {
+        next = { ...next, calm: true };
+      }
       signal = next;
       worker?.postMessage(next);
       local?.update(next);

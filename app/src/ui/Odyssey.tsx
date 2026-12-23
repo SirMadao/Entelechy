@@ -96,7 +96,9 @@ function Plate({ className, children }: { className?: string; children: ReactNod
   return <svg viewBox="-104 -104 208 208" className={className} fill="none" stroke="currentColor">{children}</svg>;
 }
 
-function ProfileCrest() {
+function ProfileCrest({ level }: { level: number }) {
+  // One new inset per level. The existing progression remains the source of truth.
+  const facets = Math.min(12, level);
   return <div aria-hidden="true" className="profile-crest">
     <Plate>
       <defs>
@@ -108,6 +110,9 @@ function ProfileCrest() {
       <circle r="96" stroke="#263b47" strokeWidth="5" />
       <circle r="87" pathLength="360" strokeWidth="3" strokeDasharray=".7 2.3" opacity=".8" />
       <circle r="74" strokeOpacity=".38" />
+      {Array.from({ length: 12 }, (_, i) => <path key={i} transform={`rotate(${i * 30 + 15})`}
+        d="M-5 -69L0 -74L5 -69L0 -65Z" fill={i < facets ? "var(--xp)" : "var(--field)"}
+        stroke={i < facets ? "var(--accent-bright)" : "var(--line-control)"} />)}
     </Plate>
     <Plate className="od-orbit">
       <circle r="96" pathLength="360" strokeWidth="4" strokeDasharray="21 3 2 3 2 14" />
@@ -128,6 +133,8 @@ function ProfileCrest() {
       </defs>
       <path d="M0 -64L55 -32V32L0 64L-55 32V-32Z" stroke="url(#crest-metal)" strokeWidth="2.2" />
       <path d="M0 -56L48 -28V28L0 56L-48 28V-28Z" fill="#0b2032" strokeWidth="2.4" />
+      <path d="M0 -54L46 -27L0 0L-46 -27Z" fill="var(--xp)" opacity=".13" stroke="none" />
+      <path d="M-32 17L0 36L32 17M-32 -17L0 -36L32 -17" strokeOpacity=".45" />
       <path d="M0 -44L11 -11L35 0L11 11L0 44L-11 11L-35 0L-11 -11Z M0 -30V30L7 7L24 0L7 -7Z"
         fillRule="evenodd" fill="url(#crest-metal)" stroke="none" />
       <path d="M0 -42L-10 -10L-33 0H0Z" fill="#ffe09a" stroke="none" />
@@ -141,7 +148,7 @@ function Profile({ prog }: { prog: Progression }) {
     <i className="od-scan" aria-hidden="true" />
     <h2>Your profile</h2>
     <div className="od-identity">
-      <ProfileCrest />
+      <ProfileCrest level={level} />
       <div><strong>Level {level}</strong>
         <div role="meter" aria-label="Level progress" aria-valuenow={into} aria-valuemin={0} aria-valuemax={cost}>
           <div className="charge" style={{ "--at": Math.min(1, into / cost) } as CSSProperties}>
@@ -445,7 +452,9 @@ function Unlocks({ prog }: { prog: Progression }) {
   return <div role="status" className="od-unlocks">
     {gain && !head && <div key={gain.at} className="hud-gain">+{gain.amount} XP</div>}
     {head && <div key={head.label+head.title} className="hud-award" aria-hidden="true">
-      {head.art?<Insignia id={head.art}/>:<Icon name="odyssey"/>}
+      <div className="award-medallion">
+        {head.art ? <Insignia id={head.art}/> : <Crest />}
+      </div>
       <small>{head.label}</small><strong>{head.title}</strong>
     </div>}
     {head && <div key={head.title} className="od-toast">
