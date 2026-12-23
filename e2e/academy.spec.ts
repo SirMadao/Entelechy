@@ -30,6 +30,19 @@ async function sitAndMark(page: Page, scores: string[]) {
   await expect(page.getByTestId("draft-state")).toHaveText("Saved");
 }
 
+/** Whether every row of the draft kept on this device has its topic. */
+const draftMapped = (page: Page) => page.evaluate(() => new Promise<boolean>((done) => {
+  const ask = indexedDB.open("entelechy");
+  ask.onsuccess = () => {
+    const get = ask.result.transaction("meta").objectStore("meta").get("academy.mapDraft");
+    get.onsuccess = () => {
+      ask.result.close();
+      const rows: { q: string; topics: string[] }[] = get.result?.value?.rows ?? [];
+      done(rows.some((r) => r.q === "3") && rows.every((r) => !r.q || r.topics.length > 0));
+    };
+  };
+}));
+
 test("map a new paper by typing topic words, then mark it", async ({ page }) => {
   await page.clock.install({ time: T });
   await page.goto("/#/academy");
@@ -63,7 +76,8 @@ test("map a new paper by typing topic words, then mark it", async ({ page }) => 
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("mapped-count")).toHaveText("4");
   await expect(page.getByText("14 of 100 marks", { exact: true })).toBeVisible();
-  // The draft survives a reload until it is saved.
+  // The draft survives a reload until it is saved. It is stored just after it shows, so wait for that.
+  await expect.poll(() => draftMapped(page)).toBe(true);
   await page.reload();
   await expect(page.getByLabel("Topic for 2")).toHaveValue("Integration by substitution and by parts");
   await page.getByLabel("Topic for 3").focus();

@@ -59,8 +59,7 @@
 .cockpit .worn-title .insignia { width:30px; height:30px; flex:none; color:var(--xp); }
 .cockpit .worn-title:is(:focus-visible,:hover) { color:var(--accent); }
 .profile-crest { width:100%; color:var(--xp); background:radial-gradient(circle,#ffc15a33 50%,transparent 72%); }
-.profile-crest .od-orbit { filter:drop-shadow(0 0 2px #ffbd4577); }
-:where(:root:not([data-motion="reduced"])) .od-identity .od-counter { animation:od-spin 32s linear infinite reverse; }
+.od-facets { margin-top: var(--space-1); color: var(--text-muted); font-size: 14px; }
 .od-unlocks { position: fixed; z-index: 50; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(390px, 100% - 32px); }
 .od-toast { display: flex; gap: 12px; align-items: center; border-color: var(--xp); box-shadow: 0 6px 30px #0009; overflow: hidden; }
 .od-toast svg { flex: none; color: var(--xp); }
@@ -100,10 +99,6 @@
 .od-crest { width: 100%; color: var(--xp); filter: drop-shadow(0 0 6px #ffc15a55); }
 .od-identity strong { color: var(--xp); font-size: clamp(28px,3vw,42px); text-shadow: 0 0 18px #ffc15a55; }
 .od-identity b { font-size: 20px; }
-.od-identity .od-meter { margin: 5px 0; height: 12px; mask-image: repeating-linear-gradient(90deg,black 0 4.6%,transparent 4.6% 5%); background: var(--bg); }
-.od-identity .od-meter i { position: relative; overflow: hidden; border-radius: 10px; background: linear-gradient(100deg,var(--violet),var(--accent) 55%,#72eaff); }
-/* The shine moves with transform so it stays on the compositor (background-position repainted the bar every frame). */
-.od-identity .od-meter i::before { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(112deg,transparent 36%,#ffffffaa 50%,transparent 64%) center/160px 100% no-repeat; }
 .od-life { display:grid; gap:14px; }
 .od-life a { color: var(--xp); text-decoration:none; }
 .odyssey summary { cursor:pointer; padding: 5px 0; }
@@ -134,10 +129,7 @@
 .cockpit .panel-head:has(.od-chronos) { flex-wrap:wrap; }
 .cockpit a.od-chronos { font-size:14px; background:var(--field); color:var(--accent); padding:0 12px; }
 .cockpit a.od-chronos:is(:hover,:focus-visible) { border-color:var(--accent); box-shadow:0 0 12px #51deff30; }
-:where(:root:not([data-motion="reduced"])) .od-identity .od-orbit { animation:od-spin 42s linear infinite; }
-:where(:root:not([data-motion="reduced"])) .od-identity .od-meter i::before { animation:od-shine 4s linear infinite; }
 @keyframes od-spin { to { transform:rotate(360deg); } }
-@keyframes od-shine { from { transform:translateX(calc(-50% - 100px)); } to { transform:translateX(calc(50% + 100px)); } }
 @media (max-width:1100px) {
   .od-pair { grid-template-columns:1fr; }
   .od-identity { grid-template-columns: 105px 1fr; gap:12px; }
