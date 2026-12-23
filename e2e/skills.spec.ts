@@ -41,7 +41,7 @@ const full = (): Rec[] => [
 async function seed(page: Page, records: Rec[]) {
   await page.clock.install({ time: NOW });
   await page.goto("/#/skills");
-  await expect(page.locator(".sk-card")).toHaveCount(4);
+  await expect(page.locator(".sk-card")).toHaveCount(5);
   await page.evaluate((rows) => new Promise<void>((done, fail) => {
     const req = indexedDB.open("entelechy");
     req.onerror = () => fail(req.error);

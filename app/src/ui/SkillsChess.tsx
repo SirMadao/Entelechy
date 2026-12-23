@@ -7,7 +7,7 @@ import {
 } from "../../../shared/src/skills";
 import { deleteSkill, saveSkill } from "../db/skills";
 import { db } from "../state";
-import { gameName } from "./SkillsNotebook";
+import { gameName, NotebookPanel } from "./SkillsNotebook";
 import { Aside, dayOf, FirstTime, FormDialog, Hero, hrefs, monthDay, Panel, plural, ScoreLine, SkillBar, StartButton, type Sk } from "./SkillsParts";
 
 const RESULTS = { win: "Win", draw: "Draw", loss: "Loss" };
@@ -42,7 +42,7 @@ export function ChessPage({ sk }: { sk: Sk; q: URLSearchParams }) {
       : <Hero skill="chess" cap={track ? `Level ${String(levelOf(track, sk.today).level).padStart(2, "0")}` : "First session"} title="Start from your own rating."
         acts={<><button className="primary" onClick={() => setEditing({ kind: "game", game: null, ratingOnly: true })}>Log first rating</button><button onClick={() => sk.start("chess")}>{`Start ${sk.minutesFor("chess")} min practice`}</button>{!nothing && <button onClick={() => setEditing({ kind: "game", game: null })}>Log game result</button>}</>}>
         Choose your platform and time control so every comparison uses the same ratings.</Hero>}
-    <Notebook sk={sk} />
+    <NotebookPanel sk={sk} skill="chess" />
     {nothing ? <FirstTime sk={sk} skill="chess" kit="Phone or PC" track={[["Your rating", "One point a week, so you see the direction and not every wobble."], ["Recurring mistakes", "Tag one mistake after a game. Patterns appear once one repeats."]]} />
       : <div className="sk-pair">
         <Panel title={control ? `${control} rating` : "Rating"} side={pools.length > 1 ? <label className="sk-inline">Ratings for<select value={pool!} onChange={(e) => setPicked(e.target.value)}>{pools.map((p) => <option key={p}>{p}</option>)}</select></label> : plural(points.length, "week")}>
@@ -69,17 +69,9 @@ export function ChessPage({ sk }: { sk: Sk; q: URLSearchParams }) {
   </>;
 }
 
-/** The notebook's sections, one press away. */
-function Notebook({ sk }: { sk: Sk }) {
-  return <Panel title="Notebook" side={sk.pages.length ? plural(sk.pages.length, "page") : "Your own notes"}>
-    <ul className="nb-sections">{sk.sections.map((s) => { const n = sk.pages.filter((p) => p.section === s.id).length; return <li key={s.id}><a href={hrefs.notes(`&section=${s.id}`)}><strong>{s.name}</strong><small>{n ? plural(n, "page") : "Empty"}</small></a></li>; })}</ul>
-    <div className="acts"><a className="button" href={hrefs.notes()}>Open notebook</a><a className="button" href={hrefs.newPage()}>New page</a></div>
-  </Panel>;
-}
-
 function NotesLink({ sk, game }: { sk: Sk; game: Game }) {
   const page = sk.pages.find((p) => p.game === game.id);
-  return <a className="button" aria-label={`${page ? "Open" : "Write"} notes on ${gameName(game)}`} href={page ? hrefs.page(page.id) : hrefs.newPage(`&game=${game.id}`)}>{page ? "Open notes" : "Write notes"}</a>;
+  return <a className="button" aria-label={`${page ? "Open" : "Write"} notes on ${gameName(game)}`} href={page ? hrefs.page("chess", page.id) : hrefs.newPage("chess", `&game=${game.id}`)}>{page ? "Open notes" : "Write notes"}</a>;
 }
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });

@@ -5,6 +5,7 @@ import { media, saveTake, type Take } from "../db/media";
 import { deleteSkill, saveSkill } from "../db/skills";
 import { db } from "../state";
 import { Aside, dayOf, FirstTime, FormDialog, Hero, Panel, plural, SkillBar, StartButton, useBlobUrl, useMedia, type Sk } from "./SkillsParts";
+import { NotebookPanel } from "./SkillsNotebook";
 
 type Piece = Saved<PieceBody>;
 const body = ({ title, from, bars, focus, bpm, cue }: PieceBody): PieceBody => ({ title, from, bars, focus, bpm, cue });
@@ -32,6 +33,7 @@ export function PianoPage({ sk }: { sk: Sk; q: URLSearchParams }) {
         return <li key={p.id}><div><strong>{p.title}</strong><small>{[p.from, `${steady} of ${plural(p.bars.length, "bar")} steady`].filter(Boolean).join(" · ")}</small></div>
           <button aria-label={`Open ${p.title}`} onClick={() => void sk.run(() => saveSkill(db, "piece.set", body(p), p.id))}>Open piece</button></li>; })}</ul>
         : <p className="muted">Other pieces you add wait here until you open them.</p>}</Panel>}
+    <NotebookPanel sk={sk} skill="piano" />
     {editing && <PieceDialog sk={sk} piece={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     {recording && piece && <RecordDialog piece={piece} onClose={() => setRecording(false)} />}
   </>;

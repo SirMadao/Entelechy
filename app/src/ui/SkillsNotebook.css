@@ -37,3 +37,4 @@
 }
 .nb-main p[role=status] { margin-top: 14px; }
 .nb-start .nb-progress { flex: 1 1 12rem; margin: 0; }
+.nb-lead { margin-bottom: 18px; }

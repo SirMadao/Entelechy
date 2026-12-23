@@ -45,7 +45,7 @@ const SUBJECT_WORDS: Record<string, string> = {
 };
 const SPOKEN: Record<string, string> = { "AQA Maths": "Maths", "Edexcel Further Maths": "Further Maths", "OCR Computer Science": "Computer Science", [NO_SUBJECT]: "study with no subject set" };
 const spoken = (name: string) => SPOKEN[name] ?? name;
-const SKILL_WORDS: Record<string, Skill> = { piano: "piano", chess: "chess", electronics: "electronics", "public speaking": "speaking", speaking: "speaking" };
+const SKILL_WORDS: Record<string, Skill> = { piano: "piano", chess: "chess", electronics: "electronics", "public speaking": "speaking", speaking: "speaking", philosophy: "philosophy" };
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Takes the first match out of a phrase. */

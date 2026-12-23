@@ -102,7 +102,7 @@ describe("Nexus answers questions about Skills on the device", () => {
     // Chess has not started, so piano is the only open step.
     expect(ask("what should I practise next?", f)).toBe(piano);
     expect(ask("how's my chess going", f)).toBe("Your chess plan starts on Monday 18 January, sir. Your latest rating is 1204 in Chess.com Rapid.");
-    expect(ask("how are my skills", f)).toBe("Piano on step 2 of 12, chess starting on Monday 18 January, no plan for electronics yet and no plan for public speaking yet, sir.");
+    expect(ask("how are my skills", f)).toBe("Piano on step 2 of 12, chess starting on Monday 18 January, no plan for electronics yet, no plan for public speaking yet and no plan for philosophy yet, sir.");
   });
   it("gives the latest rating of each kind", () => {
     expect(ask("what's my chess rating", f)).toBe("1204 in Chess.com Rapid and 1500 in Lichess Rapid, sir.");

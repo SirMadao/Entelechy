@@ -38,13 +38,13 @@ describe("reading games", () => {
 });
 
 test("links follow a renamed page, and added files never replace a page", async () => {
-  const id = await savePage(db, { title: "Pins", text: "", section: null, game: null });
-  await savePage(db, { title: "Tactics", text: "See [[pins]].", section: null, game: null });
+  const id = await savePage(db, { skill: "chess", title: "Pins", text: "", section: null, game: null });
+  await savePage(db, { skill: "chess", title: "Tactics", text: "See [[pins]].", section: null, game: null });
   await followRename(db, (await read()).pages, id, "Pins", "Absolute pins");
   expect((await read()).pages.find((p) => p.title === "Tactics")!.text).toBe("See [[Absolute pins]].");
-  const out = await addPages(db, await read(), [{ title: "tactics", section: "", text: "x" }, { title: "Forks", section: "openings", text: "y" }, { title: "Films", section: "Fun", text: "z" }]);
+  const out = await addPages(db, "chess", await read(), [{ title: "tactics", section: "", text: "x" }, { title: "Forks", section: "openings", text: "y" }, { title: "Films", section: "Fun", text: "z" }]);
   expect(out).toEqual({ added: 2, skipped: ["tactics"] });
   const after = await read();
-  expect(after.sections.at(-1)!.name).toBe("Fun");
+  expect(after.sections.filter((x) => x.skill === "chess").at(-1)!.name).toBe("Fun");
   expect(after.pages.find((p) => p.title === "Forks")!.section).toBe(after.sections.find((s) => s.name === "Openings")!.id);
 });

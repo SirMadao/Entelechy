@@ -70,7 +70,7 @@ export const CONTEXT_KINDS: readonly RecordKind[] = [
   "revision.tick", "revision.delete", "exam.set",
 ];
 
-export const LIMITS = { list: 60, text: 120, revise: 9, exams: 12, plan: 30, marks: 12, focus: 20, bests: 30, lifts: 15, study: 12, skills: 4 } as const;
+export const LIMITS = { list: 60, text: 120, revise: 9, exams: 12, plan: 30, marks: 12, focus: 20, bests: 30, lifts: 15, study: 12, skills: 5 } as const;
 /** How far back Sanctuary sessions are sent. */
 export const FOCUS_DAYS = 14;
 

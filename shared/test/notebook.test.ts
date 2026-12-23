@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { blocks, inline, linkBeing, linkedFrom, linksIn, pageFromFile, renameLinks, searchPages, ticksIn, toggleTick, type Page } from "../src/notebook";
 
-const page = (id: string, title: string, text = ""): Page => ({ id, title, text, section: null, game: null, at: 0, savedAt: 0 });
+const page = (id: string, title: string, text = ""): Page => ({ skill: "chess", id, title, text, section: null, game: null, at: 0, savedAt: 0 });
 
 describe("links between pages", () => {
   const italian = page("1", "Italian Game", "See [[Two Knights]] and [[two knights|this]]."), knights = page("2", "Two Knights", "From [[ITALIAN  game]].");

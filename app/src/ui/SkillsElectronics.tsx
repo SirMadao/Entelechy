@@ -6,6 +6,7 @@ import { deleteSkill, saveSkill } from "../db/skills";
 import { db } from "../state";
 import { useNamePage } from "./pageTitle";
 import { Art, Aside, dayOf, FirstTime, FormDialog, Hero, hrefs, Panel, plural, SkillBar, StartButton, taskOf, useBlobUrl, useMedia, type Sk } from "./SkillsParts";
+import { NotebookPanel } from "./SkillsNotebook";
 
 type Project = SkillData["projects"][number];
 const STAGE_NAMES: Record<Stage, string> = { planning: "Planning", building: "Building", testing: "Testing", passed: "Test passed" };
@@ -38,6 +39,7 @@ export function ElectronicsPage({ sk, q }: { sk: Sk; q: URLSearchParams }) {
       </Card> : <Panel title="Completed projects" side="None yet"><h3>Your first finished build goes here.</h3><p className="muted">Set a project’s stage to Test passed when it works.</p><div className="acts"><button onClick={() => setEditing("new")}>Create another project</button></div></Panel>}
     </div>}
     {others.length > 0 && <Panel title="Other projects" side={String(others.length)}><ul className="sk-list">{others.map((p) => <li key={p.id}><div><strong>{p.title}</strong><small>{STAGE_NAMES[p.stage]} · {dayOf(p.savedAt)}</small></div><a className="button" aria-label={`Open ${p.title}`} href={hrefs.project(p.id)}>Open project log</a></li>)}</ul></Panel>}
+    <NotebookPanel sk={sk} skill="electronics" />
     {dialog}
   </>;
 }

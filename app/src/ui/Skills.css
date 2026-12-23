@@ -3,6 +3,7 @@
 .skills[data-skill=chess], .sk-card[data-skill=chess] { --skill: #cb96ff; }
 .skills[data-skill=electronics], .sk-card[data-skill=electronics] { --skill: #5ee0a8; }
 .skills[data-skill=speaking], .sk-card[data-skill=speaking] { --skill: var(--xp); }
+.skills[data-skill=philosophy], .sk-card[data-skill=philosophy] { --skill: #ff8fae; }
 .skills {
   & :is(h3, p, ul, ol, figure, fieldset) { margin: 0; padding: 0; } & :is(ul, ol) { list-style: none; }
   & a { color: var(--skill); } & a:not(.button, h3 a):hover { color: var(--accent-bright); }
@@ -157,5 +158,6 @@
 }
 /* Side by side with the task, or together on the row below when a card is narrow. */
 @media (min-width: 931px) {
+  .sk-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .skills .sk-card-next { flex-wrap: wrap; } .skills .sk-card-next > div:first-child { flex: 1 1 200px; }
 }

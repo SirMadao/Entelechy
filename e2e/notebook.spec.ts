@@ -115,9 +115,9 @@ test("games come in from Chess.com by username, and one can be written about", a
 
 test("one press adds the chess roadmap, and it doesn't come twice", async ({ page }) => {
   await go(page, "&view=notes");
-  await page.getByRole("button", { name: "Add the chess roadmap" }).click();
+  await page.getByRole("button", { name: "Add the roadmap" }).click();
   await expect(page.getByText(/^\d\d pages added\.$/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add the chess roadmap" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add the roadmap" })).toHaveCount(0);
   await shot(page, "roadmap-home");
   await page.getByRole("link", { name: "Open the roadmap" }).click();
   await expect(nb(page).getByText("0% (0 of")).toBeVisible();
@@ -129,4 +129,29 @@ test("one press adds the chess roadmap, and it doesn't come twice", async ({ pag
   await nb(page).locator(".nb-table a").first().click();
   await expect(nb(page).getByRole("link", { name: "Open the position" }).first()).toHaveAttribute("href", /analysis\/standard\/.+_[wb]_.+_\d+_\d+$/);
   await shot(page, "roadmap-opening");
+});
+
+test("every skill has a notebook of its own, and Philosophy is a skill like the rest", async ({ page }) => {
+  await page.goto("/#/skills");
+  await page.getByRole("link", { name: "Open philosophy" }).click();
+  await expect(page.getByRole("button", { name: "Start 30 min session" })).toBeVisible();
+  await shot(page, "philosophy");
+  await page.getByRole("link", { name: "Write a page" }).click();
+  await nb(page).getByLabel("Title").fill("Socrates");
+  await text(page).fill("Ask what a word means before arguing about it. See [[Italian Game]].");
+  await page.getByRole("link", { name: "Back to philosophy" }).click();
+  await expect(page.getByRole("region", { name: "Notebook" }).getByText("1 page", { exact: true })).toBeVisible();
+  // Its pages stay out of the other notebooks, and the speaking roadmap goes into the speaking one.
+  await page.goto("/#/skills?skill=speaking&view=notes");
+  await expect(page.getByRole("region", { name: "Sections" }).getByText("0 pages")).toBeVisible();
+  await page.getByRole("button", { name: "Add the roadmap" }).click();
+  await expect(page.getByText(/^\d\d pages added\.$/)).toBeVisible();
+  await expect(nb(page).locator(".nb-sections strong")).toHaveText(["Roadmap", "Stories", "Answers and talks", "Practice"]);
+  await page.goto("/#/skills?skill=speaking");
+  await page.getByRole("region", { name: "Notebook" }).getByRole("link", { name: "Open the roadmap" }).click();
+  await expect(nb(page).getByRole("heading", { name: "The five stages" })).toBeVisible();
+  await page.goto("/#/skills?skill=speaking");
+  await shot(page, "speaking-notebook");
+  await page.goto("/#/skills");
+  await shot(page, "home-five");
 });

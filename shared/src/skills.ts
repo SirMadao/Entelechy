@@ -1,5 +1,5 @@
 /**
- * Skills: practising piano, chess, electronics and public speaking (D-082).
+ * Skills: practising piano, chess, electronics, public speaking and philosophy (D-082, D-086).
  *
  * The plan is the skill plan's track (tracks.ts) and the time is ordinary
  * focus sessions (timer.ts), so neither is kept twice. Only what those cannot
@@ -8,12 +8,12 @@
  */
 import { ACTIVITIES, addDays, mondayOf, type Activity } from "./chronos";
 import { dayKey } from "./day";
-import { CHESS_SECTIONS, MAX_PAGE_TEXT, MAX_PAGE_TITLE, MAX_SECTION, type NoteSection, type Page, type PageBody, type SectionBody } from "./notebook";
+import { MAX_PAGE_TEXT, MAX_PAGE_TITLE, MAX_SECTION, START_SECTIONS, type NoteSection, type Page, type PageBody, type SectionBody } from "./notebook";
 import type { EntRecord } from "./records";
 import { creditedSpans, LONG_SESSION_MS, startedAt, type CountedSession } from "./timer";
 import { trackNow, type Track, type TrackResultBody } from "./tracks";
 
-export const SKILLS = ["piano", "chess", "electronics", "speaking"] as const;
+export const SKILLS = ["piano", "chess", "electronics", "speaking", "philosophy"] as const;
 export type Skill = (typeof SKILLS)[number];
 
 const builtIn = (name: string) => ACTIVITIES.find((a) => a.name === name)!.id;
@@ -22,6 +22,7 @@ export const SKILL_INFO: Record<Skill, { name: string; activity: string; minutes
   chess: { name: "Chess", activity: builtIn("Chess"), minutes: 5 },
   electronics: { name: "Electronics", activity: builtIn("Electronics"), minutes: 40 },
   speaking: { name: "Public speaking", activity: builtIn("Public speaking"), minutes: 5 },
+  philosophy: { name: "Philosophy", activity: builtIn("Philosophy"), minutes: 30 },
 };
 /** The skill a track or an activity is for, by its name. */
 export function skillNamed(name: string): Skill | null {
@@ -95,7 +96,7 @@ export interface SkillBodies {
   "talk.set": TalkBody;
   "game.import": ImportBody;
   "chess.account": ChessAccountBody;
-  /** The chess notebook (notebook.ts). */
+  /** Each skill's notebook (notebook.ts). A record without a skill is from before D-086, when only chess had one. */
   "notebook.section": SectionBody;
   "notebook.page": PageBody;
   /** Remove a piece, game, puzzle log, project, talk, or a notebook section or page. `ref` is its ID. */
@@ -113,8 +114,8 @@ const FIELDS: Record<keyof SkillBodies, string[]> = {
   "talk.set": ["title", "on", "seconds", "score", "improve", "line"],
   "game.import": ["on", "at", "platform", "control", "rating", "result", "white", "opponent", "opening", "url"],
   "chess.account": ["chesscom", "lichess"],
-  "notebook.section": ["name", "order"],
-  "notebook.page": ["title", "text", "section", "game"],
+  "notebook.section": ["skill", "name", "order"],
+  "notebook.page": ["skill", "title", "text", "section", "game"],
   "skill.delete": [],
 };
 const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -124,6 +125,7 @@ const oneOf = (v: unknown, list: readonly unknown[]) => list.includes(v);
 const orNull = (v: unknown, ok: (v: unknown) => boolean) => v === null || ok(v);
 /** A Chess.com or Lichess username, or empty. */
 export const isUser = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{0,30}$/.test(v);
+const inBook = (v: unknown) => v === undefined || oneOf(v, SKILLS);
 const isStep = (v: unknown) => orNull(v, (x) => isInt(x, 0, 51));
 
 /** What is wrong with a Skills record's body, or null. `isId` is passed in, as records.ts owns it. */
@@ -159,8 +161,9 @@ export function skillProblem(kind: keyof SkillBodies, b: Record<string, unknown>
     case "chess.account":
       return isUser(b.chesscom) && isUser(b.lichess) ? null : "bad username";
     case "notebook.section":
-      return !isText(b.name, MAX_SECTION) || !b.name ? "bad name" : typeof b.order === "number" && Number.isFinite(b.order) ? null : "bad order";
+      return !inBook(b.skill) ? "bad skill" : !isText(b.name, MAX_SECTION) || !b.name ? "bad name" : typeof b.order === "number" && Number.isFinite(b.order) ? null : "bad order";
     case "notebook.page":
+      if (!inBook(b.skill)) return "bad skill";
       if (!isText(b.title, MAX_PAGE_TITLE)) return "bad title";
       if (typeof b.text !== "string" || b.text.length > MAX_PAGE_TEXT || !(b.title || b.text.trim())) return "bad text";
       return orNull(b.section, isId) && orNull(b.game, isId) ? null : "bad place";
@@ -231,13 +234,13 @@ export function foldSkills(records: readonly EntRecord[]): SkillData {
     // Ordered by when it was played, not by when it was read.
     return { on, platform, control, rating, result, mistake: "", ...set, id: value.id, at: from.at, savedAt: (set ?? value).savedAt, from };
   });
-  const own = new Map(all("notebook.section").map(({ value }) => [value.id, { id: value.id, name: value.name, order: value.order }]));
-  const sections = [...CHESS_SECTIONS.filter((s) => !own.has(s.id) && !deleted.has(s.id)), ...own.values()].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+  const own = new Map(all("notebook.section").map(({ value }) => [value.id, { id: value.id, skill: value.skill ?? "chess", name: value.name, order: value.order }]));
+  const sections = [...Object.values(START_SECTIONS).flat().filter((s) => !own.has(s.id) && !deleted.has(s.id)), ...own.values()].sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
   const known = new Set(sections.map((s) => s.id));
   return {
     account: all("chess.account").map((x) => x.value).sort(recent).map(({ chesscom, lichess }) => ({ chesscom, lichess }))[0] ?? { chesscom: "", lichess: "" },
     sections,
-    pages: all("notebook.page").map(({ value }) => ({ ...value, section: value.section && known.has(value.section) ? value.section : null })).sort(recent),
+    pages: all("notebook.page").map(({ value }) => ({ ...value, skill: value.skill ?? "chess", section: value.section && known.has(value.section) ? value.section : null })).sort(recent),
     about: new Map(all("skill.session").map(({ value }) => [value.id, { skill: value.skill, track: value.track, step: value.step, note: value.note }])),
     pieces: all("piece.set").map((x) => x.value).sort(recent),
     games: [...games, ...mine.values()].sort(byDay),

@@ -1,5 +1,5 @@
 /**
- * Skills: piano, chess, electronics and public speaking, to ChatGPT's design
+ * Skills: piano, chess, electronics, public speaking and philosophy, to ChatGPT's design
  * (D-082). Which page is open is in the address (#/skills?skill=piano&view=plan),
  * so Back works and other modules can link straight in.
  */
@@ -20,6 +20,7 @@ import { Loading } from "./Shell";
 import { ChessPage } from "./SkillsChess";
 import { ElectronicsPage } from "./SkillsElectronics";
 import { Art, hrefs, monthDay, taskOf, type Sk } from "./SkillsParts";
+import { PhilosophyPage } from "./SkillsPhilosophy";
 import { PianoPage } from "./SkillsPiano";
 import { PlanPage } from "./SkillsPlan";
 import { PracticePage } from "./SkillsPractice";
@@ -52,7 +53,7 @@ function useQuery(): URLSearchParams {
   return q;
 }
 
-const PAGES = { piano: PianoPage, chess: ChessPage, electronics: ElectronicsPage, speaking: SpeakingPage };
+const PAGES = { piano: PianoPage, chess: ChessPage, electronics: ElectronicsPage, speaking: SpeakingPage, philosophy: PhilosophyPage };
 
 export default function Skills() {
   const q = useQuery();
@@ -99,13 +100,13 @@ export default function Skills() {
       {!skill || !Page ? <Home sk={sk} />
         : q.get("view") === "plan" ? <PlanPage key={skill} sk={sk} skill={skill} />
         : q.get("view") === "practice" ? <PracticePage key={skill} sk={sk} skill={skill} done={q.get("done")} />
-        : skill === "chess" && q.get("view") === "notes" ? <NotebookPage sk={sk} q={q} />
+        : q.get("view") === "notes" ? <NotebookPage key={skill} sk={sk} skill={skill} q={q} />
         : <Page key={skill} sk={sk} q={q} />}
     </div>
   );
 }
 
-const OPEN: Record<Skill, string> = { piano: "Open piano", chess: "Open chess", electronics: "Open electronics", speaking: "Open public speaking" };
+const OPEN: Record<Skill, string> = { piano: "Open piano", chess: "Open chess", electronics: "Open electronics", speaking: "Open public speaking", philosophy: "Open philosophy" };
 
 function Home({ sk }: { sk: Sk }) {
   useNamePage(null);

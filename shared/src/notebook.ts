@@ -4,20 +4,30 @@
  * links them together. A link is found by its name, so it can be written
  * before its page exists.
  */
+import type { Skill } from "./skills";
+
 export const MAX_SECTION = 60;
 export const MAX_PAGE_TITLE = 120;
 /** The same room as an Athena note: about 9,000 words. */
 export const MAX_PAGE_TEXT = 50_000;
 
-export interface SectionBody { name: string; /** Lowest first. */ order: number }
-export interface PageBody { title: string; text: string; /** Null, or a section since deleted, is "No section". */ section: string | null; /** The logged game it is about. */ game: string | null }
+export interface SectionBody { /** Whose notebook it is in. */ skill: Skill; name: string; /** Lowest first. */ order: number }
+export interface PageBody { skill: Skill; title: string; text: string; /** Null, or a section since deleted, is "No section". */ section: string | null; /** The logged game it is about. */ game: string | null }
 export interface NoteSection extends SectionBody { id: string }
 export interface Page extends PageBody { id: string; at: number; savedAt: number }
 
-const start = (n: number, name: string): NoteSection => ({ id: `00000000-0000-7000-8000-0000000c${String(n).padStart(4, "0")}`, name, order: n * 10 });
-/** What the chess notebook opens with. Dan can rename, move or delete any of them. */
-export const CHESS_SECTIONS: readonly NoteSection[] = ["Roadmap", "Openings", "Middlegames", "Endgames", "Tactics and patterns", "Repertoire", "Game reviews"].map((name, i) => start(i + 1, name));
-export const REVIEWS = CHESS_SECTIONS[6]!.id;
+/** The IDs are fixed, so add new sections at the end and never change `book`. */
+const start = (skill: Skill, book: number, names: string[]): NoteSection[] =>
+  names.map((name, i) => ({ id: `00000000-0000-7000-8000-0000000c${String(book).padStart(2, "0")}${String(i + 1).padStart(2, "0")}`, skill, name, order: (i + 1) * 10 }));
+/** What each notebook opens with. Dan can rename, move or delete any of them. */
+export const START_SECTIONS: Record<Skill, readonly NoteSection[]> = {
+  chess: start("chess", 0, ["Roadmap", "Openings", "Middlegames", "Endgames", "Tactics and patterns", "Repertoire", "Game reviews"]),
+  piano: start("piano", 1, ["Pieces", "Technique", "Theory", "Ideas"]),
+  electronics: start("electronics", 2, ["Projects", "Components", "Circuits", "Code"]),
+  speaking: start("speaking", 3, ["Roadmap", "Stories", "Answers and talks", "Practice"]),
+  philosophy: start("philosophy", 4, ["Roadmap", "How to think", "Big questions", "Great books", "Thought experiments", "My thinking"]),
+};
+export const REVIEWS = START_SECTIONS.chess[6]!.id;
 
 /** Names match whatever their capitals, spacing or accents. */
 export const nameKey = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();

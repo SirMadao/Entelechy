@@ -49,6 +49,16 @@ Consequences: what this commits us to.
 
 ---
 
+## D-086: Every skill has a notebook, and Philosophy is the fifth skill
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("research … and build a public speaking roadmap", "I also want you to build a philosopgy roadmap aswell in skills im interested in it")
+Decision:
+1. **The notebook of [D-085](#d-085-the-chess-skill-gets-a-free-notebook-a-roadmap-and-games-read-from-chesscom-and-lichess) is in every skill.** Each has its own sections, and its links stay within it. Dan's own notes come in as `.md` files on his device, never through this repository.
+2. **Public speaking and Philosophy each offer a researched roadmap,** added with one button and Dan's to change, as with chess.
+3. **Philosophy is a skill like the rest:** a 12-step starter plan, practice on the shared timer (30 minutes), and its time in XP, Sanctuary and Observatory. It is a new built-in activity. If Dan already has one of that name, his is used.
+
+Options considered: one notebook shared by all skills (page names would clash, and each skill's pages would be harder to find); letting Dan make skills of his own (each skill has its own picture, page and plan, so this needs its own design).
+Consequences: `notebook.section` and `notebook.page` records name their skill, and one without is chess.
+
 ## D-085: The chess skill gets a free notebook, a roadmap, and games read from Chess.com and Lichess
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("chess sync. also I want the chess like skill to be like structured kinda like this … where i can make notes on openings etc like in obsidian and like also begging mid and end games", "i want freedom", "there were like these roadmaps I wnt you to research and create the best one", with screenshots of Euly)
 Decision:
