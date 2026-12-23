@@ -129,8 +129,11 @@ function Figure({ name, mirror=false, paused=false }: { name:string; mirror?:boo
           {pivot && !reduce && <animateTransform attributeName="transform" type="rotate"
             values={["0",name==="Leg swings"?"-122":"-85","0"].map(angle=>angle+" "+pivot).join(";")}
             calcMode="spline" keyTimes="0;.5;1" keySplines=".42 0 .58 1;.42 0 .58 1" dur={duration??"4s"} repeatCount="indefinite"/>}
-          {b && !pivot && !reduce && <animate attributeName="d" calcMode="spline" keyTimes="0;.5;1" keySplines=".42 0 .58 1;.42 0 .58 1" values={[a,b,a].join(";")} dur={duration??"4s"} repeatCount="indefinite" />}
+          {b && !pivot && !reduce && <animate attributeName="opacity" values="1;0;1" dur={duration??"4s"} repeatCount="indefinite" />}
         </path>
+        {b && !pivot && !reduce && <path d={b} stroke="#4cdeff" opacity="0">
+          <animate attributeName="opacity" values="0;1;0" dur={duration??"4s"} repeatCount="indefinite" />
+        </path>}
       </g></>}
     </svg>
     <figcaption><b>{name}</b> · {cue}</figcaption>
@@ -154,27 +157,26 @@ export function Picker({index,name,picked,change}:{index:number;name:string;pick
 export function Dial({kind,move,left,deadline,paused,time}:{deadline:number|null;kind:StretchKind;move:Move;left:number;paused:boolean;time:string}) {
   const fraction=Math.min(1,Math.max(0,left/move.seconds));
   const guide=resolve(move.name,choice(preference(kind,move.name)),1-fraction);
-  const arc = useRef<SVGCircleElement>(null);
+  const reduced = useMotion().reduced;
   const tip = useRef<SVGGElement>(null);
   useLayoutEffect(()=>{
-    if (deadline===null) return;
+    if (deadline===null || reduced) return;
     let frame=0;
     const paint=()=>{
       const elapsed=Math.min(1,Math.max(0,1-(deadline-Date.now())/(1000*move.seconds)));
-      arc.current?.setAttribute("stroke-dashoffset",String(elapsed));
       tip.current?.setAttribute("transform","rotate("+(-360*elapsed)+")");
       if(elapsed<1) frame=requestAnimationFrame(paint);
     };
     paint();
     return ()=>cancelAnimationFrame(frame);
-  },[deadline,move.seconds]);
+  },[deadline,move.seconds,reduced]);
   return <div className="stretch-stage" data-paused={paused}>
     <div className="stretch-dial">
       <svg viewBox="-110 -110 220 220" aria-hidden="true" fill="none" stroke="currentColor">
         <circle r="103" strokeDasharray="1 3" pathLength="400" strokeWidth="4"/>
         <circle className="dial-ring" r="98" strokeWidth="2" strokeDasharray="16 2 5 2" pathLength="100"/>
         <circle r="90" stroke="#15344b" strokeWidth="5"/>
-        <circle ref={arc} className="dial-arc" r="90" strokeWidth="5" pathLength="1" strokeDasharray="1" strokeDashoffset={1-fraction} transform="rotate(-90)" />
+        <circle className="dial-arc" r="90" strokeWidth="5" pathLength="1" strokeDasharray="1" strokeDashoffset={1-fraction} transform="rotate(-90)" />
         <g ref={tip} transform={"rotate("+(-360*(1-fraction))+")"}>
           <circle cy="-90" r="4" fill="white"/>
           <path d="M0 -85V-77" strokeWidth="2"/>

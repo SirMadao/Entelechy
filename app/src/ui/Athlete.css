@@ -76,7 +76,7 @@
 .ath-breakdown dd + dd {grid-column:1/-1; color:var(--text-muted); line-height:1.45; font-family:inherit; font-weight:400; font-size:14px}
 .ath-scan {color:var(--accent)}
 @keyframes athlete-turn {to {transform:rotate(360deg)}}
-:where(:root:not([data-motion="reduced"])) .ath-ticks,:where(:root:not([data-motion="reduced"])) .ath-orbit,:where(:root:not([data-motion="reduced"])) .ath-scan {transform-origin:0 0; transform-box:view-box; animation:athlete-turn 48s linear infinite}
+:where(:root:not([data-motion="reduced"])) .ath-ticks,:where(:root:not([data-motion="reduced"])) .ath-orbit,:where(:root:not([data-motion="reduced"])) .ath-scan {transform-origin:0 0; transform-box:view-box; animation:athlete-turn 48s linear 1}
 :where(:root:not([data-motion="reduced"])) .ath-orbit {animation-duration:32s; animation-direction:reverse}
 :where(:root:not([data-motion="reduced"])) .ath-scan {animation-duration:9s}
 :where(:root[data-motion="reduced"]) .ath-scan {display:none}
@@ -85,7 +85,7 @@
 .ath-current {filter:drop-shadow(0 0 3px #4ee7ff88)}
 .ath .pitch .token {font:700 14px var(--font-mono); text-shadow:0 1px 3px #010913; box-shadow:inset 0 -5px 9px #04152355,0 2px 4px #0005}
 @keyframes scope-acquire {from {transform:scale(.75);opacity:0}}
-:where(:root:not([data-motion="reduced"])) .ath-rim {animation:athlete-turn 22s linear infinite;transform-origin:0 0}
+:where(:root:not([data-motion="reduced"])) .ath-rim {animation:athlete-turn 22s linear 1;transform-origin:0 0}
 :where(:root:not([data-motion="reduced"])) .ath-current {animation:scope-acquire 550ms ease-out;transform-origin:0 0}
 
 .ath .ath-scope button.ath-axis {
@@ -112,3 +112,23 @@
 :where(:root[data-motion="reduced"]) .ath-scope svg.ath-scan {display:none}
 .ath-rotations {position:absolute;inset:0;pointer-events:none;overflow:clip}
 .ath-target b {color:var(--accent); font:600 13px var(--font-mono); margin:0}
+
+.ath .ath-routine .ath-item {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: baseline;
+  margin: 0;
+  padding: 10px var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+.ath-routine .ath-item:nth-child(even) { background: var(--field); }
+.ath .move-index { color: var(--text-muted); font: 13px var(--font-mono); }
+.ath .ath-routine .ath-item b { margin: 0; }
+.ath [aria-label=Routines] { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--panel-edge); }
+.ath .ath-routine .ath-number { font-variant-numeric: tabular-nums; }
+@media (max-width:600px) {
+  .ath nav { display:grid; grid-template-columns: 1fr 1fr; }
+  .ath .ath-routine button { flex: 1 1 auto; padding-inline: var(--space-2); }
+}
