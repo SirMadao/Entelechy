@@ -47,3 +47,55 @@ dialog.menu a[aria-current="page"]::after {
   .shell a[download] {display:inline-flex;align-items:center;min-height:var(--target)}
   .shell .topic-list li {grid-template-columns:calc(var(--target) + var(--space-2)) minmax(0,1fr) var(--target)}
 }
+
+.menu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line-panel);
+}
+.menu-heading strong {
+  color: var(--accent-bright);
+  font: 600 16px var(--font-display);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.menu-heading button span { font-size: 22px; }
+@media (max-width: 930px) {
+  .frame .shell dialog.menu {
+    width: min(92vw, 360px);
+    background: linear-gradient(145deg, var(--panel-top), var(--bg) 62%);
+    padding-left: max(var(--space-4),env(safe-area-inset-left));
+    scroll-padding-top: 72px;
+  }
+  .menu-heading {
+    position: sticky;
+    top: calc(-1 * max(var(--space-4),env(safe-area-inset-top)));
+    z-index: 2;
+    background: var(--panel-top);
+    padding-top: var(--space-2);
+  }
+  .shell dialog.menu .group + .group { border-top: 1px solid var(--line); }
+  .shell dialog.menu .group-head { margin-top: 0; color: var(--text-muted); }
+  .shell dialog.menu .group a { padding-block: var(--space-2); }
+  .shell dialog.menu .group a[aria-current=page] {
+    border-inline-start: 4px solid var(--accent);
+    background: linear-gradient(100deg, #154058, var(--field));
+    box-shadow: inset 0 1px var(--line-panel), inset 0 -1px var(--line-panel);
+  }
+  .shell dialog.menu a[aria-current=page]::after { box-shadow: 0 0 10px var(--accent); }
+  .shell dialog.menu > a { border-top: 1px solid var(--line-panel); }
+  .shell dialog.menu a:active { background-color: var(--strip); }
+  .shell dialog.menu[open] { animation: menu-open var(--quick) var(--glide); }
+  .shell dialog.menu[open]::backdrop { animation: menu-shade var(--quick) ease-out; }
+  .shell dialog:not(.nx) { overscroll-behavior: contain; }
+  .frame .shell .top-tools button { min-width: var(--target); min-height: var(--target); }
+  .frame .shell .top-tools { gap: var(--space-2); }
+  .shell :is(button, a.button, label.button) { touch-action: manipulation; }
+  .shell :is(.lib-bar, .mode-switch, .study-subject, .sheet-views, .sk-choice) {
+    scroll-padding-inline: var(--space-3);
+  }
+}
+@keyframes menu-open { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes menu-shade { from { opacity: 0; } }
