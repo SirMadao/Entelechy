@@ -1,3 +1,4 @@
+import { EmptyState } from "./Shell";
 /**
  * The weekly routine under Chronos's day view (D-068): a template of each
  * weekday that Dan can read, edit, and copy onto real days as blocks.
@@ -87,7 +88,7 @@ export function WeekTemplate({ day, today, now, acts, planDays, changed, notify 
     <section className="panel week-template" aria-labelledby="week-title">
       <div className="panel-head">
         <h2 id="week-title">Weekly routine</h2>
-        <button className="link" disabled={busy} onClick={() => file.current?.click()}>{empty ? "Load a routine file" : "Load another file"}</button>
+        <button className="routine-file" disabled={busy} onClick={() => file.current?.click()}>{empty ? "Load a routine file" : "Load another file"}</button>
         <input ref={file} type="file" hidden accept=".json,application/json" aria-label="Routine file" onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
@@ -118,7 +119,7 @@ export function WeekTemplate({ day, today, now, acts, planDays, changed, notify 
         </ul>
       )}
       {problem && <p className="wt-problem" role="alert">{problem}</p>}
-      {empty && !editing && <p className="hint">Your ideal week goes here. Load a routine file, or add the first slot yourself.</p>}
+      {empty && !editing && <EmptyState>Your ideal week goes here. Load a routine file, or add the first slot yourself.</EmptyState>}
 
       <div className="wt-dayhead">
         <div>
