@@ -1,3 +1,4 @@
+import { useInterfaceSounds } from "./ui/InterfaceSounds";
 import { Flight } from "./ui/Flight";
 import { NexusSettings } from "./ui/NexusSettings";
 import { lazy, Suspense } from "react";
@@ -32,6 +33,7 @@ const Skills = lazy(() => loadModule(skills));
 
 export function App() {
   const route = useRoute();
+  const sounds = useInterfaceSounds();
   useEffect(watchAlerts, []);
   useEffect(watchRounds, []);
   useEffect(() => sync.start(), []);
@@ -57,6 +59,7 @@ export function App() {
           <HealthPanel />
           <NexusSettings />
           <MotionPanel />
+          {sounds}
           <DataPanel />
         </>
       )}

@@ -1,6 +1,6 @@
 import { motion as timing } from "./motionBudget";
 const row=".od-task,.od-line,.ath-item,.focus-row,.exercise-link,.practice-line,.topic-list li,.block:not(.gcal)";
-const tab="button[aria-pressed],button[role=tab],.odyssey nav a";
+const tab="button[aria-pressed],button[role=tab],button[role=radio],.odyssey nav a,.library-tabs a";
 function play(el:Element,frames:Keyframe[],duration:number){
   return el.animate(frames,{duration,easing:timing.easing,fill:"backwards"});
 }
@@ -11,6 +11,13 @@ export function stageMotion(){
     active.add(a);
     a.oncancel=a.onfinish=()=>active.delete(a);
   }
+  function trackEffect(animation: Animation, effect: HTMLElement) {
+    active.add(animation);
+    animation.oncancel = animation.onfinish = () => {
+      active.delete(animation);
+      effect.remove();
+    };
+  }
   function flash(el:Element){
     const box=el.getBoundingClientRect();
     if(!box.width || box.bottom<0 || box.top>innerHeight)return;
@@ -19,21 +26,22 @@ export function stageMotion(){
     Object.assign(light.style,{left:box.x+"px",top:box.y+"px",width:box.width+"px",height:box.height+"px"});
     document.body.append(light);
     const a=play(light,[{opacity:0,transform:"scaleX(.15)"},{opacity:1,offset:.35},{opacity:0,transform:"scaleX(1)"}],timing.enter);
-    a.oncancel=a.onfinish=()=>light.remove();
+    trackEffect(a, light);
   }
   function reward(){
     const bar=document.querySelector(".od-identity .od-meter,.cockpit .segments");
     if(!bar)return;
     const rect=bar.getBoundingClientRect();
     if(!rect.width || rect.bottom<0 || rect.top>innerHeight)return;
-    for(let i=0;i<12;i++){
+    const count = document.documentElement.matches("[data-lite],[data-graphics=Performance]") ? 4 : 12;
+    for(let i=0;i<count;i++){
       const spark=document.createElement("i");
       spark.className="xp-spark";
-      spark.style.left=rect.x+rect.width*(i+1)/13+"px";
+      spark.style.left=rect.x+rect.width*(i+1)/(count+1)+"px";
       spark.style.top=rect.y+"px";
       document.body.append(spark);
       const a=play(spark,[{opacity:0,transform:"translateY(52px)"},{opacity:1,offset:.3},{opacity:0,transform:"translateY(0)"}],timing.enter);
-      a.oncancel=a.onfinish=()=>spark.remove();
+      trackEffect(a, spark);
     }
   }
   let candidate:{el:Element;box:DOMRect}|undefined;
@@ -44,8 +52,8 @@ export function stageMotion(){
     candidate=target?{el:target,box:target.getBoundingClientRect()}:undefined;
     if(el.matches('[role=switch]'))flash(el);
     const next=el.closest(tab);
-    if(!next || !next.parentElement)return;
-    const prior=next.parentElement.querySelector('[aria-pressed=true],[aria-selected=true],[aria-current=page]');
+    if(!next || !next.parentElement || next.matches(":disabled,[aria-disabled=true]"))return;
+    const prior=next.parentElement.querySelector('[aria-pressed=true],[aria-selected=true],[aria-current=page],[role=radio][aria-checked=true]');
     if(!prior || prior===next)return;
     const a=prior.getBoundingClientRect(), b=next.getBoundingClientRect();
     const line=document.createElement("i");
@@ -53,7 +61,7 @@ export function stageMotion(){
     Object.assign(line.style,{left:b.x+"px",top:b.bottom-2+"px",width:b.width+"px"});
     document.body.append(line);
     const anim=play(line,[{transform:`translate(${a.x-b.x}px,${a.bottom-b.bottom}px)`},{transform:"translate(0)",opacity:0}],timing.enter);
-    anim.oncancel=anim.onfinish=()=>line.remove();
+    trackEffect(anim, line);
   }
   function register(el:Element){
     if(el.matches(".hud-gain"))reward();
@@ -73,7 +81,7 @@ export function stageMotion(){
         Object.assign(ghost.style,{left:box.x+"px",top:box.y+"px",width:box.width+"px",height:box.height+"px"});
         document.body.append(ghost);
         const fade=play(ghost,[{opacity:.8,transform:"scaleY(1)"},{opacity:0,transform:"scaleY(0)"}],timing.quick);
-        fade.oncancel=fade.onfinish=()=>ghost.remove();
+        trackEffect(fade, ghost);
       }
     }
     for(const rec of records){

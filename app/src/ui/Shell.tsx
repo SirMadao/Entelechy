@@ -198,7 +198,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
         {children}
         {footer}
         <dialog className="menu" ref={menu} aria-label="Modules">
-          <button className="full-field" onClick={close}>Close</button>
+          <div className="menu-heading"><strong>Modules</strong><button onClick={close}>Close <span aria-hidden="true">×</span></button></div>
           <Groups route={route} onPick={close} />
           <a href="#/device" aria-current={route === "device" ? "page" : undefined} onClick={close}><Icon name="device" />Device and data</a>
         </dialog>
