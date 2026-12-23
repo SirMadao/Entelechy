@@ -1,3 +1,4 @@
+import "./Reactor.css";
 import { AddPractice, DailyWords } from "./CockpitExtras";
 import { loadPractice } from "../db/practice";
 import { PRACTICE_ACTIVITY, type PracticeItem } from "../../../shared/src/practice";
@@ -126,6 +127,15 @@ const Reactor = memo(function Reactor() {
       <ReactorSweep centre={100} radius={83} />
       <Vortex />
       <SecondHand />
+      <InstrumentLayer motion="reactor-bezel">
+        <circle cx="100" cy="100" r="97" pathLength="360" strokeDasharray="18 3 2 3 9 55" strokeWidth="2" />
+        {[0, 90, 180, 270].map(angle => <g key={angle} transform={`rotate(${angle} 100 100)`}>
+          <path d="M86 3H114L107 11H93Z" fill="var(--field)" stroke="var(--line-control)" />
+          <path d="M94 6H106M100 12V19" stroke="var(--xp)" strokeWidth="2" />
+          <path d="M91 45L94 48H106L109 45" stroke="var(--accent-bright)" />
+        </g>)}
+        <circle cx="100" cy="100" r="8" pathLength="24" strokeDasharray="4 2" stroke="var(--accent-bright)" />
+      </InstrumentLayer>
     </div>
   );
 });
@@ -376,6 +386,9 @@ export function Cockpit() {
             <h2 id="now-title">Now</h2>
             <div className="mono date-line"><Icon name="chronos" />{longDate(today)}</div>
             <div className="clock" data-testid="clock">{clockNow}</div>
+            <div className="day-scale" aria-hidden="true">
+              <i style={{ transform: `scaleX(${minuteOfDay(now) / 1440})` }} />
+            </div>
           </div>
           <Reactor />
         </section>
