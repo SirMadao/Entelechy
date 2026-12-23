@@ -200,3 +200,24 @@ dialog.menu a > svg { width: 20px; height: 20px; flex: none; }
     &.primary::after { box-shadow: inset 0 -2px var(--accent-bright), 0 0 16px #51deff70; }
   }
 }
+
+/* Draw feedback from the actual save and completion state. */
+:is(.save-state,.nb-state)[data-state=saved] { color: var(--accent-bright); }
+:root:not([data-motion=reduced]) {
+  & :is(.save-state,.nb-state)[data-state=saved],
+  & :is(.lib-saved,.toast,.sheet-toast,.nx-line[role=status]):not(:empty) {
+    animation: confirm-entry var(--enter) var(--glide);
+  }
+  & :is(.todo-check[aria-checked=true], .sheet-tick[data-done=true]) {
+    animation: task-check var(--enter) var(--glide);
+  }
+  & .frame .shell :is(input:not([type=checkbox],[type=radio]),textarea,select):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  & dialog[open]:not(.nx,.menu)::backdrop { animation: dialog-dim var(--quick) ease-out; }
+}
+@keyframes confirm-entry { from { opacity: 0; transform: translateY(4px); } }
+@keyframes task-check { from { transform: scale(.86); } 55% { transform: scale(1.06); } }
+@keyframes dialog-dim { from { opacity: 0; } }
