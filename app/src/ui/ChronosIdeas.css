@@ -5,3 +5,25 @@
 .chronos2 .ideas li time { font-size: 13px; color: var(--accent); }
 .chronos2 .ideas li [aria-pressed="true"] { background: var(--strip); border-color: var(--accent); }
 .chronos2 .ideas .hint { margin: var(--space-3) 0 0; }
+
+.frame .chronos2 .toolbar {
+  border: 1px solid var(--panel-edge);
+  border-inline-start: 3px solid var(--accent);
+  background: var(--glass);
+}
+.chronos2 .toolbar :is(.arrow, .pick) { color: var(--accent); background: var(--socket); }
+.shell .chronos2 .chip .more {
+  margin: 0;
+  width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  color: var(--accent);
+  font: 600 13px var(--font-body);
+  letter-spacing: 0;
+}
+.chronos2 .routine-file { color: var(--accent); }
+@media (max-width:930px) {
+  .shell .chronos2 .library .hint { display: block; margin-top: var(--space-2); }
+  .shell .chronos2 .chip { min-height: var(--target); height: auto; }
+  .shell .chronos2 .toolbar button.g-link { min-height: var(--target); }
+}

@@ -1,6 +1,5 @@
 .shell .parts thead th,.shell .topic-list h3,.shell .ath-tests .panel-head {position:sticky;top:0;z-index:2;background:var(--panel)}
 .shell .topic-list h3 {padding:8px;letter-spacing:.05em}
-.shell :is(.ath-item,.od-task,.topic-list li,.chronos2 .block):hover {box-shadow:inset 2px 0 var(--accent),inset 0 0 24px #28dfff14}
 .overview .topic-list li {padding-inline-start:var(--space-2)}
 .topic-list .status.overdue,.ath .new-record {color:var(--xp)}
 .score-arc {vertical-align:middle;margin-right:8px}
@@ -9,7 +8,7 @@
 :root:not([data-motion=reduced]) .score-arc circle:last-child {transform-origin:20px 20px;animation:score-lock .34s}
 :root:not([data-motion=reduced]) .chronos2 :is(.cursor,.block.draft) {animation:snap-slot .22s ease-out}
 .new-record {display:inline-block;color:var(--xp);font:bold 13px var(--font-mono);padding:4px;border:1px solid currentColor}
-:root:not([data-motion=reduced]) .new-record {animation:record-stamp .55s}
+:root:not([data-motion=reduced]) .new-record {animation:record-stamp var(--enter)}
 @keyframes record-stamp {from{transform:scale(1.4);opacity:0}60%{transform:scale(.93);opacity:1}}
 @keyframes score-lock {from{transform:rotate(-155deg);opacity:.2}to{transform:rotate(-90deg)}}
 @keyframes snap-slot {from{transform:translateY(-5px)}66%{transform:translateY(2px)}}

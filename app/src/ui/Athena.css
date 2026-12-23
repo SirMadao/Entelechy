@@ -66,23 +66,23 @@
 .map-system:hover :is(.map-tie, .map-trail) { opacity: .95; } .map-book:hover .reticle { opacity: .9; } .map-dot:hover .glow { opacity: .7; }
 /* The map sweeps into place, then rests. Each layer turns as one, so the graphics card does the work. */
 :root:not([data-motion=reduced]) {
-  & .map-stars { animation: map-orbit 2s calc(var(--gate) + 100ms) cubic-bezier(.12, .8, .2, 1) backwards; }
-  & .map-dust svg { animation: map-spiral 4.5s var(--gate) cubic-bezier(.08, .7, .12, 1) backwards; }
-  & .map-frame { animation: map-unwind 3s var(--gate) cubic-bezier(.1, .75, .15, 1) backwards; }
-  & .map-heart { animation: map-wake 700ms var(--gate) var(--servo) backwards; }
-  & .map-layer { transition: translate 500ms var(--glide); }
-  & .map-book :is(.halo, .glint, .reticle), & .map-dot :is(.glow, .core) { transform-box: fill-box; transform-origin: center; transition: transform 260ms var(--servo), opacity 200ms; } & .map-book .reticle { transform: scale(1.7) rotate(-45deg); }
+  & .map-stars { animation: map-orbit var(--enter) cubic-bezier(.12, .8, .2, 1) backwards; }
+  & .map-dust svg { animation: map-spiral var(--enter) cubic-bezier(.08, .7, .12, 1) backwards; }
+  & .map-frame { animation: map-unwind var(--enter) cubic-bezier(.1, .75, .15, 1) backwards; }
+  & .map-heart { animation: map-wake var(--enter) var(--servo) backwards; }
+  & .map-layer { transition: transform var(--quick) var(--glide); }
+  & .map-book :is(.halo, .glint, .reticle), & .map-dot :is(.glow, .core) { transform-box: fill-box; transform-origin: center; transition: transform var(--quick) var(--glide), opacity var(--quick); } & .map-book .reticle { transform: scale(1.7) rotate(-45deg); }
   & .map-book:hover .halo { transform: scale(1.4); } & .map-book:hover .glint { transform: scale(1.45) rotate(90deg); } & .map-book:hover .reticle { transform: none; } & .map-dot:hover :is(.glow, .core) { transform: scale(1.6); }
-  & .star-map [data-new] { transform-box: fill-box; transform-origin: center; animation: map-fly 1.1s var(--fly) cubic-bezier(.2, .7, .2, 1) backwards; }
-  & .map-book .ripple { transform-box: fill-box; transform-origin: center; animation: map-ripple 900ms calc(var(--fly) + 850ms) ease-out backwards; }
+  & .star-map [data-new] { transform-box: fill-box; transform-origin: center; animation: map-fly var(--enter) var(--glide) backwards; }
+  & .map-book .ripple { transform-box: fill-box; transform-origin: center; animation: map-ripple var(--enter) var(--glide) backwards; }
 }
-.map-dust { translate: calc(var(--lean-x, 0) * -10px) calc(var(--lean-y, 0) * -10px); } .map-stars { translate: calc(var(--lean-x, 0) * 10px) calc(var(--lean-y, 0) * 10px); } .map-heart { translate: calc(var(--lean-x, 0) * 18px) calc(var(--lean-y, 0) * 18px); }
-@media (hover: hover) { :root:not([data-motion=reduced], [data-lite]) .star-map .map-dust { animation: map-drift 120s linear infinite paused; } :root:not([data-motion=reduced], [data-lite]) .star-map:hover .map-dust { animation-play-state: running; } }
+:root:not([data-motion=reduced]) .map-dust { transform: translate(calc(var(--lean-x, 0) * -6px), calc(var(--lean-y, 0) * -6px)); }
+:root:not([data-motion=reduced]) .map-stars { transform: translate(calc(var(--lean-x, 0) * 6px), calc(var(--lean-y, 0) * 6px)); }
+:root:not([data-motion=reduced]) .map-heart { transform: translate(calc(var(--lean-x, 0) * 10px), calc(var(--lean-y, 0) * 10px)); }
 @keyframes map-orbit { from { transform: rotate(-150deg) scale(.35); opacity: 0; } 35% { opacity: 1; } }
 @keyframes map-spiral { from { transform: rotate(-260deg) scale(.5); opacity: 0; } 30% { opacity: 1; } }
 @keyframes map-unwind { from { transform: rotate(120deg) scale(1.12); opacity: 0; } 30% { opacity: 1; } }
 @keyframes map-wake { from { transform: scale(.4); opacity: 0; } }
-@keyframes map-drift { to { transform: rotate(360deg); } }
 @keyframes map-fly { from { transform: translate(190px, -210px) scale(3); opacity: 0; } 25% { opacity: 1; } }
 @keyframes map-ripple { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 /* One bar per chapter read, taller where there is writing, and a gold line where Dan is. */
@@ -255,3 +255,13 @@
 
 /* Lists here are links and reading rows, so the shared row highlight would be louder than the row itself. */
 .frame .shell .athena li:hover { background-color: transparent; box-shadow: none; }
+
+.athena .lib-hero .start { background: linear-gradient(90deg, #51deff09, transparent); }
+.athena .start p { max-width: 48ch; line-height: 1.6; }
+.athena .star-map figcaption { color: var(--accent-bright); }
+.athena .lib-search { border-inline-start: 3px solid var(--accent); }
+@media (max-width:600px) {
+  .athena .lib-hero .start { padding: var(--space-4); }
+  .athena .lib-hero .star-map { width: 100%; max-width: 284px; margin-inline: auto; padding-top: 0; }
+  .athena .lib-bar nav { gap: var(--space-1); }
+}

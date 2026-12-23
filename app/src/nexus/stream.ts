@@ -1,5 +1,5 @@
 /** Asks the Worker's language layer and hands over the reply sentence by sentence as it is written (D-066). */
-import type { ToolCall } from "../../../shared/src/nexus";
+import type { ToolCall, Turn } from "../../../shared/src/nexus";
 
 export interface CommandReply {
   reply: string;
@@ -31,7 +31,7 @@ export function sentences(onSentence: (s: string) => void): { add(text: string):
   };
 }
 
-export async function askStream(body: { said: string; context: unknown }, onSentence: (s: string) => void = () => undefined): Promise<Result> {
+export async function askStream(body: { said: string; context: unknown; history?: Turn[] }, onSentence: (s: string) => void = () => undefined): Promise<Result> {
   let res: Response;
   try {
     res = await fetch("/api/nexus/command", {
