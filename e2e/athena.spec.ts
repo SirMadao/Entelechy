@@ -209,3 +209,20 @@ test("the owl replays one sweep and respects reduced motion", async ({ page }) =
   await expect(owl).toBeHidden();
   await expect(sweep).toHaveCSS("animation-name", "none");
 });
+
+test("the star map clears pending pointer movement on exit", async ({ page }) => {
+  await open(page);
+  const sky = page.locator(".map-sky");
+  const tilt = () => sky.locator(".map-heart").evaluate(el => (el as SVGElement).style.transform);
+  await sky.dispatchEvent("pointermove", { pointerType: "mouse", clientX: 50, clientY: 100 });
+  await expect.poll(tilt).toContain("translate(");
+  await sky.evaluate(el => {
+    el.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" }));
+    el.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" }));
+    return new Promise(requestAnimationFrame);
+  });
+  expect(await tilt()).toBe("");
+  await sky.dispatchEvent("pointermove", { pointerType: "touch" });
+  await sky.evaluate(() => new Promise(requestAnimationFrame));
+  expect(await tilt()).toBe("");
+});
