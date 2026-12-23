@@ -11,7 +11,7 @@ import electronics from "../assets/skills/electronics.webp";
 import philosophy from "../assets/skills/philosophy.webp";
 import piano from "../assets/skills/piano.webp";
 import speaking from "../assets/skills/speaking.webp";
-import { media, type Photo, type Take } from "../db/media";
+import { media, type Photo, type Recording, type Take } from "../db/media";
 import type { SkillStore } from "../db/skills";
 import type { SessionView } from "../db/timer";
 import type { ChessReading } from "./chessReading";
@@ -41,6 +41,7 @@ export const hrefs = {
   home: "#/skills", skill: (s: Skill) => at(s), plan: (s: Skill) => at(s, "&view=plan"), practice: (s: Skill) => at(s, "&view=practice"),
   finished: (s: Skill, session: string) => at(s, `&view=practice&done=${session}`), project: (id: string) => at("electronics", `&project=${id}`),
   notes: (s: Skill, more = "") => at(s, `&view=notes${more}`), page: (s: Skill, id: string) => at(s, `&view=notes&page=${id}`), newPage: (s: Skill, more = "") => at(s, `&view=notes&page=new${more}`),
+  talk: (id: string) => at("speaking", `&talk=${id}`), step: (s: Skill, i: number) => at(s, `&view=plan&step=${i + 1}`),
   logTalk: (seconds: number) => at("speaking", `&log=${seconds}`),
 };
 
@@ -142,8 +143,8 @@ export function FormDialog({ title, save, ready = true, saveText = "Save", remov
 
 /* ---------- Takes and photos, kept on this device ---------- */
 
-export function useMedia(): (Take | Photo)[] {
-  const [items, setItems] = useState<(Take | Photo)[]>([]);
+export function useMedia(): (Take | Photo | Recording)[] {
+  const [items, setItems] = useState<(Take | Photo | Recording)[]>([]);
   useEffect(() => {
     const sub = liveQuery(() => media.items.toArray()).subscribe({ next: (list) => setItems(list.sort((a, b) => b.at - a.at)), error: (err) => console.error("Could not read this device's recordings and photos", err) });
     return () => sub.unsubscribe();

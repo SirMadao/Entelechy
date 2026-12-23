@@ -11,13 +11,14 @@ import { duration } from "./format";
 import { useNamePage } from "./pageTitle";
 import { Aside, FormDialog, hrefs, monthDay, Panel, plural, PracticeBars, StartButton, taskOf, type Sk } from "./SkillsParts";
 
-export function PlanPage({ sk, skill }: { sk: Sk; skill: Skill }) {
+/** `step` counts from 1: the step to show first, when a link asks for one. */
+export function PlanPage({ sk, skill, step = null }: { sk: Sk; skill: Skill; step?: number | null }) {
   const name = SKILL_INFO[skill].name;
   useNamePage(`${skill === "speaking" ? "Speaking" : name} plan`);
   const current = taskOf(sk.tracks, skill, sk.today);
   return <>
     <div className="sk-bar"><a className="button" href={hrefs.home}>Back to skills</a><a className="button" href={hrefs.skill(skill)}>{skill === "speaking" ? "Open talks" : `Open ${name.toLowerCase()}`}</a></div>
-    {current.track ? <Plan sk={sk} skill={skill} track={current.track} /> : <SetUp sk={sk} skill={skill} />}
+    {current.track ? <Plan sk={sk} skill={skill} track={current.track} first={step && current.track.steps[step - 1] ? step - 1 : null} /> : <SetUp sk={sk} skill={skill} />}
   </>;
 }
 
@@ -35,9 +36,9 @@ function SetUp({ sk, skill }: { sk: Sk; skill: Skill }) {
   </Panel>;
 }
 
-function Plan({ sk, skill, track }: { sk: Sk; skill: Skill; track: Track }) {
+function Plan({ sk, skill, track, first }: { sk: Sk; skill: Skill; track: Track; first: number | null }) {
   const { now, index, step, task, rest } = taskOf(sk.tracks, skill, sk.today);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(first);
   const [testing, setTesting] = useState(false);
   const passed = track.passedAt.filter((p) => p !== null).length;
   const weeksLong = track.steps.length + (track.light ? 1 : 0);
