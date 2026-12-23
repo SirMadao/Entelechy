@@ -67,6 +67,11 @@ test("a saved quote shows on Cockpit and leads back to Athena", async ({ page })
   await page.locator(".transmission").getByRole("link", { name: /Eli Park/ }).click();
   await expect(page).toHaveURL(/athena\?quote=/);
   await expect(page.locator(".on-stage")).toContainText("Attention begins in the pause.");
+  // Quotes stay out of the notes.
+  await open(page, "?note=new&type=note");
+  await page.getByLabel("Title").fill("Plain page");
+  await expect(page.getByText("✓ Saved")).toBeVisible();
+  await expect(page.locator(".athena")).not.toContainText("Attention begins");
 });
 
 test("finishing a reading session moves your place in the book", async ({ page }) => {

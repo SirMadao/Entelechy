@@ -50,7 +50,7 @@ Consequences: what this commits us to.
 ## D-080: Athena gets a writing desk, drawn covers, a star map and quotes on stage
 Date: 2026-12-23 · Status: built on Dan's request; Dan asked for points 1 to 3, the rest is Claude's and open to change · Source: Dan, after using Athena ("I feel like we can make athena better and look cooler", "the title should be more distinct", "delete quote and detail section", "make quotes cooler"), with a picture of Euly's quotes as inspiration
 Decision:
-1. **Notes is a desk.** The list is on the left and the open note is on the right, ready to write in. A phone shows one at a time. Titles are large, and lines stop at a comfortable width.
+1. **Notes is a desk.** The list is on the left and the open note is on the right, ready to write in. A phone shows one at a time. Titles are large, and lines stop at a comfortable width. It shows no quotes: Dan wants those only in Cockpit and on the Quotes page. Notes not linked to a book or article are grouped as "Other notes".
 2. **The Quote and Details buttons are gone from notes.** A small ⋯ menu holds the book, chapter, folder, type and delete.
 3. **Quotes have a colour for each section.** One quote is on stage in large type and can be shuffled. The rest are cards with the author first and quick buttons. Cockpit's quote stays random (D-078).
 4. **Covers are drawn, not fetched.** Each book and article gets its own artwork and colour, worked out from its ID, so nothing is sent to another site.

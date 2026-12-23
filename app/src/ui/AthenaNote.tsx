@@ -3,8 +3,8 @@
  * to write in beside it, and its book on a wide screen. Writing saves by itself.
  * On a phone the list and the page are one at a time.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { chapterLabel, creditOf, MAX_ENTRY_TEXT, MAX_ENTRY_TITLE, randomQuote, searchAthena, wordCount, type Entry, type EntryBody } from "../../../shared/src/athena";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { chapterLabel, MAX_ENTRY_TEXT, MAX_ENTRY_TITLE, searchAthena, wordCount, type Entry, type EntryBody } from "../../../shared/src/athena";
 import { newId } from "../../../shared/src/ids";
 import { EMPTY_ENTRY, remove, saveEntry } from "../db/athena";
 import { db, sync } from "../state";
@@ -22,7 +22,7 @@ const SHOW = [["all", "All"], ["note", "Notes"], ["character", "Characters"]] as
 function groups(ath: Ath, list: readonly Entry[]): { id: string; name: string; entries: Entry[] }[] {
   const by = new Map<string, Entry[]>();
   for (const e of list) by.set(e.source ?? "", [...(by.get(e.source ?? "") ?? []), e]);
-  return [...by].map(([id, entries]) => ({ id, name: ath.sources.find((s) => s.id === id)?.title ?? "Loose notes", entries }));
+  return [...by].map(([id, entries]) => ({ id, name: ath.sources.find((s) => s.id === id)?.title ?? "Other notes", entries }));
 }
 
 export function Desk({ ath, q, n }: { ath: Ath; q: URLSearchParams; n: number }) {
@@ -76,7 +76,6 @@ function NotePage({ ath, q, asked, onOpen }: { ath: Ath; q: URLSearchParams; ask
     return () => document.removeEventListener("pointerdown", outside);
   }, [menu]);
   const [state, setState] = useState<"saved" | "typing" | "empty" | "failed">(entry ? "saved" : "empty");
-  const [roll] = useState(() => Math.random());
   useEffect(() => { onOpen(id); return () => onOpen(null); }, [id, onOpen]);
   const latest = useRef(draft);
   const dirty = useRef(false);
@@ -127,10 +126,6 @@ function NotePage({ ath, q, asked, onOpen }: { ath: Ath; q: URLSearchParams; ask
   }, [entry]);
 
   const source = ath.sources.find((s) => s.id === draft?.source);
-  const quote = useMemo(() => {
-    const about = source ? ath.entries.filter((e) => e.source === source.id) : [];
-    return randomQuote(about, roll) ?? randomQuote(ath.entries, roll);
-  }, [ath.entries, source?.id, roll]);
   // Nothing on screen but the page.
   const [alone, setAlone] = useState(false);
   useEffect(() => {
@@ -183,7 +178,6 @@ function NotePage({ ath, q, asked, onOpen }: { ath: Ath; q: URLSearchParams; ask
       {source && <section className="panel side-book">
         <a href={source.deleted ? undefined : hrefs.book(source.id)}><Cover source={source} /><strong>{source.title}</strong><small>{placeText(source)}</small></a>
         {!source.deleted && <button onClick={() => { void commit(); ath.read(source); }}><Icon name="play" />Start reading</button>}</section>}
-      {quote && <section className="panel side-quote"><h2>A quote you saved</h2><blockquote>“{quote.text}”</blockquote><a href={hrefs.quote(quote.id)}>{creditOf(quote, ath.sources) || "Open quote"}</a></section>}
     </div>
   </>;
 }
