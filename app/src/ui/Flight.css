@@ -29,8 +29,6 @@
 @keyframes chromatic {from{opacity:0}40%{opacity:1}to{opacity:0;transform:translateX(560%)}}
 @keyframes crest-light {to{opacity:.83}}
 
-:root:not([data-motion=reduced]) .flight ~ .cockpit .panel {animation-delay:calc(1180ms + var(--entry,0ms))}
-:root:not([data-motion=reduced]) .flight ~ .cockpit .panel::before {animation-delay:calc(1140ms + var(--entry,0ms))}
 :root:not([data-motion=reduced]) .shell [role=switch] {accent-color:var(--accent)}
 .shell .od-task .od-stat {letter-spacing:.04em}
 

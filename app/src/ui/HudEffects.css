@@ -73,7 +73,7 @@
 .cockpit .reactor,.cockpit .badge,.sanctuary-grid .dial {overflow:clip}
 .sanctuary-grid .dial {overflow-clip-margin:var(--space-2)}
 .cockpit .reactor .coil-layer {animation-duration:42s}
-:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .top::after,
+:root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .top-scan,
 :root:not([data-motion="reduced"]):not([data-background]) .frame:not([data-covered]) .panel:not([data-sleep]) .instrument-layer:is(.spin,.hud-second) {
   will-change:transform;
 }

@@ -15,7 +15,7 @@ test("Instruments rotate independently of module switches and honour reduced mot
   });
   expect(centre).toBeLessThan(1);
   } else await expect(mic).toHaveCount(0);
-  expect(await page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName)).toMatch(/^scan/);
+  expect(await page.locator(".top-scan").evaluate(el=>getComputedStyle(el).animationName)).toBe("top-scan");
   await page.goto("/#/sanctuary");
   await expect(page.locator(".dial .spin").first()).toHaveCSS("animation-name","spin");
   await page.goto("/#/odyssey");
@@ -29,10 +29,10 @@ test("Instruments rotate independently of module switches and honour reduced mot
 
 test("Effects keep running when Windows turns animation effects off, unless this device follows the system", async ({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
-  const sweep=()=>page.locator(".top").evaluate(el=>getComputedStyle(el,"::after").animationName);
+  const sweep=()=>page.locator(".top-scan").evaluate(el=>getComputedStyle(el).animationName);
   await page.goto("/#/cockpit");
   await expect(page.locator(".badge .spin").first()).toHaveCSS("animation-name","spin");
-  await expect.poll(sweep).toMatch(/^scan/);
+  await expect.poll(sweep).toBe("top-scan");
   await page.goto("/#/device");
   const follow=page.getByRole("switch",{name:"Follow system Reduce Motion"});
   await expect(follow).not.toBeChecked();
@@ -41,7 +41,7 @@ test("Effects keep running when Windows turns animation effects off, unless this
   await page.reload();
   await expect(follow).toBeChecked();
   await follow.uncheck();
-  await expect.poll(sweep).toMatch(/^scan/);
+  await expect.poll(sweep).toBe("top-scan");
 });
 
 test("Frame rate counter can be shown on this device", async ({page})=>{
@@ -70,4 +70,28 @@ test("Screens rest once they have arrived, and a slow device gets a lighter mode
   await expect(ring).toHaveCSS("animation-play-state","running");
   await page.evaluate(()=>{document.documentElement.dataset.lite="";});
   await expect(ring).toHaveCSS("animation-play-state","paused");
+});
+
+test("Nothing waits in view or jumps when a module opens", async ({page})=>{
+  await page.goto("/#/chronos");
+  await expect(page.locator(".shell .panel").first()).toBeVisible();
+  const arrival=await page.evaluate(async()=>{
+    location.hash="#/cockpit";
+    const root=document.documentElement;
+    while(!root.dataset.arriving || !document.querySelector(".cockpit")) await new Promise(requestAnimationFrame);
+    const entrances=new Set(["top-scan","edge-once","machine-slide","chromatic","machine-panel","hud-fill","machine-charge","week-rise"]);
+    const running=document.getAnimations().filter((a):a is CSSAnimation=>a instanceof CSSAnimation && entrances.has(a.animationName));
+    const light=running.find(a=>a.animationName==="top-scan")!;
+    light.pause(); light.currentTime=0;
+    const waiting=getComputedStyle(document.querySelector(".top-scan")!).opacity;
+    light.finish();
+    const last=Math.max(...running.map(a=>Number(a.effect!.getComputedTiming().endTime)));
+    return {waiting, last};
+  });
+  expect(arrival.waiting).toBe("0");
+  expect(arrival.last).toBeLessThan(1700); // when ModuleTransition drops the delay
+  // In the lighter mode the light rests at the far end instead of parking at the start.
+  await page.evaluate(()=>{document.documentElement.dataset.lite="";});
+  const gap=await page.locator(".top").evaluate(el=>el.getBoundingClientRect().right-el.querySelector(".top-scan")!.getBoundingClientRect().right);
+  expect(Math.abs(gap)).toBeLessThan(2);
 });
