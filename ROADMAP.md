@@ -8,7 +8,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started
 
 - ✅ Choose the name: Entelechy (formerly Cortexus)
 - ✅ Rename the repository to SirMadao/Entelechy
-- ✅ Repository made private ([D-035](DECISIONS.md))
+- ✅ Repository made private ([D-035](DECISIONS.md)), then public again on 23 December ([D-079](DECISIONS.md))
 - ✅ Founding documents: README, VISION, PROJECT_BRIEF, AGENTS, CLAUDE, ROADMAP, DECISIONS, RESEARCH_PLAN, OPEN_QUESTIONS
 - ✅ Dan answers the P0 questions: rounds 1 to 4 answered on 15 December 2026 (D-005 to D-023); round 5 (from review 001) answered as D-024 to D-027; round 6 (from review 002) answered as D-028 to D-032; round 7 answered as D-033. The remaining P1 and P2 questions are answered during research
 - ✅ ChatGPT's review 001 of VISION and DECISIONS triaged ([reviews/001](reviews/001-chatgpt-vision-and-decisions.md))
