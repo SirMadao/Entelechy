@@ -34,14 +34,18 @@ function eventsOf(records: EntRecord[]): TimerEvent[] {
     .map((r) => ({ type: r.body.type, at: r.body.at }));
 }
 
+/** All sessions this device knows about, from storage. */
+export async function loadSessions(db: EntelechyDb): Promise<{ sessions: SessionView[]; broken: string[] }> {
+  return foldSessions(await db.records.where("kind").startsWith("timer.").toArray());
+}
+
 /**
- * All sessions this device knows about. Sessions whose events are invalid are
+ * The sessions in some records; other kinds are passed over. Sessions whose events are invalid are
  * left out and reported in `broken`, unless Dan has already discarded them.
  */
-export async function loadSessions(db: EntelechyDb): Promise<{ sessions: SessionView[]; broken: string[] }> {
-  const records = await db.records.where("kind").startsWith("timer.").toArray();
+export function foldSessions(records: readonly EntRecord[]): { sessions: SessionView[]; broken: string[] } {
   const byRef = new Map<string, EntRecord[]>();
-  for (const r of records) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
+  for (const r of records) if (r.kind.startsWith("timer.")) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
 
   const sessions: SessionView[] = [];
   const broken: string[] = [];
