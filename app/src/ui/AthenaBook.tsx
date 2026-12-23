@@ -10,7 +10,11 @@ import { useNamePage } from "./pageTitle";
 const TABS = [["chapters", "Chapters"], ["notes", "Notes"], ["characters", "Characters"], ["quotes", "Quotes"]] as const;
 type Tab = (typeof TABS)[number][0];
 
-export function BookPage({ ath, source }: { ath: Ath; source: Source }) {
+export function BookPage({ ath, source: saved }: { ath: Ath; source: Source }) {
+  // Saving takes a moment, so quick taps count from the chapter last asked for, not the one last saved.
+  const [asked, setAsked] = useState<{ id: string; chapter: number | null } | null>(null);
+  const source = asked?.id === saved.id ? { ...saved, chapter: asked.chapter } : saved;
+  useEffect(() => setAsked((a) => (a?.id === saved.id && a.chapter !== saved.chapter ? a : null)), [saved.id, saved.chapter]);
   const book = source.type === "book";
   const [tab, setTab] = useState<Tab>(book ? "chapters" : "notes");
   const [editing, setEditing] = useState(false);
@@ -19,7 +23,10 @@ export function BookPage({ ath, source }: { ath: Ath; source: Source }) {
   const done = progressOf(source);
   const rows = chapterRows(source, ath.entries);
   const readingThis = ath.open && ath.reading.get(ath.open.id)?.source === source.id;
-  const move = (chapter: number | null, finished = false) => void ath.run(() => setPlace(db, source.id, { chapter, done: finished }));
+  const move = (chapter: number | null) => {
+    setAsked({ id: source.id, chapter });
+    void ath.run(() => setPlace(db, source.id, { chapter, done: false })).then((ok) => { if (!ok) setAsked(null); });
+  };
 
   return <>
     <section className="panel book-head">

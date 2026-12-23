@@ -48,7 +48,12 @@ export function AddDialog({ ath, request, onClose, onSaved }: { ath: Ath; reques
         });
         onSaved({ text: kind === "quote" ? "Quote saved." : kind === "character" ? "Character saved." : `Note saved${from ? ` to ${from.title}` : ""}.`, href: kind === "quote" ? hrefs.quote(id) : hrefs.note(id) });
       } else {
-        const url = tidyUrl(name);
+        const url = kind === "book" ? null : tidyUrl(name);
+        if (!url && name.trim().length > MAX_SOURCE_TITLE) {
+          setProblem(`That is too long for a title. Keep it to ${MAX_SOURCE_TITLE} characters, or paste a link.`);
+          setBusy(false);
+          return;
+        }
         const id = await saveSource(db, {
           type: kind === "book" ? "book" : "article", title: url ? titleFromUrl(url) : name, url: url ?? "", author,
           chapters: kind === "book" && Number(chapters) > 0 ? Number(chapters) : null, folder: null,

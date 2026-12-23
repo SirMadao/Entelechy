@@ -82,3 +82,25 @@ test("finishing a reading session moves your place in the book", async ({ page }
   await open(page, `?book=${book}`);
   await expect(page.locator(".athena")).toContainText("Chapter 5 of 24");
 });
+
+test("quick taps on the chapter stepper all count", async ({ page }) => {
+  const book = await addBook(page);
+  // Two taps, one event apart: too close together for the first to have been saved.
+  await page.getByRole("button", { name: "On a chapter" }).evaluate(async (b: HTMLElement) => { b.click(); await new Promise((next) => setTimeout(next)); b.click(); });
+  await expect(page.locator(".book-place")).toHaveText("Chapter 2 of 24");
+  await page.getByRole("button", { name: "Back a chapter" }).click();
+  await expect(page.locator(".book-place")).toHaveText("Chapter 1 of 24");
+  await page.waitForTimeout(500);
+  await open(page, `?book=${book}`);
+  await page.reload();
+  await expect(page.locator(".book-place")).toHaveText("Chapter 1 of 24");
+});
+
+test("an article title that is too long is explained, not refused in code", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^\+ Add/ }).click();
+  await dialog(page).getByRole("button", { name: "Link" }).click();
+  await dialog(page).getByLabel("Link or title").fill("a long title ".repeat(20));
+  await dialog(page).getByRole("button", { name: /^Save/ }).click();
+  await expect(dialog(page)).toContainText("too long for a title");
+});
