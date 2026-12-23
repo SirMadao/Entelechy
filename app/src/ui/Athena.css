@@ -215,7 +215,7 @@
   .frame .shell .note.panel { min-height: calc(100dvh - 210px); } .note-bar { padding: 0 4px 0 8px; } .athena .note-back { display: flex; align-items: center; min-height: var(--target); padding-right: 10px; } .note-back svg { width: 20px; height: 20px; } .note-kind svg { display: none; } .note-kind { letter-spacing: 0; font-size: 13px; }
   .note-sheet { padding: 20px 16px; } .athena .note-title:not([type=checkbox]) { font-size: 26px; } .note-foot { padding: 8px 16px; } .desk-side { margin-top: var(--space-4); } .side-book .cover { display: none; }
   .frame .shell .on-stage.panel { min-height: 0; padding: 26px 20px 12px; } .on-stage blockquote { font-size: 23px; } .on-stage .mark { left: 10px; font-size: 180px; } .stage-rings { right: -190px; } .on-stage .quote-acts { flex-wrap: wrap; } .athena .quote-acts .shuffle { flex: 1 0 100%; margin: 8px 8px 4px; }
-  .cover b { font-size: 14px; } .cover { padding: 10px 8px 8px 15px; }
+  .cover b { font-size: 12px; } .cover { padding: 10px 6px 8px 13px; }
   .kinds button { padding-inline: 11px; } .shelf { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 14px; }
   .book-head { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: start; } .book-place { font-size: 20px; } .book-head p { font-size: 15px; }
   .book-head > div { display: contents; } .book-head > div > * { grid-column: 2; } .book-head .cover { grid-row: 1 / span 4; } .book-head .acts { grid-column: 1 / -1; } .book-head .acts .primary { flex: 1 0 100%; }
