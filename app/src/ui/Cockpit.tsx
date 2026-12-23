@@ -7,6 +7,8 @@ import { NexusBrief } from "./NexusBrief";
 import "./DayRecap.css";
 import { LearningDay } from "./LearningDay";
 import { Insignia } from "./Insignia";
+import { creditOf, randomQuote } from "../../../shared/src/athena";
+import { loadAthena } from "../db/athena";
 import { PLACEHOLDER_QUOTE } from "../../../shared/src/practice";
 import { QuestSummary } from "./Odyssey";
 /**
@@ -177,6 +179,10 @@ export function Cockpit() {
   const [sessions, setSessions] = useState<SessionView[]>([]);
   const now = useDisplayTime(sessions.some(s => s.state !== "finished" && !s.discarded));
   const today = dayKey(now);
+  // One roll each time Cockpit opens: the quote is random, and stays put while Dan is here.
+  const [roll] = useState(() => Math.random());
+  const [library, setLibrary] = useState<Awaited<ReturnType<typeof loadAthena>> | null>(null);
+  const quote = useMemo(() => (library ? randomQuote(library.entries, roll) : null), [library, roll]);
   const [items,setItems]=useState<PracticeItem[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [blocks, setBlocks] = useState<BlockView[]>([]);
@@ -190,9 +196,10 @@ export function Cockpit() {
 
   const refresh = useCallback(async () => {
     // Read together and shown together: XP, quests and titles are worked out once, not after each read.
-    const [timer, blocks, acts, academy, items, choices, athlete, todos] = await Promise.all([
-      loadSessions(db), loadBlocks(db), loadActivities(db), loadAcademy(db), loadPractice(db), loadProgressionChoices(db), loadAthlete(db), loadTodos(db),
+    const [timer, blocks, acts, academy, items, choices, athlete, todos, library] = await Promise.all([
+      loadSessions(db), loadBlocks(db), loadActivities(db), loadAcademy(db), loadPractice(db), loadProgressionChoices(db), loadAthlete(db), loadTodos(db), loadAthena(db),
     ]);
+    setLibrary(library);
     setSessions(timer.sessions);
     setBlocks(blocks);
     setActs(acts);
@@ -501,7 +508,8 @@ export function Cockpit() {
           <section className="panel transmission" aria-labelledby="transmission-title">
             <h2 id="transmission-title">Transmission</h2>
             <figure>
-              <DailyWords text={PLACEHOLDER_QUOTE.text}/>
+              <DailyWords key={quote?.id} text={quote?.text ?? PLACEHOLDER_QUOTE.text}/>
+              {quote && <figcaption><a href={`#/athena?quote=${quote.id}`}>{creditOf(quote, library!.sources) || "Open in Athena"}</a></figcaption>}
             </figure>
           </section>
 

@@ -7,7 +7,10 @@
 .quick-editor :is(input,select,textarea){width:100%;min-width:0}
 .exercise-link {display:block;padding:8px 0;overflow-wrap:anywhere}
 .habit {width:44px;float:right;margin-left:8px}
-.transmission blockquote {overflow-wrap:anywhere}
+.transmission blockquote {overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden}
+.cockpit .transmission figcaption {margin-top:var(--space-2)}
+.cockpit .transmission figcaption a {color:inherit;text-decoration:none}
+.cockpit .transmission figcaption a:hover {text-decoration:underline}
 :root:not([data-motion=reduced]) .transmission blockquote span {animation:transmit 80ms backwards}
 :root:not([data-motion=reduced]) .week .day i {animation:week-rise 440ms backwards}
 :root:not([data-motion=reduced]) .habit .lit {transform-origin:24px 34px;animation:ember 1s infinite alternate}

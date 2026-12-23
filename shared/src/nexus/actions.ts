@@ -2,8 +2,8 @@
  * What Nexus may do (R5, D-057): propose new records for Dan to confirm.
  *
  * This list is the whole of Nexus's reach. It can only ever add a workout, a
- * stretch, a Chronos block, a revision tick, a football match or a test
- * result. It cannot edit or delete anything, award XP, accept quests or touch
+ * stretch, a Chronos block, a revision tick, a football match, a test result
+ * or a quote for Athena. It cannot edit or delete anything, award XP, accept quests or touch
  * any other record: XP still comes only from the records themselves (D-029,
  * D-053), exactly as if Dan had typed them. Every action is checked by the
  * same validation every record passes, before it is shown and again when it
@@ -14,6 +14,7 @@ import { dayKey } from "../day";
 import { validateRecord, type RecordBodies, type RecordKind } from "../records";
 import { formatValue, type MatchBody, type ResultBody, type SportTest } from "../sport";
 import type { StretchBody, WorkoutBody } from "../athlete";
+import type { EntryBody } from "../athena";
 import { subject, topicTitle } from "../academy/subjects";
 
 export type NexusAction =
@@ -22,7 +23,8 @@ export type NexusAction =
   | { type: "block"; body: BlockBody }
   | { type: "revision"; body: RecordBodies["revision.tick"] }
   | { type: "match"; body: MatchBody }
-  | { type: "result"; body: ResultBody };
+  | { type: "result"; body: ResultBody }
+  | { type: "quote"; body: EntryBody };
 
 export type NexusActionType = NexusAction["type"];
 
@@ -34,6 +36,7 @@ export const ACTION_KINDS = {
   revision: "revision.tick",
   match: "match.create",
   result: "result.create",
+  quote: "entry.set",
 } as const satisfies Record<NexusActionType, RecordKind>;
 
 /** What Nexus knows on the device when it turns words into actions. */
@@ -53,6 +56,7 @@ const PLACEHOLDER_ID = "00000000-0000-7000-8000-00000000ffff";
 export function checkAction(action: NexusAction, now: number): { ok: true } | { ok: false; problem: string } {
   const kind = ACTION_KINDS[action.type];
   if (!kind) return { ok: false, problem: "Nexus cannot do that" };
+  if (action.type === "quote" && action.body.type !== "quote") return { ok: false, problem: "Nexus can only save quotes" };
   const v = validateRecord({ id: PLACEHOLDER_ID, kind, ref: PLACEHOLDER_ID, deviceId: PLACEHOLDER_ID, createdAt: now, body: action.body });
   return v.ok ? { ok: true } : { ok: false, problem: v.problem };
 }
@@ -98,12 +102,20 @@ export function describeAction(action: NexusAction, world: Pick<NexusWorld, "now
       const opp = m.opponent ? ` vs ${m.opponent}` : "";
       return `Log match${opp}:${score} ${m.minutes} min, ${m.goals} goal${m.goals === 1 ? "" : "s"}, ${m.assists} assist${m.assists === 1 ? "" : "s"}, ${when(m.at, world.now)}`;
     }
+    case "quote":
+      return `Save quote: “${action.body.text}”${action.body.credit ? `, ${action.body.credit}` : ""}`;
     case "result": {
       const t = world.tests.find((x) => x.id === action.body.testId);
       return `Log result: ${t?.name ?? "test"} ${t ? formatValue(action.body.value, t.unit) : action.body.value}, ${when(action.body.at, world.now)}`;
     }
   }
 }
+
+/** A quote as an Athena entry. Dan can file it afterwards. */
+export const quoteAction = (text: string, credit: string): NexusAction => ({
+  type: "quote",
+  body: { type: "quote", title: "", text: text.trim(), credit: credit.trim(), source: null, chapter: null, folder: null, section: null, favourite: false },
+});
 
 /* ---------- days and times in what Dan says ---------- */
 

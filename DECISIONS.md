@@ -46,6 +46,33 @@ Consequences: what this commits us to.
 
 ---
 
+## D-078: Athena is a free-form library for notes, characters, articles and quotes
+Date: 2026-12-22 · Status: built on Dan's request; Dan set points 1, 5 and 6, the rest is Claude's and open to change · Source: Dan ("I just want to make notes on books analyze characters and notes on substack articles. I want to have freedom with it"), ChatGPT's specification and mock-ups · Research: [R13](research/R13-athena.md)
+Decision:
+1. **Four things to write or save:** notes, characters, quotes, and the books and articles they come from. Nothing needs a book, a folder or a title first.
+2. **One place each, joined by links.** An entry can point to a source and a chapter. Folders are optional and one level deep. A source's folder also covers its entries, unless an entry has its own.
+3. **Reading time uses the Sanctuary timer** with a built-in "Reading" activity. It earns the usual focus XP. Saving books, notes or quotes earns none.
+4. **Deleting a book keeps the writing about it.**
+5. **Cockpit's quote is random** each time Cockpit opens, with no preview. It comes from Athena, which replaces the separate quote list (D-020).
+6. **Nexus can save a quote** once Dan confirms it.
+7. **Nexus cannot read Athena.** Notes, characters and quotes are never sent to the AI, unless Dan decides otherwise (Q84).
+8. **Goodreads and MyAnimeList keep the backlog.** Athena holds what Dan is reading and writing about.
+Options considered: a fixed form for every book (more consistent, but Dan asked for freedom); folders inside folders (more places to lose things); a separate reading timer (two kinds of focus time to keep in step).
+Trade-offs: notes are plain text and covers are coloured tiles for now (Q85, Q86). Chapters are numbered straight through, so a book that restarts in each part has to be counted on.
+What would make it wrong: Dan writing long pieces that need headings and formatting, or most notes ending up unfiled and hard to find.
+Consequences: old saved quotes still appear. `quote.create` is read but no longer written.
+
+## D-077: Nexus's briefing includes the weekly routine once a day is copied
+Date: 2026-12-22 · Status: built on Dan's request (item 6 of the list Dan agreed on 22 December); the details below are Claude's choices for Dan to change
+Decision:
+1. **What it says.** The morning briefing names that day's training by its session, lessons, and practice such as piano, then counts the study sessions. The two daily stretches are left out because they never change. Lessons also show up in "what's next?", the 10-minute heads-up and the evening look at tomorrow.
+2. **When the routine counts.** Only on a day Dan has copied it to: at least half of that weekday's activity slots are on the Chronos plan at their own times. The template alone is never read out.
+3. **Lessons** are the plain slots with "lesson" in their name. One is dropped when anything else is planned at that time.
+4. Everything is worked out on the device. Nothing new is sent to the AI provider.
+Options considered: a start date in the panel (needs setting again after every holiday); a list of term dates (someone has to keep it right); copying the day as the signal (chosen, no upkeep).
+What would make it wrong: copying a full week in half-term would announce its lessons, and a lesson slot without "lesson" in its name is not mentioned.
+Consequences: before a week is copied, the briefing sounds as it did.
+
 ## D-076: Observatory shows patterns with their evidence, and takes in the weekly review
 Date: 2026-12-22 · Status: built from ChatGPT's design and spec, which Dan sent; the details marked below are Claude's choices for Dan to change · Source: Dan in the project chat, with ChatGPT's "Observatory-PC-iPhone" pictures and spec (not kept in this repository)
 Decision:

@@ -52,7 +52,7 @@ Dan's own account of which Euly modules were used (15 December 2026). This is th
 | Bushido | Principles, commitments and reflections | Used | Later |
 | Athlete | Football tests, drills and matches | Used a little | Later |
 | Forge | Skill studios with practice logs and evidence of mastery | Used but **disliked** | Later, rethought ([Q33](OPEN_QUESTIONS.md)) |
-| Athena | Library of books, papers and videos with notes and quotes | Used, **disliked the format** | Later, redesigned ([Q33](OPEN_QUESTIONS.md)) |
+| Athena | Library of books, papers and videos with notes and quotes | Used, **disliked the format** | Rebuilt as a free-form library ([D-078](DECISIONS.md)) |
 | Inbox (quick capture) | Notes, tasks and ideas typed into Cockpit | **Never used** | Dropped ([D-016](DECISIONS.md)) |
 | Cortex | Linked notes | **Never used** | Dropped for now |
 | Rhythm | Sleep, wake times and routines | Never reached | Later, with health ([D-008](DECISIONS.md)) |

@@ -32,12 +32,15 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "00000000-0000-7000-8000-000000000006", name: "Morning stretch", colour: "#9be37a", kind: "other", defaultMin: 10 },
   { id: "00000000-0000-7000-8000-000000000007", name: "Night stretch", colour: "#7aa8ff", kind: "other", defaultMin: 10 },
   { id: "00000000-0000-7000-8000-000000000008", name: "Workout", colour: "#ff9aa8", kind: "other", defaultMin: 45 },
+  // Athena's reading time (D-078).
+  { id: "00000000-0000-7000-8000-00000000000a", name: "Reading", colour: "#e6b8ff", kind: "other", defaultMin: 30 },
 ];
 /**
  * What a block made from a to-do counts as (D-065). It is not in the pickers:
  * such a block shows the to-do's own title instead.
  */
 export const TODO_ACTIVITY: Activity = { id: "00000000-0000-7000-8000-000000000009", name: "To-do", colour: "#ceffff", kind: "other", defaultMin: 30 };
+const BUILT_IN = new Set(ACTIVITIES.map((a) => a.id));
 export const activity = (id: string, list: readonly Activity[] = ACTIVITIES) => list.find((a) => a.id === id);
 
 /** Colours a new activity can take: the design's tokens. */
@@ -72,7 +75,10 @@ export function foldActivities(records: readonly EntRecord[]): ActivityList {
   const byId = new Map<string, Activity>(ACTIVITIES.map(a => [a.id, a]));
   for (const edited of mine) byId.set(edited.id, edited);
   const all = Array.from(byId.values());
-  return { all: [...all, TODO_ACTIVITY], active: all.filter((a) => !deleted.has(a.id)) };
+  // Dan may have made his own "Reading" before Athena added one: his is the one the pickers show.
+  const mineByName = mine.filter((a) => !deleted.has(a.id) && !BUILT_IN.has(a.id)).map((a) => a.name.toLowerCase());
+  const active = all.filter((a) => !deleted.has(a.id) && !(BUILT_IN.has(a.id) && mineByName.includes(a.name.toLowerCase())));
+  return { all: [...all, TODO_ACTIVITY], active };
 }
 
 /** Dan's subjects as calendar labels (D-022 order). */

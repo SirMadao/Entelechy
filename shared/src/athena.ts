@@ -1,0 +1,258 @@
+/**
+ * Athena: books, articles, notes, characters and quotes (D-078, research/R13).
+ *
+ * Two things are kept: *sources* (a book or an article) and *entries* (a note,
+ * a character or a quote). Everything an entry points at is optional, so a
+ * thought can be saved with nothing but its words. All of it is records
+ * (D-050); progress, lists and reading time are worked out here, never stored.
+ */
+import type { EntRecord } from "./records";
+import { creditedSpans, LONG_SESSION_MS, startedAt, type CountedSession } from "./timer";
+
+export const SOURCE_TYPES = ["book", "article"] as const;
+export type SourceType = (typeof SOURCE_TYPES)[number];
+export const ENTRY_TYPES = ["note", "character", "quote"] as const;
+export type EntryType = (typeof ENTRY_TYPES)[number];
+
+export const MAX_SOURCE_TITLE = 200;
+export const MAX_SOURCE_AUTHOR = 120;
+export const MAX_URL = 2000;
+export const MAX_CHAPTER = 999;
+export const MAX_ENTRY_TITLE = 160;
+/** About 9,000 words: far more than a chapter note, and small enough to sync in one record. */
+export const MAX_ENTRY_TEXT = 50_000;
+export const MAX_CREDIT = 200;
+export const MAX_SHELF_NAME = 40;
+export const MAX_EMOJI = 16;
+
+/** The built-in "Reading" activity (chronos.ts). */
+export const READING_ACTIVITY = "00000000-0000-7000-8000-00000000000a";
+
+export interface SourceBody {
+  type: SourceType;
+  title: string;
+  /** Empty if not known. */
+  author: string;
+  /** An http(s) link, or empty. */
+  url: string;
+  /** How many chapters the book has, if Dan gave it. */
+  chapters: number | null;
+  folder: string | null;
+}
+/** Where Dan is in a source. Kept apart from its details so the two never overwrite each other. */
+export interface PlaceBody { chapter: number | null; done: boolean }
+export interface EntryBody {
+  type: EntryType;
+  /** A chapter's name, a character's name, or empty. */
+  title: string;
+  text: string;
+  source: string | null;
+  chapter: number | null;
+  /** Who said a quote, or where a loose one came from. */
+  credit: string;
+  folder: string | null;
+  /** The quote section it is in. */
+  section: string | null;
+  favourite: boolean;
+}
+export interface FolderBody { name: string }
+export interface SectionBody { name: string; emoji: string }
+/** What a focus session was spent reading. `ref` is the session ID. */
+export interface ReadingBody { source: string; chapter: number | null }
+
+export interface Source extends SourceBody, PlaceBody { id: string; createdAt: number; deleted: boolean; /** Last time Dan read it, moved in it or wrote about it. */ touchedAt: number }
+export interface Entry extends EntryBody { id: string; createdAt: number; updatedAt: number }
+export interface Folder extends FolderBody { id: string }
+export interface Section extends SectionBody { id: string }
+
+const section = (n: number, emoji: string, name: string): Section => ({ id: `00000000-0000-7000-8000-0000000a00${String(n).padStart(2, "0")}`, emoji, name });
+/** The sections Dan had in Euly. They can be renamed or deleted like his own. */
+export const SECTIONS: readonly Section[] = [
+  section(1, "🌗", "Bittersweet"), section(2, "🌊", "Calm"), section(3, "🎬", "Dead Poets Society"), section(4, "🔥", "Discipline"),
+  section(5, "⚽", "Football"), section(6, "💡", "Genius"), section(7, "🏛️", "Latin phrases"), section(8, "🌱", "Life"),
+  section(9, "🧠", "Mindset"), section(10, "🦁", "Self-belief"),
+];
+
+export interface AthenaData {
+  /** Deleted ones stay, marked, so writing about them still says where it came from. */
+  sources: Source[];
+  entries: Entry[];
+  folders: Folder[];
+  sections: Section[];
+  reading: Map<string, ReadingBody>;
+}
+
+export const ATHENA_KINDS = [
+  "source.set", "source.place", "source.delete", "entry.set", "entry.delete", "folder.set", "folder.delete",
+  "section.set", "section.delete", "reading.set", "quote.create", "quote.delete",
+] as const;
+
+const newer = (a: EntRecord, b: EntRecord | undefined) => !b || a.createdAt > b.createdAt || (a.createdAt === b.createdAt && a.id > b.id);
+
+/** Everything in Athena: the latest version of each thing wins, and a delete hides it for good. */
+export function foldAthena(records: readonly EntRecord[]): AthenaData {
+  const latest = new Map<string, Map<string, EntRecord>>();
+  const first = new Map<string, number>();
+  const deleted = new Set<string>();
+  const slot = (name: string, r: EntRecord) => {
+    const m = latest.get(name) ?? new Map<string, EntRecord>();
+    latest.set(name, m);
+    if (newer(r, m.get(r.ref))) m.set(r.ref, r);
+    first.set(r.ref, Math.min(first.get(r.ref) ?? Infinity, r.createdAt));
+  };
+  for (const r of records) {
+    switch (r.kind) {
+      case "source.delete": case "entry.delete": case "folder.delete": case "section.delete": case "quote.delete":
+        deleted.add(r.ref); break;
+      case "source.set": slot("source", r); break;
+      case "source.place": slot("place", r); break;
+      case "folder.set": slot("folder", r); break;
+      case "section.set": slot("section", r); break;
+      case "reading.set": slot("reading", r); break;
+      // Quotes were first planned as a kind of their own (D-020); they read as entries.
+      case "entry.set": case "quote.create": slot("entry", r); break;
+    }
+  }
+  const all = <T,>(name: string): [string, EntRecord, T][] => [...(latest.get(name) ?? [])].map(([id, r]) => [id, r, r.body as T]);
+
+  const folders = all<FolderBody>("folder").filter(([id]) => !deleted.has(id)).map(([id, , b]) => ({ id, ...b })).sort(byName);
+  const custom = new Map(all<SectionBody>("section").map(([id, , b]) => [id, { id, ...b }]));
+  const sections = [...SECTIONS.map((s) => custom.get(s.id) ?? s), ...[...custom.values()].filter((s) => !SECTIONS.some((x) => x.id === s.id))]
+    .filter((s) => !deleted.has(s.id)).sort(byName);
+  const folderIds = new Set(folders.map((f) => f.id));
+  const sectionIds = new Set(sections.map((s) => s.id));
+
+  const entries: Entry[] = all<EntryBody | { text: string; author: string }>("entry").filter(([id]) => !deleted.has(id)).map(([id, r, b]) => {
+    const body: EntryBody = "type" in b ? b : { type: "quote", title: "", text: b.text, source: null, chapter: null, credit: b.author, folder: null, section: null, favourite: false };
+    return {
+      ...body, id, createdAt: first.get(id)!, updatedAt: r.createdAt,
+      folder: body.folder && folderIds.has(body.folder) ? body.folder : null,
+      section: body.section && sectionIds.has(body.section) ? body.section : null,
+    };
+  }).sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? 1 : -1));
+
+  const places = latest.get("place");
+  const reading = new Map(all<ReadingBody>("reading").map(([id, , b]) => [id, b]));
+  const touched = new Map<string, number>();
+  const touch = (id: string | null, at: number) => { if (id) touched.set(id, Math.max(touched.get(id) ?? 0, at)); };
+  for (const [id, r] of places ?? []) touch(id, r.createdAt);
+  for (const [, r, b] of all<ReadingBody>("reading")) touch(b.source, r.createdAt);
+  for (const e of entries) touch(e.source, e.updatedAt);
+
+  const sources = all<SourceBody>("source").map(([id, , b]) => {
+    const place = places?.get(id)?.body as PlaceBody | undefined;
+    const createdAt = first.get(id)!;
+    return {
+      ...b, id, createdAt, deleted: deleted.has(id), chapter: place?.chapter ?? null, done: place?.done ?? false,
+      folder: b.folder && folderIds.has(b.folder) ? b.folder : null, touchedAt: Math.max(createdAt, touched.get(id) ?? 0),
+    };
+  }).sort((a, b) => b.touchedAt - a.touchedAt || (a.id < b.id ? 1 : -1));
+
+  return { sources, entries, folders, sections, reading };
+}
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en-GB");
+
+/** An http(s) address, tidied; null for anything else, so a saved link can never run code. */
+export function tidyUrl(text: string): string | null {
+  const t = text.trim();
+  if (!t || /\s/.test(t)) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : /^[^/]+\.[a-z]{2,}(\/|$|\?)/i.test(t) ? `https://${t}` : null;
+  if (!withScheme) return null;
+  try {
+    const u = new URL(withScheme);
+    return (u.protocol === "https:" || u.protocol === "http:") && u.href.length <= MAX_URL ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+export const siteOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+
+/** A readable title for a link saved on its own: ".../p/the-waiting-mind" becomes "The waiting mind". */
+export function titleFromUrl(url: string): string {
+  try {
+    const last = new URL(url).pathname.split("/").filter(Boolean).at(-1) ?? "";
+    const words = decodeURIComponent(last).replace(/\.[a-z]{2,5}$/i, "").replace(/[-_+]+/g, " ").trim();
+    if (/[a-z]{3}/i.test(words)) return (words[0]!.toUpperCase() + words.slice(1)).slice(0, MAX_SOURCE_TITLE).trim();
+  } catch { /* fall through to the site */ }
+  return siteOf(url) || url.slice(0, MAX_SOURCE_TITLE);
+}
+
+/** How far through a book Dan is, 0 to 1, or null without a chapter count. */
+export function progressOf(s: Pick<Source, "chapter" | "chapters" | "done">): number | null {
+  if (s.done) return 1;
+  return s.chapters && s.chapter ? Math.min(1, s.chapter / s.chapters) : null;
+}
+export const chapterLabel = (chapter: number | null, long = false) => (chapter === null ? "" : `${long ? "Chapter" : "Ch."} ${chapter}`);
+
+export interface ChapterRow { chapter: number; /** Null for the chapter Dan is on before he writes about it. */ note: Entry | null; reading: boolean }
+/** A book's Chapters tab: one row per chapter note, latest chapter first, with Dan's current chapter always there. */
+export function chapterRows(source: Source, entries: readonly Entry[]): ChapterRow[] {
+  const here = source.done ? null : source.chapter;
+  const rows: ChapterRow[] = entries
+    .filter((e) => e.type === "note" && e.source === source.id && e.chapter !== null)
+    .map((e) => ({ chapter: e.chapter!, note: e, reading: e.chapter === here }));
+  if (here !== null && !rows.some((r) => r.chapter === here)) rows.push({ chapter: here, note: null, reading: true });
+  return rows.sort((a, b) => b.chapter - a.chapter || (b.note?.updatedAt ?? 0) - (a.note?.updatedAt ?? 0));
+}
+
+/** The home screen's trail: one bar per chapter up to where Dan is, lit where he has written. */
+export function trail(source: Source, entries: readonly Entry[], max = 40): boolean[] {
+  const noted = new Set(entries.filter((e) => e.source === source.id && e.chapter !== null).map((e) => e.chapter));
+  const to = source.chapter ?? 0;
+  const from = Math.max(1, to - max + 1);
+  return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => noted.has(from + i));
+}
+
+/** An entry is in its own folder, or in its book's: moving a book moves its writing with it. */
+export const folderOf = (e: Entry, sources: readonly Source[]): string | null =>
+  e.folder ?? sources.find((s) => s.id === e.source && !s.deleted)?.folder ?? null;
+
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").toLowerCase();
+/** Matches when every word typed appears somewhere: titles, text, who said it, the source or the chapter. */
+export function searchAthena(data: Pick<AthenaData, "sources" | "entries">, query: string): { sources: Source[]; entries: Entry[] } {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return { sources: [], entries: [] };
+  const hit = (...parts: string[]) => { const text = plain(parts.join(" ")); return words.every((w) => text.includes(w)); };
+  const byId = new Map(data.sources.map((s) => [s.id, s]));
+  return {
+    sources: data.sources.filter((s) => !s.deleted && hit(s.title, s.author, siteOf(s.url))),
+    entries: data.entries.filter((e) => {
+      const s = e.source ? byId.get(e.source) : undefined;
+      return hit(e.title, e.text, e.credit, s?.title ?? "", s?.author ?? "", chapterLabel(e.chapter), chapterLabel(e.chapter, true));
+    }),
+  };
+}
+
+/** "Marcus Aurelius · Meditations · Ch. 5": where a quote came from, in words. */
+export function creditOf(e: Entry, sources: readonly Source[]): string {
+  const s = sources.find((x) => x.id === e.source);
+  const who = e.credit || s?.author || "";
+  return [who, s?.title ?? "", chapterLabel(e.chapter)].filter(Boolean).join(" · ");
+}
+
+/** Cockpit's quote: any of them at random. `roll` is 0 to 1, picked once each time Cockpit opens. */
+export function randomQuote(entries: readonly Entry[], roll: number): Entry | null {
+  const quotes = entries.filter((e) => e.type === "quote").sort((a, b) => (a.id < b.id ? -1 : 1));
+  return quotes[Math.min(quotes.length - 1, Math.floor(roll * quotes.length))] ?? null;
+}
+
+export const wordCount = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+
+export interface ReadingSession extends CountedSession { activityId: string | null; confirmed: boolean }
+export interface ReadingRow { id: string; at: number; source: string | null; chapter: number | null; ms: number; /** Over three hours and not confirmed yet, so it earns nothing until Dan checks it (D-023). */ held: boolean }
+/**
+ * Finished reading sessions, newest first: those started from Athena, and any
+ * Reading session from Sanctuary. Pass every finished session, so time that
+ * overlaps another one is counted once, as it is for XP.
+ */
+export function readingRows(sessions: readonly ReadingSession[], reading: ReadonlyMap<string, ReadingBody>): ReadingRow[] {
+  const credited = creditedSpans(sessions);
+  return sessions
+    .filter((s) => reading.has(s.id) || s.activityId === READING_ACTIVITY)
+    .map((s) => {
+      const about = reading.get(s.id);
+      const ms = (credited.get(s.id) ?? []).reduce((n, p) => n + p.to - p.from, 0);
+      return { id: s.id, at: startedAt(s.events), source: about?.source ?? null, chapter: about?.chapter ?? null, ms, held: !s.confirmed && ms > LONG_SESSION_MS };
+    })
+    .sort((a, b) => b.at - a.at);
+}

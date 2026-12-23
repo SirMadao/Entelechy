@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newId } from "../src/ids";
-import { foldPractice, foldQuotes, PLACEHOLDER_QUOTE, PRACTICE_ACTIVITY, practiceToday, quoteOfDay } from "../src/practice";
+import { foldPractice, PRACTICE_ACTIVITY, practiceToday } from "../src/practice";
 import { validateRecord, type EntRecord, type RecordBodies, type RecordKind } from "../src/records";
 
 const T = Date.UTC(2027, 3, 14, 9);
@@ -45,26 +45,9 @@ describe("folding", () => {
     expect(items.map((i) => [i.title, i.minutes, i.createdAt])).toEqual([["Tactics puzzles", 25, T], ["Scales", 15, T + 1]]);
     expect(foldPractice([rec("practice.create", a, { domain: "chess", title: "x", minutes: 20 }, T), rec("practice.delete", a, {}, T + 1)])).toEqual([]);
   });
-  it("lists quotes oldest first without deleted ones", () => {
-    const a = newId(T), b = newId(T + 1);
-    const q = foldQuotes([
-      rec("quote.create", b, { text: "Second", author: "Dan" }, T + 1),
-      rec("quote.create", a, { text: "First", author: "" }, T),
-      rec("quote.delete", b, {}, T + 2),
-    ]);
-    expect(q.map((x) => x.text)).toEqual(["First"]);
-  });
 });
 
 describe("what Cockpit shows each day", () => {
-  const quotes = ["A", "B", "C"].map((text, i) => ({ id: `q${i}`, createdAt: T + i, text, author: "" }));
-  it("steps through quotes one a day, the same on every device", () => {
-    expect(quoteOfDay([], "2027-04-14")).toBe(PLACEHOLDER_QUOTE);
-    const days = ["2027-04-14", "2027-04-15", "2027-04-16", "2027-04-17"].map((d) => quoteOfDay(quotes, d).text);
-    expect(new Set(days.slice(0, 3)).size).toBe(3);
-    expect(days[3]).toBe(days[0]);
-  });
-
   it("suggests one item per domain, least recently practised first", () => {
     const items = [
       { id: "c1", createdAt: 1, domain: "chess" as const, title: "Tactics", minutes: 20 },
