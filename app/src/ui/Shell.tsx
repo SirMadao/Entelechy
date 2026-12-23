@@ -52,9 +52,7 @@ export function routeFromHash(hash: string): Route {
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => routeFromHash(location.hash));
   useEffect(() => {
-    // Cover the old page immediately, before hashchange mounts the new module.
-    let guard: ReturnType<typeof setTimeout>;
-    function cover(e:MouseEvent){
+    function followLink(e:MouseEvent){
       if(e.defaultPrevented)return;
       const a=e.target instanceof Element && e.target.closest<HTMLAnchorElement>('a[href^="#"]');
       if(!a || a.target || a.hasAttribute("download"))return;
@@ -67,21 +65,15 @@ export function useRoute(): Route {
         e.preventDefault();
         location.hash=a.hash;
       }
-      if(!a.hash.startsWith("#/") || a.hash.startsWith("#/nexus") || routeFromHash(a.hash)===routeFromHash(location.hash))return;
-      document.documentElement.dataset.switching="true";
-      clearTimeout(guard);
-      guard=setTimeout(()=>{delete document.documentElement.dataset.switching;},600);
     }
-    document.addEventListener("click",cover);
-    document.addEventListener("auxclick",cover);
+    document.addEventListener("click",followLink);
+    document.addEventListener("auxclick",followLink);
     const on = () => setRoute(routeFromHash(location.hash));
     window.addEventListener("hashchange", on);
     return () => {
-      document.removeEventListener("click",cover);
-      document.removeEventListener("auxclick",cover);
+      document.removeEventListener("click",followLink);
+      document.removeEventListener("auxclick",followLink);
       window.removeEventListener("hashchange", on);
-      clearTimeout(guard);
-      delete document.documentElement.dataset.switching;
     };
   }, []);
   useEffect(() => {
@@ -151,21 +143,21 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
     <div className="frame">
       <Atmosphere />
       <FrameCounter />
-      <ModuleTransition name={CRUMBS[route]} icon={MODULES.find(m=>m.route===route)?.icon} />
+      <ModuleTransition name={CRUMBS[route]} />
       <aside className="side-nav">
         <a className="brand" href="#/cockpit"><img src="/logo.svg" alt="" width="34" height="34" />Entelechy</a>
         <nav aria-label="Modules">
           <NavLock route={route} />
           <Groups route={route} />
         </nav>
-        <a className="device-link" href="#/device" aria-current={route === "device" ? "page" : undefined}>Device and data</a>
+        <a className="device-link" href="#/device" aria-current={route === "device" ? "page" : undefined}><Icon name="device" />Device and data</a>
       </aside>
-      <main className="shell">
+      <main className="shell" data-module={route}>
         <header className="top">
           <i key={route} className="top-scan" aria-hidden="true" />
           <div>
             <div className="crumb">{GROUP_OF[route]}　/　{CRUMBS[route]}</div>
-            <h1 key={route + title}>{title}</h1>
+            <h1 key={route + title}><Icon name={route} />{title}</h1>
           </div>
           <div className="top-tools">
             <Nexus />
@@ -181,18 +173,23 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
         <dialog className="menu" ref={menu} aria-label="Modules">
           <button className="full-field" onClick={close}>Close</button>
           <Groups route={route} onPick={close} />
-          <a href="#/device" aria-current={route === "device" ? "page" : undefined} onClick={close}>Device and data</a>
+          <a href="#/device" aria-current={route === "device" ? "page" : undefined} onClick={close}><Icon name="device" />Device and data</a>
         </dialog>
       </main>
     </div>
   );
 }
 
-/** Shown for the moment a screen is reading this device's data. */
+/** Shared guidance for a section with no records. */
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <p className="empty-state">{children}</p>;
+}
+
+/** A single, still status for both code and data loading. */
 export function Loading() {
   return (
     <section className="panel loading" aria-busy="true" aria-live="polite">
-      <span className="cap cyan live">● Loading</span>
+      <span className="cap cyan">Loading</span>
     </section>
   );
 }

@@ -1,26 +1,12 @@
-const timing={enter:320,press:160,stagger:40,easing:"cubic-bezier(.18,.8,.26,1)"};
+import { motion as timing } from "./motionBudget";
 const row=".od-task,.od-line,.ath-item,.focus-row,.exercise-link,.practice-line,.topic-list li,.block:not(.gcal)";
 const tab="button[aria-pressed],button[role=tab],.odyssey nav a";
-function play(el:Element,frames:Keyframe[],duration:number,delay=0){
-  return el.animate(frames,{duration,delay,easing:timing.easing,fill:"backwards"});
+function play(el:Element,frames:Keyframe[],duration:number){
+  return el.animate(frames,{duration,easing:timing.easing,fill:"backwards"});
 }
 
 export function stageMotion(){
   const active=new Set<Animation>();
-  const view=new IntersectionObserver(entries=>{
-    for(const e of entries){
-      if(!e.isIntersecting || !e.target.isConnected)continue;
-      view.unobserve(e.target);
-      // On a new screen the rows arrive with their panel.
-      if(document.documentElement.dataset.arriving)continue;
-      // Stagger only the first six siblings. Avoid scanning the entire
-      // topic list for each row when scrolling deep into Academy.
-      let i=0, sibling=e.target.previousElementSibling;
-      while(sibling && i<6){i++;sibling=sibling.previousElementSibling;}
-      track(play(e.target,[{opacity:0,transform:"translateX(-12px)"},{opacity:1,transform:"none"}],
-        timing.enter,i*timing.stagger));
-    }
-  });
   function track(a:Animation){
     active.add(a);
     a.oncancel=a.onfinish=()=>active.delete(a);
@@ -32,7 +18,7 @@ export function stageMotion(){
     light.className="sync-light";
     Object.assign(light.style,{left:box.x+"px",top:box.y+"px",width:box.width+"px",height:box.height+"px"});
     document.body.append(light);
-    const a=play(light,[{opacity:0,transform:"scaleX(.15)"},{opacity:1,offset:.35},{opacity:0,transform:"scaleX(1)"}],360);
+    const a=play(light,[{opacity:0,transform:"scaleX(.15)"},{opacity:1,offset:.35},{opacity:0,transform:"scaleX(1)"}],timing.enter);
     a.oncancel=a.onfinish=()=>light.remove();
   }
   function reward(){
@@ -46,7 +32,7 @@ export function stageMotion(){
       spark.style.left=rect.x+rect.width*(i+1)/13+"px";
       spark.style.top=rect.y+"px";
       document.body.append(spark);
-      const a=play(spark,[{opacity:0,transform:"translateY(52px)"},{opacity:1,offset:.3},{opacity:0,transform:"translateY(0)"}],480,i*22);
+      const a=play(spark,[{opacity:0,transform:"translateY(52px)"},{opacity:1,offset:.3},{opacity:0,transform:"translateY(0)"}],timing.enter);
       a.oncancel=a.onfinish=()=>spark.remove();
     }
   }
@@ -70,8 +56,6 @@ export function stageMotion(){
     anim.oncancel=anim.onfinish=()=>line.remove();
   }
   function register(el:Element){
-    if(el.matches(row))view.observe(el);
-    if(el.childElementCount)el.querySelectorAll(row).forEach(n=>view.observe(n));
     if(el.matches(".hud-gain"))reward();
     if(el.matches(".new-record"))flash(el);
     if(el.matches(".od-stat") && el.textContent?.includes("Complete"))flash(el);
@@ -81,22 +65,18 @@ export function stageMotion(){
     if(candidate && !candidate.el.isConnected){
       const {el,box}=candidate;
       candidate=undefined;
-      if(box.width && !location.hash.includes("nexus") && !document.querySelector(".module-transition")){
+      if(box.width && !location.hash.includes("nexus") && !document.documentElement.dataset.arriving){
         const ghost=document.createElement("div");
         ghost.className="exit-row";
         ghost.textContent=el.textContent;
         ghost.setAttribute("aria-hidden","true");
         Object.assign(ghost.style,{left:box.x+"px",top:box.y+"px",width:box.width+"px",height:box.height+"px"});
         document.body.append(ghost);
-        const fade=play(ghost,[{opacity:.8,transform:"scaleY(1)"},{opacity:0,transform:"scaleY(0)"}],timing.press);
+        const fade=play(ghost,[{opacity:.8,transform:"scaleY(1)"},{opacity:0,transform:"scaleY(0)"}],timing.quick);
         fade.oncancel=fade.onfinish=()=>ghost.remove();
       }
     }
     for(const rec of records){
-      for(const node of rec.removedNodes)if(node instanceof HTMLElement){
-        view.unobserve(node);
-        if(node.childElementCount)node.querySelectorAll(row).forEach(n=>view.unobserve(n));
-      }
       for(const node of rec.addedNodes)if(node instanceof HTMLElement)register(node);
       const stat=rec.target instanceof Element?rec.target:rec.target.parentElement;
       if(stat?.matches(".od-stat") && stat.textContent?.includes("Complete")){
@@ -111,7 +91,7 @@ export function stageMotion(){
   document.addEventListener("click",click,true);
   return ()=>{
     changes.disconnect();
-    view.disconnect();
+
     active.forEach(a=>a.cancel());
     document.removeEventListener("click",click,true);
   };

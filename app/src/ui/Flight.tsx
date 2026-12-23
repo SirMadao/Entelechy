@@ -3,7 +3,6 @@ import {reducedMotion,useMotion} from "../motion";
 import {stageMotion} from "./stageMotion";
 import "./Flight.css";
 
-const endWait=()=>{delete document.documentElement.dataset.booting;};
 
 export function Flight({cockpit}:{cockpit:boolean}){
   const {reduced}=useMotion();
@@ -15,14 +14,6 @@ export function Flight({cockpit}:{cockpit:boolean}){
     else delete root.dataset.motion;
   });
   const [boot,setBoot]=useState(()=>cockpit && !reducedMotion() && !/nexus|said=/.test(location.href));
-  // The Cockpit's entrance waits for the title sequence (--gate in machine.css).
-  useLayoutEffect(()=>{
-    if(!boot || !cockpit || reduced)return;
-    document.documentElement.dataset.booting="true";
-    const id=setTimeout(endWait,2600);
-    return ()=>{clearTimeout(id);endWait();};
-  // Not when boot ends: the entrance is still running then.
-  },[cockpit,reduced]);
   useEffect(()=>{
     if(!boot)return;
     if(!cockpit || reduced)setBoot(false);
@@ -35,7 +26,7 @@ export function Flight({cockpit}:{cockpit:boolean}){
 
     };
   },[boot,cockpit,reduced]);
-  function skip(){endWait();setBoot(false);}
+  function skip(){setBoot(false);}
   useEffect(()=>reduced ? undefined : stageMotion(),[reduced]);
   if(!boot || reduced || !cockpit)return null;
   return <div className="flight" onAnimationEnd={e=>{if(e.target===e.currentTarget)setBoot(false);}}>

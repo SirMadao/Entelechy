@@ -7,14 +7,13 @@ test("Module switch animation runs only across modules",async({page})=>{
   await page.getByRole("button",{name:"Football",exact:true}).click();
   await expect(page.locator(".module-transition")).toHaveCount(0);
   await page.goto("/#/odyssey");
-  const overlay=page.locator(".module-transition");
-  await expect(overlay).toHaveText("Odyssey");
-  await expect(overlay).toHaveCount(0);
+  await expect(page.locator(".top h1")).toHaveCSS("animation-name","machine-slide");
+  await expect(page.locator(".top-scan")).toHaveCSS("animation-delay","0s");
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(page.locator("html")).toHaveAttribute("data-motion","reduced");
   await page.goto("/#/athlete");
-  await expect(overlay).toHaveCSS("display","none");
-  await expect(overlay.locator("span")).toBeHidden();
+  await expect(page.locator(".top h1")).toHaveCSS("animation-name","none");
+  await expect(page.locator(".top-scan")).toHaveCSS("animation-name","none");
 });
 
 test("Athlete awards have eleven distinct drawings",async({page})=>{
@@ -34,19 +33,13 @@ test("Athlete awards have eleven distinct drawings",async({page})=>{
   expect(paths.size).toBe(11);
 });
 
-test("Odyssey shortcut covers the destination before the title appears", async({page})=>{
-  await page.emulateMedia({reducedMotion:"no-preference"});
+test("Odyssey opens without covering the destination or delaying the header", async({page})=>{
   await page.goto("/#/cockpit");
   const link=page.getByRole("link",{name:"Odyssey →",exact:true});
   await expect(link).toHaveClass(/button/);
-  const covered=await link.evaluate(a=>{
-    (a as HTMLElement).click();
-    return getComputedStyle(document.documentElement,"::after").backgroundColor;
-  });
-  expect(covered).toBe(await page.locator(".module-door").first().evaluate(el=>getComputedStyle(el).backgroundColor));
-  const overlay=page.locator(".module-transition");
-  await expect(overlay).toHaveCSS("pointer-events","none");
-  await expect(overlay).toHaveCSS("animation-duration","0.56s");
-  await expect(overlay.locator(".module-door")).toHaveCount(2);
-  await expect(overlay).toHaveCount(0);
+  await link.click();
+  await expect(page.locator(".top h1")).toHaveText("Odyssey");
+  await expect(page.locator(".module-transition,.module-door")).toHaveCount(0);
+  await expect(page.locator(".top h1")).toHaveCSS("animation-delay","0s");
+  await expect(page.locator(".od-profile")).toHaveCSS("animation-name","none");
 });
