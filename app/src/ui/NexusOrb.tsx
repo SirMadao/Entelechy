@@ -138,6 +138,13 @@ export function Orb({phase,onPaint}:{phase:string;onPaint:(ready:boolean)=>void}
       </g>
     </svg>
     <i className="nx-track"/>
+    <svg key={phase} className="nx-aperture" viewBox="-240 -240 480 480" fill="none" stroke="currentColor">
+      <circle r="166" pathLength="360" strokeDasharray="8 2 1 2 17 30" strokeWidth="2" />
+      {Array.from({ length: 6 }, (_, i) => <g key={i} transform={`rotate(${i * 60})`}>
+        <path d="M-34 -188L-19 -176H19L34 -188M-16 -182H16" />
+        <path d="M-6 -194H6L0 -187Z" fill="currentColor" />
+      </g>)}
+    </svg>
     <svg className="nx-sights" viewBox="0 0 480 480" fill="none">
       <g stroke="var(--accent)" transform="translate(240 240)">
         <circle r="230" opacity=".28"/>
