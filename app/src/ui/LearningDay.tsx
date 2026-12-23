@@ -25,24 +25,14 @@ export function LearningDay({ start, end, summary, children }: {
       const last = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
       setEdges(old => old.first === first && old.last === last ? old : { first, last });
     };
-    // A physical mouse wheel pans the strip. Leave trackpad swipes, zoom
-    // and outward scrolling at either edge to the browser.
-    const wheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.shiftKey || e.deltaX || !e.deltaY) return;
-      const before = el.scrollLeft;
-      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1);
-      if (el.scrollLeft !== before) e.preventDefault();
-    };
     const resize = new ResizeObserver(() => { move(0); update(); });
     resize.observe(el);
     el.addEventListener("scroll", update);
-    el.addEventListener("wheel", wheel, { passive: false });
     move(0);
     update();
     return () => {
       resize.disconnect();
       el.removeEventListener("scroll", update);
-      el.removeEventListener("wheel", wheel);
     };
   }, [start, end]);
 
