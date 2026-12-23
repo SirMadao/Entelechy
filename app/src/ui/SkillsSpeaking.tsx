@@ -4,7 +4,7 @@ import { levelOf, MAX_NOTE, MAX_TITLE, skillTrack, type Saved, type TalkBody } f
 import { deleteSkill, saveSkill } from "../db/skills";
 import { db } from "../state";
 import { NotebookPanel } from "./SkillsNotebook";
-import { deleteRecording, RecordTalkDialog, TalkPage, TraitPanels } from "./SkillsTalk";
+import { deleteRecording, RecordTalkDialog, TalkPage, TalkRadar, TraitPanels } from "./SkillsTalk";
 import { Aside, FirstTime, FormDialog, Hero, hrefs, monthDay, Panel, plural, ScoreLine, SkillBar, StartButton, type Sk } from "./SkillsParts";
 
 type Talk = Saved<TalkBody>;
@@ -30,6 +30,7 @@ function Talks({ sk, q }: { sk: Sk; q: URLSearchParams }) {
       {length(last.seconds)} · Self-score {last.score}/10 · <a href={hrefs.talk(last.id)}>{sk.feedback.has(last.id) ? "See the feedback" : "Open this talk"}</a></Hero>
       : <Hero skill="speaking" cap={track ? `Level ${String(levelOf(track, sk.today).level).padStart(2, "0")}` : "First session"} title="Introduce yourself in 30 seconds." acts={<><StartButton sk={sk} skill="speaking" />{record}<button onClick={() => setEditing("new")}>Add a past talk</button></>}>
         Say your name, one interest and why it matters to you. Speak without a script.</Hero>}
+    <TalkRadar sk={sk} />
     {!last ? <FirstTime sk={sk} skill="speaking" kit="Somewhere you can talk aloud" track={[["Record it and get feedback", "See what went well and what to improve, with your own words as the evidence."], ["Rate your talk", "Give your delivery a score from 1 to 10."], ["Choose one change", "Write down one thing to try on your next attempt."]]} />
       : <div className="sk-pair">
         <Panel title="Delivery score" side="Self-rated · out of 10">

@@ -7,7 +7,7 @@
 }
 .ath-grid, .ath-radar, .ath-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
 .ath-tests {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
-.ath nav, .ath-row, .ath footer, .ath-key, .ath-totals {
+.ath nav, .ath-row, .ath footer, .ath-totals {
   display:flex; flex-wrap:wrap; align-items:center; gap:8px;
 }
 .ath-row, .ath-totals {justify-content:space-between; margin:10px 0}
@@ -18,25 +18,15 @@
 .ath-item {border-left:2px solid #318fae; padding:12px; background:#050d18; margin-top:8px; line-height:1.55}
 .ath-item b, .ath-totals b, .ath em {color:var(--accent); font:600 15px var(--font-mono); margin-left:8px}
 .ath-number {font:700 clamp(32px,4vw,52px) var(--font-mono); color:var(--accent); text-shadow:0 0 18px #38dbff55}
-.ath-radar,.ath-player {
-  align-items:center;
-  background:radial-gradient(ellipse at 27% 50%,#19315888,transparent 52%),
-    repeating-linear-gradient(0deg,#235b721c 0 1px,transparent 1px 26px),
-    repeating-linear-gradient(90deg,#235b721c 0 1px,transparent 1px 26px),#081421;
-}
+.ath-radar,.ath-player {align-items:center}
 .ath-player {text-align:center; padding:8% 2%}
 .ath-player button {margin:8px}
-.ath-scope {width:min(100%,460px); position:relative; margin:12px auto; aspect-ratio:400/352}
-.ath-scope svg,.pitch svg {width:100%; height:100%; display:block}
-.ath .ath-axis, .ath .pitch .token {
+.pitch svg {width:100%; height:100%; display:block}
+.ath .pitch .token {
   position:absolute; transform:translate(-50%,-50%); padding:0; min-width:0; min-height:0;
   border:none; box-shadow:none; background:transparent; color:#eefaff;
   font:600 clamp(12px,1vw,14px)/1.2 var(--font-mono); text-shadow:0 1px 4px #020815;
 }
-.ath .ath-axis {width:28%; min-height:44px}
-.ath-scope b {display:block; color:var(--accent); font-size:16px}
-.ath-key {justify-content:center; gap:20px; color:var(--accent); font:14px var(--font-mono)}
-.ath-key span+span {color:var(--violet)}
 .ath .pitch {
   position:relative; width:90%; max-width:480px; aspect-ratio:1; margin:24px auto;
   background:#19383a; outline:2px solid #a8bed0; box-shadow:0 0 0 9px #19383a;
@@ -60,12 +50,10 @@
   .ath nav {display:grid; grid-template-columns:1fr 1fr}
   .ath .panel {padding:14px}
   .ath .panel-head {flex-wrap:wrap}
-  .ath-scope {margin-block:22px}
   .ath-fields {gap:6px}
   .ath-set label {font-size:13px}
 }
 
-.ath .ath-axis {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:radial-gradient(ellipse,#091829 30%,transparent 73%)}
 .ath-tests section:last-child .ath-item {display:grid; grid-template-columns:1fr auto; gap:6px}
 .ath .panel {margin:0}
 .ath .ath-item:focus {outline:2px solid var(--accent)}
@@ -74,43 +62,10 @@
 .ath-breakdown div {display:grid; grid-template-columns:1fr auto; gap:4px; padding:9px 0; border-top:1px solid var(--line)}
 .ath-breakdown dd {margin:0; color:var(--accent); font:600 16px var(--font-mono)}
 .ath-breakdown dd + dd {grid-column:1/-1; color:var(--text-muted); line-height:1.45; font-family:inherit; font-weight:400; font-size:14px}
-.ath-scan {color:var(--accent)}
-@keyframes athlete-turn {to {transform:rotate(360deg)}}
-:where(:root:not([data-motion="reduced"])) .ath-ticks,:where(:root:not([data-motion="reduced"])) .ath-orbit,:where(:root:not([data-motion="reduced"])) .ath-scan {transform-origin:0 0; transform-box:view-box; animation:athlete-turn 48s linear 1}
-:where(:root:not([data-motion="reduced"])) .ath-orbit {animation-duration:32s; animation-direction:reverse}
-:where(:root:not([data-motion="reduced"])) .ath-scan {animation-duration:9s}
-:where(:root[data-motion="reduced"]) .ath-scan {display:none}
-
-.ath-scope {isolation:isolate}
-.ath-current {filter:drop-shadow(0 0 3px #4ee7ff88)}
 .ath .pitch .token {font:700 14px var(--font-mono); text-shadow:0 1px 3px #010913; box-shadow:inset 0 -5px 9px #04152355,0 2px 4px #0005}
-@keyframes scope-acquire {from {transform:scale(.75);opacity:0}}
-:where(:root:not([data-motion="reduced"])) .ath-rim {animation:athlete-turn 22s linear 1;transform-origin:0 0}
-:where(:root:not([data-motion="reduced"])) .ath-current {animation:scope-acquire 550ms ease-out;transform-origin:0 0}
-
-.ath .ath-scope button.ath-axis {
-  appearance:none; padding:0; border:0; border-radius:0; box-shadow:none;
-  transform:translate(-50%,-50%); background:radial-gradient(ellipse,#091829 30%,transparent 73%);
-  transition:opacity .18s;
-}
-.ath .ath-scope button.ath-axis::before,.ath .ath-scope button.ath-axis::after {content:none}
-.ath .ath-scope button.ath-axis:is(:hover,:active,[aria-pressed=true]) {
-  color:#b6f7ff; text-shadow:0 0 5px #16ceff,0 0 13px #22daff;
-}
-.ath .ath-scope button.ath-axis:not(:focus-visible) {outline:none}
-.ath .ath-scope button.ath-axis:focus-visible {outline:2px solid var(--accent)}
 .ath-credit {position:fixed;top:80px;right:20px;z-index:35;padding:12px 18px;border:1px solid var(--xp);color:var(--xp);background:#07131e;font:700 17px var(--font-mono);pointer-events:none}
 .move-order {grid-column:1/-1;display:flex;gap:6px}
 
-/* Independent square layers rotate around the radar centre without
-   invalidating the grid, data paths or hit targets. */
-.ath-scope svg.ath-layer {
-  position:absolute; inset:0; margin:auto; width:88%; height:100%;
-  transform-origin:center; pointer-events:none; transform-box:border-box;
-}
-:where(:root:not([data-motion="reduced"])) .ath-scope .ath-layer {will-change:transform}
-:where(:root[data-motion="reduced"]) .ath-scope svg.ath-scan {display:none}
-.ath-rotations {position:absolute;inset:0;pointer-events:none;overflow:clip}
 .ath-target b {color:var(--accent); font:600 13px var(--font-mono); margin:0}
 
 .ath .ath-routine .ath-item {

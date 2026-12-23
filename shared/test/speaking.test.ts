@@ -3,7 +3,7 @@ import { newId } from "../src/ids";
 import { validateRecord } from "../src/records";
 import { foldSkills } from "../src/skills";
 import { starterPlan } from "../src/skill-plans";
-import { AREA_INFO, AREAS, checkAsk, checkWords, feedbackProblem, findQuote, isFiller, measure, measuredMarks, measuredPoints, pace, readReview, toLines, traits, type Mark, type Measures, type TalkFeedbackBody, type Word } from "../src/speaking";
+import { AREA_INFO, AREAS, checkAsk, checkWords, feedbackProblem, findQuote, isFiller, measure, measuredMarks, measuredPoints, pace, readReview, speakingRadar, toLines, traits, type Mark, type Measures, type TalkFeedbackBody, type Word } from "../src/speaking";
 
 /** Words at a steady speed; "|2" is a two-second silence. */
 function say(text: string, each = 0.4): Word[] {
@@ -97,6 +97,21 @@ describe("strengths and weaknesses", () => {
   it("still counts talks the AI hasn't read", () => {
     const counted: TalkFeedbackBody = { ...talk("ok", "ok"), review: null };
     expect(traits([counted, counted, counted]).strengths.map((s) => s.area)).toEqual(["pace", "fillers", "pauses"]);
+  });
+  it("draws every area from the first talk, and leaves out what was never marked", () => {
+    const one = speakingRadar([talk("strong", "weak")]);
+    const at = (r: typeof one, area: string) => r.areas.find((a) => a.area === area);
+    expect(one).toMatchObject({ of: 1, past: null });
+    expect(one.areas.map((a) => a.area).sort()).toEqual([...AREAS].sort());
+    expect(at(one, "ending")).toMatchObject({ mark: "weak", score: 33 });
+    expect(at(one, "opening")).toMatchObject({ mark: "strong", score: 100 });
+    expect(at(speakingRadar([{ ...talk("ok", "ok"), review: null }]), "story")).toMatchObject({ mark: null, score: null, marks: [] });
+  });
+  it("compares the last six talks with the ones before, once there are three", () => {
+    const six = Array.from({ length: 6 }, () => talk("ok", "strong")), old = talk("ok", "weak");
+    expect(speakingRadar([old, old, ...six]).past).toBeNull();
+    const r = speakingRadar([old, old, old, ...six]), i = r.areas.findIndex((a) => a.area === "ending");
+    expect([r.of, r.areas[i]!.score, r.past![i]]).toEqual([6, 100, 33]);
   });
   it("points every area at a real step of the plan", () => {
     const goals = starterPlan("speaking", "2027-01-04").steps.map((s) => s.goal);

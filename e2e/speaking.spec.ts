@@ -59,6 +59,16 @@ test("a recorded talk gets feedback in Dan's own words, and three show strengths
   // What to improve is the goal for the next one.
   await page.getByRole("link", { name: "Back to talks" }).click();
   await expect(page.getByText("2 more recordings to go.")).toBeVisible();
+
+  // The radar is there from the first talk, opens on a weak area and explains the one pressed.
+  const radar = page.getByRole("region", { name: "Speaking radar" });
+  await expect(radar.locator(".ath-axis")).toHaveCount(8);
+  await expect(radar.locator(".ath-axis[aria-pressed=true]")).toContainText("Weak");
+  await radar.getByRole("button", { name: /^Opening/ }).click();
+  await expect(radar.locator("[aria-live]")).toContainText("You start with one real moment");
+  await radar.getByRole("button", { name: /^Story/ }).click();
+  await expect(radar.getByRole("link", { name: "Practise it: step 6, Story" })).toBeVisible();
+  await tidy(page, "radar");
   for (const title of ["The last bus", "Why maps lie"]) {
     await record(page, title);
     await dialog(page).getByRole("button", { name: "Save and get feedback" }).click();
