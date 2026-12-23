@@ -64,7 +64,7 @@ export async function doDeed(db: EntelechyDb, deed: Deed, now: number): Promise<
     case "todo.tick": {
       const { found } = findTodos(deed.title, await loadTodos(db), now);
       if (!found.length) return deed.sure ? say(`I can't find "${deed.title}" on your lists, sir.`) : null;
-      if (found.length > 1) return say(`Which one, sir: ${found.slice(0, 3).map((t) => t.title).join(", or ")}?`);
+      if (found.length > 1) return { ...say(`Which one, sir: ${found.slice(0, 3).map((t) => t.title).join(", or ")}?`), which: found.slice(0, 3).map((t) => t.title) };
       const t = found[0]!;
       await tickTodo(db, t.id, true, now);
       return say(`${t.title}, ticked off, sir.`, async () => { await tickTodo(db, t.id, false); return `${t.title} is back on the list, sir.`; });

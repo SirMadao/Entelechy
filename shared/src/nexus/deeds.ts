@@ -113,7 +113,7 @@ const SIGNAL = /\b(?:timer|session|focus(?:ing)?|study(?:ing)?|revis(?:e|ing|ion
 function timer(t: string, activities: readonly Activity[]): Deed | null {
   const IT = "(?: (?:the|my|this))?(?: (?:focus|study))? (?:timer|session|focus|stopwatch|pomodoro)";
   if (re(`(?:pause|hold)(?:${IT})?`).test(t)) return { ask: "timer.pause" };
-  if (re(`(?:resume|unpause)(?:${IT})?|(?:continue|carry on with|restart)${IT}`).test(t)) return { ask: "timer.resume" };
+  if (re(`(?:resume|unpause|carry on|keep going|continue)(?:${IT})?|(?:continue|carry on with|restart)${IT}`).test(t)) return { ask: "timer.resume" };
   if (re(`(?:stop|end|finish|im done with|ive finished)${IT}|(?:stop|finish) (?:focusing|studying|revising)`).test(t)) return { ask: "timer.stop" };
   if (re(`how (?:long|much time|many minutes)(?: (?:is|have i got|do i have))? left(?: (?:on|in|of)${IT})?|(?:hows|how is)${IT}(?: going| doing)?|how long have i been (?:going|focusing|studying|revising)`).test(t)) return { ask: "timer.left" };
 
