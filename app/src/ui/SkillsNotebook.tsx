@@ -3,11 +3,11 @@
  * himself, with [[links]] between pages as in Obsidian. Nothing is required,
  * and writing saves by itself.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { newId } from "../../../shared/src/ids";
 import {
-  blocks, linkable, linkBeing, linkedFrom, MAX_PAGE_TEXT, MAX_PAGE_TITLE, MAX_SECTION, nameKey, pageFromFile, pageNamed, REVIEWS, searchPages, ticksIn, toggleTick,
-  type Inline, type NoteSection, type Page, type PageBody,
+  linkable, linkedFrom, MAX_PAGE_TEXT, MAX_PAGE_TITLE, MAX_SECTION, nameKey, pageFromFile, pageNamed, REVIEWS, searchPages, ticksIn,
+  type NoteSection, type Page, type PageBody,
 } from "../../../shared/src/notebook";
 import { SKILL_INFO, type Game, type Skill } from "../../../shared/src/skills";
 import { addPages, followRename, savePage, saveSection } from "../db/notebook";
@@ -19,11 +19,13 @@ import { useNamePage } from "./pageTitle";
 import { dayOf, FormDialog, hrefs, monthDay, Panel, plural, type Sk } from "./SkillsParts";
 import "./SkillsNotebook.css";
 
+const PageText = lazy(() => loadModule(() => import("./NotebookText")));
+
 const NONE = "none";
 const RESULT = { win: "Win", draw: "Draw", loss: "Loss" };
 /** "Win against Someone, 9 Feb": a game in words. */
 export const gameName = (g: Game) => [`${g.result ? RESULT[g.result] : "Game"}${g.from?.opponent ? ` against ${g.from.opponent}` : ""}`, monthDay(g.on)].join(", ");
-const titleOf = (p: Pick<Page, "title" | "text">) => p.title || p.text.trim().split("\n")[0]?.replace(/^[#>\-*\s]+/, "").slice(0, 60) || "Untitled page";
+const titleOf = (p: Pick<Page, "title" | "text">) => p.title || p.text.trim().split("\n")[0]?.replace(/!\[[^\]]*\]\(picture:[^)]*\)/g, "").replace(/^[#>\-*\s]+/, "").slice(0, 60) || "Untitled page";
 const inSection = (sk: Pick<Sk, "pages">, id: string) => sk.pages.filter((p) => (p.section ?? NONE) === id);
 
 /** Skills with only one skill's pages and sections in it. */
@@ -105,7 +107,7 @@ function Overview({ sk }: { sk: Book }) {
       {told && <p className="muted" role="status">{told}</p>}
     </Panel>
     {sk.pages.length > 0 && !found && <Panel title="Last written"><PageList pages={sk.pages.slice(0, 5)} sk={sk} where /></Panel>}
-    {!sk.pages.length && <Panel title="How it works"><ul className="sk-list">{[["Write anything", "A page needs no title or section, and it saves as you type."], ["Link pages", "Type [[ and choose a page. If the page doesn’t exist yet, the link makes it."], ["Make it yours", "Rename, move or delete any section, or add your own."]].map(([a, b]) => <li key={a}><div><strong>{a}</strong><small>{b}</small></div></li>)}</ul></Panel>}
+    {!sk.pages.length && <Panel title="How it works"><ul className="sk-list">{[["Write anything", "Click anywhere on a page and type. It saves by itself."], ["Link pages", "Type [[ and choose a page. If the page doesn’t exist yet, the link makes it."], ["Add pictures", "Paste one, drop it on the page or press Picture."], ["Make it yours", "Rename, move or delete any section, or add your own."]].map(([a, b]) => <li key={a}><div><strong>{a}</strong><small>{b}</small></div></li>)}</ul></Panel>}
     {adding && <SectionDialog sk={sk} section={null} onClose={() => setAdding(false)} />}
   </>;
 }
@@ -155,8 +157,8 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
     const place = game ? REVIEWS : q.get("section");
     return { skill: sk.book, title: linkable(q.get("title") ?? (game ? gameName(game) : "")).slice(0, MAX_PAGE_TITLE), text: "", section: sk.sections.some((s) => s.id === place) ? place : null, game: game?.id ?? null };
   });
-  const [writing, setWriting] = useState(!saved);
   const [state, setState] = useState<"saved" | "typing" | "empty" | "failed">(saved ? "saved" : "empty");
+  const [taken, setTaken] = useState(0);
   const latest = useRef(draft);
   const dirty = useRef(false);
   const saving = useRef<PageBody | null>(null);
@@ -165,8 +167,6 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
   pages.current = sk.pages;
   /** The name links know this page by. */
   const named = useRef(draft?.title ?? "");
-  const text = useRef<HTMLTextAreaElement>(null);
-  const [caret, setCaret] = useState(0);
   useNamePage(draft ? titleOf(draft) : "Page");
 
   const commit = useCallback(async () => {
@@ -219,31 +219,11 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
     latest.current = saved;
     named.current = saved.title;
     setDraft(saved);
+    setTaken((n) => n + 1);
   }, [saved]);
 
   if (!draft) return <Panel title="Page"><p>This page has been deleted.</p></Panel>;
 
-  /** Puts text round the selection, or at the start of its line, and keeps the caret in place. */
-  const put = (before: string, after = "", atLine = false) => {
-    const el = text.current!;
-    const { selectionStart: a, selectionEnd: b, value } = el;
-    const from = atLine ? value.lastIndexOf("\n", a - 1) + 1 : a;
-    const next = atLine ? value.slice(0, from) + before + value.slice(from) : value.slice(0, a) + before + value.slice(a, b) + after + value.slice(b);
-    if (next.length > MAX_PAGE_TEXT) return;
-    change({ text: next });
-    const to = a + before.length;
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(to, atLine ? to : b + before.length); setCaret(to); });
-  };
-  const link = writing ? linkBeing(draft.text, caret) : null;
-  const choices = link ? searchPages(sk.pages.filter((p) => p.id !== id && p.title), link.typed).slice(0, 6) : [];
-  const newName = link && linkable(link.typed);
-  const choose = (title: string) => {
-    const rest = draft.text.slice(caret).replace(/^\]\]/, "");
-    const next = `${draft.text.slice(0, link!.from)}[[${title}]]${rest}`, to = link!.from + title.length + 4;
-    if (next.length > MAX_PAGE_TEXT) return;
-    change({ text: next });
-    requestAnimationFrame(() => { text.current?.focus(); text.current?.setSelectionRange(to, to); setCaret(to); });
-  };
   const same = draft.title.trim() && pageNamed(sk.pages.filter((p) => p.id !== id), linkable(draft.title));
   const back = linkedFrom(sk.pages, { id, title: draft.title });
   const game = draft.game ? sk.games.find((g) => g.id === draft.game) : undefined;
@@ -253,21 +233,12 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
       <div className="nb-bar">
         <label className="sk-inline">Section<select value={draft.section ?? ""} onChange={(e) => change({ section: e.target.value || null }, true)}><option value="">No section</option>{sk.sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <span className="nb-state" data-state={state} role="status">{{ saved: "✓ Saved", typing: "Saving…", empty: "", failed: "Not saved. Keep this page open." }[state]}</span>
-        <button className={writing ? "primary" : ""} onClick={() => { if (writing) void settleName(); setWriting(!writing); }}>{writing ? "Done writing" : "Edit page"}</button>
       </div>
-      {writing ? <>
-        <input className="nb-title" aria-label="Title" placeholder="Title" autoFocus={isNew && !draft.title} maxLength={MAX_PAGE_TITLE} value={draft.title} onChange={(e) => change({ title: e.target.value })} onBlur={() => void settleName()} />
-        {same && <p className="error">You already have a page with this name, so a link could open either one.</p>}
-        <div className="nb-tools" role="group" aria-label="Add to the page" onMouseDown={(e) => e.preventDefault()}>
-          <button onClick={() => put("[[")}>Link a page</button><button onClick={() => put("## ", "", true)}>Heading</button><button onClick={() => put("**", "**")}>Bold</button><button onClick={() => put("- ", "", true)}>List</button><button onClick={() => put("- [ ] ", "", true)}>Tick box</button><button onClick={() => put("> ", "", true)}>Highlight</button></div>
-        <textarea ref={text} className="nb-text" aria-label="Page text" autoFocus={!isNew || !!draft.title} maxLength={MAX_PAGE_TEXT} placeholder="Write freely…" value={draft.text}
-          onChange={(e) => { setCaret(e.target.selectionStart); change({ text: e.target.value }); }} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onBlur={() => void commit()}
-          onKeyDown={(e) => { if (e.key === "Enter" && link?.typed.trim() && !e.nativeEvent.isComposing) { e.preventDefault(); choose(choices[0]?.title ?? newName!); } }} />
-        {link && <div className="nb-choices" role="group" aria-label="Link to" onMouseDown={(e) => e.preventDefault()}>
-          <span>{choices.length || newName ? "Link to" : "Type a page’s name"}</span>{choices.map((p) => <button key={p.id} onClick={() => choose(p.title)}>{p.title}</button>)}
-          {newName && !pageNamed(choices, newName) && <button onClick={() => choose(newName)}>New page “{newName}”</button>}</div>}
-      </> : <div className="nb-read"><h3 className="nb-name">{titleOf(draft)}</h3>
-        {draft.text.trim() ? <Read book={sk.book} text={draft.text} pages={sk.pages} section={draft.section} onTick={(line) => change({ text: toggleTick(draft.text, line) })} /> : <p className="empty-state">This page is empty. Press Edit page to write.</p>}</div>}
+      <textarea className="nb-title" aria-label="Title" placeholder="Title" rows={1} autoFocus={isNew && !draft.title} maxLength={MAX_PAGE_TITLE} value={draft.title} onChange={(e) => change({ title: e.target.value.replace(/\n/g, " ") })} onBlur={() => void settleName()}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.closest(".nb-page")?.querySelector<HTMLElement>(".cm-content")?.focus(); } }} />
+      {same && <p className="error">You already have a page with this name, so a link could open either one.</p>}
+      <Suspense fallback={<p className="muted nb-wait" role="status">Opening the page…</p>}>
+        <PageText book={sk.book} pages={sk.pages} id={id} section={draft.section} text={draft.text} taken={taken} autoFocus={isNew && !!draft.title} onChange={(text) => change({ text })} onLeave={() => void commit()} /></Suspense>
       {game && <p className="nb-game">About a game: {game.from ? <a href={game.from.url} target="_blank" rel="noreferrer">{gameName(game)} ↗</a> : gameName(game)}</p>}
     </section>
     {back.length > 0 && <Panel title="Linked from" side={plural(back.length, "page")}><PageList pages={back} sk={sk} where /></Panel>}
@@ -285,26 +256,4 @@ function PageView({ sk, id, isNew, q }: { sk: Book; id: string; isNew: boolean; 
 function Ticked({ text }: { text: string }) {
   const t = ticksIn(text), share = t.of ? Math.floor((100 * t.done) / t.of) : 0;
   return <div className="nb-progress"><div role="progressbar" aria-label="Ticked on this page" aria-valuenow={share} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${share / 100})` }} /></div><span><strong>{share}%</strong> ({t.done} of {t.of})</span></div>;
-}
-
-/** A page as it reads. Everything is drawn as text, never as HTML, so nothing in a page can run. */
-function Read({ book, text, pages, section, onTick }: { book: Skill; text: string; pages: readonly Page[]; section: string | null; onTick: (line: number) => void }) {
-  const words = (list: Inline[]): ReactNode => list.map((x, i) => {
-    if (x.kind === "page") { const to = pageNamed(pages, x.to); return to ? <a key={i} href={hrefs.page(book, to.id)}>{x.text}</a> : <a key={i} className="nb-missing" title="Make this page" href={hrefs.newPage(book, `&title=${encodeURIComponent(x.to)}${section ? `&section=${section}` : ""}`)}>{x.text}</a>; }
-    if (x.kind === "url") return <a key={i} href={x.to} target="_blank" rel="noreferrer">{x.text}</a>;
-    return x.kind === "bold" ? <strong key={i}>{x.text}</strong> : x.kind === "italic" ? <em key={i}>{x.text}</em> : x.text;
-  });
-  const lines = (list: Inline[][]) => list.map((l, i) => <span key={i} className="nb-line">{words(l)}</span>);
-  return <>{blocks(text).map((b, i) => {
-    switch (b.kind) {
-      case "heading": { const H = (["h3", "h4", "h5"] as const)[b.level - 1]!; return <H key={i}>{words(b.inline)}</H>; }
-      case "para": return <p key={i}>{lines(b.lines)}</p>;
-      case "quote": return <blockquote key={i}>{lines(b.lines)}</blockquote>;
-      case "list": { const items = b.items.map((x, n) => <li key={n}>{words(x)}</li>); return b.ordered ? <ol key={i} start={b.start}>{items}</ol> : <ul key={i}>{items}</ul>; }
-      case "ticks": return <ul key={i} className="nb-ticks">{b.items.map((x) => <li key={x.line}><input type="checkbox" checked={x.done} aria-label={x.inline.map((w) => w.text).join("")} onChange={() => onTick(x.line)} /><span>{words(x.inline)}</span></li>)}</ul>;
-      case "table": return <div key={i} className="nb-table"><table><thead><tr>{b.head.map((c, n) => <th key={n}>{words(c)}</th>)}</tr></thead><tbody>{b.rows.map((r, n) => <tr key={n}>{b.head.map((_, c) => <td key={c}>{words(r[c] ?? [])}</td>)}</tr>)}</tbody></table></div>;
-      case "progress": return <Ticked key={i} text={text} />;
-      case "rule": return <hr key={i} />;
-    }
-  })}</>;
 }

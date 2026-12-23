@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { blocks, inline, linkBeing, linkedFrom, linksIn, pageFromFile, renameLinks, searchPages, ticksIn, toggleTick, type Page } from "../src/notebook";
+import { cellsOf, inline, linesOf, linkBeing, linkedFrom, linksIn, nextMark, pageFromFile, renameLinks, searchPages, ticksIn, type Page } from "../src/notebook";
 
 const page = (id: string, title: string, text = ""): Page => ({ skill: "chess", id, title, text, section: null, game: null, at: 0, savedAt: 0 });
 
@@ -22,27 +22,33 @@ describe("links between pages", () => {
 });
 
 describe("reading a page", () => {
+  const kinds = (text: string) => linesOf(text.split("\n")).map((l) => l.kind);
   test("chess moves stay as typed, and ordinary numbered lines are a list", () => {
-    expect(blocks("1. e4 e5\n2. Nf3 Nc6\n3. O-O").map((b) => b.kind)).toEqual(["para"]);
-    expect(blocks("1. Look for checks\n2. Look for captures")).toMatchObject([{ kind: "list", ordered: true, items: [[{ text: "Look for checks" }], [{ text: "Look for captures" }]] }]);
+    expect(kinds("1. e4 e5\n2. Nf3 Nc6\n3. O-O")).toEqual(["text", "text", "text"]);
+    expect(kinds("1. Look for checks\n2) Look for captures")).toEqual(["number", "number"]);
   });
-  test("every kind of block", () => {
-    const text = "# Plan\nOne\ntwo\n\nthree\n> **Goal**\n> Win\n\n- a\n- b\n- [ ] c\n- [x] d\n---\n{progress}\n| A | B |\n|---|---|\n| [[X|y]] | 2 |\nend";
-    expect(blocks(text).map((b) => b.kind)).toEqual(["heading", "para", "para", "quote", "list", "ticks", "rule", "progress", "table", "para"]);
-    expect(blocks(text)[8]).toMatchObject({ rows: [[[{ kind: "page", to: "X", text: "y" }], [{ text: "2" }]]] });
+  test("every kind of line", () => {
+    expect(kinds("# Plan\nOne\n\n> **Goal**\n- a\n- [ ] c\n- [x] \n---\n{progress}\n| A | B |\n|---|---|\n| 1 | 2 |\nend\n| not | a table")).toEqual(
+      ["heading", "text", "blank", "quote", "bullet", "tick", "tick", "rule", "progress", "table", "table", "table", "text", "text"]);
+    expect(linesOf(["## Two", "  - [x] done"])).toEqual([{ kind: "heading", mark: 3, level: 2 }, { kind: "tick", mark: 8, done: true }]);
+    expect(cellsOf("| [[X|y]] | 2 |")).toEqual(["[[X|y]]", "2"]);
   });
-  test("words, links and addresses in a line", () => {
-    expect(inline("**Pin** the *knight*, see [here](https://a.org/x_(y)) or https://b.org/z.").map((x) => [x.kind, x.text])).toEqual([
-      ["bold", "Pin"], ["text", " the "], ["italic", "knight"], ["text", ", see "], ["url", "here"], ["text", " or "], ["url", "https://b.org/z"], ["text", "."]]);
-    expect(inline("[x](javascript:alert(1))")).toEqual([{ kind: "text", text: "[x](javascript:alert(1))" }]);
+  test("words, links and addresses in a line, and what each covers", () => {
+    const line = "**Pin** the *knight*, see [here](https://a.org/x_(y)) or https://b.org/z. [[A b|c]] [[D]]";
+    expect(inline(line).filter((x) => x.kind !== "text").map((x) => [x.kind, x.text, line.slice(x.from, x.to)])).toEqual([
+      ["bold", "Pin", "**Pin**"], ["italic", "knight", "*knight*"], ["url", "here", "[here](https://a.org/x_(y))"], ["url", "https://b.org/z", "https://b.org/z"], ["page", "c", "[[A b|c]]"], ["page", "D", "[[D]]"]]);
+    for (const x of inline(line)) expect(line.slice(x.a, x.b)).toBe(x.text);
+    expect(inline("[x](javascript:alert(1))")).toMatchObject([{ kind: "text", text: "[x](javascript:alert(1))" }]);
   });
-  test("a tick box is ticked on its own line and counted", () => {
-    const text = "- [ ] one\ntext\n- [x] two";
-    expect(ticksIn(text)).toEqual({ done: 1, of: 2 });
-    expect(toggleTick(text, 0)).toBe("- [x] one\ntext\n- [x] two");
-    expect(toggleTick(text, 2)).toBe("- [ ] one\ntext\n- [ ] two");
-    expect(toggleTick(text, 1)).toBe(text);
-    expect(toggleTick(text, 9)).toBe(text);
+  test("a picture is known by its ID and size", () => {
+    const id = "0190aaaa-bbbb-7ccc-8ddd-eeeeffff0000";
+    expect(inline(`See ![small](picture:${id})`)[1]).toMatchObject({ kind: "picture", id, size: "small" });
+    expect(inline(`![](picture:${id})`)[0]).toMatchObject({ size: "large" });
+    expect(inline("![x](https://example.com/a.png)").map((x) => x.kind)).toEqual(["text", "url"]);
+  });
+  test("tick boxes with words are counted", () => expect(ticksIn("- [ ] one\ntext\n- [x] two\n- [ ] ")).toEqual({ done: 1, of: 2 }));
+  test("Enter carries a list on, and ends it on an empty item", () => {
+    expect(["- a", "9. b", "- [x] c", "> d", "- ", "1. e4 e5", "plain"].map(nextMark)).toEqual(["- ", "10. ", "- [ ] ", "> ", "", null, null]);
   });
 });
 

@@ -24,17 +24,18 @@ test("pages are written freely, linked to each other and kept", async ({ page })
   await nb(page).getByRole("button", { name: "New page “Two kn”" }).waitFor();
   await text(page).pressSequentially("ights");
   await text(page).press("Enter");
-  await expect(text(page)).toHaveValue(/Next: \[\[Two knights\]\]$/);
-  await nb(page).getByRole("button", { name: "Done writing" }).click();
-  await expect(nb(page).getByRole("heading", { name: "Main idea" })).toBeVisible();
+  await expect(text(page)).toContainText("Next: [[Two knights]]");
+  // Away from the caret, only the words show.
+  await nb(page).getByLabel("Title").click();
+  await expect(text(page).locator(".nb-h2")).toHaveText("Main idea");
   await expect(nb(page).getByText("1. e4 e5 2. Nf3 Nc6 3. Bc4")).toBeVisible();
   // The link makes its page, in the same section, and the new page knows who links to it.
-  await nb(page).getByRole("link", { name: "Two knights" }).click();
+  await text(page).getByRole("link", { name: "Two knights" }).click();
   await expect(nb(page).getByLabel("Title")).toHaveValue("Two knights");
   await expect(nb(page).getByLabel("Section")).toHaveValue(/.+/);
   await text(page).fill("Black hits e4.");
   await nb(page).getByLabel("Title").fill("Two Knights Defence");
-  await nb(page).getByRole("button", { name: "Done writing" }).click();
+  await text(page).click();
   await expect(page.getByText("✓ Saved")).toBeVisible();
   // Renaming it moved the link.
   await expect(page.getByRole("region", { name: "Linked from" }).getByText("Italian Game")).toBeVisible();
@@ -127,7 +128,7 @@ test("one press adds the chess roadmap, and it doesn't come twice", async ({ pag
   await nb(page).getByRole("link", { name: "Opening Repertoire" }).first().click();
   await shot(page, "roadmap-repertoire");
   await nb(page).locator(".nb-table a").first().click();
-  await expect(nb(page).getByRole("link", { name: "Open the position" }).first()).toHaveAttribute("href", /analysis\/standard\/.+_[wb]_.+_\d+_\d+$/);
+  await expect(nb(page).getByRole("link", { name: /^Open the position/ }).first()).toHaveAttribute("href", /analysis\/standard\/.+_[wb]_.+_\d+_\d+$/);
   await shot(page, "roadmap-opening");
 });
 
@@ -149,9 +150,93 @@ test("every skill has a notebook of its own, and Philosophy is a skill like the 
   await expect(nb(page).locator(".nb-sections strong")).toHaveText(["Roadmap", "Stories", "Answers and talks", "Practice"]);
   await page.goto("/#/skills?skill=speaking");
   await page.getByRole("region", { name: "Notebook" }).getByRole("link", { name: "Open the roadmap" }).click();
-  await expect(nb(page).getByRole("heading", { name: "The five stages" })).toBeVisible();
+  await expect(nb(page).getByText("The five stages", { exact: true }).first()).toBeVisible();
   await page.goto("/#/skills?skill=speaking");
   await shot(page, "speaking-notebook");
   await page.goto("/#/skills");
   await shot(page, "home-five");
+});
+
+/** A small drawn picture, as if copied to the clipboard. */
+const drop = (page: Page, how: "paste" | "drop") => text(page).evaluate(async (el, kind) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 600; canvas.height = 400;
+  const pen = canvas.getContext("2d")!;
+  pen.fillStyle = "#7c4dff"; pen.fillRect(0, 0, 600, 400);
+  const blob = await new Promise<Blob>((done) => canvas.toBlob((b) => done(b!), "image/png"));
+  const data = new DataTransfer();
+  data.items.add(new File([blob], "image.png", { type: "image/png" }));
+  const { left, top } = el.getBoundingClientRect();
+  el.dispatchEvent(kind === "paste" ? new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }) : new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true, clientX: left + 20, clientY: top + 20 }));
+}, how);
+const pictures = (page: Page) => text(page).getByRole("button", { name: "Open picture" });
+
+test("a page is typed on where it is read, and the marks show only at the caret", async ({ page }) => {
+  await go(page, "&view=notes&page=new");
+  await nb(page).getByLabel("Title").fill("Plans");
+  await nb(page).getByLabel("Title").press("Enter");
+  // Typed one key at a time, as Dan would.
+  await page.keyboard.type("# Pawn breaks\n- Push **c5** early\nThen castle\n\n[ ] not a box\n> Slow down\n\nDone");
+  await expect(text(page).locator(".nb-item")).toHaveCount(2);
+  await expect(text(page).locator(".nb-item").first()).toHaveText("•Push c5 early");
+  await expect(text(page).locator(".nb-h1")).toHaveText("Pawn breaks");
+  await expect(text(page).locator(".nb-quote")).toHaveText("Slow down");
+  await text(page).locator("strong").click();
+  await expect(text(page).locator(".nb-item").first()).toHaveText("•Push **c5** early");
+  await nb(page).getByRole("button", { name: "Tick box" }).click();
+  await expect(text(page).getByRole("checkbox")).toHaveCount(1);
+  await text(page).getByRole("checkbox").check();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(text(page).getByRole("checkbox")).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Edit page" })).toHaveCount(0);
+  await expect(page.getByText("✓ Saved")).toBeVisible();
+  await page.reload();
+  await expect(text(page).getByRole("checkbox", { name: "Push c5 early" })).toBeVisible();
+  // Opening a page doesn't bring up the keyboard.
+  await expect(text(page)).not.toBeFocused();
+});
+
+test("pictures paste, drop, resize and delete, and reach another device", async ({ page, browser }) => {
+  const pair = async (p: Page) => { await p.goto("/#/device"); await p.getByLabel("Passphrase").fill("e2e-pass"); await p.getByRole("button", { name: "Pair" }).click(); await expect(p.getByRole("heading", { name: "Pair this device" })).toBeHidden(); };
+  await pair(page);
+  await go(page, "&view=notes&page=new");
+  await nb(page).getByLabel("Title").fill("Board shots");
+  await text(page).click();
+  await page.keyboard.type("Before");
+  await drop(page, "paste");
+  await expect(pictures(page)).toHaveCount(1);
+  await page.keyboard.type("After");
+  await expect(pictures(page).locator("img")).toHaveJSProperty("naturalWidth", 600);
+  await drop(page, "drop");
+  await expect(pictures(page)).toHaveCount(2);
+  await pictures(page).last().click();
+  await dialog(page).getByRole("button", { name: "Small" }).click();
+  await shot(page, "nb-picture-open");
+  await dialog(page).getByRole("button", { name: "Close" }).click();
+  await expect(pictures(page).last()).toHaveAttribute("data-size", "small");
+  await expect(page.getByText("✓ Saved")).toBeVisible();
+  await shot(page, "nb-pictures");
+  await page.reload();
+  await expect(pictures(page)).toHaveCount(2);
+  await expect(pictures(page).first().locator("small")).toHaveText("", { timeout: 15_000 });
+  const url = page.url();
+  // Another device, which has never seen the picture.
+  const context = await browser.newContext(), other = await context.newPage();
+  await pair(other);
+  await other.goto(url);
+  await expect(pictures(other).first().locator("img")).toHaveJSProperty("naturalWidth", 600, { timeout: 15_000 });
+  await context.close();
+  await pictures(page).first().click();
+  await dialog(page).getByRole("button", { name: "Delete picture" }).click();
+  await expect(pictures(page)).toHaveCount(1);
+});
+
+test("a link to a position shows its board, and pressing a picture button adds a file", async ({ page }) => {
+  await go(page, "&view=notes&page=new");
+  await nb(page).getByLabel("Title").fill("Lucena");
+  await text(page).fill("Learn this.\n[Build the bridge](https://lichess.org/analysis/standard/1K1k4/1P6/8/8/8/8/r7/2R5_w_-_-_0_1)\n");
+  await expect(text(page).getByRole("img", { name: /Build the bridge\. White to move/ })).toBeVisible();
+  await nb(page).getByLabel("Pictures to add").setInputFiles([{ name: "words.txt", mimeType: "text/plain", buffer: Buffer.from("no") }]);
+  await expect(page.getByText("could not be opened as a picture")).toBeVisible();
+  await shot(page, "nb-board");
 });

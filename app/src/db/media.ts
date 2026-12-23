@@ -1,7 +1,8 @@
 /**
- * Piano takes and project photos (D-082). They stay on this device: too big
- * to sync for free, and nobody else's business. They have a database of their
- * own, so nothing about them can disturb the records in ./db.ts.
+ * Piano takes and project photos (D-082) stay on this device. Pictures in
+ * notebook pages (D-088) are copied to Dan's other devices by ./pictures.ts.
+ * They have a database of their own, so nothing about them can disturb the
+ * records in ./db.ts.
  */
 import Dexie, { type EntityTable } from "dexie";
 import { newId } from "../../../shared/src/ids";
@@ -9,9 +10,12 @@ import { newId } from "../../../shared/src/ids";
 interface Media { id: string; /** The piece or project it belongs to. */ owner: string; at: number; blob: Blob }
 export interface Take extends Media { kind: "take"; bars: [number, number]; bpm: number | null; seconds: number; /** Loudness from 0 to 1, for drawing the sound. */ peaks: number[] }
 export interface Photo extends Media { kind: "photo" }
+/** `sent` is 1 once the server has it. */
+export interface Picture { id: string; at: number; blob: Blob; sent: 0 | 1 }
 
-export const media = new Dexie("entelechy-media") as Dexie & { items: EntityTable<Take | Photo, "id"> };
+export const media = new Dexie("entelechy-media") as Dexie & { items: EntityTable<Take | Photo, "id">; pictures: EntityTable<Picture, "id"> };
 media.version(1).stores({ items: "id, owner" });
+media.version(2).stores({ items: "id, owner", pictures: "id, sent" });
 
 export const PEAKS = 56;
 /** How loud each slice of a recording is, against its loudest. */

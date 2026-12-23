@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { blocks, START_SECTIONS, linksIn, nameKey, ticksIn, type Inline } from "../../shared/src/notebook";
+import { cellsOf, inline, linesOf, START_SECTIONS, linksIn, nameKey, ticksIn } from "../../shared/src/notebook";
 import { SKILLS } from "../../shared/src/skills";
 import { ROADMAPS } from "../src/roadmaps";
 
@@ -21,13 +21,10 @@ test("every page has one of the notebook's sections, and every link leads to a p
 test("nothing is left as raw marks, and addresses holding a board position stay whole", async () => {
   const { PAGES: ROADMAP } = await ROADMAPS[skill]!.load();
   const urls: string[] = [];
-  const see = (list: Inline[], title: string) => { for (const x of list) { if (x.kind === "url") urls.push(x.to); else if (x.kind === "text") expect(x.text, title).not.toMatch(/\*\*|\[\[|\]\(|^\||^#/); } };
-  for (const p of ROADMAP) for (const b of blocks(p.text)) {
-    if (b.kind === "heading") see(b.inline, p.title);
-    else if (b.kind === "para" || b.kind === "quote") b.lines.forEach((l) => see(l, p.title));
-    else if (b.kind === "list") b.items.forEach((l) => see(l, p.title));
-    else if (b.kind === "ticks") b.items.forEach((l) => see(l.inline, p.title));
-    else if (b.kind === "table") [b.head, ...b.rows].forEach((r) => r.forEach((c) => see(c, p.title)));
+  const see = (words: string, title: string) => { for (const x of inline(words)) { if (x.kind === "url") urls.push(x.dest); else if (x.kind === "text") expect(x.text, title).not.toMatch(/\*\*|\[\[|\]\(|^\||^#/); } };
+  for (const p of ROADMAP) {
+    const text = p.text.split("\n");
+    linesOf(text).forEach(({ kind, mark }, i) => (kind === "table" ? cellsOf(text[i]!) : [text[i]!.slice(mark)]).forEach((words) => see(words, p.title)));
   }
   const boards = urls.filter((u) => u.includes("/analysis/"));
   expect(boards.length > 20).toBe(skill === "chess");
