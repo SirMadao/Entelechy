@@ -8,10 +8,12 @@ import { addEvent, beginConnect, configured, deleteBlockEvent, deleteEvent, disc
 import { dropHealthKey, healthStatus, makeHealthKey, receiveHealth } from "./health";
 import { mirrorBlocks, mirrorQuietly, touchesCalendar } from "./mirror";
 import { command, commandStream, mapping, NexusError, nexusStatus, schedule, summary } from "./nexus";
+import { readPicture, savePicture } from "./pictures";
 import { linkSheet, sheetStatus, sheetTable, syncSheet, syncSheetQuietly, touchesSheet, unlinkSheet } from "./sheet";
 import { pull, push } from "./sync";
 import { addDays, londonInstant } from "../../shared/src/chronos";
 import { dayKey } from "../../shared/src/day";
+import { isPictureId } from "../../shared/src/pictures";
 import { CALENDAR_DAYS } from "../../shared/src/nexus/context";
 
 export interface Env {
@@ -92,6 +94,11 @@ export async function handleApi(request: Request, env: Env, now = Date.now(), f:
     // An open device pulls every minute, which is when the revision Sheet is checked for changes (D-064).
     later(syncSheetQuietly(env, now, f));
     return json(await pull(env.DB, Number(url.searchParams.get("after") ?? 0), Number(url.searchParams.get("limit") ?? 500)));
+  }
+  const picture = path.match(/^\/api\/pictures\/([0-9a-f-]{36})$/)?.[1]; // D-088
+  if (picture && isPictureId(picture)) {
+    if (method === "PUT") { const { status, error } = await savePicture(env.DB, picture, request, now); return json(error ? { error } : { ok: true }, status); }
+    if (method === "GET") { const data = await readPicture(env.DB, picture); return data ? json({ data }) : json({ error: "no such picture" }, 404); }
   }
   if (path === "/api/alerts/key" && method === "GET") return json({ key: await publicKey(env.DB) });
   if (path === "/api/alerts" && method === "PUT") {
