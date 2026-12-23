@@ -29,10 +29,10 @@
 .ath-player progress::-moz-progress-bar {background:var(--accent)}
 @keyframes digit-in {from {opacity:.45; transform:translateY(-.12em)}}
 @keyframes guide-turn {to {transform:rotate(-360deg)}}
-@keyframes pose-highlight {50% {stroke:#acfaff}}
+@keyframes pose-highlight {50% {opacity:.7}}
 :where(:root:not([data-motion="reduced"])) .stretch-dial .ath-number b {animation:digit-in 180ms ease-out}
 :where(:root:not([data-motion="reduced"])) .dial-ring {animation:guide-turn 30s linear infinite; transform-origin:0 0}
-:where(:root:not([data-motion="reduced"])) .pose-hold {animation:pose-highlight 4s ease-in-out infinite}
+:where(:root:not([data-motion="reduced"])) .pose-hold {animation:pose-highlight var(--enter) ease-out}
 :where(:root:not([data-motion="reduced"])) [data-paused=true] :is(.dial-ring,.pose-hold) {animation-play-state:paused}
 @media(max-width:740px){
   .stretch-stage .pose {padding:5px}
