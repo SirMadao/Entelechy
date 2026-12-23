@@ -50,6 +50,18 @@ Consequences: what this commits us to.
 
 ---
 
+## D-088: Notebook pages are edited where they are read, and hold pictures
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("let me edit pages without like clicking edit like in obsidian let me also like be able to paste images", "for all like skills", "maybe u should add images aswelll in the roadmap")
+Decision:
+1. **No Edit button.** Click anywhere on a page in any skill's notebook and type. Formatting stays visible, and a mark such as `**` shows only while the caret is in it. Pages are still plain Markdown, so nothing Dan wrote changes.
+2. **The editor is CodeMirror 6** (MIT, the one Obsidian uses). It is a library inside React, not a new framework, and loads only when a page is opened (95 KB compressed).
+3. **Pictures are pasted, dropped or chosen from a file.** Each is shrunk to about 1 MB at most, saved on the device first, then copied to the server's own D1 table for Dan's other devices. Only paired devices can fetch them. They are included in the export file. Practice photos and recordings still stay on their device.
+4. **A link to a position on Lichess's analysis board draws that board** on the page, so the chess roadmap has pictures without any files.
+
+Options considered: a text box beside a preview (still two views); an editor written here (typing on phones is hard to get right); a rich-text editor such as TipTap (it stores its own format, so pages would stop being plain text). For pictures: keeping them on one device (Dan uses a PC and an iPhone); Cloudflare R2 (a new service that needs Dan to turn it on).
+What would make this wrong: D1's free database stops at 500 MB ([limits](https://developers.cloudflare.com/d1/platform/limits/), read 23 December 2026). Pictures stop at 300 MB, roughly 600 or more, so records always have room. Past that, R2 is the next step.
+Consequences: a deleted picture leaves the page but stays on the server, as records do. Tables are edited as text with `|` between cells.
+
 ## D-087: Every skill has a notebook, and Philosophy is the fifth skill
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("research … and build a public speaking roadmap", "I also want you to build a philosopgy roadmap aswell in skills im interested in it")
 Decision:

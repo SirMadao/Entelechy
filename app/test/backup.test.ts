@@ -40,7 +40,7 @@ describe("export and restore", () => {
     expect(file.counts).toEqual({ "timer.event": 20, "timer.trim": 1, "timer.confirm": 1 });
 
     const empty = fresh();
-    expect(await restore(empty, file)).toEqual({ ok: true, added: 22, alreadyHad: 0, counts: file.counts });
+    expect(await restore(empty, file)).toEqual({ ok: true, pictures: [], added: 22, alreadyHad: 0, counts: file.counts });
     const before = await loadSessions(original);
     const after = await loadSessions(empty);
     expect(after.sessions.map((s) => s.id)).toEqual(before.sessions.map((s) => s.id));
@@ -87,5 +87,17 @@ describe("export and restore", () => {
     await original.outbox.clear();
     await restore(original, file);
     expect(await original.outbox.count()).toBe(file.records.length);
+  });
+});
+
+describe("pictures in a backup", () => {
+  const picture = { id: "0190aaaa-bbbb-7ccc-8ddd-eeeeffff0000", data: "data:image/png;base64,iVBORw0KGgo=" };
+  it("travel with the records, and a damaged one refuses the file", async () => {
+    const original = fresh();
+    await someHistory(original);
+    const file = JSON.parse(JSON.stringify(await exportAll(original, T0, [picture])));
+    expect(await restore(fresh(), file)).toMatchObject({ ok: true, pictures: [picture] });
+    expect(await restore(fresh(), { ...file, pictures: [{ ...picture, data: "data:text/html;base64,AAAA" }] })).toMatchObject({ ok: false });
+    expect(await restore(fresh(), { ...file, pictures: undefined })).toMatchObject({ ok: true, pictures: [] });
   });
 });

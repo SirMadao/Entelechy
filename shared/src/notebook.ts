@@ -4,6 +4,7 @@
  * links them together. A link is found by its name, so it can be written
  * before its page exists.
  */
+import { PICTURE_SIZES, type PictureSize } from "./pictures";
 import type { Skill } from "./skills";
 
 export const MAX_SECTION = 60;
@@ -64,83 +65,81 @@ export function searchPages(pages: readonly Page[], query: string): Page[] {
 
 /* ---------- Reading a page: a small, safe part of Markdown ---------- */
 
-export type Inline = { kind: "text" | "bold" | "italic"; text: string } | { kind: "page" | "url"; to: string; text: string };
-export type Block =
-  | { kind: "heading"; level: 1 | 2 | 3; inline: Inline[] }
-  | { kind: "para" | "quote"; lines: Inline[][] }
-  | { kind: "list"; ordered: boolean; start: number; items: Inline[][] }
-  /** `line` is the tick box's line in the text, for ticking it. */
-  | { kind: "ticks"; items: { line: number; done: boolean; inline: Inline[] }[] }
-  | { kind: "table"; head: Inline[][]; rows: Inline[][][] }
-  | { kind: "rule" | "progress" };
+/** A stretch of a line. `from` to `to` is all of it as typed; `a` to `b` is the part that shows. */
+export type Inline = { from: number; to: number; a: number; b: number; text: string } & ({ kind: "text" | "bold" | "italic" } | { kind: "page" | "url"; dest: string } | { kind: "picture"; id: string; size: PictureSize });
 
-const INLINE = /\[\[([^[\]\n|]+)(?:\|([^[\]\n]+))?\]\]|\[([^[\]\n]+)\]\((https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)|\*\*(\S(?:[^\n]*?\S)?)\*\*|\*([^\s*](?:[^*\n]*[^\s*])?)\*|(https?:\/\/[^\s<>]*[^\s<>.,;:!?)\]'"])/g;
+const INLINE = /\[\[([^[\]\n|]+)(?:\|([^[\]\n]+))?\]\]|\[([^[\]\n]+)\]\((https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)|\*\*(\S(?:[^\n]*?\S)?)\*\*|\*([^\s*](?:[^*\n]*[^\s*])?)\*|(https?:\/\/[^\s<>]*[^\s<>.,;:!?)\]'"])|!\[([^[\]\n]*)\]\(picture:([0-9a-f-]{36})\)/g;
 export function inline(line: string): Inline[] {
   const out: Inline[] = [];
   let at = 0;
+  const plain = (to: number) => { if (to > at) out.push({ kind: "text", from: at, to, a: at, b: to, text: line.slice(at, to) }); };
   for (const m of line.matchAll(INLINE)) {
-    if (m.index > at) out.push({ kind: "text", text: line.slice(at, m.index) });
-    if (m[1] !== undefined) out.push({ kind: "page", to: m[1].trim(), text: (m[2] ?? m[1]).trim() });
-    else if (m[4] !== undefined) out.push({ kind: "url", to: m[4], text: m[3]! });
-    else if (m[5] !== undefined) out.push({ kind: "bold", text: m[5] });
-    else if (m[6] !== undefined) out.push({ kind: "italic", text: m[6] });
-    else out.push({ kind: "url", to: m[7]!, text: m[7]! });
-    at = m.index + m[0].length;
+    const from = m.index, to = from + m[0].length;
+    plain(from);
+    const shows = (before: number, after: number) => ({ from, to, a: from + before, b: to - after, text: line.slice(from + before, to - after) });
+    if (m[1] !== undefined) out.push({ kind: "page", dest: m[1].trim(), ...shows(m[2] === undefined ? 2 : m[1].length + 3, 2) });
+    else if (m[4] !== undefined) out.push({ kind: "url", dest: m[4], ...shows(1, m[4].length + 3) });
+    else if (m[5] !== undefined) out.push({ kind: "bold", ...shows(2, 2) });
+    else if (m[6] !== undefined) out.push({ kind: "italic", ...shows(1, 1) });
+    else if (m[7] !== undefined) out.push({ kind: "url", dest: m[7], ...shows(0, 0) });
+    else out.push({ kind: "picture", id: m[9]!, size: PICTURE_SIZES.find((s) => s === m[8]!.trim().toLowerCase()) ?? "large", ...shows(0, 0) });
+    at = to;
   }
-  if (at < line.length) out.push({ kind: "text", text: line.slice(at) });
+  plain(line.length);
   return out;
 }
 
-const TICK = /^(\s*[-*]\s+\[)([ xX])(\]\s+)(\S.*)$/;
+export type LineKind = "blank" | "text" | "heading" | "quote" | "bullet" | "number" | "tick" | "rule" | "progress" | "table";
+/** What a line is. Its first `mark` characters say so, and the rest is its words. */
+export interface Line { kind: LineKind; mark: number; /** For a heading. */ level?: number; /** For a tick box. */ done?: boolean; /** For a table's first line. */ head?: boolean }
+
 const MOVE = /^\d+\.(\.\.)?\s*(O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8])/;
 const DIVIDER = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
-/** A table row's cells. The | inside [[Page|words]] is part of the link. */
-const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").replace(/\[\[[^\]]*\]\]/g, (l) => l.replace("|", "\0")).split("|").map((c) => inline(c.replace("\0", "|").trim()));
 
-/** Turns a page into what is drawn. Chess moves such as "1. e4 e5" can start a line and stay as typed, not a numbered list. */
-export function blocks(text: string): Block[] {
-  const out: Block[] = [];
-  const lines = text.replace(/\r/g, "").split("\n");
-  /** The block a line may carry on: none after an empty line. */
-  let open: Block | undefined;
-  const add = (b: Block) => { out.push(b); open = b; };
+/** One line by itself. Chess moves such as "1. e4 e5" can start a line and stay as typed, not a numbered list. */
+export function lineOf(line: string): Line {
+  const t = line.trim();
+  let m: RegExpExecArray | null;
+  if (!t) return { kind: "blank", mark: 0 };
+  if ((m = /^\s*(#{1,3})\s+(?=\S)/.exec(line))) return { kind: "heading", mark: m[0].length, level: m[1]!.length };
+  if (t === "{progress}") return { kind: "progress", mark: 0 };
+  if (/^(-{3,}|\*{3,})$/.test(t)) return { kind: "rule", mark: 0 };
+  if ((m = /^\s*[-*]\s+\[([ xX])\]\s+/.exec(line))) return { kind: "tick", mark: m[0].length, done: m[1] !== " " };
+  if ((m = /^\s*[-*•]\s+/.exec(line))) return { kind: "bullet", mark: m[0].length };
+  if (!MOVE.test(t) && (m = /^\s*\d{1,3}[.)]\s+/.exec(line))) return { kind: "number", mark: m[0].length };
+  if ((m = /^\s*>\s?/.exec(line))) return { kind: "quote", mark: m[0].length };
+  return { kind: "text", mark: 0 };
+}
+/** Every line of a page. A table is the one thing that takes more than a line to know. */
+export function linesOf(lines: readonly string[]): Line[] {
+  const out: Line[] = [];
+  const row = (i: number) => !!lines[i]?.trim().startsWith("|");
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!, t = line.trim(), last = out.at(-1);
-    let m: RegExpExecArray | null;
-    if (!t) open = undefined;
-    else if (/^[-*•]$/.test(t)) open = undefined; // an empty list item, waiting to be written
-    else if ((m = /^(#{1,3})\s+(.+)$/.exec(t))) add({ kind: "heading", level: m[1]!.length as 1 | 2 | 3, inline: inline(m[2]!) });
-    else if (t === "{progress}") add({ kind: "progress" });
-    else if (t.startsWith("|") && DIVIDER.test(lines[i + 1]?.trim() ?? "")) {
-      const table: Block = { kind: "table", head: cells(t), rows: [] };
-      for (i += 2; lines[i]?.trim().startsWith("|"); i++) table.rows.push(cells(lines[i]!));
+    if (row(i) && DIVIDER.test(lines[i + 1]?.trim() ?? "")) {
+      out.push({ kind: "table", mark: 0, head: true }, { kind: "table", mark: 0 });
+      for (i += 2; row(i); i++) out.push({ kind: "table", mark: 0 });
       i--;
-      add(table);
-    }
-    else if (/^(-{3,}|\*{3,})$/.test(t)) add({ kind: "rule" });
-    else if ((m = TICK.exec(line))) {
-      const item = { line: i, done: m[2] !== " ", inline: inline(m[4]!) };
-      if (last?.kind === "ticks") last.items.push(item); else add({ kind: "ticks", items: [item] });
-    }
-    else if ((m = /^[-*•]\s+(.+)$/.exec(t))) { if (last?.kind === "list" && !last.ordered) last.items.push(inline(m[1]!)); else add({ kind: "list", ordered: false, start: 1, items: [inline(m[1]!)] }); }
-    else if (!MOVE.test(t) && (m = /^(\d{1,3})[.)]\s+(.+)$/.exec(t))) { if (last?.kind === "list" && last.ordered) last.items.push(inline(m[2]!)); else add({ kind: "list", ordered: true, start: Number(m[1]), items: [inline(m[2]!)] }); }
-    else {
-      const kind = t.startsWith(">") ? "quote" : "para", words = inline(kind === "quote" ? t.replace(/^>\s?/, "") : t);
-      if (open?.kind === kind) open.lines.push(words); else add({ kind, lines: [words] });
-    }
+    } else out.push(lineOf(lines[i]!));
   }
   return out;
 }
+/** A table row's cells. The | inside [[Page|words]] is part of the link. */
+export const cellsOf = (line: string): string[] => line.trim().replace(/^\||\|$/g, "").replace(/\[\[[^\]]*\]\]/g, (l) => l.replace("|", "\0")).split("|").map((c) => c.replace("\0", "|").trim());
 
-/** Ticks or clears the tick box on one line. Returns the text unchanged if there is none there. */
-export function toggleTick(text: string, line: number): string {
-  const lines = text.split("\n");
-  lines[line] = (lines[line] ?? "").replace(TICK, (_, a: string, mark: string, b: string, rest: string) => a + (mark === " " ? "x" : " ") + b + rest);
-  return line < text.split("\n").length ? lines.join("\n") : text;
-}
+const TICK = /^(\s*[-*]\s+\[)([ xX])\]\s+\S/;
 export function ticksIn(text: string): { done: number; of: number } {
   const marks = text.split("\n").map((l) => TICK.exec(l)?.[2]).filter((m) => m !== undefined);
   return { done: marks.filter((m) => m !== " ").length, of: marks.length };
+}
+
+/** What Enter does at the end of a list item, a tick box or a highlight: the mark the next line starts with, "" to end the list, or null for a plain new line. */
+export function nextMark(line: string): string | null {
+  const { kind, mark } = lineOf(line);
+  if (kind !== "bullet" && kind !== "number" && kind !== "tick" && kind !== "quote") return null;
+  if (!line.slice(mark).trim()) return "";
+  const start = line.slice(0, mark);
+  if (kind === "tick") return start.replace(/\[.\]/, "[ ]");
+  return kind === "number" ? start.replace(/\d+/, (n) => String(Number(n) + 1)) : start;
 }
 
 /** A Markdown file as a page: its name is the title, and "section:" between --- lines at the top says where it goes. */
