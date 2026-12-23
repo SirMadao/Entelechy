@@ -49,15 +49,42 @@
 .athena .now-reading .muted { margin-top: 6px; }
 .now-reading .acts { margin-top: 22px; }
 .athena .lib-hero .start { padding: 28px; }
-.star-map { position: relative; margin: 0; padding: 20px 20px 14px; color: var(--accent); background: radial-gradient(circle at 50% 46%, #0f405a66, transparent 66%); }
-.star-map svg { display: block; width: 100%; }
-.star-map figcaption { margin-top: 10px; min-height: 22px; text-align: center; font: 14px/22px var(--font-mono); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.map-frame { fill: none; stroke: currentColor; stroke-width: 1; opacity: .3; }
-.map-owl { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
-.map-line { stroke: var(--xp); stroke-width: 1; opacity: .45; } .map-tie { stroke: var(--accent); stroke-width: .8; opacity: .3; }
-.map-book { color: var(--tint); } .map-book .core { fill: var(--tint); } .map-book .halo { fill: var(--tint); opacity: .18; } .map-book[data-done] .core { fill: #07121f; stroke: var(--tint); stroke-width: 2; }
-.map-dot circle { fill: var(--kind); } .star-map .hit { fill: transparent; }
-.star-map a:hover .halo { opacity: .5; } .star-map .map-dot:hover circle:last-child { fill: #fff; }
+.star-map { position: relative; margin: 0; padding: 20px 20px 14px; color: var(--accent); background: radial-gradient(circle at 50% 44%, #15507055, #2c1f5a30 42%, transparent 68%); }
+.map-sky { position: relative; aspect-ratio: 1; } .map-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } .map-dust svg { display: block; width: 100%; height: 100%; }
+.map-stars a, .map-heart g { pointer-events: auto; } .map-heart g { cursor: pointer; }
+.star-map figcaption { margin-top: 12px; min-height: 46px; text-align: center; font: 14px/22px var(--font-mono); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .star-map small { display: block; font: 13px/22px var(--font-body); color: var(--text-muted); }
+.map-dust path { fill: none; stroke-linecap: round; } .map-dust g path { stroke: #8fe6ff; stroke-width: 1.3; opacity: .55; } .map-dust g path:nth-child(2) { stroke: #b9adff; stroke-width: 1.8; opacity: .7; } .map-dust g path:nth-child(3) { stroke: #fff; stroke-width: 2.3; opacity: .85; }
+.map-dust .arm { stroke: url(#map-arm); opacity: .035; } .star-map .map-dust stop { stop-color: #7a86ff; }
+.map-frame { fill: none; stroke: currentColor; stroke-width: 1; } .map-frame > * { opacity: .32; } .map-frame .map-arc { opacity: .9; stroke-width: 2; }
+.map-heart stop { stop-color: var(--accent); } .map-disc { fill: #07121fd9; stroke: var(--accent); stroke-opacity: .5; } .map-owl { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.map-place { fill: none; stroke: var(--accent); opacity: .6; } .map-place circle { stroke-dasharray: 2 2.4; }
+.map-line { stroke: var(--xp); stroke-width: 1; stroke-dasharray: 3 4; opacity: .5; } .map-tie { stroke: var(--tint); stroke-width: .8; opacity: .4; }
+.map-trail { fill: none; stroke: var(--tint); opacity: .22; } .map-trail.near { stroke-width: 1.6; stroke-linecap: round; opacity: .55; }
+.star-map stop { stop-color: var(--tint); } .star-map .map-heart stop { stop-color: var(--accent); }
+.map-book .glint { fill: color-mix(in srgb, var(--tint) 60%, #fff); } .map-book .core { fill: #fff; } .map-book[data-done] .core { fill: #07121f; stroke: #fff; stroke-width: 1.6; } .map-book .reticle, .map-book .ripple { fill: none; stroke: #fff; stroke-width: 1.4; opacity: 0; } .map-book .reticle { stroke-dasharray: 1 1; }
+.map-dot .core { fill: color-mix(in srgb, var(--kind) 75%, #fff); } .map-dot .glow { fill: var(--kind); opacity: .24; } .star-map .hit { fill: transparent; }
+.map-system:hover :is(.map-tie, .map-trail) { opacity: .95; } .map-book:hover .reticle { opacity: .9; } .map-dot:hover .glow { opacity: .7; }
+/* The map sweeps into place, then rests. Each layer turns as one, so the graphics card does the work. */
+:root:not([data-motion=reduced]) {
+  & .map-stars { animation: map-orbit 2s calc(var(--gate) + 100ms) cubic-bezier(.12, .8, .2, 1) backwards; }
+  & .map-dust svg { animation: map-spiral 4.5s var(--gate) cubic-bezier(.08, .7, .12, 1) backwards; }
+  & .map-frame { animation: map-unwind 3s var(--gate) cubic-bezier(.1, .75, .15, 1) backwards; }
+  & .map-heart { animation: map-wake 700ms var(--gate) var(--servo) backwards; }
+  & .map-layer { transition: translate 500ms var(--glide); }
+  & .map-book :is(.halo, .glint, .reticle), & .map-dot :is(.glow, .core) { transform-box: fill-box; transform-origin: center; transition: transform 260ms var(--servo), opacity 200ms; } & .map-book .reticle { transform: scale(1.7) rotate(-45deg); }
+  & .map-book:hover .halo { transform: scale(1.4); } & .map-book:hover .glint { transform: scale(1.45) rotate(90deg); } & .map-book:hover .reticle { transform: none; } & .map-dot:hover :is(.glow, .core) { transform: scale(1.6); }
+  & .star-map [data-new] { transform-box: fill-box; transform-origin: center; animation: map-fly 1.1s var(--fly) cubic-bezier(.2, .7, .2, 1) backwards; }
+  & .map-book .ripple { transform-box: fill-box; transform-origin: center; animation: map-ripple 900ms calc(var(--fly) + 850ms) ease-out backwards; }
+}
+.map-dust { translate: calc(var(--lean-x, 0) * -10px) calc(var(--lean-y, 0) * -10px); } .map-stars { translate: calc(var(--lean-x, 0) * 10px) calc(var(--lean-y, 0) * 10px); } .map-heart { translate: calc(var(--lean-x, 0) * 18px) calc(var(--lean-y, 0) * 18px); }
+@media (hover: hover) { :root:not([data-motion=reduced], [data-lite]) .star-map .map-dust { animation: map-drift 120s linear infinite paused; } :root:not([data-motion=reduced], [data-lite]) .star-map:hover .map-dust { animation-play-state: running; } }
+@keyframes map-orbit { from { transform: rotate(-150deg) scale(.35); opacity: 0; } 35% { opacity: 1; } }
+@keyframes map-spiral { from { transform: rotate(-260deg) scale(.5); opacity: 0; } 30% { opacity: 1; } }
+@keyframes map-unwind { from { transform: rotate(120deg) scale(1.12); opacity: 0; } 30% { opacity: 1; } }
+@keyframes map-wake { from { transform: scale(.4); opacity: 0; } }
+@keyframes map-drift { to { transform: rotate(360deg); } }
+@keyframes map-fly { from { transform: translate(190px, -210px) scale(3); opacity: 0; } 25% { opacity: 1; } }
+@keyframes map-ripple { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 /* One bar per chapter read, taller where there is writing, and a gold line where Dan is. */
 .trail { display: flex; align-items: flex-end; gap: 4px; height: 30px; }
 .trail i { flex: 0 1 18px; height: 9px; background: #2b6f8c; }
@@ -209,7 +236,7 @@
   .athena .lib-bar nav a { padding: 0; font-size: 14px; } .athena .lib-bar nav a + a { border-left: 0; }
   .now-reading .acts { gap: 10px; } .now-reading .acts > * { flex: 1; } .now-reading .acts .primary { flex: 1 0 100%; }
   .now-reading { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px; } .now-reading > div { display: contents; } .now-reading > a { grid-row: 1 / span 5; } .now-reading > div > * { grid-column: 2; } .now-reading > div > .acts { grid-column: 1 / -1; margin: 0; gap: 10px; } .now-reading h3 { margin: 0; font-size: 22px; } .now-reading .trail { margin: 0; } .now-reading { row-gap: 8px; }
-  .now-reading .acts > * { flex: 1; } .now-reading .acts .primary { flex: 1 0 100%; } .star-map { max-width: 380px; margin: 0 auto; } .star-map { width: 100%; }
+  .now-reading .acts > * { flex: 1; } .now-reading .acts .primary { flex: 1 0 100%; } .star-map { width: 100%; max-width: 380px; margin: 0 auto; }
   .desk { --desk: 0px; display: block; } .frame .shell .desk-list.panel { height: auto; min-height: 60vh; } .frame .shell .desk:not([data-open]) > :is(.note.panel, .desk-side), .frame .shell .desk[data-open] > .desk-list.panel { display: none; }
   .frame .shell .note.panel { min-height: calc(100dvh - 210px); } .note-bar { padding: 0 4px 0 8px; } .athena .note-back { display: flex; align-items: center; min-height: var(--target); padding-right: 10px; } .note-back svg { width: 20px; height: 20px; } .note-kind svg { display: none; } .note-kind { letter-spacing: 0; font-size: 13px; }
   .note-sheet { padding: 20px 16px; } .athena .note-title:not([type=checkbox]) { font-size: 26px; } .note-foot { padding: 8px 16px; } .desk-side { margin-top: var(--space-4); } .side-book .cover { display: none; }

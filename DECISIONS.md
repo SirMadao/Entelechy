@@ -80,11 +80,11 @@ Decision:
 2. **The Quote and Details buttons are gone from notes.** A small ⋯ menu holds the book, chapter, folder, type and delete.
 3. **Quotes have a colour for each section.** One quote is on stage in large type and can be shuffled. The rest are cards with the author first and quick buttons. Cockpit's quote stays random (D-078).
 4. **Covers are drawn, not fetched.** Each book and article gets its own artwork and colour, worked out from its ID, so nothing is sent to another site.
-5. **Home has a star map.** A star is a book, the dots round it are what Dan has written, and a line joins books in the same folder.
+5. **Home has a star map.** A star is a book, the dots round it are what Dan has written, and a line joins books in the same folder. It is drawn as a small galaxy. It sweeps into place when Home opens, leans towards the mouse, and a new book or note flies in. Dan asked for it to move and look cooler; it still rests on a still screen, because endless movement made the app lag (D-071).
 6. **Every picker has a visible label,** and Quick Add can make a new book or article on the spot.
 Options considered: a preview beside the list that opens a separate page (one more click to write); real covers from Open Library (still open, Q85).
 What would make it wrong: the star map being pretty but never used, or the desk feeling cramped with long lists.
-Consequences: nothing about stored data changed. The artwork is still, in line with the rule on endless animations (D-071).
+Consequences: nothing about stored data changed. The covers do not move and the star map comes to rest, in line with the rule on endless animations (D-071).
 
 ## D-079: The repository is public again
 Date: 2026-12-23 · Status: approved (Dan made it public and chose "Stay public as it is") · Supersedes D-035

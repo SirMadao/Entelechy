@@ -167,3 +167,27 @@ test("quick add makes the book a quote is from, and the card moves it between se
   await expect(quote.getByLabel("Section").locator("option:checked")).toHaveText("🌊 Calm");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test("the star map rests once it has opened, and only something new flies in", async ({ page, isMobile }) => {
+  await addBook(page);
+  await open(page);
+  const map = page.locator(".star-map");
+  await expect(map.locator(".map-book")).toHaveCount(1);
+  await page.reload();
+  await expect(map.locator(".map-book")).toHaveCount(1);
+  await expect(map.locator("[data-new]")).toHaveCount(0);
+  await page.getByRole("button", { name: /^\+ Add/ }).click();
+  await dialog(page).getByRole("button", { name: "Quote" }).click();
+  await dialog(page).getByLabel("The quote").fill("The bell rings for nobody.");
+  await dialog(page).getByRole("button", { name: /^Save/ }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(map.locator(".map-dot[data-new]")).toHaveCount(1);
+  await expect(map.locator(".map-book[data-new]")).toHaveCount(0);
+  // Nothing is left moving on a still screen (D-071).
+  await page.mouse.move(0, 0);
+  await expect.poll(() => map.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length), { timeout: 12_000 }).toBe(0);
+  if (!isMobile) {
+    await map.locator(".map-book .core").hover();
+    await expect(map.locator("figcaption")).toContainText("The Salt Archive");
+  }
+});

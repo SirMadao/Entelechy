@@ -268,20 +268,24 @@ export interface MapDot { entry: Entry; x: number; y: number }
 export interface MapStar { source: Source; x: number; y: number; r: number; around: MapDot[] }
 /** Most stars, dots round one star, and loose dots the map draws; the rest are in the lists. */
 export const MAP_STARS = 24, MAP_AROUND = 10, MAP_LOOSE = 36;
+/** A small library keeps this many places on the map, so the first books have somewhere to land. */
+export const MAP_PLACES = 6;
 const GOLDEN = 2.399963; // radians: spreads points round a circle with no two in line
 /**
  * Where everything sits on the library's star map, on a 400 by 400 square.
  * Books spiral out from the middle in the order they were added, so a star
  * stays where it is as the library grows, until there are more than fit.
+ * `places` are where the next few books will go.
  */
-export function starMap(sources: readonly Source[], entries: readonly Entry[]): { stars: MapStar[]; loose: MapDot[]; lines: { x1: number; y1: number; x2: number; y2: number }[] } {
+export function starMap(sources: readonly Source[], entries: readonly Entry[]): { stars: MapStar[]; loose: MapDot[]; places: { x: number; y: number }[]; lines: { x1: number; y1: number; x2: number; y2: number }[] } {
   const round = (n: number) => Math.round(n * 10) / 10;
   const at = (x: number, y: number, r: number, a: number) => ({ x: round(x + Math.cos(a) * r), y: round(y + Math.sin(a) * r) });
   const live = sources.filter((s) => !s.deleted);
   const shown = [...live].sort((a, b) => b.touchedAt - a.touchedAt).slice(0, MAP_STARS).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+  const place = (i: number) => at(200, 200, 54 + 24 * Math.sqrt(i + 0.6), i * GOLDEN - 0.7);
   const stars = shown.map((source, i): MapStar => {
     const mine = entries.filter((e) => e.source === source.id);
-    const here = at(200, 200, 54 + 24 * Math.sqrt(i + 0.6), i * GOLDEN - 0.7);
+    const here = place(i);
     return { source, ...here, r: round(4 + Math.min(4, Math.sqrt(mine.length))), around: mine.slice(0, MAP_AROUND).map((entry, j) => ({ entry, ...at(here.x, here.y, 17 + (j % 3) * 4, j * GOLDEN + i) })) };
   });
   const ids = new Set(live.map((s) => s.id));
@@ -290,7 +294,8 @@ export function starMap(sources: readonly Source[], entries: readonly Entry[]): 
     const next = s.source.folder ? stars.slice(i + 1).find((o) => o.source.folder === s.source.folder) : undefined;
     return next ? [{ x1: s.x, y1: s.y, x2: next.x, y2: next.y }] : [];
   });
-  return { stars, loose, lines };
+  const places = Array.from({ length: Math.max(0, MAP_PLACES - stars.length) }, (_, i) => place(stars.length + i));
+  return { stars, loose, places, lines };
 }
 
 /** The book page's grid of chapters: every one when there are few, or the stretch around where Dan is. */
