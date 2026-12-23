@@ -7,11 +7,19 @@ test("Module switch animation runs only across modules",async({page})=>{
   await page.getByRole("button",{name:"Football",exact:true}).click();
   await expect(page.locator(".module-transition")).toHaveCount(0);
   await page.goto("/#/odyssey");
+  const cue = page.locator(".module-transition");
+  await expect(cue.locator(".module-lock span")).toHaveText("Odyssey");
+  await expect(cue).toHaveCSS("pointer-events","none");
+  await expect(cue.locator(".module-reticle")).toHaveCount(1);
+  await expect(cue.locator(".module-door")).toHaveCount(2);
+  await expect(cue.locator(".module-door").first()).toHaveCSS("animation-delay","0s");
+  await expect(cue).toHaveCount(0);
   await expect(page.locator(".top h1")).toHaveCSS("animation-name","machine-slide");
   await expect(page.locator(".top-scan")).toHaveCSS("animation-delay","0s");
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(page.locator("html")).toHaveAttribute("data-motion","reduced");
   await page.goto("/#/athlete");
+  await expect(page.locator(".module-transition")).toHaveCount(0);
   await expect(page.locator(".top h1")).toHaveCSS("animation-name","none");
   await expect(page.locator(".top-scan")).toHaveCSS("animation-name","none");
 });
@@ -33,13 +41,28 @@ test("Athlete awards have eleven distinct drawings",async({page})=>{
   expect(paths.size).toBe(11);
 });
 
-test("Odyssey opens without covering the destination or delaying the header", async({page})=>{
+test("Odyssey opens without delaying the header", async({page})=>{
   await page.goto("/#/cockpit");
   const link=page.getByRole("link",{name:"Odyssey →",exact:true});
   await expect(link).toHaveClass(/button/);
   await link.click();
   await expect(page.locator(".top h1")).toHaveText("Odyssey");
-  await expect(page.locator(".module-transition,.module-door")).toHaveCount(0);
   await expect(page.locator(".top h1")).toHaveCSS("animation-delay","0s");
   await expect(page.locator(".od-profile")).toHaveCSS("animation-name","none");
+});
+
+
+test("quick module changes replace the doors and lite mode keeps only the nameplate", async ({page})=>{
+  await page.goto("/#/cockpit");
+  await expect(page.locator(".level")).toBeVisible();
+  await page.goto("/#/odyssey");
+  await expect(page.locator(".module-door")).toHaveCount(2);
+  await page.goto("/#/athlete");
+  await expect(page.locator(".module-lock span")).toHaveText("Athlete");
+  await expect(page.locator(".module-door")).toHaveCount(2);
+  await page.evaluate(()=>document.documentElement.dataset.lite="");
+  await expect(page.locator(".module-door").first()).toBeHidden();
+  await expect(page.locator(".module-reticle")).toBeHidden();
+  await expect(page.locator(".module-lock")).toBeVisible();
+  await expect(page.locator(".module-transition")).toHaveCount(0);
 });

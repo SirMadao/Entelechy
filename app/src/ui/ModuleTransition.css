@@ -44,3 +44,79 @@
 @keyframes module-title {0%,100%{opacity:0}20%,80%{opacity:1}}
 @keyframes module-lock {0%,100%{transform:scaleX(1.12);opacity:0}25%,78%{transform:none;opacity:1}}
 @keyframes module-glint {from{transform:translateX(-45%)}to{transform:translateX(45%)}}
+
+/* Only the two half-width panels travel. Leave the live page in place. */
+.module-transition {
+  --delay: 0ms;
+  --identify: calc(2 * var(--enter));
+  --thin: 2px;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  z-index: 200;
+  pointer-events: none;
+  color: var(--accent-bright);
+}
+.module-door {
+  position: absolute;
+  inset: 0 50% 0 0;
+  background:
+    linear-gradient(90deg, transparent 68%, #42dfff1a 100%),
+    repeating-linear-gradient(135deg, transparent 0 58px, #74dbff0c 58px 59px),
+    linear-gradient(110deg, #030913, #0c2133 64%, #05131f);
+  border-right: 2px solid var(--accent-bright);
+  box-shadow: inset -10px 0 24px -12px var(--accent);
+  animation: module-split var(--identify) both;
+}
+.module-door + .module-door {
+  inset: 0 0 0 50%;
+  scale: -1 1;
+}
+.module-door::after {
+  content: "";
+  position: absolute;
+  inset: 0 8px 0 auto;
+  width: 16px;
+  background:
+    linear-gradient(var(--accent),var(--accent)) left / 1px 100% no-repeat,
+    repeating-linear-gradient(0deg,var(--accent) 0 2px,transparent 2px 12px) right / 8px 100% no-repeat;
+  opacity: .48;
+}
+@keyframes module-split {
+  0% { transform: translateX(-101%); animation-timing-function: var(--glide); }
+  38% { transform: translateX(0); animation-timing-function: cubic-bezier(.68,0,.24,1); }
+  100% { transform: translateX(-101%); }
+}
+.module-transition .module-lock {
+  background: linear-gradient(90deg,transparent,var(--bg) 10% 90%,transparent);
+  animation: module-identify var(--identify) both;
+}
+.module-transition .module-lock svg {
+  background: var(--bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px var(--accent);
+}
+.module-transition .module-lock span { font-size: clamp(15px, 4vw, 28px); letter-spacing: .19em; }
+.module-reticle {
+  position: absolute;
+  width: min(85vw, 58dvh, 420px);
+  color: var(--accent);
+  animation: module-ring var(--identify) var(--glide) both, module-identify var(--identify) both;
+}
+.module-reticle g {
+  transform-origin: center;
+  animation: module-counter var(--identify) ease-out both;
+}
+@keyframes module-identify {
+  0%, 84%, 100% { opacity: 0; }
+  22%, 56% { opacity: 1; }
+}
+@keyframes module-ring {
+  from { transform: scale(.78) rotate(-42deg); }
+  to { transform: scale(1.05) rotate(12deg); }
+}
+@keyframes module-counter { from { transform: rotate(48deg); } to { transform: rotate(-24deg); } }
+:root[data-lite] :is(.module-reticle,.module-door),
+:root[data-motion=reduced] .module-transition { display: none; }
