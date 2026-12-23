@@ -2,6 +2,9 @@ import { expect, test, type Locator } from "@playwright/test";
 
 async function moving(layer: Locator) {
   await expect(layer).toBeVisible();
+  // Off-screen panels deliberately sleep on short displays.
+  await layer.scrollIntoViewIfNeeded();
+  await expect(layer).toHaveCSS("animation-play-state", "running");
   const start = await layer.evaluate(el => getComputedStyle(el).transform);
   await expect.poll(() => layer.evaluate(el => getComputedStyle(el).transform)).not.toBe(start);
 }
