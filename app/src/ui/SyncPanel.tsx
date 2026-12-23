@@ -27,7 +27,7 @@ export function PairPanel() {
       <h2 id="pair-title">Pair this device</h2>
       <p className="muted">Everything works without this. Pairing lets this device sync with your others.</p>
       <form
-        className="row"
+        className="row pair-fields"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -44,8 +44,8 @@ export function PairPanel() {
           }
         }}
       >
-        <input aria-label="Device name" placeholder="Device name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input aria-label="Passphrase" placeholder="Passphrase" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+        <label>Device name<input aria-label="Device name" placeholder="Device name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label>Passphrase<input aria-label="Passphrase" placeholder="Passphrase" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
         <button className="primary" disabled={busy || !pass}>Pair</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}

@@ -318,21 +318,15 @@ export function Nexus() {
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
     {title && !ready && createPortal(<div className="nx-blackout" aria-hidden="true"/>,document.body)}
     {createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
-      onPointerMove={e=>{
-        if(e.pointerType!=="mouse" || reducedMotion())return;
-        const hud=e.currentTarget.querySelector<HTMLElement>(".nx-hud");
-        if(!hud)return;
-        hud.style.setProperty("--nx-x", (e.clientX/innerWidth-.5)*20+"px");
-        hud.style.setProperty("--nx-y", (e.clientY/innerHeight-.5)*14+"px");
-      }} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>
+      onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>
       {ready && title}
       {ready && painted && identified && <NexusHud/>}
       <div className="nx-inner">
-        <button className="nx-close" aria-label="Close Nexus" onClick={close}>×</button>
+        <button className="nx-close" aria-label="Close Nexus" onClick={close}>Close <span aria-hidden="true">×</span></button>
         {/* Tapping the orb talks to Nexus again (always works, even without "Hey Nexus"). */}
-        <button className="nx-orb-tap" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}>{ready && <Orb phase={phase} onPaint={setPainted}/>}</button>
+        <button className="nx-orb-tap" title="Talk to Nexus" aria-label="Talk to Nexus" onClick={()=>{if(phase==="Ready")void talk();}}>{ready && <Orb phase={phase} onPaint={setPainted}/>}</button>
         <div className="nx-name" aria-label="Nexus">{"N.E.X.U.S".split("").map((c,i)=><span key={i}>{c}</span>)}</div>
-        <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>At your service, sir.</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
+        <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>{phase === "Ready" ? "Tap the core to talk" : "At your service, sir."}</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {review && <button onClick={close}>Stop reading</button>}
         {input && <p className="nx-heard">{input}</p>}
         {open && ready && <NexusSchedule disabled={phase==="Thinking"} onReading={readingPhoto}/>}
