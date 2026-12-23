@@ -49,6 +49,18 @@ Consequences: what this commits us to.
 
 ---
 
+## D-086: Dan logs sleep with a button
+Date: 2026-12-23 · Status: approved in outline (Dan: "i dont have a sleep tracker we can just build one in entelechy where i click when i sleep and click when im awake"); the details are Claude's and open to change
+Decision:
+1. **Cockpit has a Sleep row.** One tap on "Going to sleep", one on "I'm awake". Either tap can be on either device, once both have synced.
+2. **Forgotten taps can be put right.** Any sleep can be added, corrected or deleted. After 14 hours asleep, Cockpit asks when Dan woke instead of counting the time.
+3. **Logged sleep fills the 168-hour week and a weekly chart in Observatory's Body screen.** It replaces any iPhone sleep for the same night.
+4. **The iPhone Shortcut sends steps only.** D-084's sleep and heart rate need something Dan wears. The Worker still accepts them.
+5. **Sleep earns no XP, and Nexus doesn't see it** (Q19, Q89).
+
+Options considered: the iPhone's own Sleep schedule ("in bed" times only, and another thing to set up); a sleep activity on the focus timer (it would count as focus, and trip the three-hour check).
+What would make this wrong: a tap records when Dan lies down, not when he falls asleep, so totals run a little long.
+
 ## D-084: Sleep, steps and resting heart rate come from an iPhone Shortcut
 Date: 2026-12-23 · Status: built on Dan's request ("health"); the details are Claude's and open to change · Source: Dan, from a list that described it as an iPhone Shortcut filling in the 168-hour week
 Decision:

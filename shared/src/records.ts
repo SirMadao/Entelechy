@@ -510,7 +510,9 @@ export function validateRecord(input: unknown): Validation {
     }
     case "health.sleep":
     case "health.steps":
-    case "health.pulse": {
+    case "health.pulse":
+    case "sleep.log":
+    case "sleep.delete": {
       const problem = healthProblem(kind as keyof HealthBodies, body, isTime, isDay);
       if (problem) return { ok: false, problem };
       break;

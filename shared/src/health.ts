@@ -31,8 +31,12 @@ export interface HealthBodies {
   "health.steps": { on: string; steps: number };
   /** Resting heart rate on one London day, latest wins. */
   "health.pulse": { on: string; bpm: number };
+  /** One sleep Dan logged himself (D-086): `to` is null until he wakes. The whole sleep again, latest wins. `ref` is the sleep's ID. */
+  "sleep.log": { from: number; to: number | null };
+  /** Remove a logged sleep. `ref` is its ID. */
+  "sleep.delete": Record<string, never>;
 }
-export const HEALTH_KINDS = ["health.sleep", "health.steps", "health.pulse"] as const satisfies readonly (keyof HealthBodies)[];
+export const HEALTH_KINDS = ["health.sleep", "health.steps", "health.pulse", "sleep.log", "sleep.delete"] as const satisfies readonly (keyof HealthBodies)[];
 
 export const MAX_PARTS = 400;
 const MAX_PART_MS = 24 * 3_600_000;
@@ -43,6 +47,13 @@ const isInt = (v: unknown, min: number, max: number) => Number.isInteger(v) && (
 
 /** What is wrong with a health record's body, or null. `isTime` and `isDay` are records.ts's own checks. */
 export function healthProblem(kind: keyof HealthBodies, body: Record<string, unknown>, isTime: (v: unknown) => boolean, isDay: (v: unknown) => boolean): string | null {
+  if (kind === "sleep.delete") return Object.keys(body).length ? "unexpected field" : null;
+  if (kind === "sleep.log") {
+    const { from, to } = body;
+    if (Object.keys(body).length !== 2 || !isTime(from)) return "bad sleep";
+    if (to === null) return null;
+    return isTime(to) && (to as number) > (from as number) && (to as number) - (from as number) <= MAX_PART_MS ? null : "bad sleep time";
+  }
   const field = { "health.sleep": "parts", "health.steps": "steps", "health.pulse": "bpm" }[kind];
   if (Object.keys(body).some((k) => k !== "on" && k !== field)) return "unexpected field";
   if (!isDay(body.on)) return "bad day";
@@ -111,7 +122,7 @@ function readStage(text: string): SleepStage | null {
 }
 
 /** The day a sleep sample belongs to: 18:00 to 18:00, named after the morning. */
-const nightOf = (at: number) => (minuteOfDay(at) >= 18 * 60 ? addDays(dayKey(at), 1) : dayKey(at));
+export const nightOf = (at: number) => (minuteOfDay(at) >= 18 * 60 ? addDays(dayKey(at), 1) : dayKey(at));
 
 export interface Samples {
   nights: Map<string, SleepPart[]>;
@@ -182,7 +193,9 @@ export function mergeNight(old: readonly SleepPart[], fresh: readonly SleepPart[
 /* ---------- what the app shows ---------- */
 
 export interface Night { on: string; parts: SleepPart[]; ms: number; /** Only "in bed" is known, not whether Dan slept. */ bedOnly: boolean; spans: Span[] }
-export interface Health { nights: Night[]; steps: { on: string; steps: number }[]; pulse: { on: string; bpm: number }[] }
+/** A sleep from the button, or typed in. */
+export interface Slept { id: string; from: number; to: number | null }
+export interface Health { nights: Night[]; /** Dan's own log, oldest first. */ log: Slept[]; steps: { on: string; steps: number }[]; pulse: { on: string; bpm: number }[] }
 
 function union(spans: readonly Span[]): Span[] {
   const out: Span[] = [];
@@ -200,9 +213,31 @@ function night({ on, parts }: HealthBodies["health.sleep"]): Night {
   return { on, parts, spans, bedOnly: !asleep.length, ms: spans.reduce((n, s) => n + s.to - s.from, 0) };
 }
 
+/** The latest version of each sleep Dan logged, without deleted ones. */
+function foldSlept(records: readonly EntRecord[]): Slept[] {
+  const gone = new Set(records.filter((r) => r.kind === "sleep.delete").map((r) => r.ref));
+  const byId = new Map<string, EntRecord>();
+  for (const r of records) {
+    if (r.kind !== "sleep.log" || gone.has(r.ref)) continue;
+    const had = byId.get(r.ref);
+    if (!had || r.createdAt > had.createdAt || (r.createdAt === had.createdAt && r.id > had.id)) byId.set(r.ref, r);
+  }
+  return [...byId].map(([id, r]) => ({ id, ...(r.body as HealthBodies["sleep.log"]) })).sort((a, b) => a.from - b.from);
+}
+
+/** After this long asleep, Dan probably forgot to tap when he woke. */
+export const FORGOT_MS = 14 * 3_600_000;
+/** The sleep still going, if any. */
+export const sleeping = (h: Health): Slept | null => h.log.filter((s) => s.to === null).at(-1) ?? null;
+
+/** Typed times as a sleep: "23:10" to "07:00" on the day Dan woke. A bedtime later than the wake time was the evening before. */
+export function sleepTimes(wokeOn: string, from: number, to: number): Span {
+  return { from: londonInstant(from >= to ? addDays(wokeOn, -1) : wokeOn, from), to: londonInstant(wokeOn, to) };
+}
+
 /** Everything known, oldest first, with the latest record for each day. */
 export function foldHealth(records: readonly EntRecord[]): Health {
-  const latest = <K extends keyof HealthBodies>(kind: K): HealthBodies[K][] => {
+  const latest = <K extends "health.sleep" | "health.steps" | "health.pulse">(kind: K): HealthBodies[K][] => {
     const byDay = new Map<string, EntRecord>();
     for (const r of records) {
       if (r.kind !== kind) continue;
@@ -212,5 +247,10 @@ export function foldHealth(records: readonly EntRecord[]): Health {
     }
     return [...byDay].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, r]) => r.body as HealthBodies[K]);
   };
-  return { nights: latest("health.sleep").map(night).filter((n) => n.ms > 0), steps: latest("health.steps"), pulse: latest("health.pulse") };
+  const log = foldSlept(records);
+  const mine = new Map<string, SleepPart[]>();
+  for (const { from, to } of log) if (to !== null) mine.set(nightOf(from), [...(mine.get(nightOf(from)) ?? []), { from, to, stage: "asleep" }]);
+  // What Dan logged beats what a phone guessed for the same night.
+  const nights = [...latest("health.sleep").filter((n) => !mine.has(n.on)), ...[...mine].map(([on, parts]) => ({ on, parts }))];
+  return { log, nights: nights.sort((a, b) => (a.on < b.on ? -1 : 1)).map(night).filter((n) => n.ms > 0), steps: latest("health.steps"), pulse: latest("health.pulse") };
 }
