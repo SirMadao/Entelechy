@@ -10,6 +10,7 @@ import { ACTIVITIES, addDays, mondayOf, type Activity } from "./chronos";
 import { dayKey } from "./day";
 import { MAX_PAGE_TEXT, MAX_PAGE_TITLE, MAX_SECTION, START_SECTIONS, type NoteSection, type Page, type PageBody, type SectionBody } from "./notebook";
 import type { EntRecord } from "./records";
+import { feedbackProblem, type TalkFeedbackBody } from "./speaking";
 import { creditedSpans, LONG_SESSION_MS, startedAt, type CountedSession } from "./timer";
 import { trackNow, type Track, type TrackResultBody } from "./tracks";
 
@@ -94,6 +95,8 @@ export interface SkillBodies {
   "chess.goal": ChessGoalBody;
   "project.set": ProjectBody;
   "talk.set": TalkBody;
+  /** Feedback on a recorded talk (D-092). `ref` is the talk's ID, so deleting the talk takes it too. Latest wins. */
+  "talk.feedback": TalkFeedbackBody;
   "game.import": ImportBody;
   "chess.account": ChessAccountBody;
   /** Each skill's notebook (notebook.ts). A record without a skill is from before D-087, when only chess had one. */
@@ -102,7 +105,7 @@ export interface SkillBodies {
   /** Remove a piece, game, puzzle log, project, talk, or a notebook section or page. `ref` is its ID. */
   "skill.delete": Record<string, never>;
 }
-export const SKILL_KINDS = ["skill.session", "piece.set", "game.set", "puzzles.set", "chess.goal", "project.set", "talk.set", "game.import", "chess.account", "notebook.section", "notebook.page", "skill.delete"] as const satisfies readonly (keyof SkillBodies)[];
+export const SKILL_KINDS = ["skill.session", "piece.set", "game.set", "puzzles.set", "chess.goal", "project.set", "talk.set", "talk.feedback", "game.import", "chess.account", "notebook.section", "notebook.page", "skill.delete"] as const satisfies readonly (keyof SkillBodies)[];
 
 const FIELDS: Record<keyof SkillBodies, string[]> = {
   "skill.session": ["skill", "track", "step", "note"],
@@ -112,6 +115,7 @@ const FIELDS: Record<keyof SkillBodies, string[]> = {
   "chess.goal": ["rating"],
   "project.set": ["title", "stage", "outcome", "next", "step"],
   "talk.set": ["title", "on", "seconds", "score", "improve", "line"],
+  "talk.feedback": ["measures", "lines", "review"],
   "game.import": ["on", "at", "platform", "control", "rating", "result", "white", "opponent", "opening", "url"],
   "chess.account": ["chesscom", "lichess"],
   "notebook.section": ["skill", "name", "order"],
@@ -180,6 +184,8 @@ export function skillProblem(kind: keyof SkillBodies, b: Record<string, unknown>
       if (!isInt(b.seconds, 1, MAX_TALK_S)) return "bad length";
       if (!isInt(b.score, 1, 10)) return "bad score";
       return isText(b.improve, MAX_NOTE) && isText(b.line, MAX_NOTE) ? null : "bad text";
+    case "talk.feedback":
+      return feedbackProblem(b);
     case "skill.delete":
       return null;
   }
@@ -199,6 +205,8 @@ export interface SkillData {
   games: Game[];
   puzzles: Saved<PuzzlesBody>[];
   talks: Saved<TalkBody>[];
+  /** By talk. */
+  feedback: Map<string, TalkFeedbackBody>;
   goal: number | null;
   account: ChessAccountBody;
   /** In Dan's order. */
@@ -246,6 +254,7 @@ export function foldSkills(records: readonly EntRecord[]): SkillData {
     games: [...games, ...mine.values()].sort(byDay),
     puzzles: all("puzzles.set").map((x) => x.value).sort(byDay),
     talks: all("talk.set").map((x) => x.value).sort(byDay),
+    feedback: new Map(all("talk.feedback").map(({ value: { measures, lines, review, id } }) => [id, { measures, lines, review }])),
     goal: all("chess.goal").map((x) => x.value).sort(recent)[0]?.rating ?? null,
     projects: all("project.set").map(({ recs, value }) => ({ ...value, log: recs.map((r) => ({ ...(r.body as ProjectBody), at: r.createdAt })).reverse() })).sort(recent),
   };

@@ -4,6 +4,10 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 23 (23 December 2026): speaking feedback (D-092)
+
+- **Q90 (P2).** May Nexus read the feedback on Dan's talks, for example to remind him what he is working on? *Built as no.*
+
 ## Round 22 (23 December 2026): iPhone health (D-084)
 
 - **Q89 (P2).** May Nexus read sleep, steps and heart rate, for example to mention a short night in the morning briefing? *Built as no (D-084). Yes would send those figures to the AI provider.*

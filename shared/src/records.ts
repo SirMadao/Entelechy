@@ -503,6 +503,7 @@ export function validateRecord(input: unknown): Validation {
     case "chess.goal":
     case "project.set":
     case "talk.set":
+    case "talk.feedback":
     case "game.import":
     case "chess.account":
     case "notebook.section":

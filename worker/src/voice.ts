@@ -15,7 +15,7 @@ export interface VoiceEnv {
 }
 type Later = (work: Promise<unknown>) => void;
 
-const API = "https://api.elevenlabs.io/v1";
+export const API = "https://api.elevenlabs.io/v1";
 const TIMEOUT_MS = 10_000;
 const CREDITS_FRESH_MS = 10 * 60_000;
 /** Kept lines: at most about 40 MB, and none unused for two months. */
@@ -25,10 +25,10 @@ const KEEP_MS = 60 * 86_400_000;
 /* ---------- credits ---------- */
 
 interface CreditRow { used: number; credit_limit: number; resets_at: number | null; checked_at: number }
-const creditRow = (db: D1Database) => db.prepare("SELECT used, credit_limit, resets_at, checked_at FROM voice_credits WHERE id = 1").first<CreditRow>();
+export const creditRow = (db: D1Database) => db.prepare("SELECT used, credit_limit, resets_at, checked_at FROM voice_credits WHERE id = 1").first<CreditRow>();
 
 /** Asks ElevenLabs what is left. The key may not be allowed to say, and then nothing changes. */
-async function refreshCredits(env: VoiceEnv, now: number, f: typeof fetch): Promise<void> {
+export async function refreshCredits(env: VoiceEnv, now: number, f: typeof fetch): Promise<void> {
   try {
     const res = await f(`${API}/user/subscription`, { headers: { "xi-api-key": env.ELEVENLABS_API_KEY! }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) return;
@@ -42,7 +42,7 @@ async function refreshCredits(env: VoiceEnv, now: number, f: typeof fetch): Prom
   } catch { /* offline or slow: the last count stands */ }
 }
 
-const passed = (row: CreditRow, now: number) => row.resets_at !== null && now >= row.resets_at;
+export const passed = (row: CreditRow, now: number) => row.resets_at !== null && now >= row.resets_at;
 
 export async function voiceStatus(env: VoiceEnv, now: number, f: typeof fetch): Promise<VoiceStatus> {
   if (!env.ELEVENLABS_API_KEY) return { configured: false, credits: null };
@@ -78,15 +78,15 @@ async function keepLine(db: D1Database, id: string, bytes: Uint8Array, now: numb
 const outOfCredits = (resetsAt: number | null) => new NexusError("This month's voice credits have run out.", 402, { resetsAt });
 
 /** ElevenLabs' refusal, in words for Settings. Its own message is not passed on. */
-async function refusal(res: Response, resetsAt: number | null): Promise<NexusError> {
+export async function refusal(res: Response, resetsAt: number | null, needs = "Text to Speech", failed = "ElevenLabs couldn't speak just now."): Promise<NexusError> {
   const detail = ((await res.json().catch(() => null)) as { detail?: { code?: unknown; status?: unknown } } | null)?.detail;
   const code = `${String(detail?.code ?? "")} ${String(detail?.status ?? "")}`;
   if (res.status === 402 || /quota_exceeded|insufficient_credits/.test(code)) return outOfCredits(resetsAt);
   if (res.status === 404 || /voice_not_found/.test(code)) return new NexusError(`Add the "${PAID_VOICE.name}" voice to My Voices in ElevenLabs.`, 503);
-  if (/permission/.test(code)) return new NexusError("The ElevenLabs key isn't allowed to do this. It needs Text to Speech.", 503);
+  if (/permission/.test(code)) return new NexusError(`The ElevenLabs key isn't allowed to do this. It needs ${needs}.`, 503);
   if (/subscription_required|voice_access_denied/.test(code)) return new NexusError("This ElevenLabs plan can't use that voice.", 503);
   if (res.status === 401 || res.status === 403) return new NexusError("ElevenLabs refused the key.", 503);
-  return new NexusError("ElevenLabs couldn't speak just now.", 502);
+  return new NexusError(failed, 502);
 }
 
 /** One spoken line as MP3. */

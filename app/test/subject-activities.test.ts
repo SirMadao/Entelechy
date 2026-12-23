@@ -51,6 +51,8 @@ describe("subjects are activities, and Dan's own short names are the same ones (
     // A correction in the session log still wins, and can clear it.
     await setSubject(db, id, CS.subject);
     expect(await read()).toMatchObject({ activityId: CS.id, subject: CS.subject });
+    // Two corrections in the same millisecond have no set order.
+    await new Promise((r) => setTimeout(r, 2));
     await setSubject(db, id, null);
     expect(await read()).toMatchObject({ activityId: null, subject: null });
   });
