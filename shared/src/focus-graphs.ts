@@ -9,6 +9,7 @@
  */
 import { activity, addDays, londonInstant, minuteOfDay, mondayOf, type Activity, type BlockView } from "./chronos";
 import { dayKey } from "./day";
+import type { Night } from "./health";
 import { subjectSpans, type TimedSession } from "./observatory";
 import { creditedSpans, type Span } from "./timer";
 
@@ -23,6 +24,8 @@ export interface GraphInput {
   sessions: readonly TimedSession[];
   activities: readonly Activity[];
   blocks: readonly BlockView[];
+  /** Nights from the iPhone (D-084). */
+  nights?: readonly Night[];
 }
 
 /** A stretch of credited time on one day, for one subject. */
@@ -156,15 +159,25 @@ export function yearWeeks(year: number): (string | null)[][] {
   return weeks;
 }
 
-export interface WeekHours { shares: Share[]; tracked: number; untracked: number; left: number; total: number }
-/** Where every hour of a week went: timed, passed without a timer, or still to come. */
-export function weekHours(pieces: readonly Piece[], monday: string, by: GraphGroup, now: number): WeekHours {
+export interface WeekHours { shares: Share[]; tracked: number; /** From the iPhone, less anything timed meanwhile. */ sleep: number; /** Nights where the iPhone only knows Dan was in bed. */ bed: number; untracked: number; left: number; total: number }
+/** Where every hour of a week went: timed, asleep, passed without a timer, or still to come. */
+export function weekHours(pieces: readonly Piece[], monday: string, by: GraphGroup, now: number, nights: readonly Night[] = []): WeekHours {
   const from = dayStart(monday);
   const total = dayStart(addDays(monday, 7)) - from;
   const mine = between(pieces, monday, addDays(monday, 6));
   const focus = shares(mine.filter((p) => p.focus), by);
   const other = totalMs(mine.filter((p) => !p.focus));
   const tracked = totalMs(mine);
-  const passed = Math.max(tracked, Math.min(total, Math.max(0, now - from)));
-  return { shares: other > 0 ? [...focus, { name: "Other timed", ms: other }] : focus, tracked, untracked: passed - tracked, left: total - passed, total };
+  const asleep = (bedOnly: boolean) => {
+    let ms = 0;
+    for (const s of nights.filter((n) => n.bedOnly === bedOnly).flatMap((n) => n.spans)) {
+      const [a, b] = [Math.max(s.from, from), Math.min(s.to, from + total, now)];
+      if (b > a) ms += b - a - mine.reduce((n, p) => n + Math.max(0, Math.min(b, p.to) - Math.max(a, p.from)), 0);
+    }
+    return ms;
+  };
+  const [sleep, bed] = [asleep(false), asleep(true)];
+  const known = tracked + sleep + bed;
+  const passed = Math.max(known, Math.min(total, Math.max(0, now - from)));
+  return { shares: other > 0 ? [...focus, { name: "Other timed", ms: other }] : focus, tracked, sleep, bed, untracked: passed - known, left: total - passed, total };
 }

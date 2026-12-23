@@ -104,7 +104,7 @@ Not in the first release ([D-032](DECISIONS.md)); in an order set by real use: M
 | Google Calendar | Events, schedule | **First release**, read and write | Must stay signed in, unlike Euly. Writes happen only when Dan places a block or confirms a suggestion. |
 | Google Sheets | Revision tracker | One-off import in the first release ([D-018](DECISIONS.md)) | Read once, then no longer needed |
 | Anki | Flashcard reviews | Later, optional | Dan keeps using Anki ([D-013](DECISIONS.md)). Review counts could be read on the PC. |
-| Apple Health | Sleep, steps, workouts, heart rate | Later ([D-008](DECISIONS.md)) | No web API; needs a native iPhone app |
+| Apple Health | Sleep, steps, resting heart rate | Built ([D-084](DECISIONS.md)) | No web API, so an iPhone Shortcut sends it |
 | Chess.com and Lichess | Games and ratings | Built ([D-085](DECISIONS.md)) | Public API, read only; puzzles are logged by hand |
 | Others | Strava, Spotify, GitHub, Duolingo, Notion, banking (Open Banking) | Not researched until after the first release | See [RESEARCH_PLAN.md](RESEARCH_PLAN.md#r3-integration-feasibility) |
 
