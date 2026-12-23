@@ -42,7 +42,7 @@ describe("words", () => {
     expect([480, 600, 720, 1320, 0].map(windowName)).toEqual(["8 to 10 am", "10 am to 12 pm", "12 to 2 pm", "10 pm to midnight", "midnight to 2 am"]);
   });
   it("writes hours", () => {
-    expect([0, 30, 60, 105].map((m) => hours(m * 60_000))).toEqual(["0m", "30m", "1h", "1h 45m"]);
+    expect([0, 30, 60, 65, 105].map((m) => hours(m * 60_000))).toEqual(["0m", "30m", "1h", "1h 05m", "1h 45m"]);
     expect(hoursInWords(90 * 60_000)).toBe("1 hour 30 minutes");
   });
 });

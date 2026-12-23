@@ -21,7 +21,7 @@ test("a routine file loads, is edited, and is copied onto the plan once", async 
   await panel.getByLabel("Routine file").setInputFiles({ name: "routine.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
   await expect(page.locator(".toast")).toContainText("Weekly routine loaded: 2 days");
   await expect(panel.getByRole("tab", { name: "Wednesday" })).toHaveAttribute("aria-selected", "true");
-  await expect(panel.getByTestId("routine-study")).toHaveText("Study 0 h 50 min on Wednesday · 1 h 40 min a week");
+  await expect(panel.getByTestId("routine-study")).toHaveText("Study 50m on Wednesday · 1h 40m a week");
 
   // The week map shows each day's slots, and the button names the date it copies to.
   await expect(panel.getByRole("tab", { name: "Wednesday" }).locator(".plans")).toHaveCount(3);

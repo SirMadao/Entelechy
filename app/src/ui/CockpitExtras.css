@@ -31,6 +31,8 @@
 /* Keep the current session in reach beneath the three instruments. */
 .cockpit .top3 .focus-summary {justify-content:space-between;gap:var(--space-3)}
 .cockpit .focus-summary .split {margin:0;gap:var(--space-3)}
+.cockpit .focus-summary .split strong {white-space:nowrap}
+.cockpit .focus-summary .split:has(> :nth-child(3)) strong {font-size:20px}
 .cockpit .focus-summary .split > div + div {
   border-inline-start:var(--radius) solid var(--line-panel);
   padding-inline-start:var(--space-3);

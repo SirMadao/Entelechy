@@ -344,9 +344,12 @@ export function Cockpit() {
   const practice = acts?.active.filter(a => a.kind === "practice") ?? [];
   const practiceTime = new Map<string, number>();
   let practiceMs = 0;
+  let otherMs = 0; // Gym, stretches, reading: on the timer, but not study.
   for (const s of sessionsToday) {
-    if (!s.activityId || activity(s.activityId, acts?.all ?? [])?.kind !== "practice") continue;
+    const kind = s.activityId ? activity(s.activityId, acts?.all ?? [])?.kind : undefined;
+    if (!s.activityId || (kind !== "practice" && kind !== "other")) continue;
     const ms = s === open ? openMs : (credited.get(s.id) ?? []).reduce((sum, span) => sum + span.to - span.from, 0);
+    if (kind === "other") { otherMs += ms; continue; }
     practiceMs += ms;
     practiceTime.set(s.activityId, (practiceTime.get(s.activityId) ?? 0) + ms);
   }
@@ -395,8 +398,9 @@ export function Cockpit() {
         <section className="panel focus-summary" aria-labelledby="ft-title">
           <h2 id="ft-title">Focus today</h2>
           <div className="split">
-            <div><div className="cap">Study</div><strong><Count value={Math.floor((todayMs - practiceMs) / 60000)}/> min</strong></div>
+            <div><div className="cap">Study</div><strong><Count value={Math.floor((todayMs - practiceMs - otherMs) / 60000)}/> min</strong></div>
             <div><div className="cap">Practice</div><strong><Count value={Math.floor(practiceMs / 60000)}/> min</strong></div>
+            {otherMs >= 60000 && <div><div className="cap">Other</div><strong><Count value={Math.floor(otherMs / 60000)}/> min</strong></div>}
           </div>
           <div className="mono focus-total"><span data-testid="focus-today">{duration(todayMs)}</span> focused · {todaySessions} {todaySessions === 1 ? "session" : "sessions"}</div>
         </section>
@@ -538,7 +542,7 @@ export function Cockpit() {
             <div key={d.day} className={d.day === today ? "day today" : "day"}>
               <strong>{d.name}</strong>
               <span>{weekFormat.format(new Date(`${d.day}T12:00:00Z`))}</span>
-              <span className="mono">{d.day > today ? "–" : d.ms ? Math.floor(d.ms/60000)+"m" : "No focus"}</span>
+              <span className="mono">{d.day > today ? "–" : d.ms ? duration(d.ms) : "No focus"}</span>
               <i style={{ height: `${(44 * d.ms) / weekTop}px` }} aria-hidden="true" />
             </div>
           ))}

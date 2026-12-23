@@ -43,7 +43,7 @@ test("a long session that crossed midnight can be trimmed to a time after it", a
   await stopped.fill("00:30");
   await page.getByRole("button", { name: "Trim", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Over three hours" })).toHaveCount(0);
-  await expect(page.getByTestId("focus-today")).toHaveText(/^(149|150)m$/);
+  await expect(page.getByTestId("focus-today")).toHaveText(/^2h (29|30)m$/);
 });
 
 test("marks not saved yet survive leaving the paper and reloading", async ({ page }) => {
