@@ -33,6 +33,7 @@ describe("weekly review", () => {
     ] });
     expect(r.focus.studyMs / 60_000).toBe(105);
     expect(r.focus.practiceMs / 60_000).toBe(30);
+    expect(r.focus.otherMs / 60_000).toBe(60);
     expect(r.focus.activeDays).toBe(2);
     expect(r.focus.beforeMs / 60_000).toBe(50);
     expect(r.focus.byActivity.map((a) => a.name)).toEqual(["Revision", "Chess"]);

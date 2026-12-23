@@ -1,3 +1,4 @@
 .timer-alerts { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:14px }
 .timer-alerts small { flex-basis:100%; text-align:center }
 .timer-alerts [aria-pressed=true] { color:var(--accent); border-color:currentColor; background:#123447 }
+@media (max-width: 480px) { .timer-alerts > span { flex-basis:100%; text-align:center } }

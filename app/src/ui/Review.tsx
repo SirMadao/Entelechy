@@ -96,6 +96,7 @@ function Week({ r }: { r: WeekReview }) {
             })}
           </ol>
           <p className="mono rv-key"><i />Study {duration(r.focus.studyMs)}<i className="practice" />Practice {duration(r.focus.practiceMs)}</p>
+          {r.focus.otherMs >= 60_000 && <p className="muted">{duration(r.focus.otherMs)} more on the timer for gym, reading and other activities. Cockpit’s total includes it.</p>}
           {r.focus.byActivity.length > 0 && (
             <ul className="rv-list">
               {r.focus.byActivity.map((a) => <li key={a.name}><span><i className="rv-dot" style={{ backgroundColor: a.colour }} />{a.name}</span><span className="mono">{duration(a.ms)}</span></li>)}

@@ -57,3 +57,22 @@ test("today's schedule and the learning day show planned blocks", async ({ page 
   await expect(page.getByLabel("Calendar")).toContainText("Chess");
   await expect(page.locator(".schedule li")).toContainText(["10:00ChessDone"]);
 });
+
+test("gym time on the timer is shown apart from study", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-01-12T10:00:00Z") });
+  await page.goto("/#/sanctuary");
+  for (const [name, minutes] of [["Gym", 65], ["Revision", 20]] as const) {
+    await page.getByRole("button", { name: "Stopwatch" }).click();
+    await page.getByRole("button", { name: new RegExp(`^${name}`) }).first().click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page.getByText("● Live")).toBeVisible();
+    await page.clock.runFor(minutes * 60_000);
+    await page.getByRole("button", { name: /Finish/ }).click();
+    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  }
+  await expect(page.getByTestId("focus-today")).toHaveText("1h 25m");
+  await page.goto("/#/cockpit");
+  const summary = page.getByRole("region", { name: "Focus today" });
+  await expect(summary).toContainText("Study20 min");
+  await expect(summary).toContainText("Other65 min");
+});

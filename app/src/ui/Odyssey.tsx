@@ -190,7 +190,7 @@ function History({ prog, data, all = false }: { prog: Progression; data: Data; a
     <section className="panel"><h2>XP by activity</h2>
       {!totals.size && <><p>Finish a focus session to earn your first XP.</p><a className="od-action" href="#/sanctuary"><Icon name="sanctuary" />Open Sanctuary</a></>}
       {[...totals].sort((a,b) => b[1]-a[1]).map(([name,value]) =>
-        <div key={name} className="od-line od-share">{name}<b>{value} XP</b></div>)}
+        <div key={name} className="od-line od-share">{name}<b>{value.toLocaleString("en-GB")} XP</b></div>)}
     </section>
     <section className="panel"><div className="panel-head"><h2>{all ? "XP history" : "Recent XP"}</h2>{!all && <a href="#/odyssey?tab=history">View all →</a>}</div>
       {!gains.length && <p>Your latest gains will appear here.</p>}
@@ -259,7 +259,7 @@ function Board({ prog, now, save, data }: { prog: Progression; now: number; save
   return <>
     <Profile prog={prog} />
     <div className="od-pair">
-      <section className="panel"><div className="panel-head"><h2>Today’s progress</h2><b className="od-stat">+{total} XP</b></div>
+      <section className="panel"><div className="panel-head"><h2>Today’s progress</h2><b className="od-stat">+{total.toLocaleString("en-GB")} XP</b></div>
         <p>Focus, plans and rewards credited today.</p>
         {!gains.length && <a className="od-action" href="#/sanctuary"><Icon name="sanctuary" />Start a focus session</a>}
         {[...sources].sort((a,b) => b[1]-a[1]).map(([source,xp]) => <div className="od-task" key={source}>

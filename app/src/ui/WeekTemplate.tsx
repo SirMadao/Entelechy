@@ -7,9 +7,10 @@ import { activity, addDays, BLOCK_SUBJECTS, minuteOfDay, mondayOf, type Activity
 import { DAY_NAMES, dowOf, MAX_SLOT_NOTE, MAX_SLOT_TITLE, restOfWeek, slotClock, slotsProblem, studyMinutes, type Slot } from "../../../shared/src/week-template";
 import { importWeek, loadTemplate, saveTemplateDay } from "../db/chronos";
 import { db, onNewRecords, sync } from "../state";
+import { duration } from "./format";
 import "./WeekTemplate.css";
 
-const hours = (min: number) => `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
+const hours = (min: number) => duration(min * 60_000);
 const shortDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 /** The day's list is split where Dan's day changes: midday and 17:00. */
 const PARTS = [["Morning", 0, 720], ["Afternoon", 720, 1020], ["Evening", 1020, 1440]] as const;

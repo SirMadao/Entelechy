@@ -69,6 +69,8 @@ export interface WeekReview {
     ms: number;
     studyMs: number;
     practiceMs: number;
+    /** Timed, but not focus: gym, stretches, reading. Cockpit's total includes it. */
+    otherMs: number;
     /** Days with any focus. */
     activeDays: number;
     /** The week before; for the current week, only up to this day and time. */
@@ -118,11 +120,15 @@ export function weekReview(input: ReviewInput): WeekReview {
   const byActivity = new Map<string, { name: string; colour: string; ms: number }>();
   const cutoff = current ? londonInstant(addDays(today, -7), minuteOfDay(now)) : from;
   let beforeMs = 0;
+  let otherMs = 0;
   for (const s of input.sessions) {
-    // Gym, stretches and the like are timed but are not focus, as in Observatory, which shows this review.
-    if (s.activityId && activity(s.activityId, activities)?.kind === "other") continue;
     const spans = credited.get(s.id) ?? [];
     const day = dayKey(startedAt(s.events));
+    // Gym, stretches and the like are timed but are not focus, as in Observatory, which shows this review.
+    if (s.activityId && activity(s.activityId, activities)?.kind === "other") {
+      if (inWeek(day)) otherMs += sumMs(spans);
+      continue;
+    }
     if (day >= addDays(monday, -7) && day < monday) beforeMs += current ? overlap(spans, -Infinity, cutoff) : sumMs(spans);
     if (!inWeek(day)) continue;
     const ms = sumMs(spans);
@@ -216,7 +222,7 @@ export function weekReview(input: ReviewInput): WeekReview {
       return { subject: spec?.name ?? id, titles: [...codes].map((c) => (spec && topicTitle(spec, c)) || c) };
     }),
     focus: {
-      ms: studyMs + practiceMs, studyMs, practiceMs, beforeMs,
+      ms: studyMs + practiceMs, studyMs, practiceMs, otherMs, beforeMs,
       activeDays: days.filter((d) => d.studyMs + d.practiceMs > 0).length,
       byActivity: [...byActivity.values()].sort((a, b) => b.ms - a.ms),
     },
