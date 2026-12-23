@@ -151,6 +151,7 @@ Decision:
 1. **The notebook of [D-085](#d-085-the-chess-skill-gets-a-free-notebook-a-roadmap-and-games-read-from-chesscom-and-lichess) is in every skill.** Each has its own sections, and its links stay within it. Dan's own notes come in as `.md` files on his device, never through this repository.
 2. **Public speaking and Philosophy each offer a researched roadmap,** added with one button and Dan's to change, as with chess.
 3. **Philosophy is a skill like the rest:** a 12-step starter plan, practice on the shared timer (30 minutes), and its time in XP, Sanctuary and Observatory. It is a new built-in activity. If Dan already has one of that name, his is used.
+4. **Added 23 December: piano and electronics have roadmaps too** (Dan: "roadmap for piano and electronics"), built around what Dan already learns from: Adult Piano Adventures with Piano Marvel, and Paul McWhorter's Arduino tutorials with a kit. Both notebooks gain a Roadmap section. The electronics starter plan now follows the lessons, so the plan and the roadmap agree. Stages, tests and the choice of core lessons are Claude's.
 
 Options considered: one notebook shared by all skills (page names would clash, and each skill's pages would be harder to find); letting Dan make skills of his own (each skill has its own picture, page and plan, so this needs its own design).
 Consequences: `notebook.section` and `notebook.page` records name their skill, and one without is chess.
