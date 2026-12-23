@@ -7,7 +7,7 @@ Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. 
 ## Round 20 (22 December 2026): Athena (D-078)
 
 - **Q86 (P2).** Should notes have bold, italics and headings? *Built as plain text, which exports cleanly and is quickest on a phone.*
-- **Q85 (P2).** Should Athena fetch real book covers? *Built with coloured tiles. Open Library offers covers free, but looking one up tells that site which book it is ([R13](research/R13-athena.md)).*
+- **Q85 (P2).** Should Athena fetch real book covers? *Built with artwork drawn for each book (D-080). Open Library offers covers free, but looking one up tells that site which book it is ([R13](research/R13-athena.md)).*
 - **Q84 (P2).** Should Nexus be able to read Athena's notes, for example to discuss a character? *Built as no: it can only save a quote.*
 - ✅ **Q83 (P1).** Should the quotes saved in Euly be brought into Athena? → No import. Dan will add them by hand.
 
