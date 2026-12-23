@@ -47,8 +47,8 @@ export function App() {
     <Shell route={route} footer={<SyncFooter />}>
       <Flight cockpit={route==="cockpit"} />
       <ErrorBoundary key={route}>
-      {route === "athlete" && <Suspense fallback={<p>Loading Athlete…</p>}><Athlete /></Suspense>}
-      {route === "athena" && <Suspense fallback={<p>Loading Athena…</p>}><Athena /></Suspense>}
+      {route === "athlete" && <Suspense fallback={<Loading />}><Athlete /></Suspense>}
+      {route === "athena" && <Suspense fallback={<Loading />}><Athena /></Suspense>}
       {route === "skills" && <Suspense fallback={<Loading />}><Skills /></Suspense>}
       {route === "sanctuary" && <Sanctuary />}
       {route === "device" && (

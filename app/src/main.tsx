@@ -11,6 +11,7 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/motion.css";
 import "./styles/machine.css";
+import "./styles/controls.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

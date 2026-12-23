@@ -462,45 +462,6 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
   .chronos2 .toast { font-size: 13px; }
 }
 
-/* Button motion, ported from Euly's ambient.css: a glint sweeps across on hover or
-   keyboard focus, the button lifts on hover and presses down on click. */
-@media (forced-colors: none) {
-  :where(:root:not([data-motion="reduced"])) :is(button:not(.link), label.button, .side-nav a:not(.brand)) { transition: transform .16s ease-out; }
-  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):is(:hover, :focus-visible) {
-    border-color: var(--accent);
-    box-shadow: inset 0 -2px 0 var(--accent), inset 0 0 16px #57e8ff20, 0 0 14px #16d6ff36;
-  }
-  :where(:root:not([data-motion="reduced"])) :is(button.primary:enabled):is(:hover, :focus-visible) { box-shadow: inset 0 1px 0 #fff9, 0 0 18px #42e6ff70; }
-  :where(:root:not([data-motion="reduced"])) :where(button:not(.link):enabled, label.button) { position: relative; }
-  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button):is(:hover, :focus-visible)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(110deg, transparent 25%, #bcfaff45 50%, transparent 75%) 0 0 / 55% 100% no-repeat;
-    animation: hud-glint .48s ease-out both;
-  }
-  @media (hover: hover) {
-    :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button):hover { transform:translateY(-2px); }
-    :where(:root:not([data-motion="reduced"])) .side-nav a:not(.brand):hover { transform:translateX(3px); }
-  }
-  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button, .side-nav a:not(.brand)):active { transform:scale(.97); transition-duration: .06s; }
-  /* Tapping on a phone has no hover, so the glint runs on the press instead. */
-  :where(:root:not([data-motion="reduced"])) :is(button:not(.link):enabled, label.button):active::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(110deg, transparent 25%, #bcfaff45 50%, transparent 75%) 0 0 / 55% 100% no-repeat;
-    animation: hud-glint .48s ease-out both;
-  }
-}
-@keyframes hud-glint { 46% {opacity:1}
-  from { transform:scaleX(.1);opacity:0; }
-  to { transform:scaleX(1);opacity:0; }
-}
 
 /* Cockpit: Euly's structure (Dan, 16 Dec) in the V1 look */
 .cockpit .panel { margin-bottom: 0; }
@@ -703,7 +664,6 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 @media (max-width: 930px) {
   .shell:has(.cockpit) { padding-inline: 12px; }
   .shell:has(.cockpit) dialog.menu { margin: 0; height: 100dvh; max-height: none; padding-top: max(16px, env(safe-area-inset-top)); }
-  .shell:has(.cockpit) dialog.menu[open] { animation: cockpit-drawer .22s ease-out; }
   .cockpit { display: flex; flex-direction: column; gap: 12px; }
   .cockpit > * + * { margin-top: 0; }
   .cockpit .top3 { display: contents; }

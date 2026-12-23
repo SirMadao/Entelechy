@@ -1,7 +1,7 @@
 export const motion = { quick: 160, enter: 320, stagger: 40, easing: "cubic-bezier(.2,.8,.2,1)" } as const;
 
 export function monitorMotion(){
-  const selector = ".panel, .shell > .top, .module-transition, .hud-sky, .nx-orb";
+  const selector = ".panel, .shell > .top, .hud-sky, .nx-orb";
   const view = new IntersectionObserver(entries=>{
     for(const entry of entries) entry.target.toggleAttribute("data-sleep", !entry.isIntersecting);
   });
@@ -35,8 +35,7 @@ let slowChanges = 0;
 
 /**
  * Times the frames of one module change. Two slow changes in a row mean this
- * device can't keep up, so <html data-lite> rests the instruments and swaps the
- * doors for a plain cover until the app is reopened (see machine.css).
+ * device can't keep up, so <html data-lite> rests the instruments and simplifies the entrance until the app is reopened (see machine.css).
  */
 export function watchFrames(){
   const root = document.documentElement;
