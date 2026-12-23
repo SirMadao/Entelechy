@@ -47,3 +47,20 @@ dialog.menu a[aria-current="page"]::after {
   .shell a[download] {display:inline-flex;align-items:center;min-height:var(--target)}
   .shell .topic-list li {grid-template-columns:calc(var(--target) + var(--space-2)) minmax(0,1fr) var(--target)}
 }
+
+.topic-list:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.topic-list li:focus-within { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+@media (max-width: 480px) {
+  .shell .topic-list li {
+    grid-template-columns: minmax(0, 1fr) var(--target);
+    row-gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+  .shell .topic-list li :is(.code, .name, .status) {
+    grid-column: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .shell .topic-list li button.tick { grid-column: 2; grid-row: 1 / span 3; }
+}

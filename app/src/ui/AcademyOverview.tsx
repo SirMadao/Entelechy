@@ -170,21 +170,22 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet,
           </div>
           {!groups.length && <EmptyState>No topics match this filter. Select All to see the full list.</EmptyState>}
           {groups.length > 0 && <p className="tick-key">Use ✓ to mark a topic revised today. Select it again to undo.</p>}
-          <div className="topic-list">
+          <div className="topic-list" role="group" aria-label="Revision topics" tabIndex={groups.length ? 0 : undefined}>
             {groups.map((g) => (
               <div key={g.section}>
                 <h3>{spec.sections[g.section] ?? g.section}</h3>
                 <ul>
                   {g.rows.map(([code, title]) => {
                     const st = statuses.get(code)!;
+                    const statusId = `topic-status-${encodeURIComponent(code)}`;
                     const revisedToday = last[code] === today;
                     const age = last[code] ? daysBetween(last[code]!, today) : null;
                     return (
                       <li key={code}>
                         <span className="code">{code}</span>
                         <span className="name">{title}</span>
-                        <span className={`status ${st}`}>{STATUS_TEXT[st]}{age !== null && st !== "recent" ? ` · ${age}d` : ""}</span>
-                        <button className={`tick${revisedToday ? " done" : ""}`} aria-pressed={revisedToday}
+                        <span id={statusId} className={`status ${st}`}>{STATUS_TEXT[st]}{age !== null && st !== "recent" ? ` · ${age}d` : ""}</span>
+                        <button className={`tick${revisedToday ? " done" : ""}`} aria-pressed={revisedToday} aria-describedby={statusId}
                           aria-label={revisedToday ? `Undo: revised ${title} today` : `Mark ${title} revised today`}
                           title={revisedToday ? "Revised today (click to undo)" : "Mark revised today"} onClick={() => void toggle(code)}>✓</button>
                       </li>
