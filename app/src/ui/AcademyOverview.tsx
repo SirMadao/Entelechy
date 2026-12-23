@@ -13,7 +13,7 @@ import { rank } from "../../../shared/src/academy/ranking";
 import { daysBetween, daysText, lastRevised, reviseNext, topicStatus, type ExamDate, type TopicStatus } from "../../../shared/src/academy/revision";
 import { SUBJECTS, sectionOf, subject as subjectById, topicInStrand, topicOnComponent, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
-import { setExamDate, tickTopic, untick, type AcademyData } from "../db/academy";
+import { setExamDate, toggleTick, type AcademyData } from "../db/academy";
 import { db, sync } from "../state";
 import { SheetPanel } from "./SheetPanel";
 
@@ -68,10 +68,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet,
     if (ticking.current) return;
     ticking.current = true;
     try {
-      // Another device or the Sheet can have ticked it today too: Undo clears them all, or the topic would stay ticked.
-      const todays = data.ticks.filter((t) => t.subject === spec.id && t.topic === code && t.on === today);
-      for (const t of todays) await untick(db, t.id);
-      if (!todays.length) await tickTopic(db, spec.id, code, today);
+      await toggleTick(db, data.ticks, spec.id, code, today);
       await refresh();
     } finally {
       ticking.current = false;

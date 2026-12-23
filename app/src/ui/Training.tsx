@@ -139,11 +139,13 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
 
 const showSet = (s: WorkoutSet) => [s.reps ? s.reps+" reps" : "", s.kg ? s.kg+" kg" : "", s.seconds ? clock(s.seconds) : ""].filter(Boolean).join(" · ");
 
-function WorkoutEditor({ workout, log, close, plan }: { workout:Workout | null; log:AthleteData; close:()=>void; plan?:Session | undefined }) {
+function WorkoutEditor({ workout, log, close, plan, again }: { workout:Workout | null; log:AthleteData; close:()=>void; plan?:Session | undefined;
+  /** An earlier workout to start a new one from. */ again?:Workout | undefined }) {
   const row = (set?: WorkoutSet) => ({ key:crypto.randomUUID(),set });
+  const from = workout ?? again;
   const [exercises, change] = useState(() => plan ? plan.exercises.map(ex => ({
     key:crypto.randomUUID(), name:ex.name, sets:Array.from({length:targetFor(ex,log.workouts).sets},()=>row()),
-  })) : (workout?.exercises ?? [{name:"",sets:[]}]).map(ex => ({
+  })) : (from?.exercises ?? [{name:"",sets:[]}]).map(ex => ({
     key:crypto.randomUUID(), name:ex.name, sets:ex.sets.length ? ex.sets.map(row) : [row()],
   })));
   return <Form title={workout ? "Edit workout" : "Log workout"} close={close} save={d => {
@@ -155,9 +157,9 @@ function WorkoutEditor({ workout, log, close, plan }: { workout:Workout | null; 
     if (!body.exercises.some(ex => ex.sets.length)) throw new Error("Fill in at least one set.");
     return workout ? editWorkout(db,workout.id,body) : logWorkout(db,body);
   }}>
-    <label>Workout name<input name="title" defaultValue={workout?.title ?? plan?.title ?? "Home workout"} maxLength={60} /></label>
+    <label>Workout name<input name="title" defaultValue={from?.title ?? plan?.title ?? "Home workout"} maxLength={60} /></label>
     {plan && <p className="muted">{plan.why}<br/>Warm-up · {plan.warmUp}<br/>Leave sets you skip empty.</p>}
-    <Day at={workout?.at} /><Num name="minutes" label="Minutes (optional)" min={1} max={300} value={workout?.minutes} />
+    <Day at={workout?.at} /><Num name="minutes" label="Minutes (optional)" min={1} max={300} value={from?.minutes} />
     <datalist id="exercise-names">{exerciseNames(log.workouts).map(name => <option key={name}>{name}</option>)}</datalist>
     {exercises.map((ex,i) => {
       const update = (patch: Partial<typeof ex>) => change(exercises.map(x => x === ex ? {...x,...patch} : x));
@@ -214,19 +216,20 @@ function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly 
 export function Training({ log, launch, matches = [] }: { log:AthleteData; launch:string; matches?:readonly Match[] }) {
   const [editing, edit] = useState<Workout | null | undefined>(launch==="workout"?null:undefined);
   const [plan, setPlan] = useState<Session>();
+  const [again, repeat] = useState<Workout>();
   const weeks = streak(log.events,"workout",today());
   return <>
-  <WeekPanel log={log} matches={matches} start={s => { setPlan(s); edit(null); }} />
+  <WeekPanel log={log} matches={matches} start={s => { repeat(undefined); setPlan(s); edit(null); }} />
   <section className="panel ath-history">
-    <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => { setPlan(undefined); edit(null); }}>Log workout</button></div>
+    <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => { repeat(undefined); setPlan(undefined); edit(null); }}>Log workout</button></div>
     <p>{weeks.current} week streak · Best {weeks.best} · +30 XP for each of your first two workouts a day</p>
     {!log.workouts.length && <EmptyState>Your logged workouts will appear here with each exercise and set.</EmptyState>}
     {[...log.workouts].reverse().map(w => <article className="ath-item" id={"workout-"+w.id} key={w.id} tabIndex={-1}>
       <strong>{w.title || "Workout"} · {dated(w.at)} {w.minutes && " · "+w.minutes+" min"}</strong>
       {w.exercises.map((ex,i) => <div key={i}>{ex.name} · {ex.sets.map(showSet).join(" / ")}</div>)}
-      <div className="ath-row"><button onClick={() => edit(w)}>Edit workout</button><Remove label="Delete workout" action={() => deleteAthleteLog(db,w.id)} /></div>
+      <div className="ath-row"><button onClick={() => { setPlan(undefined); repeat(w); edit(null); }}>Log again</button><button onClick={() => edit(w)}>Edit workout</button><Remove label="Delete workout" action={() => deleteAthleteLog(db,w.id)} /></div>
     </article>)}
-    {editing !== undefined && <WorkoutEditor workout={editing} log={log} plan={editing === null ? plan : undefined} close={() => { edit(undefined); setPlan(undefined); }} />}
+    {editing !== undefined && <WorkoutEditor workout={editing} log={log} plan={editing === null ? plan : undefined} again={editing === null ? again : undefined} close={() => { edit(undefined); setPlan(undefined); }} />}
   </section>
   </>;
 }

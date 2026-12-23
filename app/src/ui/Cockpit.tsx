@@ -30,7 +30,9 @@ import { loadHealth } from "../db/health";
 import type { Health } from "../../../shared/src/health";
 import { AthleteToday } from "./AthleteToday";
 import { loadAthlete, type AthleteData } from "../db/athlete";
-import { loadAcademy, type AcademyData } from "../db/academy";
+import { loadAcademy, toggleTick, type AcademyData } from "../db/academy";
+import { armAlerts } from "../alerts";
+import { minutesLeft, startBlock } from "./rounds";
 import { TodosToday } from "./Todos";
 import { loadTodos } from "../db/todos";
 import type { Todo } from "../../../shared/src/todos";
@@ -308,8 +310,22 @@ export function Cockpit() {
     const ranking = rank(spec, inputs.papers, inputs.attempts, today);
     const weak = ranking.ranked.filter((r) => r.label === "weak" || r.adjustedShare > 0).slice(0, 3);
     const next = reviseNext(spec, ranking, lastRevised(academy.ticks, spec.id), today).slice(0, 3);
-    return { weak, next };
+    // Topics ticked today stay in reach here, so a wrong tick can be undone.
+    const last = lastRevised(academy.ticks, spec.id);
+    const ticked = spec.topics.filter(([code]) => last[code] === today && !weak.some((r) => r.code === code) && !next.some((r) => r.code === code));
+    return { weak, next, last, ticked };
   }, [academy, spec, today]);
+  const ticking = useRef(false);
+  const revise = (code: string) => {
+    if (!academy || ticking.current) return;
+    ticking.current = true;
+    void act(() => toggleTick(db, academy.ticks, spec.id, code, today)).finally(() => { ticking.current = false; });
+  };
+  const tickFor = (code: string, title: string) => {
+    const done = focus?.last[code] === today;
+    return <button className={`tick${done ? " done" : ""}`} aria-pressed={done} aria-label={done ? `Undo: revised ${title} today` : `Mark ${title} revised today`}
+      title={done ? "Revised today (click to undo)" : "Mark revised today"} onClick={() => revise(code)}>✓</button>;
+  };
 
   // Like Sanctuary, keep "last seen" fresh while this device's session runs, so the
   // unfinished-session check stays right when the Cockpit was the screen left open.
@@ -358,6 +374,11 @@ export function Cockpit() {
     practiceTime.set(s.activityId, (practiceTime.get(s.activityId) ?? 0) + ms);
   }
   const nextPlan = plan.find(p => p.to > now);
+  // The study or practice block on now can be started from here. Gym and stretches are logged in Athlete.
+  const startable = open ? undefined : blocksOnDay(blocks, today).flatMap((block) => {
+    const act = block.start <= now && block.end > now ? activity(block.activityId, acts?.all ?? []) : undefined;
+    return act && act.kind !== "other" ? [{ block, act }] : [];
+  })[0];
   const upcoming = plan.find(p => p.from > now);
   const elapsed = plan.filter(p => p.to <= now);
   const lastPlan = elapsed[elapsed.length - 1];
@@ -439,7 +460,11 @@ export function Cockpit() {
                 : <button className="primary" onClick={() => void act(() => resumeSession(db, mine.id))}>Resume</button>}
               <button title="End session" onClick={() => void act(() => finishSession(db, mine.id))}>End</button>
             </>
-          ) : !open && <a className="button primary" href="#/sanctuary?pick=1"><Icon name="sanctuary" />Choose an activity</a>}
+          ) : !open && <>
+            {startable && <button className="primary" onClick={() => { armAlerts(true); void act(() => startBlock(startable.block, startable.act)); }}>
+              <Icon name="sanctuary" />Start {startable.act.name}, {minutesLeft(startable.block, now)} min</button>}
+            <a className={startable ? "button" : "button primary"} href="#/sanctuary?pick=1">{!startable && <Icon name="sanctuary" />}Choose an activity</a>
+          </>}
         </div>
       </section>
 
@@ -501,7 +526,7 @@ export function Cockpit() {
               <div className="cap">Revise next · marks lost</div>
               {focus.weak.map((r) => (
                 <div key={r.code} className="weak-row">
-                  <div className="between"><span>{r.code} {r.title}</span><span className="mono">{Math.round(r.adjustedShare * 100)}%</span></div>
+                  <div className="between"><span>{r.code} {r.title}</span><span className="mono">{Math.round(r.adjustedShare * 100)}%</span>{tickFor(r.code, r.title)}</div>
                   <div className="bar"><i style={{ width: `${Math.round(r.adjustedShare * 100)}%` }} /></div>
                 </div>
               ))}
@@ -510,10 +535,14 @@ export function Cockpit() {
             <>
               <div className="cap">Revise next</div>
               <ul className="next">
-                {focus.next.map((n) => <li key={n.code}><span>{n.code} {n.title}</span><small className="muted">{n.why}</small></li>)}
+                {focus.next.map((n) => <li key={n.code}><div className="between"><span>{n.code} {n.title}</span>{tickFor(n.code, n.title)}</div><small className="muted">{n.why}</small></li>)}
               </ul>
             </>
           ) : <p className="muted">Log a past paper to see your weakest topics.</p>}
+          {focus && focus.ticked.length > 0 && <>
+            <div className="cap revised-cap">Revised today</div>
+            <ul className="next">{focus.ticked.map(([code, title]) => <li key={code}><div className="between"><span>{code} {title}</span>{tickFor(code, title)}</div></li>)}</ul>
+          </>}
           <a className="button wide" href="#/academy">Open Academy →</a>
         </section>
 

@@ -139,22 +139,34 @@ export function TodosToday({ todos, today, changed }: { todos: readonly Todo[]; 
   const items = todosForDay(todos, today, today);
   const open = items.filter((t) => t.doneAt === null);
   const week = todosForWeek(todos, today, today);
+  const [text, setText] = useState("");
+  const [all, showAll] = useState(false);
   return (
     <section className="panel todos-today" aria-labelledby="todos-title">
       <div className="panel-head"><h2 id="todos-title">To-dos</h2><a className="button" href="#/chronos">Open Chronos →</a></div>
       {open.length > 0 ? (
         <ul>
-          {open.slice(0, ON_COCKPIT).map((t) => (
+          {(all ? open : open.slice(0, ON_COCKPIT)).map((t) => (
             <li key={t.id}>
               <Check todo={t} onTick={() => changed(() => tickTodo(db, t.id, true))} />
               <span className="todo-title">{t.title}{t.carried && <small>carried</small>}</span>
             </li>
           ))}
         </ul>
-      ) : <p className="muted">{items.length ? "Today's list is done." : "No to-dos for today. Add some in Chronos."}</p>}
+      ) : <p className="muted">{items.length ? "Today's list is done." : "No to-dos for today."}</p>}
+      <form className="todo-add" onSubmit={(e) => {
+        e.preventDefault();
+        const title = text.trim();
+        if (!title) return;
+        setText(""); // At once, so a second Enter cannot add it twice.
+        changed(() => createTodo(db, { title, list: "day", on: today }).catch((err) => { setText(title); throw err; }));
+      }}>
+        <input aria-label="New to-do for Today" placeholder="Add to Today" maxLength={MAX_TODO_TITLE} value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="submit" disabled={!text.trim()}>Add</button>
+      </form>
       <div className="mono small" data-testid="todo-summary">
         Today {items.length - open.length}/{items.length}
-        {open.length > ON_COCKPIT && ` · ${open.length - ON_COCKPIT} more to do`}
+        {open.length > ON_COCKPIT && <> · <button className="link" aria-expanded={all} onClick={() => showAll(!all)}>{all ? "Show fewer" : `${open.length - ON_COCKPIT} more to do`}</button></>}
         {" · "}This week {week.done}/{week.items.length}
         {week.left.length > 0 && ` · ${week.left.length} left from before`}
       </div>

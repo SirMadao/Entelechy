@@ -1,6 +1,7 @@
 import { liveQuery } from "dexie";
 import { plannedEnd } from "../../../shared/src/timer";
-import { loadSessions, openSession, finishSession, type SessionView } from "../db/timer";
+import type { Activity, BlockView } from "../../../shared/src/chronos";
+import { loadSessions, openSession, finishSession, setSubject, startSession, type SessionView } from "../db/timer";
 import { getMeta, setMeta } from "../db/write";
 import { db, sync } from "../state";
 
@@ -12,6 +13,19 @@ export type Round = { id: string; activityId: string; restUntil?: number; subjec
 /** Minutes in a Pomodoro round and its break. */
 export const ROUND_MIN = 25;
 export const BREAK_MIN = 5;
+
+/** Starts the timer on a planned block, for the minutes it has left. The timer length Dan chose in Sanctuary stays as it was. */
+export async function startBlock(block: Pick<BlockView, "activityId" | "subject" | "end">, act: Activity, now = Date.now()): Promise<void> {
+  await db.transaction("rw", db.records, db.meta, db.outbox, async () => {
+    // A subject is stored on the session, not as its activity (D-089).
+    const id = await startSession(db, { now, plannedMin: minutesLeft(block, now), ...(act.subject ? {} : { activityId: act.id }) });
+    const subject = act.subject ?? block.subject;
+    if (subject) await setSubject(db, id, subject);
+    await setMeta(db, ROUND, null);
+  });
+}
+/** Whole minutes until a block ends, within what the timer takes. */
+export const minutesLeft = (block: Pick<BlockView, "end">, now: number) => Math.min(600, Math.max(1, Math.ceil((block.end - now) / 60_000)));
 
 /** When the round ends. A round can't be past its length: it finishes by itself. */
 export function deadline(session: SessionView) {

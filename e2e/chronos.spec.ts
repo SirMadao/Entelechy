@@ -218,3 +218,32 @@ test("a Google problem stays on screen with the reason", async ({ page }) => {
   await page.clock.runFor(10_000);
   await expect(page.getByRole("alert")).toBeVisible();
 });
+
+test("a saved block can change subject and be copied to the next day", async ({ page, isMobile }) => {
+  await page.clock.install({ time: T });
+  await page.goto("/#/chronos");
+  await page.getByRole("option", { name: /Past paper/ }).click();
+  await page.getByLabel("Subject").selectOption("AQA Maths");
+  await page.getByLabel("Start").fill("17:15");
+  await page.getByLabel("Minutes").fill("45");
+  await page.getByRole("button", { name: "Save block" }).click();
+  await expect(page.locator(".selection h2")).toHaveText("Planned block");
+
+  await page.getByLabel("Subject").selectOption("Edexcel Further Maths");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("button", { name: /Past paper · Edexcel Further Maths.*17:15 – 18:00/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy to the next day" }).click();
+  await expect(page.getByTestId("day")).toHaveText(/Thu(rsday)?,? 15 Apr(il)? 2027/);
+  await expect(page.getByLabel("Subject")).toHaveValue("Edexcel Further Maths");
+  await expect(page.getByRole("button", { name: /DRAFT.*17:15 – 18:00/ })).toBeVisible();
+  await page.getByRole("button", { name: "Save block" }).click();
+  await expect(page.getByRole("button", { name: /Past paper · Edexcel Further Maths.*17:15 – 18:00/ })).toBeVisible();
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(page.getByRole("button", { name: /Past paper · Edexcel Further Maths.*17:15 – 18:00/ })).toBeVisible();
+  // The phone stacks its panels.
+  if (!isMobile) expect(await page.evaluate(() => {
+    const [planner, panel] = [".planner", ".selection"].map((s) => document.querySelector(`.chronos2 ${s}`)!.getBoundingClientRect().bottom);
+    return panel! - planner!;
+  })).toBeLessThanOrEqual(1);
+});

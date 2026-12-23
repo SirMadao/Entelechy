@@ -128,9 +128,17 @@ export function Sanctuary() {
       }
       if (savedPlan !== undefined) setPlan(savedPlan);
       const list = await loadActivities(db);
-      const requested = new URLSearchParams(location.hash.split("?")[1]).get("activity");
+      const planned = await loadBlocks(db);
+      const query = new URLSearchParams(location.hash.split("?")[1]);
+      const requested = query.get("activity");
       setActivities(list);
       if (list.active.some(a => a.id === requested)) setActivityId(requested ?? "");
+      else if (!query.has("pick")) {
+        // Start from the study or practice block on now, as the subject already does. Not when Dan came to choose: tapping it would clear it.
+        const on = planned.find(b => !b.deleted && b.start <= Date.now() && b.end > Date.now());
+        const act = on && list.active.find(a => a.id === on.activityId);
+        if (act && !act.subject && act.kind !== "other") setActivityId(act.id);
+      }
       const active = all.find(s => s.deviceId === mine && !s.discarded && s.state !== "finished");
       if (saved && (active ? saved.id === active.id : saved.restUntil && saved.restUntil > Date.now()) && !requested) {
         setPomo(true);
@@ -141,7 +149,7 @@ export function Sanctuary() {
       }
       setMe(mine);
       setSessions(all);
-      setBlocks(await loadBlocks(db));
+      setBlocks(planned);
     })();
   }, []);
 

@@ -203,9 +203,13 @@ test("a chess result, a goal and puzzles can be logged and changed", async ({ pa
   await button(page, "Log game result").click();
   await shot(page, "chess-form");
   await dialog(page).getByRole("button", { name: "Loss" }).click();
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  // The mistake can be added after a review, straight from the panel that counts them.
+  await button(page, "Tag your last game").click();
   await dialog(page).getByLabel("Your main mistake, if you reviewed it").selectOption("Missed forks");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".sk-counts")).toContainText("Missed forks");
+  await expect(page.getByRole("button", { name: "Tag your last game" })).toHaveCount(0);
   await expect(page.locator(".sk-hero h3")).toHaveText("812 rapid rating");
   await button(page, "Log puzzle results").click();
   await dialog(page).getByLabel("How many you tried").fill("5");
