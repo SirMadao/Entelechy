@@ -3,7 +3,10 @@ export const motion = { quick: 160, enter: 320, stagger: 40, easing: "cubic-bezi
 export function monitorMotion(){
   const selector = ".panel, .shell > .top, .hud-sky, .nx-orb";
   const view = new IntersectionObserver(entries=>{
-    for(const entry of entries) entry.target.toggleAttribute("data-sleep", !entry.isIntersecting);
+    // Pausing restyles everything inside, so a panel with nothing left to move is
+    // left alone: on a long page several cross the edge in one flick.
+    for(const {target,isIntersecting} of entries) target.toggleAttribute("data-sleep",
+      !isIntersecting && target.getAnimations({subtree:true}).some(a=>a.playState!=="finished"));
   });
   function visit(node:Node, add:boolean){
     if(!(node instanceof HTMLElement)) return;

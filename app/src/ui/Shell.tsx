@@ -74,7 +74,10 @@ export function useRoute(): Route {
     let shown = routeFromHash(location.hash), fallback: ReturnType<typeof setTimeout>;
     function show() {
       clearTimeout(fallback);
-      shown = routeFromHash(location.hash);
+      const next = routeFromHash(location.hash);
+      // A module opens at its top, not at the last one's scroll position.
+      if (next !== shown) window.scrollTo({ top: 0, behavior: "instant" });
+      shown = next;
       // Finish drawing the new module, and the doors over it, before lifting the black.
       try { flushSync(() => setRoute(shown)); } finally { delete root.dataset.switching; }
     }
