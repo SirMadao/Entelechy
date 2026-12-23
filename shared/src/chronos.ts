@@ -16,7 +16,7 @@ export interface Activity {
   colour: string;
   kind: ActivityKind;
   defaultMin: number;
-  /** The school subject this activity is, for Maths, Further Maths and Computer Science (D-088). */
+  /** The school subject this activity is, for Maths, Further Maths and Computer Science (D-089). */
   subject?: string;
 }
 
@@ -52,7 +52,7 @@ const BUILT_IN = new Set(ACTIVITIES.map((a) => a.id));
 /** Dan's subjects as calendar labels (D-022 order). */
 export const BLOCK_SUBJECTS = ["AQA Maths", "Edexcel Further Maths", "OCR Computer Science"] as const;
 
-/** His subjects as activities, beside the rest in every picker (D-088). They follow the spec, so they can't be edited. */
+/** His subjects as activities, beside the rest in every picker (D-089). They follow the spec, so they can't be edited. */
 export const SUBJECT_ACTIVITIES: readonly (Activity & { subject: string })[] = [
   { id: "00000000-0000-7000-8000-00000000000e", name: "Maths", colour: "#51deff", kind: "revision", defaultMin: 50, subject: BLOCK_SUBJECTS[0] },
   { id: "00000000-0000-7000-8000-00000000000f", name: "Further Maths", colour: "#af9bff", kind: "revision", defaultMin: 50, subject: BLOCK_SUBJECTS[1] },

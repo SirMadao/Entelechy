@@ -33,7 +33,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-057: Nexus only adds blocks for activities that already exist | [D-067](#d-067-nexus-reads-photos-of-schedules-into-chronos): a confirmed schedule photo can also add new activities |
 | D-018 (2): revision moves out of the Sheet with a one-off import, after which the Sheet is not needed | [D-064](#d-064-academy-and-the-revision-sheet-sync-both-ways): the Sheet stays in use and syncs both ways |
 | D-008 and R4/R7: Apple Health needs a native iPhone app, and waits | [D-084](#d-084-sleep-steps-and-resting-heart-rate-come-from-an-iphone-shortcut): an iPhone Shortcut sends it |
-| D-081 (3): Sanctuary's own row for the subject or practice, and "one activity for each subject" turned down | [D-088](#d-088-each-subject-is-an-activity-in-one-list): subjects are activities, in one list with the rest |
+| D-081 (3): Sanctuary's own row for the subject or practice, and "one activity for each subject" turned down | [D-089](#d-089-each-subject-is-an-activity-in-one-list): subjects are activities, in one list with the rest |
 | D-061: the list of what the AI provider may see | [D-083](#d-083-nexus-answers-study-and-skills-questions-and-follows-a-conversation): adds focus minutes by subject, Skills steps, chess ratings and the last few turns |
 | R5: voice and quick capture are "later, not in the first release" | [D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record): voice commands that log and plan, with "Hey Nexus" |
 
@@ -51,7 +51,7 @@ Consequences: what this commits us to.
 
 ---
 
-## D-088: Each subject is an activity, in one list
+## D-089: Each subject is an activity, in one list
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("theres repeats of FM - further maths M - maths [and] CS is [comp] science", "even repeats of piano", "just move everything here into [activities]")
 Decision:
 1. **Sanctuary has one list, Subjects and activities.** The "Working on" row is gone. Maths, Further Maths and Computer Science sit in the list beside Chess, Piano and the rest, in Chronos too.
@@ -61,6 +61,18 @@ Decision:
 
 Options considered: renaming and deleting Dan's own activities (loses the link to time already logged); rewriting old records (a changed block looks as if it was planned late, so it could stop counting as a plan kept).
 Consequences: time under a short name now counts as revision in that subject, whatever kind the old activity was. Google Calendar titles of those blocks change to the full name.
+
+## D-088: Notebook pages are edited where they are read, and hold pictures
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("let me edit pages without like clicking edit like in obsidian let me also like be able to paste images", "for all like skills", "maybe u should add images aswelll in the roadmap")
+Decision:
+1. **No Edit button.** Click anywhere on a page in any skill's notebook and type. Formatting stays visible, and a mark such as `**` shows only while the caret is in it. Pages are still plain Markdown, so nothing Dan wrote changes.
+2. **The editor is CodeMirror 6** (MIT, the one Obsidian uses). It is a library inside React, not a new framework, and loads only when a page is opened (95 KB compressed).
+3. **Pictures are pasted, dropped or chosen from a file.** Each is shrunk to about 1 MB at most, saved on the device first, then copied to the server's own D1 table for Dan's other devices. Only paired devices can fetch them. They are included in the export file. Practice photos and recordings still stay on their device.
+4. **A link to a position on Lichess's analysis board draws that board** on the page, so the chess roadmap has pictures without any files.
+
+Options considered: a text box beside a preview (still two views); an editor written here (typing on phones is hard to get right); a rich-text editor such as TipTap (it stores its own format, so pages would stop being plain text). For pictures: keeping them on one device (Dan uses a PC and an iPhone); Cloudflare R2 (a new service that needs Dan to turn it on).
+What would make this wrong: D1's free database stops at 500 MB ([limits](https://developers.cloudflare.com/d1/platform/limits/), read 23 December 2026). Pictures stop at 300 MB, roughly 600 or more, so records always have room. Past that, R2 is the next step.
+Consequences: a deleted picture leaves the page but stays on the server, as records do. Tables are edited as text with `|` between cells.
 
 ## D-087: Every skill has a notebook, and Philosophy is the fifth skill
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("research … and build a public speaking roadmap", "I also want you to build a philosopgy roadmap aswell in skills im interested in it")

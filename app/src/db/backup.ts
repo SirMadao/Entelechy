@@ -7,8 +7,10 @@
  * damage the data already there (unlike Euly's whole-file swap, review H1).
  * A file is restored all or nothing: one bad record refuses the whole file.
  */
+import { isPictureData, isPictureId } from "../../../shared/src/pictures";
 import { validateRecord, type EntRecord } from "../../../shared/src/records";
 import type { EntelechyDb } from "./db";
+import type { PictureCopy } from "./pictures";
 import { deviceId } from "./write";
 
 export const EXPORT_FORMAT = "entelechy-export";
@@ -23,6 +25,8 @@ export interface ExportFile {
   /** SHA-256 of the sorted record IDs: shows that a restore has every record. */
   idsHash: string;
   records: EntRecord[];
+  /** The pictures in notebook pages (D-088). Older files have none. */
+  pictures?: PictureCopy[];
 }
 
 function countByKind(records: readonly EntRecord[]): Record<string, number> {
@@ -37,7 +41,7 @@ async function hashIds(ids: string[]): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function exportAll(db: EntelechyDb, now = Date.now()): Promise<ExportFile> {
+export async function exportAll(db: EntelechyDb, now = Date.now(), pictures: PictureCopy[] = []): Promise<ExportFile> {
   const records = await db.records.orderBy("id").toArray();
   return {
     format: EXPORT_FORMAT,
@@ -47,11 +51,12 @@ export async function exportAll(db: EntelechyDb, now = Date.now()): Promise<Expo
     counts: countByKind(records),
     idsHash: await hashIds(records.map((r) => r.id)),
     records,
+    ...(pictures.length ? { pictures } : {}),
   };
 }
 
 export type RestoreResult =
-  | { ok: true; added: number; alreadyHad: number; counts: Record<string, number> }
+  | { ok: true; added: number; alreadyHad: number; counts: Record<string, number>; pictures: PictureCopy[] }
   | { ok: false; problem: string };
 
 /** Checks a file completely, then adds its missing records in one transaction and verifies every record is present. */
@@ -60,6 +65,9 @@ export async function restore(db: EntelechyDb, file: unknown): Promise<RestoreRe
   if (!f || f.format !== EXPORT_FORMAT) return { ok: false, problem: "This is not an Entelechy export file" };
   if (f.version !== EXPORT_VERSION) return { ok: false, problem: `Unsupported export version ${String(f.version)}` };
   if (!Array.isArray(f.records)) return { ok: false, problem: "The file has no records" };
+
+  const pictures = f.pictures ?? [];
+  if (!Array.isArray(pictures) || !pictures.every((p) => isPictureId(p?.id) && isPictureData(p.data))) return { ok: false, problem: "A picture in the file is damaged; nothing was restored" };
 
   const records: EntRecord[] = [];
   for (const [i, raw] of f.records.entries()) {
@@ -89,5 +97,5 @@ export async function restore(db: EntelechyDb, file: unknown): Promise<RestoreRe
 
   const present = (await db.records.bulkGet(ids)).filter(Boolean).length;
   if (present !== ids.length) return { ok: false, problem: `Only ${present} of ${ids.length} records are present after restoring` };
-  return { ok: true, added, alreadyHad: ids.length - added, counts };
+  return { ok: true, added, alreadyHad: ids.length - added, counts, pictures };
 }

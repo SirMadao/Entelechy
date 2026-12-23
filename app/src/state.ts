@@ -2,10 +2,13 @@
 import { liveQuery } from "dexie";
 import { useEffect, useState } from "react";
 import { openDb } from "./db/db";
+import { sendPictures } from "./db/pictures";
 import { SyncScheduler, type SyncStatus } from "./sync/scheduler";
 
 export const db = openDb();
 export const sync = new SyncScheduler(db, (path, init) => fetch(path, init));
+// Pictures follow the records, once each sync has gone through (D-088).
+sync.subscribe((s) => { if (s.state === "idle" && s.lastOk) void sendPictures().catch((err: unknown) => console.error("Could not send pictures", err)); });
 
 /** The current time, updated every `ms` while mounted. */
 export function useNow(ms = 1000): number {

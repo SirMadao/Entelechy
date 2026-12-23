@@ -18,7 +18,7 @@ const fresh = () => (db = openDb(`subjects-${++n}`));
 afterEach(() => db?.delete());
 const own = (name: string) => createActivity(db, { name, colour: "#111111", kind: "other", defaultMin: 60 }, T0 - 1000);
 
-describe("subjects are activities, and Dan's own short names are the same ones (D-088)", () => {
+describe("subjects are activities, and Dan's own short names are the same ones (D-089)", () => {
   it("knows whole names only", () => {
     expect(["FM", " m ", "cs", "Comp Sci", "further  maths"].map((x) => subjectNamed(x)?.name)).toEqual(["Further Maths", "Maths", "Computer Science", "Computer Science", "Further Maths"]);
     for (const x of ["Maths test", "Coursework", "Music", "", "Test"]) expect(subjectNamed(x)).toBeUndefined();

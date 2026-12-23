@@ -153,7 +153,7 @@ test("Sanctuary records the subject, or nothing when Dan skips it", async ({ pag
   await expect(page.getByRole("list", { name: "Session log" })).toContainText("Chess");
 });
 
-test("time logged under Dan's own FM, M and CS is Further Maths, Maths and Computer Science (D-088)", async ({ page }) => {
+test("time logged under Dan's own FM, M and CS is Further Maths, Maths and Computer Science (D-089)", async ({ page }) => {
   const own = (name: string, ref: string) => rec("activity.create", at(30, 9), { name, colour: "#111111", kind: "revision", defaultMin: 60 }, ref);
   const [fm, m, cs] = [id(), id(), id()] as [string, string, string];
   await seed(page, [own("CS", cs), own("FM", fm), own("M", m), ...session(at(0, 11, 4), 167, null, fm), ...session(at(0, 13, 52), 85, FURTHER, fm)]);
