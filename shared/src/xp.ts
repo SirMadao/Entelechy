@@ -7,7 +7,7 @@
  * D-053 (Dan, 16 Dec 2026): Euly's level curve; +50 XP per fully logged
  * paper; +10 XP when focus fills a planned Chronos block ("plan kept").
  */
-import { creditedSpans, focusSpans, LONG_SESSION_MS, sessionState, type CountedSession } from "./timer";
+import { creditedSpans, focusMs, focusSpans, LONG_SESSION_MS, sessionState, type Credited, type CountedSession } from "./timer";
 
 export interface XpSession extends CountedSession {
   /** Dan confirmed or trimmed a session over 3 hours. */
@@ -42,8 +42,7 @@ export function levelFor(total: number): Level {
  * 3 hours, so the level moves while Dan works and never drops mid-session; the
  * check happens once it is finished.
  */
-export function focusXp(sessions: readonly XpSession[]): Map<string, number> {
-  const credited = creditedSpans(sessions);
+export function focusXp(sessions: readonly XpSession[], credited: Credited = creditedSpans(sessions)): Map<string, number> {
   const out = new Map<string, number>();
   for (const s of sessions) {
     const ms = (credited.get(s.id) ?? []).reduce((sum, sp) => sum + (sp.to - sp.from), 0);
@@ -68,6 +67,8 @@ export function liveSession<T extends XpSession>(s: T, now: number): T | null {
 
 /** XP a finished session over 3 hours is waiting on: earned once Dan confirms or trims it (D-023). */
 export function heldXp(sessions: readonly XpSession[]): number {
+  // Credited time is never more than the time on the clock, so most of the time there is nothing to split.
+  if (!sessions.some((s) => !s.confirmed && !s.live && focusMs(s.events, undefined, s.trimEnd) > LONG_SESSION_MS)) return 0;
   const credited = creditedSpans(sessions);
   let held = 0;
   for (const s of sessions) {
@@ -116,14 +117,14 @@ export const PLAN_GRACE_MS = 15 * 60_000;
  * earliest counts, so one session cannot fill several stacked blocks.
  */
 export function plansKept(sessions: readonly XpSession[], blocks: readonly XpBlock[]): string[] {
-  return keptPlans(creditedInOrder(sessions), blocks).map((k) => k.id);
+  return keptPlans(creditedInOrder(creditedSpans(sessions)), blocks).map((k) => k.id);
 }
 
 type Span = { from: number; to: number };
 
 /** All credited focus, oldest first. The spans never overlap, so their ends are in order too. */
-const creditedInOrder = (sessions: readonly XpSession[]): Span[] =>
-  [...creditedSpans(sessions).values()].flat().sort((a, b) => a.from - b.from);
+const creditedInOrder = (credited: Credited): Span[] =>
+  [...credited.values()].flat().sort((a, b) => a.from - b.from);
 
 /** The spans that touch [start, end), found by bisection: a year holds over a thousand of each. */
 function spansWithin(spans: readonly Span[], start: number, end: number): readonly Span[] {
@@ -165,9 +166,9 @@ export interface XpGain { at: number; source: XpSource; ref: string; xp: number 
  * marks were last entered, so an old paper logged today earns today (D-019);
  * a kept plan when the last focus inside the block ended.
  */
-export function xpLedger(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], extra: readonly XpGain[] = []): XpGain[] {
+export function xpLedger(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], extra: readonly XpGain[] = [], credited: Credited = creditedSpans(sessions)): XpGain[] {
   const gains: XpGain[] = [...extra];
-  const focus = focusXp(sessions);
+  const focus = focusXp(sessions, credited);
   for (const s of sessions) {
     const xp = focus.get(s.id) ?? 0;
     if (xp <= 0) continue;
@@ -178,7 +179,7 @@ export function xpLedger(sessions: readonly XpSession[], papers: ReadonlyMap<str
   for (const a of attempts) {
     if (paperLogged(papers.get(a.paperId), a)) gains.push({ at: a.marksAt ?? a.createdAt ?? 0, source: "paper", ref: a.id, xp: PAPER_XP });
   }
-  for (const k of keptPlans(creditedInOrder(sessions), blocks)) gains.push({ at: k.at, source: "plan", ref: k.id, xp: PLAN_KEPT_XP });
+  for (const k of keptPlans(creditedInOrder(credited), blocks)) gains.push({ at: k.at, source: "plan", ref: k.id, xp: PLAN_KEPT_XP });
   return gains.sort((x, y) => x.at - y.at || (x.ref < y.ref ? -1 : x.ref > y.ref ? 1 : 0));
 }
 
@@ -199,13 +200,13 @@ export interface XpTotals { focus: number; papers: number; plans: number; quests
 
 /** `extra`: quest gains (`questGains`), Athlete gains (`athleteGains`) and to-do gains (`todoGains`), worked out from the same records. */
 export function xpTotals(sessions: readonly XpSession[], papers: ReadonlyMap<string, XpPaper>, attempts: readonly (XpAttempt & { paperId: string })[], blocks: readonly XpBlock[], extra: readonly XpGain[] = []): XpTotals {
-  const ledger = xpLedger(sessions, papers, attempts, blocks, extra);
-  const sum = (src: XpSource) => ledger.filter((g) => g.source === src).reduce((a, g) => a + g.xp, 0);
-  const focus = sum("focus");
-  const paperXp = sum("paper");
-  const plans = sum("plan");
-  const questXp = sum("quest");
-  const athlete = sum("athlete");
-  const todos = sum("todo");
-  return { focus, papers: paperXp, plans, quests: questXp, athlete, todos, total: focus + paperXp + plans + questXp + athlete + todos, held: heldXp(sessions) };
+  return ledgerTotals(xpLedger(sessions, papers, attempts, blocks, extra), heldXp(sessions));
+}
+
+/** The totals of a ledger already worked out (`progression().ledger`). `held` is `heldXp` of its sessions: it is not in the ledger, as it isn't earned yet. */
+export function ledgerTotals(ledger: readonly XpGain[], held: number): XpTotals {
+  const sums: Record<XpSource, number> = { focus: 0, paper: 0, plan: 0, quest: 0, athlete: 0, todo: 0 };
+  let total = 0;
+  for (const g of ledger) { sums[g.source] += g.xp; total += g.xp; }
+  return { focus: sums.focus, papers: sums.paper, plans: sums.plan, quests: sums.quest, athlete: sums.athlete, todos: sums.todo, total, held };
 }

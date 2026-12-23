@@ -2,10 +2,10 @@
 import { foldHealth, HEALTH_KINDS, sleeping, type Health } from "../../../shared/src/health";
 import { newId } from "../../../shared/src/ids";
 import type { Span } from "../../../shared/src/timer";
-import { byKind, type EntelechyDb } from "./db";
+import { folded, type EntelechyDb } from "./db";
 import { write } from "./write";
 
-export const loadHealth = async (db: EntelechyDb): Promise<Health> => foldHealth(await byKind(db, HEALTH_KINDS));
+export const loadHealth: (db: EntelechyDb) => Promise<Health> = folded(HEALTH_KINDS, foldHealth);
 
 /** Whole minutes, so the length always matches the two times shown. */
 const minute = (at: number) => Math.floor(at / 60_000) * 60_000;

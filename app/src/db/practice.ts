@@ -1,12 +1,10 @@
 /** Practice list storage (R10, D-022). */
 import { newId } from "../../../shared/src/ids";
 import { foldPractice, type PracticeBody, type PracticeItem } from "../../../shared/src/practice";
-import { byKind, type EntelechyDb } from "./db";
+import { folded, type EntelechyDb } from "./db";
 import { write } from "./write";
 
-export async function loadPractice(db: EntelechyDb): Promise<PracticeItem[]> {
-  return foldPractice(await byKind(db, ["practice.create", "practice.edit", "practice.delete"]));
-}
+export const loadPractice: (db: EntelechyDb) => Promise<PracticeItem[]> = folded(["practice.create", "practice.edit", "practice.delete"], foldPractice);
 
 export async function createPracticeItem(db: EntelechyDb, body: PracticeBody, now = Date.now()): Promise<string> {
   const id = newId(now);

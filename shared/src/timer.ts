@@ -199,9 +199,11 @@ export function overlapMs(a: CountedSession, b: CountedSession): number {
   return total;
 }
 
+/** What `creditedSpans` gives. Functions that need it take it ready made, so one screen works it out once. */
+export type Credited = ReadonlyMap<string, readonly Span[]>;
+
 /** Credited focus per day ("2027-03-28" → ms), each session counted on the day it started. */
-export function focusByDay(sessions: readonly CountedSession[], timeZone: string = HOME_TIME_ZONE): Map<string, number> {
-  const credited = creditedSpans(sessions);
+export function focusByDay(sessions: readonly CountedSession[], timeZone: string = HOME_TIME_ZONE, credited: Credited = creditedSpans(sessions)): Map<string, number> {
   const days = new Map<string, number>();
   for (const s of sessions) {
     const ms = (credited.get(s.id) ?? []).reduce((sum, sp) => sum + (sp.to - sp.from), 0);

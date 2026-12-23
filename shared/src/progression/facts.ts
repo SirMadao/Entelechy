@@ -140,7 +140,7 @@ export function buildFacts(input: {
   logged.sort((a, b) => a.at - b.at || byIdOrder(a.attemptId, b.attemptId));
 
   const athlete = input.athlete ? [...input.athlete].sort((a, b) => a.at - b.at || byIdOrder(a.id, b.id)) : null;
-  const baseLedger = xpLedger(input.sessions, new Map(input.papers.map((p) => [p.id, p])), input.attempts, input.blocks, [...athleteGains(athlete), ...todoGains(input.todos ?? [])]);
+  const baseLedger = xpLedger(input.sessions, new Map(input.papers.map((p) => [p.id, p])), input.attempts, input.blocks, [...athleteGains(athlete), ...todoGains(input.todos ?? [])], credited);
   return { now: input.now, sessions, pieces, papers, attempts, logged, blocks: [...input.blocks], baseLedger, athlete };
 }
 

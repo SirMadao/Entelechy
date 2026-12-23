@@ -4,9 +4,9 @@
  */
 import { newId } from "../../../shared/src/ids";
 import { sessionTopic, subjectTwins } from "../../../shared/src/chronos";
-import type { EntRecord } from "../../../shared/src/records";
+import { RECORD_KINDS, type EntRecord } from "../../../shared/src/records";
 import { checkEvents, sessionState, type SessionState, type TimerEvent, type TimerEventType } from "../../../shared/src/timer";
-import { byKind, type EntelechyDb } from "./db";
+import { folded, type EntelechyDb } from "./db";
 import { deviceId, write } from "./write";
 
 export interface SessionView {
@@ -36,13 +36,8 @@ function eventsOf(records: EntRecord[]): TimerEvent[] {
 }
 
 /** All sessions this device knows about, from storage. */
-export async function loadSessions(db: EntelechyDb): Promise<{ sessions: SessionView[]; broken: string[] }> {
-  const [timer, own] = await Promise.all([
-    db.records.where("kind").startsWith("timer.").toArray(),
-    byKind(db, ["activity.create", "activity.edit"]),
-  ]);
-  return foldSessions([...timer, ...own]);
-}
+export const loadSessions: (db: EntelechyDb) => Promise<{ sessions: SessionView[]; broken: string[] }> =
+  folded([...RECORD_KINDS.filter((k) => k.startsWith("timer.")), "activity.create", "activity.edit"], (records) => foldSessions(records));
 
 /**
  * The sessions in some records. The activity records turn one timed as "FM" into Further Maths; other kinds are passed over. Sessions whose events are invalid are

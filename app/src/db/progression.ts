@@ -5,7 +5,13 @@
  */
 import { newId } from "../../../shared/src/ids";
 import { foldQuests, foldWorn, type QuestBody, type QuestOffer, type QuestView } from "../../../shared/src/progression";
-import { byKind, type EntelechyDb } from "./db";
+import { progression, type AthleteEvent, type ProgSession, type Progression } from "../../../shared/src/progression";
+import type { AttemptView, PaperView } from "../../../shared/src/academy/papers";
+import type { ExamDate } from "../../../shared/src/academy/revision";
+import type { BlockView } from "../../../shared/src/chronos";
+import type { Todo } from "../../../shared/src/todos";
+import { folded, type EntelechyDb } from "./db";
+import type { SessionView } from "./timer";
 import { write } from "./write";
 
 export interface ProgressionChoices {
@@ -14,9 +20,39 @@ export interface ProgressionChoices {
   worn: string | null;
 }
 
-export async function loadProgressionChoices(db: EntelechyDb): Promise<ProgressionChoices> {
-  const records = await byKind(db, ["quest.accept", "quest.drop", "title.wear"]);
-  return { quests: foldQuests(records), worn: foldWorn(records) };
+export const loadProgressionChoices: (db: EntelechyDb) => Promise<ProgressionChoices> =
+  folded(["quest.accept", "quest.drop", "title.wear"], (records) => ({ quests: foldQuests(records), worn: foldWorn(records) }));
+
+/** Everything XP, quests and awards are worked out from, as the loaders give it. */
+export interface Earned {
+  sessions: readonly SessionView[];
+  papers: readonly PaperView[];
+  attempts: readonly AttemptView[];
+  exams: readonly ExamDate[];
+  blocks: readonly BlockView[];
+  athlete: readonly AthleteEvent[];
+  todos: readonly Todo[];
+  choices: ProgressionChoices;
+}
+
+const PARTS = ["sessions", "papers", "attempts", "exams", "blocks", "athlete", "todos", "choices"] as const;
+const minuteOf = (at: number) => Math.floor(at / 60_000);
+let last: { from: Earned; at: number; result: Progression } | undefined;
+
+/**
+ * XP, quests, titles and achievements at `now`. Cockpit, Odyssey, Nexus's
+ * readouts and its nudges all ask this for the same records as the app opens,
+ * so the last answer is kept and shared for the rest of its minute. With a
+ * session running (`live`, from `liveSession`) it moves with the clock, so it
+ * is worked out each time.
+ */
+export function progressOf(from: Earned, now: number, live: ProgSession | null = null): Progression {
+  if (!live && last && minuteOf(last.at) === minuteOf(now) && PARTS.every((p) => from[p] === last!.from[p])) return last.result;
+  const finished = from.sessions.filter((s) => s.state === "finished" && !s.discarded);
+  const { papers, attempts, exams, blocks, athlete, todos, choices } = from;
+  const result = progression({ sessions: live ? [...finished, live] : finished, papers, attempts, exams, blocks, athlete, todos, ...choices, now });
+  if (!live) last = { from: Object.fromEntries(PARTS.map((p) => [p, from[p]])) as unknown as Earned, at: now, result };
+  return result;
 }
 
 /** Accept one of this week's offers. The target is fixed from now on. */

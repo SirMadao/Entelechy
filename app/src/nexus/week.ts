@@ -2,33 +2,32 @@
  * The figures behind Nexus's weekly review and nudges (D-057), worked out
  * from this device's records the same way Cockpit works out XP.
  */
-import { activity, addDays, blocksOnDay, foldActivities, foldBlocks, londonInstant, minuteOfDay } from "../../../shared/src/chronos";
+import { activity, addDays, blocksOnDay, londonInstant, minuteOfDay } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { subject } from "../../../shared/src/academy/subjects";
-import { progression } from "../../../shared/src/progression";
 import { focusByDay } from "../../../shared/src/timer";
-import { nexusContext, nudges, weekFacts, weekStart, type Nudge, type WeekFacts } from "../../../shared/src/nexus";
-import { foldTodos } from "../../../shared/src/todos";
+import { CONTEXT_KINDS, nexusContext, nudges, weekFacts, weekStart, type Nudge, type WeekFacts } from "../../../shared/src/nexus";
 import { xpBetween } from "../../../shared/src/xp";
 import { loadAcademy } from "../db/academy";
 import { loadAthlete } from "../db/athlete";
-import type { EntelechyDb } from "../db/db";
-import { loadProgressionChoices } from "../db/progression";
+import { loadActivities, loadBlocks } from "../db/chronos";
+import { byKind, type EntelechyDb } from "../db/db";
+import { loadProgressionChoices, progressOf } from "../db/progression";
 import { loadSessions } from "../db/timer";
+import { loadTodos } from "../db/todos";
 import { getMeta, setMeta } from "../db/write";
 
 async function gather(db: EntelechyDb, now: number) {
-  const [{ sessions }, academy, athlete, choices, records] = await Promise.all([
-    loadSessions(db), loadAcademy(db), loadAthlete(db), loadProgressionChoices(db), db.records.toArray(),
+  const [{ sessions }, academy, athlete, choices, blocks, todos, activities, records] = await Promise.all([
+    loadSessions(db), loadAcademy(db), loadAthlete(db), loadProgressionChoices(db), loadBlocks(db), loadTodos(db), loadActivities(db), byKind(db, CONTEXT_KINDS),
   ]);
-  const finished = sessions.filter((s) => s.state === "finished" && !s.discarded);
-  const blocks = foldBlocks(records).filter((b) => !b.deleted);
-  const prog = progression({
-    sessions: finished, papers: academy.papers, attempts: academy.attempts, blocks, quests: choices.quests,
-    exams: academy.exams, athlete: athlete.events, todos: foldTodos(records), worn: choices.worn, now,
-  });
-  const exams = academy.exams.map((e) => ({ name: `${subject(e.subject)?.name ?? e.subject} ${e.component}`, day: e.day }));
-  return { finished, blocks, prog, athlete, exams, ticks: academy.ticks, activities: foldActivities(records).all, context: nexusContext(records, now) };
+  const { papers, attempts, exams: dates } = academy;
+  const prog = progressOf({ sessions, papers, attempts, exams: dates, blocks, choices, athlete: athlete.events, todos }, now);
+  const exams = dates.map((e) => ({ name: `${subject(e.subject)?.name ?? e.subject} ${e.component}`, day: e.day }));
+  return {
+    finished: sessions.filter((s) => s.state === "finished" && !s.discarded), blocks: blocks.filter((b) => !b.deleted),
+    prog, athlete, exams, ticks: academy.ticks, activities: activities.all, context: nexusContext(records, now),
+  };
 }
 
 /** The week (Monday to Sunday) containing `day`, today by default. */

@@ -12,11 +12,11 @@ import { daysBetween, foldExams } from "../academy/revision";
 import { subject } from "../academy/subjects";
 import { ACTIVITIES, activity, addDays, blocksOnDay, blockTitle, foldActivities, foldBlocks, londonInstant, minuteOfDay } from "../chronos";
 import { dayKey } from "../day";
-import type { EntRecord } from "../records";
+import type { EntRecord, RecordKind } from "../records";
 import { dowOf, foldTemplate, type Slot } from "../week-template";
 import { resolveDay } from "./actions";
 import { tidy, type NexusPlan } from "./commands";
-import { CALENDAR_DAYS, nexusContext, type CalendarItem } from "./context";
+import { CALENDAR_DAYS, CONTEXT_KINDS, nexusContext, type CalendarItem } from "./context";
 
 /** Google events; null when Google is not connected, "failed" when it could not be read. */
 export type Calendar = readonly CalendarItem[] | null | "failed";
@@ -44,6 +44,9 @@ export interface DayFacts {
   /** The top "Revise next" title. Worked out only when asked, because ranking is the slow part. */
   topTopic(): string | null;
 }
+
+/** The kinds `dayFacts` reads: checked every minute, so nothing else is loaded for it. */
+export const BRIEFING_KINDS: readonly RecordKind[] = [...CONTEXT_KINDS, "template.day"];
 
 export function dayFacts(records: readonly EntRecord[], calendar: Calendar, now: number): DayFacts {
   const today = dayKey(now);

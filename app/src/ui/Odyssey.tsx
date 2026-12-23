@@ -12,14 +12,14 @@ import { liveQuery } from "dexie";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SUBJECTS } from "../../../shared/src/academy/subjects";
 import {
-  FRESH_UNLOCK_MS, freshUnlocks, loggedAt, progression, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
+  FRESH_UNLOCK_MS, freshUnlocks, loggedAt, QUESTS_PER_WEEK, SWEEP_XP, weekOf, weekEnd,
   type Progression, type QuestStatus, type AchievementStatus, type TitleStatus,
 } from "../../../shared/src/progression";
 import { liveSession, levelCost } from "../../../shared/src/xp";
-import { loadAcademy } from "../db/academy";
+import { loadMarks } from "../db/academy";
 import { loadBlocks, loadActivities } from "../db/chronos";
 import { loadTodos } from "../db/todos";
-import { acceptQuest, dropQuest, loadProgressionChoices, wearTitle } from "../db/progression";
+import { acceptQuest, dropQuest, loadProgressionChoices, progressOf, wearTitle } from "../db/progression";
 import { currentSession, loadSessions } from "../db/timer";
 import { getMeta } from "../db/write";
 import { db, sync, useNow } from "../state";
@@ -29,7 +29,7 @@ import "../styles/odyssey.css";
 
 async function readData() {
   const [{ sessions }, academy, blocks, choices, athlete, activities, todos, me] = await Promise.all([
-    loadSessions(db), loadAcademy(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db), loadActivities(db), loadTodos(db), getMeta<string>(db, "deviceId"),
+    loadSessions(db), loadMarks(db), loadBlocks(db), loadProgressionChoices(db), loadAthlete(db), loadActivities(db), loadTodos(db), getMeta<string>(db, "deviceId"),
   ]);
   const finished = sessions.filter(s => !s.discarded && s.state === "finished");
   // Read-only here: this runs inside a live query, which may not write (deviceId() can).
@@ -38,14 +38,11 @@ async function readData() {
 type Data = Awaited<ReturnType<typeof readData>>;
 
 function calculate(data: Data, now: number) {
-  const { finished, academy, blocks, choices } = data;
+  const { sessions, blocks, todos, choices } = data;
   // This device's session, or a recent one on another device (review 006, S2).
   const open = currentSession(data.sessions, data.me, now);
   const live = open && liveSession(open, now);
-  return progression({
-    sessions: live ? [...finished, live] : finished, papers: academy.papers,
-    attempts: academy.attempts, exams: academy.exams, blocks, athlete: data.athlete.events, todos: data.todos, ...choices, now,
-  });
+  return progressOf({ sessions, ...data.academy, blocks, athlete: data.athlete.events, todos, choices }, now, live);
 }
 
 function current(prog: Progression, now: number) {

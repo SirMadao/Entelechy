@@ -1,7 +1,7 @@
 /** Nexus's unasked briefings on this device (D-066): which is due, which were given, and whether they are read aloud. */
 import { dayKey } from "../../../shared/src/day";
-import { briefingDue, dayFacts, parseQuestion, type Briefing } from "../../../shared/src/nexus";
-import type { EntelechyDb } from "../db/db";
+import { briefingDue, BRIEFING_KINDS, dayFacts, parseQuestion, type Briefing } from "../../../shared/src/nexus";
+import { byKind, type EntelechyDb } from "../db/db";
 import { getMeta, setMeta } from "../db/write";
 import { calendarNow } from "./calendar";
 
@@ -25,7 +25,7 @@ const givenToday = async (db: EntelechyDb, today: string) => ((await getMeta<str
 export async function loadBriefing(db: EntelechyDb): Promise<Briefing | null> {
   const calendar = await calendarNow();
   const now = Date.now();
-  return briefingDue(dayFacts(await db.records.toArray(), calendar, now), await givenToday(db, dayKey(now)));
+  return briefingDue(dayFacts(await byKind(db, BRIEFING_KINDS), calendar, now), await givenToday(db, dayKey(now)));
 }
 
 export async function markBriefing(db: EntelechyDb, id: string): Promise<void> {
