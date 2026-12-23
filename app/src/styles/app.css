@@ -25,7 +25,12 @@ main.shell { width: 100%; max-width: 1760px; margin: 0; padding: 0 32px 16px; pa
 /* Header and navigation */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 77px; border-bottom: 1px solid var(--line); position: relative; margin-bottom: 15px; }
 /* The light on the header rule. It rests at the right-hand end; machine.css runs it there when a module opens. */
-.top-scan { position: absolute; bottom: 0; left: 0; width: 14%; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, #74faff); transform: translateX(614.28%); }
+.top-scan {
+  position: absolute; bottom: -1px; left: 0; width: 24%; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #41dbff55 45%, #99fbff 92%, transparent);
+  box-shadow: 0 0 9px #51deff4a;
+  transform: translateX(316.6667%);
+}
 .crumb { font: 13px var(--font-mono); text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); }
 h1, h2, .display { font-family: var(--font-display); font-weight: 700; letter-spacing: 2px; margin: 0; }
 h1 { font-size: 30px; margin-top: 4px; text-transform: uppercase; }
@@ -532,33 +537,6 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 :where(:root:not([data-motion="reduced"])) .cockpit .badge:is(:active, [data-lit="true"]) :is(svg > g, .level-arc) { transition-duration: .06s; }
 .cockpit .badge span { color: var(--xp); font: 700 clamp(22px, 2vw, 32px) var(--font-mono); text-shadow: 0 0 12px #ffc15a66; }
 .cockpit .level-arc { filter: var(--gold-light, drop-shadow(0 0 4px #ffc15a66)); }
-.cockpit .segments {
-  margin: 10px 0;
-  height: 12px;
-  background: var(--bg);
-  border-radius: 2px;
-  mask-image: repeating-linear-gradient(to right, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
-}
-.cockpit .segments i {
-  display: block;
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 8px;
-  background: linear-gradient(100deg, var(--violet), var(--accent) 62%, var(--accent-bright));
-  box-shadow: 0 0 8px #51deff66;
-  transition: transform .16s ease-out;
-}
-.cockpit .segments i::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 36%, var(--accent-bright) 50%, transparent 64%);
-  animation: xp-glint 4s linear infinite;
-  transform: translateX(-100%);
-}
-@keyframes xp-glint { to { transform: translateX(100%); } }
-
 .cockpit .xp-line { display: flex; align-items: baseline; gap: 10px; }
 
 /* Learning day */

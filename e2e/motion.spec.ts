@@ -84,10 +84,14 @@ test("Nothing waits in view or jumps when a module opens", async ({page})=>{
     const light=running.find(a=>a.animationName==="top-scan")!;
     light.pause(); light.currentTime=0;
     const waiting=getComputedStyle(document.querySelector(".top-scan")!).opacity;
+    const timing=light.effect!.getTiming();
     light.finish();
-    const last=Math.max(...running.map(a=>Number(a.effect!.getComputedTiming().endTime)));
-    return {waiting, last};
+    // The divider is ambient and never holds the doors open.
+    const last=Math.max(...running.filter(a=>a!==light).map(a=>Number(a.effect!.getComputedTiming().endTime)));
+    return {waiting, last, passes: timing.iterations, duration: timing.duration};
   });
+  expect(arrival.passes).toBe(4);
+  expect(arrival.duration).toBe(5000);
   expect(arrival.waiting).toBe("0");
   expect(arrival.last).toBeLessThan(1700); // when ModuleTransition drops the delay
   // In the lighter mode the light rests at the far end instead of parking at the start.
