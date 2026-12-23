@@ -54,7 +54,7 @@ Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and
 Decision:
 1. **A notebook inside the chess skill.** It starts with Roadmap, Openings, Middlegames, Endgames, Tactics and patterns, Repertoire and Game reviews. Dan can add, rename, move and delete sections. A page needs no title or section and saves by itself.
 2. **Pages link with `[[double brackets]]`,** as in Obsidian. A link to a page that doesn't exist makes it, each page lists what links to it, and renaming a page updates its links. Headings, bold, lists, tick boxes, tables and highlights are plain Markdown text, and `.md` files can be added.
-3. **The researched roadmap is an offer.** One button adds its 15 pages. After that they are Dan's own, and an app update never changes them. A page name Dan already uses is left alone.
+3. **The researched roadmap is an offer.** One button adds its pages. After that they are Dan's own, and an app update never changes them. A page name Dan already uses is left alone.
 4. **Games and ratings are read automatically** once Dan types a username in the app: when Skills opens, at most every 30 minutes, or on request. This replaces logging ratings by hand (D-082, point 5), which still works.
 5. **The device asks the sites directly.** Both have public, read-only addresses, so there is no password or key. The username is a private synced record, never in this repository. The first read covers 90 days, up to 300 games.
 6. **A game has one identity made from its address,** so two devices never store it twice. Dan's edits win over what the site says, and a deleted game stays deleted.

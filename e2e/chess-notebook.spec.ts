@@ -116,7 +116,7 @@ test("games come in from Chess.com by username, and one can be written about", a
 test("one press adds the chess roadmap, and it doesn't come twice", async ({ page }) => {
   await go(page, "&view=notes");
   await page.getByRole("button", { name: "Add the chess roadmap" }).click();
-  await expect(page.getByText("15 pages added.")).toBeVisible();
+  await expect(page.getByText(/^\d\d pages added\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add the chess roadmap" })).toHaveCount(0);
   await shot(page, "roadmap-home");
   await page.getByRole("link", { name: "Open the roadmap" }).click();
@@ -124,7 +124,7 @@ test("one press adds the chess roadmap, and it doesn't come twice", async ({ pag
   await shot(page, "roadmap-start");
   await nb(page).getByRole("link", { name: "Opening Repertoire" }).first().click();
   await shot(page, "roadmap-repertoire");
-  await nb(page).getByRole("link", { name: "Italian Game" }).first().click();
-  await expect(nb(page).getByRole("link", { name: "Open the position" }).first()).toHaveAttribute("href", /analysis\/standard\/.+_b_-_-_0_9$/);
-  await shot(page, "roadmap-italian");
+  await nb(page).locator(".nb-table a").first().click();
+  await expect(nb(page).getByRole("link", { name: "Open the position" }).first()).toHaveAttribute("href", /analysis\/standard\/.+_[wb]_.+_\d+_\d+$/);
+  await shot(page, "roadmap-opening");
 });

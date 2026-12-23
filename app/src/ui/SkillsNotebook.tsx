@@ -78,11 +78,11 @@ function Overview({ sk }: { sk: Sk }) {
   const roadmap = pageNamed(sk.pages, START);
   return <>
     <Panel title={START} className="nb-start">{roadmap ? <div className="acts"><Ticked text={roadmap.text} /><a className="button" href={hrefs.page(roadmap.id)}>Open the roadmap</a></div>
-      : <><p>Five stages, from under 800 to 1600 and beyond, with openings, tactics, middlegame plans, endgames and a weekly routine. It adds 15 pages you can change however you like.</p>
+      : <><p>Five stages, from under 800 to 1600 and beyond, with openings, tactics, middlegame plans, endgames and a weekly routine. Its pages become yours to change however you like.</p>
         <div className="acts"><button className="primary" onClick={() => void addRoadmap()}>Add the chess roadmap</button></div></>}</Panel>
     <Panel title="Sections" side={plural(sk.pages.length, "page")}>
       <label className="nb-search">Search your pages<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-      {found ? found.length ? <PageList pages={found.slice(0, 40)} sk={sk} where /> : <p className="muted">Nothing matches those words.</p>
+      {found ? found.length ? <PageList pages={found.slice(0, 40)} sk={sk} where /> : <p className="empty-state">Nothing matches those words.</p>
         : <ul className="nb-sections">{sk.sections.map((s) => { const pages = inSection(sk, s.id); return <li key={s.id}><a href={hrefs.notes(`&section=${s.id}`)}><strong>{s.name}</strong><small>{pages.length ? `${plural(pages.length, "page")} · ${titleOf(pages[0]!)}` : "Empty"}</small></a></li>; })}
           {loose.length > 0 && <li><a href={hrefs.notes(`&section=${NONE}`)}><strong>No section</strong><small>{plural(loose.length, "page")}</small></a></li>}</ul>}
       <div className="acts"><a className="button primary" href={hrefs.newPage()}>New page</a><button onClick={() => setAdding(true)}>Add section</button><button onClick={() => files.current?.click()}>Add pages from files</button></div>
@@ -119,7 +119,7 @@ function SectionView({ sk, id }: { sk: Sk; id: string }) {
   if (!section && id !== NONE) return <Panel title="Section"><p>This section has been deleted. Its pages are under No section.</p></Panel>;
   return <>
     <Panel title={name} side={plural(pages.length, "page")}>
-      {pages.length ? <PageList pages={pages} sk={sk} /> : <><h3>Nothing here yet.</h3><p className="muted">Start a page, or write one anywhere and move it here.</p></>}
+      {pages.length ? <PageList pages={pages} sk={sk} /> : <p className="empty-state">Nothing here yet. Start a page, or write one anywhere and move it here.</p>}
       <div className="acts"><a className="button primary" href={hrefs.newPage(section ? `&section=${id}` : "")}>New page</a></div>
     </Panel>
     {section && <Panel title="Arrange"><div className="acts nb-arrange"><button onClick={() => setRenaming(true)}>Rename section</button><button disabled={at === 0} onClick={() => move(-1)}>Move up</button><button disabled={at === sk.sections.length - 1} onClick={() => move(1)}>Move down</button>
@@ -252,7 +252,7 @@ function PageView({ sk, id, isNew, q }: { sk: Sk; id: string; isNew: boolean; q:
           <span>{choices.length || newName ? "Link to" : "Type a page’s name"}</span>{choices.map((p) => <button key={p.id} onClick={() => choose(p.title)}>{p.title}</button>)}
           {newName && !pageNamed(choices, newName) && <button onClick={() => choose(newName)}>New page “{newName}”</button>}</div>}
       </> : <div className="nb-read"><h3 className="nb-name">{titleOf(draft)}</h3>
-        {draft.text.trim() ? <Read text={draft.text} pages={sk.pages} section={draft.section} onTick={(line) => change({ text: toggleTick(draft.text, line) })} /> : <p className="muted">This page is empty. Press Edit page to write.</p>}</div>}
+        {draft.text.trim() ? <Read text={draft.text} pages={sk.pages} section={draft.section} onTick={(line) => change({ text: toggleTick(draft.text, line) })} /> : <p className="empty-state">This page is empty. Press Edit page to write.</p>}</div>}
       {game && <p className="nb-game">About a game: {game.from ? <a href={game.from.url} target="_blank" rel="noreferrer">{gameName(game)} ↗</a> : gameName(game)}</p>}
     </section>
     {back.length > 0 && <Panel title="Linked from" side={plural(back.length, "page")}><PageList pages={back} sk={sk} where /></Panel>}

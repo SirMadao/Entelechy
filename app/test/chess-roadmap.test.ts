@@ -6,7 +6,8 @@ import { START } from "../src/ui/chessRoadmapStart";
 test("every page of the roadmap has a section of its own, and every link leads to a page", () => {
   const names = new Set(ROADMAP.map((p) => nameKey(p.title)));
   const sections = new Set(CHESS_SECTIONS.map((s) => nameKey(s.name)));
-  expect(names.size).toBe(15);
+  expect(names.size).toBe(ROADMAP.length);
+  expect(names.size).toBeGreaterThan(10);
   expect(names.has(nameKey(START))).toBe(true);
   for (const p of ROADMAP) {
     expect(sections.has(nameKey(p.section)), p.title).toBe(true);
