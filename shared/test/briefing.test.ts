@@ -59,6 +59,39 @@ describe("The day's briefing", () => {
   });
 });
 
+describe("The weekly routine in the briefing", () => {
+  // Thursday is 3. Made-up slots; ACTIVITIES are matched by name so the order can change.
+  const id = (name: string) => ACTIVITIES.find((a) => a.name === name)!.id;
+  const slot = (start: number, title: string, activity: string | null = null, subject: string | null = null) => ({ start, end: start + 50, title, activityId: activity && id(activity), subject });
+  const slots = [
+    slot(350, "Morning stretch", "Morning stretch"), slot(420, "Leg day", "Workout"), slot(540, "Breakfast"), slot(600, "Maths revision", "Revision", "AQA Maths"),
+    slot(700, "Physics lessons"), slot(840, "Free period", "Revision", "AQA Maths"), slot(1080, "Scales", "Piano"),
+  ];
+  const record = (kind: string, body: unknown, n: number) => ({ id: newId(n), kind, ref: newId(n), deviceId: newId(n), createdAt: at(1), body }) as EntRecord;
+  const template = record("template.day", { dow: 3, slots }, 1);
+  const copied = slots.filter((s) => s.activityId).map((s, i) => record("block.create", { activityId: s.activityId, subject: s.subject, start: at(0, s.start), end: at(0, s.end) }, 10 + i));
+
+  it("names training, lessons and practice, and counts the study sessions", () => {
+    expect(dayBriefing(facts(at(5, 45), [], [template, ...copied]))).toBe(
+      "Good morning, Daniel. On your routine today: Leg day at 7 am, Physics lessons at 11:40 and Scales at 6, plus two study sessions from 10.");
+    expect(dayBriefing(facts(at(8), [event("Dentist", at(16))], [template, ...copied]))).toBe(
+      "Good morning, Daniel. You've got Dentist at 4. Then there's your routine: Physics lessons at 11:40 and Scales at 6, plus two study sessions from 10.");
+  });
+
+  it("says nothing of the routine on a day it was not copied to, so no lessons in the holidays", () => {
+    expect(briefingDue(facts(at(8), [], [template]), [])).toBeNull();
+    // Stretching and training at the usual times is not the routine.
+    expect(dayBriefing(facts(at(5, 45), [], [template, ...copied.slice(0, 2)]))).toBe("Good morning, Daniel. You've got Morning stretch at 5:50 am, then Workout at 7 am.");
+  });
+
+  it("drops a lesson when something else is on then, and answers questions with the rest", () => {
+    const f = facts(at(8), [event("Trip", at(11), 120)], [template, ...copied]);
+    expect(dayBriefing(f)).not.toContain("Physics");
+    expect(ask("what's next", facts(at(11), [], [template, ...copied]))).toBe("Physics lessons at 11:40, sir.");
+    expect(briefingDue(facts(at(11, 32), [], [template, ...copied]), [`${DAY}:day`])!.text).toBe("Physics lessons in eight minutes, sir.");
+  });
+});
+
 describe("Questions answered on the device", () => {
   const f = facts(at(10), [event("Maths", at(13, 40)), event("Work", at(17), 180), event("Dentist", at(9, 0, "2027-01-15"))]);
   it("answers the ones Dan asks most", () => {
