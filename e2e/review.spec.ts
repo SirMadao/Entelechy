@@ -52,8 +52,8 @@ async function seed(page: Page, records: Rec[]) {
 
 test("the Sunday review shows the week's work, streaks and what slipped", async ({ page }) => {
   await seed(page, week());
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Weekly review");
-  await expect(page.getByRole("heading", { name: "11 Jan – 17 Jan" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Observatory");
+  await expect(page.locator(".obs-week")).toContainText("11–17 Jan 2027");
   await expect(page.getByTestId("review-focus")).toHaveText("6h 15m");
   await expect(page.locator(".rv-summary")).toContainText("5h 35m more than this time last week");
   await expect(page.getByTestId("review-plan")).toHaveText("1 of 4");
@@ -70,7 +70,7 @@ test("the Sunday review shows the week's work, streaks and what slipped", async 
 
   await page.getByRole("button", { name: "Week before" }).click();
   await expect(page.getByTestId("review-focus")).toHaveText("40m");
-  await page.getByRole("button", { name: "This week", exact: true }).click();
+  await page.getByRole("button", { name: "Week after" }).click();
   await expect(page.getByRole("button", { name: "Week after" })).toBeDisabled();
   await expect(page.getByTestId("review-focus")).toHaveText("6h 15m");
 });
@@ -78,6 +78,6 @@ test("the Sunday review shows the week's work, streaks and what slipped", async 
 test("the Cockpit's week opens the review", async ({ page }) => {
   await page.goto("/#/cockpit");
   await page.locator(".cockpit .week").getByRole("link", { name: /Weekly review/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Weekly review");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Observatory");
   await expect(page.getByText("Nothing slipped so far.")).toBeVisible();
 });

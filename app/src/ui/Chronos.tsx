@@ -18,6 +18,7 @@ import {
 } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
 import { newId } from "../../../shared/src/ids";
+import { readChronosLink, type Idea } from "../../../shared/src/ideas";
 import { createActivity, createBlock, deleteActivity, deleteBlock, editActivity, editBlock, loadActivities, loadBlocks } from "../db/chronos";
 import { getMeta, setMeta } from "../db/write";
 import {
@@ -31,6 +32,7 @@ import { listName, TODO_DRAG, TodoLists } from "./Todos";
 import { dowOf, planDay, type Slot } from "../../../shared/src/week-template";
 import { WeekTemplate } from "./WeekTemplate";
 import { SkillPlan } from "./SkillPlan";
+import "./ChronosIdeas.css";
 
 const SUBJECT_KEY = "chronos.subject";
 const TAB_KEY = "chronos.tab";
@@ -64,7 +66,7 @@ interface Item {
   event?: CalEvent;
 }
 type Selection = { type: "draft" } | { type: "block"; id: string } | { type: "google"; key: string } | null;
-interface Draft { activityId: string; start: number; min: number; todo?: { id: string; title: string } }
+interface Draft { activityId: string; start: number; min: number; todo?: { id: string; title: string }; idea?: Idea }
 interface Pending { message: string; run: () => Promise<void>; undo: () => void }
 
 /** Side-by-side lanes for items that overlap, as in the design. */
@@ -94,7 +96,9 @@ const MIN_ACTIVITY_MINUTES = 1;
 export function Chronos() {
   const now = useNow(30_000);
   const today = dayKey(now);
-  const [day, setDay] = useState(today);
+  const [arrived] = useState(() => readChronosLink(location.hash));
+  const [ideas, setIdeas] = useState<Idea[]>(arrived.ideas);
+  const [day, setDay] = useState(arrived.day ?? arrived.ideas[0]?.day ?? today);
   const [blocks, setBlocks] = useState<BlockView[]>([]);
   const [acts, setActs] = useState<ActivityList>({ active: [...ACTIVITIES], all: [...ACTIVITIES] });
   const [todos, setTodos] = useState<Todo[]>([]);
@@ -193,8 +197,10 @@ export function Chronos() {
       if (CONNECT_RESULT[result]) notify(CONNECT_RESULT[result]!);
       history.replaceState(null, "", "#/chronos");
     }
+    // Ideas and the day are taken once, so coming back later starts on today.
+    if (arrived.day || arrived.ideas.length) history.replaceState(null, "", "#/chronos");
     googleStatus().then(setGoogle, () => setGoogle(null));
-  }, []);
+  }, [arrived]);
   const shownDay = useRef(day);
   shownDay.current = day;
   const asked = useRef(0);
@@ -347,6 +353,15 @@ export function Chronos() {
   };
   /** A tap on an empty slot moves a to-do that is being planned; otherwise it drafts the chosen activity. */
   const tapSlot = (start: number) => (draft?.todo ? draftTodo(start, draft.todo, draft.min) : makeDraft(start));
+  /** Opens one of Observatory's suggestions as a draft, to change or save. */
+  const draftIdea = (idea: Idea) => {
+    setDay(idea.day);
+    if (idea.subject) setSubject(idea.subject);
+    setToolId(idea.activityId);
+    setDraft({ activityId: idea.activityId, start: idea.start, min: idea.min, idea });
+    setSelection({ type: "draft" });
+    setTypedStart(idea.start);
+  };
   const slotAt = (clientY: number) => {
     const r = axis.current!.getBoundingClientRect();
     return Math.max(0, Math.min(1425, Math.floor(((clientY - r.top) / r.height) * 96) * 15));
@@ -388,6 +403,8 @@ export function Chronos() {
       const id = newId();
       const title = blockTitle(body, acts.all);
       await createBlock(db, id, body);
+      const idea = draft?.idea;
+      if (idea) setIdeas((list) => list.filter((i) => i !== idea));
       setDraft(null);
       setSelection({ type: "block", id });
       await refresh();
@@ -559,6 +576,26 @@ export function Chronos() {
         )}
       </section>
       {gError && <p className="g-error" role="alert">Google events could not be shown. {gError} <button className="link" onClick={() => void loadGoogle()}>Try again</button></p>}
+
+      {ideas.length > 0 && (
+        <section className="panel ideas" aria-labelledby="ideas-title">
+          <div className="panel-head">
+            <h2 id="ideas-title" className="panel-title">Suggested by Observatory</h2>
+            <button className="link" onClick={() => setIdeas([])}>Dismiss</button>
+          </div>
+          <ul>
+            {ideas.map((i) => (
+              <li key={`${i.day} ${i.start}`}>
+                <button aria-pressed={draft?.idea === i} onClick={() => draftIdea(i)}>
+                  <time>{dayTitle(i.day, true)} · {showClock(i.start)} · {i.min} min</time>
+                  <span>{i.text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Choose one to see it on the day, then save it. Nothing is planned until you do.</p>
+        </section>
+      )}
 
       <div className="planner">
         <div className="rail">
