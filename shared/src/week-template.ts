@@ -7,7 +7,7 @@
  * Times are minutes after London midnight. Dan's own week is his data, so it
  * lives in records and loads from a file; it is never written in this code.
  */
-import { addDays, BLOCK_SUBJECTS, londonInstant, MAX_ACTIVITY_NAME, mondayOf, parseClock, showClock, type Activity, type ActivityBody, type BlockBody } from "./chronos";
+import { addDays, BLOCK_SUBJECTS, londonInstant, MAX_ACTIVITY_NAME, mondayOf, parseClock, sameActivityName as sameName, showClock, subjectTwins, type Activity, type ActivityBody, type BlockBody } from "./chronos";
 import { isId } from "./ids";
 import type { EntRecord } from "./records";
 import { trackProblem, type TrackBody } from "./tracks";
@@ -67,7 +67,11 @@ export function foldTemplate(records: readonly EntRecord[]): Slot[][] {
     const prev = latest.get(rec.body.dow);
     if (!prev || rec.createdAt > prev.createdAt || (rec.createdAt === prev.createdAt && rec.id > prev.id)) latest.set(rec.body.dow, rec);
   }
-  return DAY_NAMES.map((_, dow) => latest.get(dow)?.body.slots ?? []);
+  const twins = subjectTwins(records);
+  return DAY_NAMES.map((_, dow) => (latest.get(dow)?.body.slots ?? []).map((s) => {
+    const twin = s.activityId && twins.get(s.activityId);
+    return twin ? { ...s, activityId: twin.id, subject: twin.subject } : s;
+  }));
 }
 
 /** Minutes of revision and past papers in some slots. */
@@ -126,7 +130,6 @@ export interface WeekFile {
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const KINDS = ["revision", "paper", "practice", "other"];
 
 /** Reads a routine file. Throws, in plain words, on the first thing wrong: a file loads whole or not at all. */
@@ -177,13 +180,13 @@ export const missingActivities = (file: WeekFile, have: readonly Activity[]) =>
 
 /** Turns a file's activity names into IDs. `active` first, so a deleted activity is used only if nothing else fits. */
 export function resolveWeek(file: WeekFile, active: readonly Activity[], all: readonly Activity[]): TemplateDayBody[] {
-  const idOf = (name: string) => (active.find((a) => sameName(a.name, name)) ?? all.find((a) => sameName(a.name, name)))?.id;
+  const named = (name: string) => active.find((a) => sameName(a.name, name)) ?? all.find((a) => sameName(a.name, name));
   return file.days.map((d) => ({
     dow: d.dow,
     slots: d.slots.map(({ activity: name, ...s }) => {
-      const id = name === null ? null : idOf(name);
-      if (id === undefined) throw new Error(`No activity is called ${name}.`);
-      return { ...s, activityId: id };
+      const a = name === null ? null : named(name);
+      if (a === undefined) throw new Error(`No activity is called ${name}.`);
+      return { ...s, activityId: a?.id ?? null, ...(a?.subject ? { subject: a.subject } : {}) };
     }),
   }));
 }

@@ -4,7 +4,7 @@ import "./Sanctuary.css";
 import { liveQuery } from "dexie";
 import { ROUND, type Round } from "./rounds";
 import { ActivityEditor } from "./Chronos";
-import { addDays, londonInstant, minuteOfDay, ACTIVITIES, BLOCK_SUBJECTS, type Activity, type BlockView } from "../../../shared/src/chronos";
+import { addDays, londonInstant, minuteOfDay, SUBJECT_ACTIVITIES, type Activity, type BlockView } from "../../../shared/src/chronos";
 import { createActivity, editActivity, deleteActivity, loadBlocks } from "../db/chronos";
 import { parsePlannedLength } from "../../../shared/src/timer";
 import "./TimerLength.css";
@@ -34,7 +34,7 @@ const PLAN = "sanctuary.plannedMin";
 const XP_PER_MIN = 1;
 
 /** "Further Maths": the exam board is not needed here. */
-const shortSubject = (s: string) => s.replace(/^\S+ /, "");
+const shortSubject = (s: string) => SUBJECT_ACTIVITIES.find(a => a.subject === s)?.name ?? s;
 const pad = (n: number) => String(n).padStart(2, "0");
 function dialClock(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -135,8 +135,10 @@ export function Sanctuary() {
       const active = all.find(s => s.deviceId === mine && !s.discarded && s.state !== "finished");
       if (saved && (active ? saved.id === active.id : saved.restUntil && saved.restUntil > Date.now()) && !requested) {
         setPomo(true);
-        setActivityId(saved.activityId);
-        setPicked(saved.subject);
+        // A round started as "FM" before the subjects were activities.
+        const twin = list.all.find(a => a.id === saved.activityId)?.subject;
+        setActivityId(twin ? "" : saved.activityId);
+        setPicked(saved.subject ?? twin);
       }
       setMe(mine);
       setSessions(all);
@@ -224,9 +226,8 @@ export function Sanctuary() {
   const block = blocks.find(b => !b.deleted && b.subject && b.start <= now && b.end > now);
   const studySubject = !studying ? null : open ? open.subject : picked === undefined ? block?.subject ?? null : picked;
   // "Further Maths" says more than "General focus"; a chosen activity keeps its name beside it.
-  const title = studySubject ? [subject?.name, shortSubject(studySubject)].filter(Boolean).join(" · ") : name;
-  // Practice (chess, piano, any practice activity Dan or a module adds) is the session's activity itself, so it is fixed once started.
-  const practice = (activities?.active ?? ACTIVITIES).filter(a => a.kind === "practice");
+  const title = studySubject ? [subject?.subject ? null : subject?.name, shortSubject(studySubject)].filter(Boolean).join(" · ") : name;
+  // Any other activity is the session's own, so it is fixed once started; a subject can be changed (D-081).
   function pickSubject(value: string | null) {
     setPicked(value);
     if (!open && !studying) setActivityId("");
@@ -365,13 +366,6 @@ export function Sanctuary() {
       {open && planned && !pomodoro && <span className="muted">{planned} minute session</span>}
       {pomodoro && <p className="muted">25 min focus · 5 min break</p>}
       </div>
-      <div className="study-subject" role="group" aria-label="Working on, optional">
-        <span className="muted">Working on <small>(optional)</small></span>
-        {BLOCK_SUBJECTS.map(s => <button key={s} aria-label={s} aria-pressed={studySubject === s} disabled={!me || (!!open && !studying)}
-          onClick={() => pickSubject(studySubject === s ? null : s)}>{shortSubject(s)}</button>)}
-        {practice.map(a => <button key={a.id} aria-label={"Practise " + a.name} aria-pressed={subject?.id === a.id} disabled={!me || !!open}
-          onClick={() => setActivityId(activityId === a.id ? "" : a.id)}>{a.name}</button>)}
-      </div>
       {burst && <i key={burst} className="finish-wave" aria-hidden="true"/>}
       <Dial fraction={rest ? 1 - rest / 300000 : fraction} label={title}
         clock={rest ? dialClock(Math.ceil(rest / 1000) * 1000) : clock}
@@ -435,21 +429,22 @@ export function Sanctuary() {
         {rows.map(({ session, activity, ms, parts }) =>
           <div className="focus-row" key={session.id}>
             <span className="muted">{timeOfDay(parts[0]!.start)}</span>
-            <span>{activity?.name ?? (session.subject ? shortSubject(session.subject) : "General focus")}{activity && session.subject ? ` · ${shortSubject(session.subject)}` : ""}{session.id === open?.id ? " · " + status : session.deviceId !== me ? " · other device" : ""}</span>
+            <span>{activity?.name ?? (session.subject ? shortSubject(session.subject) : "General focus")}{activity && !activity.subject && session.subject ? ` · ${shortSubject(session.subject)}` : ""}{session.id === open?.id ? " · " + status : session.deviceId !== me ? " · other device" : ""}</span>
             <span className="mono">{duration(ms)}</span>
           </div>
         )}
       </section>
       <section className="panel" id="subjects" tabIndex={-1}>
         <h2>Subjects and activities</h2>
-        <div className="subject-chips">{activities?.active.map(a => {
-          const selected = a.id === (open ? open.activityId : activityId);
-          const ms = rows.reduce((sum, r) => sum + (r.session.activityId === a.id ? r.ms : 0), 0);
+        <div className="subject-chips">{activities?.active.filter(a => !manage || !a.subject).map(a => {
+          const selected = a.subject ? studySubject === a.subject : a.id === (open ? open.activityId : activityId);
+          const ms = rows.reduce((sum, r) => sum + ((a.subject ? r.session.subject === a.subject : r.session.activityId === a.id) ? r.ms : 0), 0);
           return <button key={a.id} className="focus-row" aria-label={manage ? "Edit " + a.name : a.name}
-            aria-pressed={manage ? undefined : selected} disabled={!!open && !manage}
+            aria-pressed={manage ? undefined : selected} disabled={!me || !!open && !manage && !(a.subject && studying)}
             onClick={() => {
               if (manage) return setEditor(a);
-              setActivityId(selected ? "" : a.id);
+              if (a.subject) pickSubject(selected ? null : a.subject);
+              else setActivityId(selected ? "" : a.id);
               document.getElementById("focus-title")?.scrollIntoView({ block: "center" });
             }}>
             <i style={{ background: a.colour }} /><span>{a.name}</span>

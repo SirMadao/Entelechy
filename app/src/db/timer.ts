@@ -3,6 +3,7 @@
  * events only when they keep the session valid (shared/src/timer.ts).
  */
 import { newId } from "../../../shared/src/ids";
+import { sessionTopic, subjectTwins } from "../../../shared/src/chronos";
 import type { EntRecord } from "../../../shared/src/records";
 import { checkEvents, sessionState, type SessionState, type TimerEvent, type TimerEventType } from "../../../shared/src/timer";
 import type { EntelechyDb } from "./db";
@@ -36,14 +37,19 @@ function eventsOf(records: EntRecord[]): TimerEvent[] {
 
 /** All sessions this device knows about, from storage. */
 export async function loadSessions(db: EntelechyDb): Promise<{ sessions: SessionView[]; broken: string[] }> {
-  return foldSessions(await db.records.where("kind").startsWith("timer.").toArray());
+  const [timer, own] = await Promise.all([
+    db.records.where("kind").startsWith("timer.").toArray(),
+    db.records.where("kind").anyOf("activity.create", "activity.edit").toArray(),
+  ]);
+  return foldSessions([...timer, ...own]);
 }
 
 /**
- * The sessions in some records; other kinds are passed over. Sessions whose events are invalid are
+ * The sessions in some records. The activity records turn one timed as "FM" into Further Maths; other kinds are passed over. Sessions whose events are invalid are
  * left out and reported in `broken`, unless Dan has already discarded them.
  */
 export function foldSessions(records: readonly EntRecord[]): { sessions: SessionView[]; broken: string[] } {
+  const twins = subjectTwins(records);
   const byRef = new Map<string, EntRecord[]>();
   for (const r of records) if (r.kind.startsWith("timer.")) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
 
@@ -62,14 +68,13 @@ export function foldSessions(records: readonly EntRecord[]): { sessions: Session
     sessions.push({
       id,
       deviceId: eventRecs[0]!.deviceId,
-      activityId: eventRecs[0]!.body.activityId ?? null,
+      ...sessionTopic(eventRecs[0]!.body.activityId ?? null, subjects[subjects.length - 1]?.body.subject, twins),
       plannedMin: eventRecs[0]!.body.plannedMin ?? null,
       events,
       state: sessionState(events),
       trimEnd: trims.length ? trims[trims.length - 1]!.body.end : null,
       confirmed: recs.some((r) => r.kind === "timer.confirm"),
       discarded: recs.some((r) => r.kind === "timer.discard"),
-      subject: subjects.length ? subjects[subjects.length - 1]!.body.subject : null,
     });
   }
   sessions.sort((a, b) => a.events[0]!.at - b.events[0]!.at);

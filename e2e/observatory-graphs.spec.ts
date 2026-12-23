@@ -122,33 +122,69 @@ test("the graphs agree with each other over a year", async ({ page }) => {
 
 test("Sanctuary records the subject, or nothing when Dan skips it", async ({ page }) => {
   await page.goto("/#/sanctuary");
-  const subjects = page.getByRole("group", { name: "Working on, optional" });
-  await subjects.getByRole("button", { name: FURTHER }).click();
+  const subjects = page.locator("#subjects");
+  await subjects.getByRole("button", { name: "Further Maths", exact: true }).click();
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  await expect(subjects.getByRole("button", { name: FURTHER })).toHaveAttribute("aria-pressed", "true");
+  await expect(subjects.getByRole("button", { name: "Further Maths", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(await fits(page)).toBe(true);
   await shot(page, "g5-sanctuary");
   // It can be changed while the timer runs, and is still there after a reload.
-  await subjects.getByRole("button", { name: CS }).click();
-  await expect(subjects.getByRole("button", { name: CS })).toHaveAttribute("aria-pressed", "true");
+  await subjects.getByRole("button", { name: "Computer Science", exact: true }).click();
+  await expect(subjects.getByRole("button", { name: "Computer Science", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.reload();
-  await expect(subjects.getByRole("button", { name: CS })).toHaveAttribute("aria-pressed", "true");
-  await expect(subjects.getByRole("button", { name: FURTHER })).toHaveAttribute("aria-pressed", "false");
+  await expect(subjects.getByRole("button", { name: "Computer Science", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(subjects.getByRole("button", { name: "Further Maths", exact: true })).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   // Practice is picked in the same place, and a school subject takes over from it.
-  const chess = subjects.getByRole("button", { name: "Practise Chess" });
+  const chess = subjects.getByRole("button", { name: "Chess", exact: true });
   await chess.click();
   await expect(chess).toHaveAttribute("aria-pressed", "true");
-  await expect(subjects.getByRole("button", { name: CS })).toHaveAttribute("aria-pressed", "false");
-  await subjects.getByRole("button", { name: MATHS }).click();
+  await expect(subjects.getByRole("button", { name: "Computer Science", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await subjects.getByRole("button", { name: "Maths", exact: true }).click();
   await expect(chess).toHaveAttribute("aria-pressed", "false");
   await chess.click();
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByTestId("active-activity")).toHaveText("Chess");
-  await expect(subjects.getByRole("button", { name: MATHS })).toBeDisabled();
+  await expect(subjects.getByRole("button", { name: "Maths", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.goto("/#/observatory?tab=graphs");
   await expect(page.getByRole("list", { name: "Session log" }).getByRole("listitem")).toHaveCount(2);
   await expect(page.getByRole("list", { name: "Session log" })).toContainText("Chess");
+});
+
+test("time logged under Dan's own FM, M and CS is Further Maths, Maths and Computer Science (D-088)", async ({ page }) => {
+  const own = (name: string, ref: string) => rec("activity.create", at(30, 9), { name, colour: "#111111", kind: "revision", defaultMin: 60 }, ref);
+  const [fm, m, cs] = [id(), id(), id()] as [string, string, string];
+  await seed(page, [own("CS", cs), own("FM", fm), own("M", m), ...session(at(0, 11, 4), 167, null, fm), ...session(at(0, 13, 52), 85, FURTHER, fm)]);
+  await page.goto("/#/sanctuary");
+  const list = page.locator("#subjects .subject-chips");
+  await expect(list.getByRole("button", { name: "Further Maths", exact: true })).toContainText("252 min");
+  for (const name of ["Maths", "Further Maths", "Computer Science", "Chess", "Piano"]) {
+    await expect(page.locator("main").getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
+  for (const name of ["FM", "M", "CS"]) await expect(list.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await expect(page.getByText("Working on")).toHaveCount(0);
+  const recent = page.locator(".focus-side section").filter({ hasText: "Recent sessions" });
+  await expect(recent.locator(".focus-row")).toHaveCount(2);
+  await expect(recent).toContainText("Further Maths");
+  await expect(recent).not.toContainText(/FM|· Further/);
+  await shot(page, "g6-one-list");
+  // The short name can't be made again, and the subjects themselves aren't edited.
+  await page.getByRole("button", { name: "Add subject or activity" }).click();
+  await page.getByLabel("Activity name").fill("FM");
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText("Further Maths is already in your activities.");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Manage subjects and activities" }).click();
+  await expect(list.getByRole("button", { name: "Edit Chess" })).toBeVisible();
+  await expect(list.getByRole("button", { name: /Maths/ })).toHaveCount(0);
+  // Chronos plans it as a subject.
+  await page.goto("/#/chronos");
+  const acts = page.getByRole("listbox", { name: "Activities" });
+  await expect(acts.getByRole("option").filter({ hasText: "Further Maths" })).toHaveCount(1);
+  await acts.getByRole("option").filter({ hasText: "Further Maths" }).click();
+  await expect(page.locator(".selection h3")).toHaveText("Further Maths");
+  await expect(page.locator(".selection").getByLabel("Subject", { exact: true })).toHaveCount(0);
+  await shot(page, "g7-chronos");
 });

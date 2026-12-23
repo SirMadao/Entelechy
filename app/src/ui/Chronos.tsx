@@ -13,7 +13,7 @@ import "./Draft.css";
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ACTIVITIES, activity, ACTIVITY_KINDS, addDays, BLOCK_SUBJECTS, blocksOnDay, blockTitle, londonInstant,
+  ACTIVITIES, activity, ACTIVITY_KINDS, addDays, BLOCK_SUBJECTS, blocksOnDay, blockTitle, londonInstant, subjectNamed,
   MAX_ACTIVITY_NAME, minuteOfDay, showClock, TODO_ACTIVITY, type Activity, type ActivityBody, type ActivityKind, type ActivityList, type BlockBody, type BlockView,
 } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
@@ -43,7 +43,7 @@ const MIRROR_PASSES = 6;
 /** Google changes on its own, so an open day is read again this often, and on coming back to the app. */
 const GOOGLE_EVERY_MS = 5 * 60_000;
 const GOOGLE_TONE = "#abbcff";
-const needsSubject = (a: Activity) => a.kind === "revision" || a.kind === "paper";
+const needsSubject = (a: Activity) => !a.subject && (a.kind === "revision" || a.kind === "paper");
 const KIND_TEXT: Record<ActivityKind, string> = { revision: "Revision (asks for a subject)", paper: "Past paper (asks for a subject)", practice: "Practice", other: "Other" };
 
 const dayTitle = (day: string, short: boolean) =>
@@ -378,7 +378,7 @@ export function Chronos() {
 
   const blockBody = (a: Activity, start: number, min: number, subj: string | null, todo?: { id: string; title: string }): BlockBody => ({
     activityId: a.id,
-    subject: needsSubject(a) ? subj ?? subject : null,
+    subject: a.subject ?? (needsSubject(a) ? subj ?? subject : null),
     start: londonInstant(startDay, start),
     end: londonInstant(startDay, start + min),
     ...(todo ? { title: todo.title, todoId: todo.id } : {}),
@@ -623,7 +623,7 @@ export function Chronos() {
                   <i aria-hidden="true" />
                   <b>{a.name}</b>
                   <time>{a.defaultMin}m</time>
-                  <button className="more" title={`Edit or delete ${a.name}`} aria-label={`Edit or delete ${a.name}`} onClick={(e) => { e.stopPropagation(); setEditor({ id: a.id }); }}>Edit</button>
+                  {!a.subject && <button className="more" title={`Edit or delete ${a.name}`} aria-label={`Edit or delete ${a.name}`} onClick={(e) => { e.stopPropagation(); setEditor({ id: a.id }); }}>Edit</button>}
                 </li>
               ))}
             </ul>
@@ -761,7 +761,8 @@ export function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDel
   const [mins, setMins] = useState(String(a?.defaultMin ?? 30));
   const n = Number(mins);
   const validLength = Number.isInteger(n) && n >= MIN_ACTIVITY_MINUTES && n <= 1440;
-  const ok = !!name.trim() && validLength;
+  const twin = subjectNamed(name);
+  const ok = !!name.trim() && validLength && !twin;
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
     addEventListener("keydown", esc);
@@ -772,7 +773,8 @@ export function ActivityEditor({ activity: a, canDelete, onSave, onCancel, onDel
       <form className="panel editor" role="dialog" aria-modal="true" aria-labelledby="ed-title" onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); if (ok) onSave({ name: name.trim(), colour: colour.toLowerCase(), kind, defaultMin: n }); }}>
         <h2 id="ed-title" className="panel-title">{a ? "Edit" : "New"} activity</h2>
-        <label>Name<input aria-label="Activity name" value={name} maxLength={MAX_ACTIVITY_NAME} required autoFocus onChange={(e) => setName(e.target.value)} /></label>
+        <label>Name<input aria-label="Activity name" value={name} maxLength={MAX_ACTIVITY_NAME} required autoFocus aria-invalid={!!twin} aria-describedby={twin ? "name-help" : undefined} onChange={(e) => setName(e.target.value)} /></label>
+        {twin && <small id="name-help" role="alert">{twin.name} is already in your activities.</small>}
         <div role="group" aria-label="Default colours" className="activity-swatches">
           {ACTIVITIES.map(({id,colour:hex,name})=>
             <button key={id} type="button" aria-label={name+" colour"} title={name+" · "+hex}

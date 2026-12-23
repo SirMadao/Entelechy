@@ -25,13 +25,13 @@ test("Sanctuary modes, subjects and motion", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await expect(ring).toHaveCSS("animation-name", "none");
   await button("Add subject or activity").click();
-  await page.getByLabel("Activity name").fill("Further Maths");
+  await page.getByLabel("Activity name").fill("Geography");
   await button("Chess colour").click();
   await expect(page.getByLabel("Colour",{exact:true})).toHaveValue("#ffc15a");
   await button("Save").click();
-  await expect(page.locator(".dial .cap")).toHaveText("Further Maths");
+  await expect(page.locator(".dial .cap")).toHaveText("Geography");
   await button("Manage subjects and activities").click();
-  await button("Edit Further Maths").click();
+  await button("Edit Geography").click();
   await button("Cancel").click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

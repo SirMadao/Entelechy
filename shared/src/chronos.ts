@@ -16,6 +16,8 @@ export interface Activity {
   colour: string;
   kind: ActivityKind;
   defaultMin: number;
+  /** The school subject this activity is, for Maths, Further Maths and Computer Science (D-088). */
+  subject?: string;
 }
 
 /**
@@ -46,14 +48,70 @@ export const ACTIVITIES: readonly Activity[] = [
  */
 export const TODO_ACTIVITY: Activity = { id: "00000000-0000-7000-8000-000000000009", name: "To-do", colour: "#ceffff", kind: "other", defaultMin: 30 };
 const BUILT_IN = new Set(ACTIVITIES.map((a) => a.id));
-export const activity = (id: string, list: readonly Activity[] = ACTIVITIES) => list.find((a) => a.id === id);
+
+/** Dan's subjects as calendar labels (D-022 order). */
+export const BLOCK_SUBJECTS = ["AQA Maths", "Edexcel Further Maths", "OCR Computer Science"] as const;
+
+/** His subjects as activities, beside the rest in every picker (D-088). They follow the spec, so they can't be edited. */
+export const SUBJECT_ACTIVITIES: readonly (Activity & { subject: string })[] = [
+  { id: "00000000-0000-7000-8000-00000000000e", name: "Maths", colour: "#51deff", kind: "revision", defaultMin: 50, subject: BLOCK_SUBJECTS[0] },
+  { id: "00000000-0000-7000-8000-00000000000f", name: "Further Maths", colour: "#af9bff", kind: "revision", defaultMin: 50, subject: BLOCK_SUBJECTS[1] },
+  { id: "00000000-0000-7000-8000-000000000010", name: "Computer Science", colour: "#ff8a7a", kind: "revision", defaultMin: 50, subject: BLOCK_SUBJECTS[2] },
+];
+export const activity = (id: string, list: readonly Activity[] = ACTIVITIES) => list.find((a) => a.id === id) ?? SUBJECT_ACTIVITIES.find((a) => a.id === id);
+
+/** Whole names Dan uses for a subject. "Maths test" is not one, so it stays an activity of its own. */
+const SUBJECT_NAMES = [
+  ["m", "maths", "math", "mathematics", "a level maths", "aqa maths"],
+  ["fm", "further maths", "further math", "further mathematics", "a level further maths", "edexcel further maths"],
+  ["cs", "computer science", "comp sci", "compsci", "computing", "a level computer science", "ocr computer science"],
+];
+const plainName = (name: string) => name.trim().toLowerCase().replace(/[\s-]+/g, " ");
+/** The subject activity a name means: "FM" is Further Maths. */
+export function subjectNamed(name: string) {
+  const i = SUBJECT_NAMES.findIndex((names) => names.includes(plainName(name)));
+  return i < 0 ? undefined : SUBJECT_ACTIVITIES[i];
+}
+export const sameActivityName = (a: string, b: string) => (subjectNamed(a)?.name ?? plainName(a)).toLowerCase() === (subjectNamed(b)?.name ?? plainName(b)).toLowerCase();
+
+/**
+ * Activities Dan made for a subject before it was one here ("FM"), by ID, with
+ * the subject activity each one is. The folds read them as that activity, so
+ * nothing recorded is rewritten. Needs the activity records.
+ */
+export function subjectTwins(records: readonly EntRecord[]): Map<string, Activity & { subject: string }> {
+  const latest = new Map<string, EntRecord>();
+  for (const r of records) {
+    if ((r.kind !== "activity.create" && r.kind !== "activity.edit") || BUILT_IN.has(r.ref)) continue;
+    const prev = latest.get(r.ref);
+    if (!prev || r.createdAt > prev.createdAt || (r.createdAt === prev.createdAt && r.id > prev.id)) latest.set(r.ref, r);
+  }
+  const out = new Map(SUBJECT_ACTIVITIES.map((a) => [a.id, a]));
+  for (const [id, r] of latest) {
+    const twin = subjectNamed((r.body as ActivityBody).name);
+    if (twin) out.set(id, twin);
+  }
+  return out;
+}
+
+/**
+ * What a session was on. `recorded` is its latest timer.subject: undefined if
+ * there is none, null if Dan cleared it. It wins over the activity it started
+ * with, because it can be corrected later (D-081).
+ */
+export function sessionTopic(activityId: string | null, recorded: string | null | undefined, twins: ReadonlyMap<string, Activity & { subject: string }>): { activityId: string | null; subject: string | null } {
+  const twin = activityId ? twins.get(activityId) : undefined;
+  const subject = recorded === undefined ? twin?.subject ?? null : recorded;
+  if (activityId && !twin) return { activityId, subject };
+  return { activityId: SUBJECT_ACTIVITIES.find((a) => a.subject === subject)?.id ?? null, subject };
+}
 
 /** Colours a new activity can take: the design's tokens. */
 export const ACTIVITY_COLOURS = ["#51deff", "#af9bff", "#ffc15a", "#5ee0a8", "#ff8a7a", "#ff9aa8", "#9be37a", "#7aa8ff"] as const;
 export const ACTIVITY_KINDS: readonly ActivityKind[] = ["revision", "paper", "practice", "other"];
 export const MAX_ACTIVITY_NAME = 40;
 
-export type ActivityBody = Omit<Activity, "id">;
+export type ActivityBody = Omit<Activity, "id" | "subject">;
 export interface ActivityList {
   /** What the pickers offer: built-ins and Dan's own, minus deleted ones. */
   active: Activity[];
@@ -75,19 +133,18 @@ export function foldActivities(records: readonly EntRecord[]): ActivityList {
       if (!prev || r.createdAt > prev.at || (r.createdAt === prev.at && r.id > prev.id)) own.set(r.ref, { body: r.body as ActivityBody, at: r.createdAt, id: r.id });
     }
   }
-  const mine = [...own.entries()].sort((a, b) => a[1].at - b[1].at).map(([id, v]) => ({ id, ...v.body }));
+  const twins = subjectTwins(records);
+  const mine = [...own.entries()].sort((a, b) => a[1].at - b[1].at).map(([id, v]): Activity => ({ ...(twins.get(id) ?? v.body), id }));
   // Preserve built-in IDs and their order while applying the latest saved edits.
-  const byId = new Map<string, Activity>(ACTIVITIES.map(a => [a.id, a]));
+  const byId = new Map<string, Activity>([...ACTIVITIES.slice(0, 2), ...SUBJECT_ACTIVITIES, ...ACTIVITIES.slice(2)].map(a => [a.id, a]));
   for (const edited of mine) byId.set(edited.id, edited);
   const all = Array.from(byId.values());
   // Dan may have made his own "Reading" or "Electronics" before it was built in: his is the one the pickers show.
   const mineByName = mine.filter((a) => !deleted.has(a.id) && !BUILT_IN.has(a.id)).map((a) => a.name.toLowerCase());
-  const active = all.filter((a) => !deleted.has(a.id) && !(BUILT_IN.has(a.id) && mineByName.includes(a.name.toLowerCase())));
+  const shown = new Set(SUBJECT_ACTIVITIES.map((a) => a.id));
+  const active = all.filter((a) => shown.has(a.id) || !a.subject && !deleted.has(a.id) && !(BUILT_IN.has(a.id) && mineByName.includes(a.name.toLowerCase())));
   return { all: [...all, TODO_ACTIVITY], active };
 }
-
-/** Dan's subjects as calendar labels (D-022 order). */
-export const BLOCK_SUBJECTS = ["AQA Maths", "Edexcel Further Maths", "OCR Computer Science"] as const;
 
 export const MAX_BLOCK_MS = 24 * 3_600_000;
 
@@ -178,9 +235,14 @@ export interface BlockView extends BlockBody {
 }
 
 export const blockTitle = (b: Pick<BlockBody, "activityId" | "subject" | "title">, list: readonly Activity[] = ACTIVITIES) =>
-  b.title ?? [activity(b.activityId, list)?.name ?? "Plan", b.subject].filter(Boolean).join(" · ");
+{
+  const a = activity(b.activityId, list) ?? activity(b.activityId);
+  return b.title ?? [a?.name ?? "Plan", a?.subject ? null : b.subject].filter(Boolean).join(" · ");
+};
 
+/** Blocks, latest version of each. With the activity records too, one planned as "FM" is Further Maths. */
 export function foldBlocks(records: readonly EntRecord[]): BlockView[] {
+  const twins = subjectTwins(records);
   const byRef = new Map<string, EntRecord[]>();
   for (const r of records) if (r.kind.startsWith("block.")) byRef.set(r.ref, [...(byRef.get(r.ref) ?? []), r]);
   const out: BlockView[] = [];
@@ -191,7 +253,8 @@ export function foldBlocks(records: readonly EntRecord[]): BlockView[] {
     if (!versions.some((r) => r.kind === "block.create")) continue;
     const latest = versions[versions.length - 1]!;
     const body = latest.body as BlockBody;
-    out.push({ id, ...body, deleted: recs.some((r) => r.kind === "block.delete"), plannedAt: latest.createdAt });
+    const twin = twins.get(body.activityId);
+    out.push({ id, ...body, ...(twin ? { activityId: twin.id, subject: twin.subject } : {}), deleted: recs.some((r) => r.kind === "block.delete"), plannedAt: latest.createdAt });
   }
   return out.sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1));
 }
