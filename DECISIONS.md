@@ -22,6 +22,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-038: Entelechy never changes or deletes Dan's other events; scopes `calendar.events.readonly` + `calendar.app.created` | [D-052](#d-052-google-calendar-connects-now-with-full-calendar-access): full calendar access; new blocks still go to the Entelechy calendar |
 | D-039: Chronos uses Google drafts until the test ends (6 January) | D-052: direct connection built now; the test still runs and shows whether re-sign-in is ever needed |
 | D-050: score titles are stored once earned | [D-054](#d-054-titles-weekly-quests-and-achievements): every title is worked out from records as the best result ever, which gives the same guarantee |
+| D-035: the repository is private | [D-079](#d-079-the-repository-is-public-again): public since 23 December |
 | D-018: weekly quests are suggested by Nexus | D-054: Entelechy suggests them from Dan's own figures until Nexus can |
 | D-047: test hosted on Cloudflare Pages | Dan hosted it as a Cloudflare Worker with static assets (16 December); same test |
 | D-022 (3): Nexus talks like an ARPG guide | Dan, 18 December: a JARVIS-like butler who calls him "sir" in replies and "Daniel" in greetings ([D-057](#d-057-nexuss-first-build-voice-commands-that-log-and-plan-with-dan-confirming-every-record)) |
@@ -45,6 +46,13 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-079: The repository is public again
+Date: 2026-12-23 · Status: approved (Dan made it public and chose "Stay public as it is") · Supersedes D-035
+Decision: The repository is public.
+Options considered: private again once waiting updates were live; public with Dan's timetable removed from the current files; public as it is.
+Reasoning: The private repository's checks and deploys stopped when GitHub refused to start them over billing. Checks on standard runners are free for public repositories.
+Consequences: Anyone can read the plans, times and full history here. No keys turned up in a pattern search of the history on 23 December. The rule against committing personal data, exports, keys or tokens matters more now; Dan's own routine file and photos stay out.
 
 ## D-078: Athena is a free-form library for notes, characters, articles and quotes
 Date: 2026-12-22 · Status: built on Dan's request; Dan set points 1, 5 and 6, the rest is Claude's and open to change · Source: Dan ("I just want to make notes on books analyze characters and notes on substack articles. I want to have freedom with it"), ChatGPT's specification and mock-ups · Research: [R13](research/R13-athena.md)
@@ -406,7 +414,7 @@ Decision: Claude owns the technical research (R1 with Dan, R3, R4, R5, R7, R9). 
 Consequences: The owners in [RESEARCH_PLAN.md](RESEARCH_PLAN.md) are confirmed.
 
 ## D-035: The repository becomes private
-Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q28)
+Date: 2026-12-15 · Status: approved · Source: Dan's answer (Q28) · superseded by D-079
 Decision: SirMadao/Entelechy is made private. Dan changes the setting on GitHub, since Claude's sessions cannot.
 Reasoning: The documents describe Dan's exams, routines and study habits.
 Consequences: ChatGPT can only read the repository directly if it is given GitHub access; otherwise Dan pastes documents in. Personal data is still never committed ([AGENTS.md](AGENTS.md)).

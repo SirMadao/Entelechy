@@ -186,7 +186,7 @@ From [reviews/001-chatgpt-vision-and-decisions.md](reviews/001-chatgpt-vision-an
 - **Q25 (P1).** Do the proposed roles in [AGENTS.md](AGENTS.md) fit? How does ChatGPT's work reach the repository (Dan pastes it in, or ChatGPT opens pull requests)?
 - **Q26 (P1).** What timeline is realistic around A-levels? Is there a target date for a first usable version?
 - **Q27 (P2).** Should the Euly repository be archived once Entelechy is under way?
-- ✅ **Q28 (P1).** → Private ([D-035](DECISIONS.md)); Dan changes the setting. Original: Should this repository be public or private? Private keeps plans, routines and school details out of public view. Public makes it a visible portfolio, as Euly is. Personal data is never committed either way ([AGENTS.md](AGENTS.md)).
+- ✅ **Q28 (P1).** → Public since 23 December ([D-079](DECISIONS.md)); private before that ([D-035](DECISIONS.md)). Original: Should this repository be public or private? Private keeps plans, routines and school details out of public view. Public makes it a visible portfolio, as Euly is. Personal data is never committed either way ([AGENTS.md](AGENTS.md)).
 
 ## From R2a: productivity and academic apps
 
