@@ -147,7 +147,6 @@
 .note-foot { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 8px 24px; border-top: 1px solid var(--line); font: 14px var(--font-mono); color: var(--text-muted); }
 .desk-side { display: grid; gap: var(--space-4); } .frame .shell .desk-side .panel { margin: 0; }
 .side-book { display: grid; gap: 14px; } .athena .side-book a { display: grid; gap: 6px; color: var(--text); } .side-book strong { margin-top: 6px; font-size: 18px; overflow-wrap: anywhere; } .side-book small { font: 14px var(--font-mono); color: var(--xp); } .side-book button { width: 100%; }
-.side-quote blockquote { margin: 14px 0 10px; font: 17px/1.6 var(--font-body); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; } .side-quote a { font: 14px var(--font-mono); }
 .desk:has(> .desk-side:empty) { grid-template-columns: 340px minmax(0, 1fr); } .desk-side:empty { display: none; }
 .desk-empty { grid-column: 2 / -1; display: grid; justify-items: center; align-content: center; gap: 14px; min-height: var(--desk); text-align: center; } .desk-empty > svg { width: 64px; height: 64px; color: var(--accent); } .athena .desk-empty p { max-width: 42ch; line-height: 1.6; color: var(--text-muted); } .athena .desk-empty .primary { background: var(--accent); color: #061826; }
 /* Full screen writing: only the page is left. */
