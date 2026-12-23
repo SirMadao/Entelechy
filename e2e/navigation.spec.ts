@@ -33,3 +33,25 @@ test("Ctrl, Shift or middle-click on a module link stays in this window", async 
   expect(kept).toHaveLength(3);
   expect(kept.every(Boolean)).toBe(true);
 });
+
+test("navigation brackets track the selected link after the group above it folds", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/#/cockpit");
+  const nav = page.locator(".side-nav nav");
+  const lock = nav.locator(".nav-lock");
+  const aligned = async () => {
+    await expect(lock).toHaveAttribute("data-on", "");
+    await expect.poll(() => nav.evaluate(el => {
+      const link = el.querySelector("a[aria-current]")!.getBoundingClientRect();
+      const brackets = el.querySelector(".nav-lock")!.getBoundingClientRect();
+      return Math.max(Math.abs(link.top - brackets.top), Math.abs(link.bottom - brackets.bottom));
+    })).toBeLessThan(2);
+  };
+  await aligned();
+  await nav.getByRole("link", { name: "Academy" }).click();
+  await expect(nav.getByRole("link", { name: "Academy" })).toHaveAttribute("aria-current", "page");
+  await aligned();
+  await nav.getByRole("button", { name: /Command/ }).click();
+  await expect(nav.getByRole("link", { name: "Cockpit" })).toHaveCount(0);
+  await aligned();
+});

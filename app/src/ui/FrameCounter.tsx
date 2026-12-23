@@ -4,9 +4,7 @@ import "./FrameCounter.css";
 /*
  * A diagnostic frame-rate counter, off by default and kept per device.
  * It shows frames per second, the slowest frame in the last 5 seconds, and how
- * often the page's own code blocked for over 50 ms (long tasks). A low frame
- * rate with no long tasks means Windows, Edge or the graphics card is holding
- * frames back; long tasks mean the app's own code is.
+ * often the browser reported a task over 50 ms. This measures timing only.
  */
 const KEY = "entelechy.fps";
 const listeners = new Set<() => void>();
