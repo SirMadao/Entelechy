@@ -151,7 +151,11 @@
   color: var(--accent-bright);
   white-space: normal;
 }
-.skills .sk-card-next .acts { flex: 0 1 auto; gap: var(--space-2); }
+.skills .sk-card-next .acts { flex: none; max-width: 100%; gap: var(--space-2); }
 @media (max-width: 600px) {
   .skills .sk-card-next .acts a.button { flex: 1 1 120px; }
+}
+/* Side by side with the task, or together on the row below when a card is narrow. */
+@media (min-width: 931px) {
+  .skills .sk-card-next { flex-wrap: wrap; } .skills .sk-card-next > div:first-child { flex: 1 1 200px; }
 }
