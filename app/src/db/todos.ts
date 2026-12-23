@@ -2,11 +2,11 @@
 import { newId } from "../../../shared/src/ids";
 import { foldTodos, type Todo, type TodoBody } from "../../../shared/src/todos";
 import { editBlock, loadBlocks } from "./chronos";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export async function loadTodos(db: EntelechyDb): Promise<Todo[]> {
-  return foldTodos(await db.records.where("kind").anyOf("todo.create", "todo.edit", "todo.tick", "todo.delete").toArray());
+  return foldTodos(await byKind(db, ["todo.create", "todo.edit", "todo.tick", "todo.delete"]));
 }
 
 export async function createTodo(db: EntelechyDb, body: TodoBody, now = Date.now()): Promise<string> {

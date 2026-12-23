@@ -4,7 +4,7 @@ import { orbReady, warmOrb } from "./orbEngine";
 import { useWake } from "./NexusSettings";
 import { motion } from "./motionBudget";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { describeAction, nexusWorld, saidFromUrl, tidy, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
@@ -63,7 +63,7 @@ function Proposal({ turn, voice }: {turn:Turn; voice:RefObject<ByVoice|null>|und
     } catch { setError("I couldn’t save that change, sir. Please try again."); return false; }
     finally { setBusy(false); }
   }
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(!voice) return;
     voice.current=async heard=>{
       const failed="I couldn’t save that change, sir. Please try again.";
@@ -191,7 +191,8 @@ export function Nexus() {
       if(answer.did) sync.soon();
       void noteAsked(db,said).catch(()=>{});
       if(session.current!==id) return;
-      setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now()),spoken}]);
+      // Drawn before Nexus speaks, so an instant "yes" always finds the proposal it answers.
+      flushSync(()=>setTurns(old=>[...old,{said,answer,world:nexusWorld(records,Date.now()),spoken}]));
       if(spoken){
         if(!begun) sayNext(answer.reply);
         await speech;

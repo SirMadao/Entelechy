@@ -5,7 +5,7 @@
  */
 import { newId } from "../../../shared/src/ids";
 import { foldQuests, foldWorn, type QuestBody, type QuestOffer, type QuestView } from "../../../shared/src/progression";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export interface ProgressionChoices {
@@ -15,7 +15,7 @@ export interface ProgressionChoices {
 }
 
 export async function loadProgressionChoices(db: EntelechyDb): Promise<ProgressionChoices> {
-  const records = await db.records.where("kind").anyOf("quest.accept", "quest.drop", "title.wear").toArray();
+  const records = await byKind(db, ["quest.accept", "quest.drop", "title.wear"]);
   return { quests: foldQuests(records), worn: foldWorn(records) };
 }
 

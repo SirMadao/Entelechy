@@ -117,3 +117,25 @@ test("Everyday actions happen at once by voice, and yes confirms a proposal, wit
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   expect(asked).toBe(0);
 });
+
+test("A yes that comes the instant Nexus speaks still answers the proposal", async ({ page }) => {
+  await voice(page);
+  let asked = 0;
+  await page.route("**/api/nexus/command", (r) => { asked++; return r.fulfill({ status: 500, json: { error: "no" } }); });
+  await page.addInitScript(() => {
+    const speak = speechSynthesis.speak;
+    speechSynthesis.speak = (u) => {
+      speak(u);
+      if (!u.text.startsWith("Workout ready")) return;
+      history.replaceState(null, "", "#/nexus?said=yes");
+      window.dispatchEvent(new Event("hashchange")); // at once, before the page can draw again
+    };
+  });
+  await page.goto("/#/cockpit");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.goto("/#/nexus?said=add milk to my list"); // settles which voice is in use, so the next line starts without a wait
+  await expect.poll(async () => (await spoken(page)).at(-1)).toBe("Milk, on today's list, sir.");
+  await page.goto("/#/nexus?said=log 3 sets of 15 push-ups");
+  await expect.poll(async () => (await spoken(page)).at(-1)).toBe("Saved, sir.");
+  expect(asked).toBe(0);
+});

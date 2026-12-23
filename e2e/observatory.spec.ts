@@ -92,6 +92,8 @@ test("each screen shows the pattern and the evidence behind it", async ({ page }
   await show(page, "Focus");
   await expect(page.getByTestId("focus-actual")).toHaveText("10h 30m");
   await expect(page.getByTestId("focus-planned")).toHaveText("12h");
+  // Columns are labelled in hours and minutes like every other total, not in decimals.
+  for (const label of await page.locator(".obs-columns li b").allTextContents()) expect(label).toMatch(/^(0|\d+m|\d+h(\d\d)?)$/);
   expect(await fits(page)).toBe(true);
   await shot(page, "3-focus");
 

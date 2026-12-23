@@ -6,7 +6,7 @@ import { newId } from "../../../shared/src/ids";
 import { foldAttempts, foldPapers, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
 import { foldExams, foldTicks, type ExamDate, type Tick } from "../../../shared/src/academy/revision";
 import type { EntRecord, MistakeType, PaperBody, SatCondition } from "../../../shared/src/records";
-import type { EntelechyDb } from "./db";
+import { byKind, type EntelechyDb } from "./db";
 import { write } from "./write";
 
 export interface AcademyData {
@@ -17,10 +17,7 @@ export interface AcademyData {
 }
 
 export async function loadAcademy(db: EntelechyDb): Promise<AcademyData> {
-  const records: EntRecord[] = await db.records
-    .where("kind")
-    .anyOf("paper.create", "paper.edit", "paper.delete", "attempt.create", "attempt.marks", "attempt.delete", "revision.tick", "revision.delete", "exam.set")
-    .toArray();
+  const records: EntRecord[] = await byKind(db, ["paper.create", "paper.edit", "paper.delete", "attempt.create", "attempt.marks", "attempt.delete", "revision.tick", "revision.delete", "exam.set"]);
   return { papers: foldPapers(records), attempts: foldAttempts(records), ticks: foldTicks(records), exams: foldExams(records) };
 }
 
