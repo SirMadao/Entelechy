@@ -20,6 +20,7 @@ import {
   MAX_TOKEN_LABEL, MAX_TOKENS, SECTIONS, SIDES, UNITS, type BoardBody, type MatchBody, type RecoveryBody, type ResultBody, type Section, type TestBody,
 } from "./sport";
 import { MAX_STEPS, trackProblem, type TrackBody, type TrackResultBody } from "./tracks";
+import { SKILL_KINDS, skillProblem, type SkillBodies } from "./skills";
 import { slotsProblem, type Slot, type TemplateDayBody } from "./week-template";
 import {
   ENTRY_TYPES, MAX_CHAPTER, MAX_CREDIT, MAX_EMOJI, MAX_ENTRY_TEXT, MAX_ENTRY_TITLE, MAX_SHELF_NAME, MAX_SOURCE_AUTHOR, MAX_SOURCE_TITLE, SOURCE_TYPES, tidyUrl,
@@ -47,7 +48,7 @@ export type SatCondition = "timed" | "untimed" | "help";
 export type MistakeType = "slip" | "method" | "knowledge" | "time";
 
 /** What each kind of record carries. */
-export interface RecordBodies {
+export interface RecordBodies extends SkillBodies {
   /**
    * One event of a focus session. `ref` is the session ID. A start may carry
    * the planned length in minutes, which Sanctuary counts down to (D-049);
@@ -246,6 +247,7 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "recovery.create",
   "recovery.edit",
   "sport.delete",
+  ...SKILL_KINDS,
 ];
 
 /** Part labels: a question number then letters or roman numerals, e.g. "3", "3b", "3bii". */
@@ -489,6 +491,18 @@ export function validateRecord(input: unknown): Validation {
     }
     case "track.set": {
       const problem = trackProblem(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "skill.session":
+    case "piece.set":
+    case "game.set":
+    case "puzzles.set":
+    case "chess.goal":
+    case "project.set":
+    case "talk.set":
+    case "skill.delete": {
+      const problem = skillProblem(kind as keyof SkillBodies, body, isId);
       if (problem) return { ok: false, problem };
       break;
     }

@@ -4,6 +4,11 @@ Unresolved questions and problems. When one is answered, move the answer into [D
 
 Priority: **P0** blocks the brief · **P1** blocks research · **P2** can wait. ✅ resolved · ◐ partly answered · ⏸ deferred
 
+## Round 21 (23 December 2026): Skills (D-082)
+
+- **Q88 (P2).** Should piano recordings and project photos sync between devices? *Built as no: they stay on the device. Syncing needs file storage, which is a new service and so a new decision.*
+- **Q87 (P2).** Should chess ratings come from Chess.com by themselves? *Built as logged by hand. Chess.com is already a planned integration.*
+
 ## Round 20 (22 December 2026): Athena (D-078)
 
 - **Q86 (P2).** Should notes have bold, italics and headings? *Built as plain text, which exports cleanly and is quickest on a phone.*

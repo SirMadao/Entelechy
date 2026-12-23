@@ -51,7 +51,7 @@
 .sanctuary-grid .mode-switch {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,420px)}
 .sanctuary-grid .mode-switch button {padding-inline:5px;justify-content:center}
 .sanctuary-grid .timer-mode {grid-template-columns:minmax(0,1fr);justify-items:center}
-.chronos2 .activity-swatches {display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.chronos2 .activity-swatches {display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .chronos2 .activity-swatches button {padding:0;justify-content:center}
 .chronos2 .activity-swatches span {display:grid;place-items:center;width:26px;height:26px;color:#031322;border-radius:50%;font-weight:bold}
 .chronos2 .activity-swatches [aria-pressed=true] {border-color:var(--accent);background:#113348}

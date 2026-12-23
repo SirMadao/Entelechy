@@ -47,6 +47,20 @@ Consequences: what this commits us to.
 
 ---
 
+## D-082: Skills holds practice for piano, chess, electronics and public speaking
+Date: 2026-12-23 · Status: built on Dan's request ("i reallly like the designs"); the details are Claude's and open to change · Source: ChatGPT's Skills pictures and specification, sent by Dan
+Decision:
+1. **Skills is a module in the Development group.** Home shows each skill's level, tests passed, this week's practice and one next task. Each skill has its own page, a plan and a practice timer.
+2. **Plans are the tracks of [D-072](#d-072-chronos-shows-a-week-by-week-skill-plan).** A plan from Dan's routine file shows here. A skill without one offers a 12-step starter plan, which Dan's own plan of the same name replaces. The label says "Step", not "Week", because a retried step takes more than a week.
+3. **Practice is an ordinary focus session.** It uses the shared timer, so it counts in XP, Sanctuary and Observatory. A `skill.session` record adds the skill, the step and a note for next time. Electronics and Public speaking are new built-in activities.
+4. **Finishing never means passing.** A test is logged on its own. A retry is kept and the step stays open. Passing earns no extra XP.
+5. **Chess ratings are logged by hand,** and each platform and time control is charted apart (Q87).
+6. **Recordings and photos stay on the device** they were made on (Q88), and the screen says so. Everything else syncs and is in the export.
+
+Options considered: a second timer inside Skills (two totals that disagree); syncing audio and photos (the free database is not built for files, and the recordings are private); 12 fixed weeks (wrong after the first retry).
+What would make it wrong: Dan logging nothing after practice, or expecting a recording made on the iPhone to be on the PC.
+Consequences: this is Forge's successor. New record kinds are listed in shared/src/skills.ts. An older copy of the app keeps records it can't read until it updates.
+
 ## D-081: Observatory gets study graphs, and Sanctuary records the subject
 Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("i want graphs for how much i srtuided like this . want a heatmap aswell . and also 168 hour thin like that", with four screenshots of Euly's charts)
 Decision:

@@ -34,6 +34,9 @@ export const ACTIVITIES: readonly Activity[] = [
   { id: "00000000-0000-7000-8000-000000000008", name: "Workout", colour: "#ff9aa8", kind: "other", defaultMin: 45 },
   // Athena's reading time (D-078).
   { id: "00000000-0000-7000-8000-00000000000a", name: "Reading", colour: "#e6b8ff", kind: "other", defaultMin: 30 },
+  // Skills (D-082).
+  { id: "00000000-0000-7000-8000-00000000000b", name: "Electronics", colour: "#46d6c2", kind: "practice", defaultMin: 40 },
+  { id: "00000000-0000-7000-8000-00000000000c", name: "Public speaking", colour: "#ff9f50", kind: "practice", defaultMin: 5 },
 ];
 /**
  * What a block made from a to-do counts as (D-065). It is not in the pickers:
@@ -75,7 +78,7 @@ export function foldActivities(records: readonly EntRecord[]): ActivityList {
   const byId = new Map<string, Activity>(ACTIVITIES.map(a => [a.id, a]));
   for (const edited of mine) byId.set(edited.id, edited);
   const all = Array.from(byId.values());
-  // Dan may have made his own "Reading" before Athena added one: his is the one the pickers show.
+  // Dan may have made his own "Reading" or "Electronics" before it was built in: his is the one the pickers show.
   const mineByName = mine.filter((a) => !deleted.has(a.id) && !BUILT_IN.has(a.id)).map((a) => a.name.toLowerCase());
   const active = all.filter((a) => !deleted.has(a.id) && !(BUILT_IN.has(a.id) && mineByName.includes(a.name.toLowerCase())));
   return { all: [...all, TODO_ACTIVITY], active };
