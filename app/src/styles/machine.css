@@ -101,16 +101,19 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
   & .reactor :is(.vortex, .servo-jaws), & .badge .servo-jaws { transform-box: view-box; transform-origin: center; }
   & .reactor .vortex { animation: hud-tick 14s linear infinite; }
   & .reactor .servo-jaws { animation: servo-turn 12s 1; }
-  /* The badge wakes when you point at it. */
-  & .badge .spin { animation-play-state: paused; animation-duration: 14s; }
-  & .badge:is(:hover, :focus-visible, [data-lit="true"]) .spin { animation-play-state: running; }
+  /* One turn on entry. Wake the counter-ring again on interaction. */
+  & .badge .spin { animation-duration: 12s; animation-iteration-count: 1; }
+  & .badge:is(:hover, :focus-visible, [data-lit="true"]) .spin.reverse,
+  & .profile-crest:is(:hover, :active) .od-counter {
+    animation: servo-turn calc(3 * var(--enter)) 1;
+  }
   & .badge .servo-jaws { animation: servo-turn 7s 2 reverse; }
   & .servo-hand { transform-origin: center; animation: hud-tick 60s linear infinite; }
 
   /* Emblem */
   & .od-identity .od-crest { animation: none; }
-  & .profile-crest .od-orbit { animation: od-spin 24s linear 1; }
-  & .profile-crest .od-counter { animation: od-spin 24s linear 1 reverse; }
+  & .profile-crest .od-orbit { animation: od-spin 16s linear 1; }
+  & .profile-crest .od-counter { animation: od-spin 16s linear 1 reverse; }
   & .profile-crest .crest-claws { animation: servo-turn 7s 2; }
   & .profile-crest .crest-hex { animation: crest-turn 9s ease-in-out 1; }
   & .od-scan { animation: machine-scan var(--enter) linear both; }
@@ -139,6 +142,14 @@ div.profile-crest { position: relative; aspect-ratio: 1; border-radius: 50%; }
 /* This device dropped frames on two module changes in a row (motionBudget.ts). */
 :root[data-lite]:not([data-motion=reduced]) {
   & .frame :is(.instrument-layer, .servo-hand, .profile-crest > svg, .reactor-core, .dial-light, .ath-layer) { animation-play-state: paused; will-change: auto; }
+  /* Retain one signature layer per instrument while secondary rings rest. */
+  &:not([data-graphics=Performance]) .frame .panel :is(
+    .reactor .vortex, .badge .scale-ring, .profile-crest .od-orbit,
+    .badge:is(:hover, :focus-visible, [data-lit="true"]) .spin.reverse,
+    .profile-crest:is(:hover, :active) .od-counter
+  ) {
+    animation-play-state: running;
+  }
   & .frame .shell .panel, & .top-scan, & .frame .shell .panel::after, & .od-scan { animation: none; }
 }
 

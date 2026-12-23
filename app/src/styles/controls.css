@@ -116,7 +116,7 @@ body dialog:not(.nx)::backdrop { background: #020912cf; }
     transition: transform var(--quick) var(--glide);
   }
   @media (hover:hover) {
-    & :is(button:enabled:not(.link,.group-head), a.button, label.button, .od-action, .panel-head > a):hover { transform: translateY(-1px); }
+    & :is(button:enabled:not(.link,.group-head), a.button, label.button, .od-action, .panel-head > a, .shell nav a:not(.group a, .menu a)):hover:not(:active) { transform: translateY(-2px); }
   }
   & :is(button:enabled, a.button, label.button, .od-action, .panel-head > a, nav a):active {
     transform: scale(.98);
@@ -193,10 +193,12 @@ dialog.menu a > svg { width: 20px; height: 20px; flex: none; }
       background: linear-gradient(115deg, transparent 56%, #ceffff18 78%, #ceffff09 79%, transparent);
       box-shadow: inset 0 -2px var(--accent), inset 0 0 14px #51deff24, 0 2px 12px #51deff38;
       opacity: 0;
-      transform: scaleX(.88);
+      transform-origin: left center;
+      transform: scaleX(.24);
       transition: opacity var(--quick) var(--glide), transform var(--quick) var(--glide);
     }
     &:is(:hover,:focus-visible)::after { opacity: 1; transform: none; }
+    &:active::after { transform: scaleX(.94); transform-origin: center; }
     &.primary::after { box-shadow: inset 0 -2px var(--accent-bright), 0 0 16px #51deff70; }
   }
 }
