@@ -8,10 +8,11 @@
  * Nexus Core. Dan's prepaid Anthropic balance, with auto-reload off, is the
  * final stop if anything here were wrong.
  *
- * Only four kinds of request exist, and each checks its input's shape:
+ * Only five kinds of request exist, and each checks its input's shape:
  * a command (what Dan said plus the allowlisted context), a weekly summary
- * (numbers and names), a paper mapping (a public exam paper), and a schedule
- * photo Dan chose to send (D-067), which is passed on and never stored here.
+ * (numbers and names), a paper mapping (a public exam paper), a schedule
+ * photo Dan chose to send (D-067), and the transcript of a talk he asked for
+ * feedback on (D-092). The last two are passed on and never stored here.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { newId } from "../../shared/src/ids";
@@ -22,6 +23,7 @@ import { capMicroUsd, costMicroUsd, NEXUS_MODEL, NEXUS_MODEL_NAME, NEXUS_PROVIDE
 import { MAPPING_SYSTEM, MAPPING_TOOL, MAX_PAPER_TEXT, MAX_PDF_BYTES, topicListFor } from "../../shared/src/nexus/mapping";
 import { checkActivityNames, MAX_PHOTO_BYTES, SCHEDULE_SYSTEM, SCHEDULE_TOOL } from "../../shared/src/nexus/schedule";
 import { checkWeekFacts } from "../../shared/src/nexus/summary";
+import { askText, checkAsk, FEEDBACK_SYSTEM, FEEDBACK_TOOL } from "../../shared/src/speaking";
 import { NEXUS_SYSTEM, NEXUS_TOOL_NAMES, NEXUS_TOOLS } from "../../shared/src/nexus/tools";
 
 export interface NexusEnv {
@@ -134,7 +136,7 @@ async function result(env: NexusEnv, now: number, extra: Record<string, unknown>
   return { ...extra, source, costPence: pence(cost), spentPence: s.spentPence, capPence: s.capPence };
 }
 
-/* ---------- the four requests ---------- */
+/* ---------- the five requests ---------- */
 
 /** Reads Dan's Google events for the next few days; null when Google is not connected. */
 export type CalendarReader = () => Promise<readonly CalendarItem[] | null>;
@@ -267,6 +269,23 @@ export async function schedule(env: NexusEnv, input: unknown, now: number, f: ty
   if (message.stop_reason === "max_tokens") throw new NexusError("there was too much in that photo to read in one go; try half of it at a time", 422);
   const call = toolsOf(message, [SCHEDULE_TOOL.name])[0];
   return result(env, now, { schedule: call?.input ?? null }, cost);
+}
+
+/** What went well and what to improve in a talk (D-092). Only its title, words and Dan's last goal are sent. */
+export async function talkFeedback(env: NexusEnv, input: unknown, now: number, f: typeof fetch) {
+  const ask = checkAsk(input);
+  if (!ask) throw new NexusError("transcript refused", 400);
+  const text = askText(ask);
+  const { message, costMicroUsd: cost } = await run(env, now, f, {
+    model: NEXUS_MODEL,
+    max_tokens: 4000,
+    output_config: { effort: "medium" },
+    system: FEEDBACK_SYSTEM,
+    tools: [FEEDBACK_TOOL as unknown as Anthropic.Tool],
+    messages: [{ role: "user", content: text }],
+  }, estimate(FEEDBACK_SYSTEM, text));
+  if (message.stop_reason === "max_tokens") throw new NexusError("the feedback was cut short; try again", 502);
+  return result(env, now, { feedback: toolsOf(message, [FEEDBACK_TOOL.name])[0]?.input ?? null }, cost);
 }
 
 export async function nexusStatus(env: NexusEnv, now: number) {

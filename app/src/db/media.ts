@@ -1,5 +1,5 @@
 /**
- * Piano takes and project photos (D-082) stay on this device. Pictures in
+ * Piano takes, project photos (D-082) and recorded talks (D-092) stay on this device. Pictures in
  * notebook pages (D-088) are copied to Dan's other devices by ./pictures.ts.
  * They have a database of their own, so nothing about them can disturb the
  * records in ./db.ts.
@@ -10,10 +10,12 @@ import { newId } from "../../../shared/src/ids";
 interface Media { id: string; /** The piece or project it belongs to. */ owner: string; at: number; blob: Blob }
 export interface Take extends Media { kind: "take"; bars: [number, number]; bpm: number | null; seconds: number; /** Loudness from 0 to 1, for drawing the sound. */ peaks: number[] }
 export interface Photo extends Media { kind: "photo" }
+/** A recorded talk. `owner` is the talk. */
+export interface Recording extends Media { kind: "talk" }
 /** `sent` is 1 once the server has it. */
 export interface Picture { id: string; at: number; blob: Blob; sent: 0 | 1 }
 
-export const media = new Dexie("entelechy-media") as Dexie & { items: EntityTable<Take | Photo, "id">; pictures: EntityTable<Picture, "id"> };
+export const media = new Dexie("entelechy-media") as Dexie & { items: EntityTable<Take | Photo | Recording, "id">; pictures: EntityTable<Picture, "id"> };
 media.version(1).stores({ items: "id, owner" });
 media.version(2).stores({ items: "id, owner", pictures: "id, sent" });
 
@@ -42,6 +44,10 @@ export async function saveTake(owner: string, blob: Blob, about: Pick<Take, "bar
   } catch { /* Still worth keeping: it plays, and only the drawing is missing. */ } finally { void audio.close(); }
   const take: Take = { id: newId(), kind: "take", owner, at: Date.now(), blob, ...about, seconds, peaks };
   await media.items.add(take);
+}
+
+export async function saveRecording(talk: string, blob: Blob): Promise<void> {
+  await media.items.add({ id: newId(), kind: "talk", owner: talk, at: Date.now(), blob });
 }
 
 const MAX_SIDE = 1600;

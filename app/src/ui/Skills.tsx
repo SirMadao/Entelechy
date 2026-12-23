@@ -98,7 +98,7 @@ export default function Skills() {
     <div className="skills" data-skill={skill}>
       {error && <p className="error" role="alert">{error}</p>}
       {!skill || !Page ? <Home sk={sk} />
-        : q.get("view") === "plan" ? <PlanPage key={skill} sk={sk} skill={skill} />
+        : q.get("view") === "plan" ? <PlanPage key={`${skill} ${q.get("step")}`} sk={sk} skill={skill} step={Number(q.get("step")) || null} />
         : q.get("view") === "practice" ? <PracticePage key={skill} sk={sk} skill={skill} done={q.get("done")} />
         : q.get("view") === "notes" ? <NotebookPage key={skill} sk={sk} skill={skill} q={q} />
         : <Page key={skill} sk={sk} q={q} />}

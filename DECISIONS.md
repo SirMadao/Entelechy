@@ -52,6 +52,22 @@ Consequences: what this commits us to.
 
 ---
 
+## D-092: Recorded talks get feedback, and strengths and weaknesses are counted
+Date: 2026-12-23 · Status: built on Dan's request; the details are Claude's and open to change · Source: Dan ("yh feedback of speaking", "I want it to show what i did well what i could improve on and what my strengths and weaknesses r")
+Decision:
+1. **Skills > Public speaking records a talk** of up to 10 minutes, or takes a recording Dan already has. He scores it himself before seeing any feedback.
+2. **ElevenLabs' Scribe v2 turns it into text**, told to keep fillers. The recording is not stored by Entelechy's server and stays on the device that made it.
+3. **Pace, fillers and pauses are counted by Entelechy** from the timed words, against the roadmap's targets (120 to 160 words a minute, under 5 fillers a minute). The limits for pauses are Claude's.
+4. **Claude Sonnet 5.5 judges the opening, structure, clarity, story and ending** from the transcript, within Nexus's £2 a month (D-021). Each point quotes Dan's words; a quote he didn't say is dropped. It can't hear him, so it says nothing about his voice.
+5. **Strengths and weaknesses** are worked out from the marks of the last six talks, once an area has been marked in three. The AI is not asked for them.
+6. **The transcript and feedback are ordinary records:** synced and in the export. Nexus does not read them.
+7. **10,000 voice credits a month are kept back** for Nexus's voice (D-091): below that, talks are not transcribed.
+
+Options considered: transcribing on the device (free and private, but Whisper [tends to leave fillers out](https://arxiv.org/html/2408.16589v1), which defeats the purpose, and the version trained to keep them is too big for a phone); sending the sound itself to an AI (would judge tone, but needs another provider); counting only (free of AI, but can't say whether a talk made sense).
+Cost: ElevenLabs lists the API at [$0.20 an hour](https://elevenlabs.io/pricing/api). Its own app charged 69 credits for a 12.5 second test on 23 December, which would be about 1,650 credits for 5 minutes. Which rate the key is charged is not known until the first real recording. Claude's part is estimated at 1p to 3p a talk.
+What would make it wrong: missed ums. In that test, made with a computer voice, 5 of 6 were kept.
+Consequences: what Dan says in a talk reaches ElevenLabs, which may keep it in the account's history, and Anthropic.
+
 ## D-091: Nexus speaks with a paid ElevenLabs voice, and falls back to the free one
 Date: 2026-12-23 · Status: the service, plan and voice are Dan's choice; the details are Claude's and open to change · Source: Dan ("i want more natural voices like a human is speaking", "yh ill pay 1 dollar for first month", "bought it i like this")
 Decision:

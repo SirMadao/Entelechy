@@ -5,6 +5,7 @@ import { media, saveTake, type Take } from "../db/media";
 import { deleteSkill, saveSkill } from "../db/skills";
 import { db } from "../state";
 import { Aside, dayOf, FirstTime, FormDialog, Hero, Panel, plural, SkillBar, StartButton, useBlobUrl, useMedia, type Sk } from "./SkillsParts";
+import { useRecorder } from "./useRecorder";
 import { NotebookPanel } from "./SkillsNotebook";
 
 type Piece = Saved<PieceBody>;
@@ -122,53 +123,23 @@ function PieceDialog({ sk, piece, onClose }: { sk: Sk; piece: Piece | null; onCl
 }
 
 const MAX_TAKE_MS = 5 * 60_000;
-/** The microphone is asked for only when Dan presses Record, and let go as soon as he stops. */
 function RecordDialog({ piece, onClose }: { piece: Piece; onClose: () => void }) {
   const [from, to] = piece.focus ?? [1, piece.bars.length];
   const [bpm, setBpm] = useState(String(piece.bpm ?? ""));
   const [first, setFirst] = useState(String(from));
   const [last, setLast] = useState(String(to));
-  const [state, setState] = useState<"ready" | "asking" | "recording">("ready");
-  const [take, setTake] = useState<{ blob: Blob; seconds: number } | null>(null);
-  const [problem, setProblem] = useState("");
-  const [seconds, setSeconds] = useState(0);
-  const live = useRef<{ recorder: MediaRecorder; stop: () => void } | null>(null);
+  // The piano is recorded as it sounds, with nothing cleaned up.
+  const { state, take, problem, seconds, record, stop } = useRecorder(MAX_TAKE_MS, { echoCancellation: false, noiseSuppression: false, autoGainControl: false });
   const url = useBlobUrl(take?.blob);
-  const shut = useRef(false);
-  useEffect(() => { shut.current = false; return () => { shut.current = true; live.current?.stop(); }; }, []);
   const a = whole(first, 1, piece.bars.length), b = a && whole(last, a, piece.bars.length);
 
-  async function record() {
-    setProblem("");
-    setState("asking");
-    try {
-      const sound = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      const free = () => sound.getTracks().forEach((t) => t.stop());
-      if (shut.current) return free();
-      const recorder = new MediaRecorder(sound);
-      const parts: Blob[] = [];
-      const began = Date.now();
-      const tick = setInterval(() => { setSeconds(Math.floor((Date.now() - began) / 1000)); if (Date.now() - began > MAX_TAKE_MS) stop(); }, 250);
-      const stop = () => { clearInterval(tick); if (recorder.state !== "inactive") recorder.stop(); free(); live.current = null; };
-      recorder.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
-      recorder.onstop = () => { stop(); if (shut.current) return; setTake({ blob: new Blob(parts, { type: recorder.mimeType }), seconds: (Date.now() - began) / 1000 }); setState("ready"); };
-      live.current = { recorder, stop };
-      setTake(null);
-      setSeconds(0);
-      recorder.start();
-      setState("recording");
-    } catch (err) {
-      setState("ready");
-      setProblem(err instanceof DOMException && err.name === "NotAllowedError" ? "The microphone is blocked. Allow it for this site in your browser’s settings, then try again." : "No microphone could be used on this device.");
-    }
-  }
   return <FormDialog title="Record a take" saveText="Save take" ready={!!take && state === "ready" && !!b} onClose={onClose}
     save={async () => { try { await saveTake(piece.id, take!.blob, { bars: [a!, b as number], bpm: whole(bpm, 20, 300), seconds: take!.seconds }); return true; } catch { return false; } }}>
     <p className="muted">{piece.title}. The recording stays on this device.</p>
     <div className="sk-fields"><label>From bar<input inputMode="numeric" value={first} onChange={(e) => setFirst(e.target.value)} /></label><label>To bar<input inputMode="numeric" value={last} onChange={(e) => setLast(e.target.value)} /></label>
       <label>Tempo you play at (bpm)<input inputMode="numeric" value={bpm} onChange={(e) => setBpm(e.target.value)} /></label></div>
-    <div className="sk-record">{state === "recording" ? <button type="button" className="primary" onClick={() => live.current?.stop()}>Stop recording</button>
-      : <button type="button" className={take ? "" : "primary"} disabled={state === "asking"} onClick={() => void record()}>{take ? "Record again" : "Start recording"}</button>}
+    <div className="sk-record">{state === "recording" ? <button type="button" className="primary" onClick={stop}>Stop recording</button>
+      : <button type="button" className={take ? "" : "primary"} disabled={state === "asking"} onClick={record}>{take ? "Record again" : "Start recording"}</button>}
       <span className="mono" role="status">{state === "recording" ? `Recording ${length(seconds)}` : state === "asking" ? "Waiting for the microphone" : take ? `Recorded ${length(take.seconds)}` : "Up to 5 minutes"}</span></div>
     {take && url && <audio controls src={url} />}
     {!b && <p className="error">Choose bars between 1 and {piece.bars.length}.</p>}

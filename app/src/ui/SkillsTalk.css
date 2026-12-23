@@ -1,0 +1,23 @@
+/* Talk feedback (D-092). Still, like the rest of Skills. */
+.sk-dialog audio, .tk-audio { width: 100%; min-width: 0; }
+.sk-dialog .tk-send { display: flex; align-items: center; gap: 10px; min-height: var(--target); color: var(--text); font-size: 16px; cursor: pointer; }
+.sk-dialog .tk-send input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
+.sk-dialog .tk-notice { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+.sk-dialog input[type=file] { padding: 10px; }
+.sk-hero .acts:has(.tk-audio) { align-self: center; width: 100%; }
+.skills .tk-status .acts { margin-top: var(--space-3); }
+.tk-points li { padding: 18px 0; border-top: 1px solid var(--line); } .tk-points li:first-child { padding-top: 0; border-top: 0; } .tk-points li:last-child { padding-bottom: 0; }
+.skills .tk-points .sk-cap { margin-bottom: 6px; } .tk-good .sk-cap { --skill: var(--good); }
+.tk-points blockquote { margin: 10px 0 0; padding: 8px 14px; border-left: 2px solid var(--line-control); color: var(--text-muted); font-style: italic; line-height: 1.5; overflow-wrap: anywhere; }
+.skills .tk-say { margin-top: 10px; }
+.skills .tk-points .acts { margin-top: 12px; }
+.skills a.tk-step { display: inline-flex; align-items: center; min-height: var(--target); }
+.skills mark { padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--xp) 28%, transparent); color: var(--text); }
+.tk-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.tk-counts li { padding-left: 14px; border-left: 2px solid var(--line-control); } .tk-counts [data-mark=strong] { border-color: var(--good); } .tk-counts [data-mark=weak] { border-color: var(--xp); }
+.tk-counts b { display: block; margin: 4px 0; font: 600 32px/1.1 var(--font-mono); } .tk-counts small { display: block; font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+.skills .tk-counts + p { margin-top: var(--space-4); }
+.skills details + p { margin-top: var(--space-2); }
+.tk-lines li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: baseline; gap: 8px; padding: 4px 0; }
+.tk-marks { display: flex; gap: 5px; } .tk-marks i { width: 9px; height: 22px; background: #3f6885; } .tk-marks [data-mark=strong] { background: var(--good); } .tk-marks [data-mark=weak] { background: var(--xp); }
+@media (max-width: 620px) { .tk-counts { grid-template-columns: minmax(0, 1fr); } }
