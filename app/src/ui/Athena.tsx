@@ -1,6 +1,6 @@
 /**
  * Athena: Dan's library of books, articles, notes, characters and quotes
- * (D-076, research/R13). Which page is open is in the address
+ * (D-078, research/R13). Which page is open is in the address
  * (#/athena?book=…), so Back works and other modules can link straight in.
  */
 import { liveQuery } from "dexie";

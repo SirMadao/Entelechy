@@ -118,7 +118,7 @@ export interface RecordBodies {
   "quote.create": QuoteBody;
   /** Remove a quote. `ref` is the quote ID. */
   "quote.delete": Record<string, never>;
-  /** A book or article in Athena (D-076): all its details again, latest wins. `ref` is the source ID. */
+  /** A book or article in Athena (D-078): all its details again, latest wins. `ref` is the source ID. */
   "source.set": SourceBody;
   /** Where Dan is in it, latest wins. */
   "source.place": PlaceBody;

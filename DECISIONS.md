@@ -46,7 +46,7 @@ Consequences: what this commits us to.
 
 ---
 
-## D-076: Athena is a free-form library for notes, characters, articles and quotes
+## D-078: Athena is a free-form library for notes, characters, articles and quotes
 Date: 2026-12-22 · Status: built on Dan's request; Dan set points 1, 5 and 6, the rest is Claude's and open to change · Source: Dan ("I just want to make notes on books analyze characters and notes on substack articles. I want to have freedom with it"), ChatGPT's specification and mock-ups · Research: [R13](research/R13-athena.md)
 Decision:
 1. **Four things to write or save:** notes, characters, quotes, and the books and articles they come from. Nothing needs a book, a folder or a title first.
@@ -61,6 +61,20 @@ Options considered: a fixed form for every book (more consistent, but Dan asked 
 Trade-offs: notes are plain text and covers are coloured tiles for now (Q85, Q86). Chapters are numbered straight through, so a book that restarts in each part has to be counted on.
 What would make it wrong: Dan writing long pieces that need headings and formatting, or most notes ending up unfiled and hard to find.
 Consequences: old saved quotes still appear. `quote.create` is read but no longer written.
+
+## D-076: Observatory shows patterns with their evidence, and takes in the weekly review
+Date: 2026-12-22 · Status: built from ChatGPT's design and spec, which Dan sent; the details marked below are Claude's choices for Dan to change · Source: Dan in the project chat, with ChatGPT's "Observatory-PC-iPhone" pictures and spec (not kept in this repository)
+Decision:
+1. **One module, five screens.** Overview, Study, Focus, Body and Weekly review, in a new Intelligence group. The separate Weekly review page moves inside it with all its panels; its old address still works.
+2. **Evidence first.** Every finding shows its period, its sample and one next step. It says what went together, never what caused what, and a busy time of day is never called good concentration.
+3. **Minimums before a claim.** Two papers for a score line, three for a topic ranking, five logged days for a time of day, and four study days each with and without training. Below that it shows what is known and what is missing.
+4. **Suggestions are only drafts.** Next week's plan offers up to three blocks. They open as drafts in Chronos, and nothing is planned until Dan saves it there.
+5. Nothing is stored: `shared/src/observatory.ts` works everything out from existing records.
+
+Claude's choices, where the spec left room or differed from an earlier rule: a sitting with skipped questions still counts when at least half the marks were attempted, with the skipped parts left out (D-033); daily focus counts a session on the day it started, as on Cockpit, and only the heatmap splits at midnight; this week's plan counts only up to now; days before the first Athlete log are not called days without training, and today is left out of that comparison until it is over; easy runs and intervals count as runs, and foam rolling as a stretch; suggestions go in a block already planned, then a matching slot in the weekly routine (D-068), then a free gap. Google events are not checked until Chronos shows the day.
+Options considered: a second review page beside the first (two answers to the same question); an AI-written summary (costs money, and can state things the records do not show).
+What would make it wrong: the timer does not record a subject, so revision by subject depends on Chronos blocks. If most time shows as unassigned, Sanctuary should ask for the subject.
+Consequences: Observatory arrives before the date in [PROJECT_BRIEF.md](PROJECT_BRIEF.md). New modules can add a finding with its own minimum.
 
 ## D-075: The focus timer alerts when time is up, even on a locked iPhone
 Date: 2026-12-22 · Status: built on Dan's request; the details are Claude's and open to change · Source: item 4 of the build list Dan agreed in the project chat

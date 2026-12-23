@@ -48,11 +48,11 @@ Dan's own account of which Euly modules were used (15 December 2026). This is th
 | Mission Control | Long-term goals turned into weekly and daily priorities | Used | Undecided ([Q34](OPEN_QUESTIONS.md)) |
 | Odyssey | Levels, XP, quests and achievements | Used | Progression ([D-011](DECISIONS.md)) |
 | Ascension | Attribute ranks showing the mix of recorded learning | Used and **liked** | Candidate extra for progression ([Q35](OPEN_QUESTIONS.md)) |
-| Observatory | Charts of where time went and what changed | Used | Later; Nexus's weekly review covers part of it |
+| Observatory | Charts of where time went and what changed | Used | Built 22 December ([D-076](DECISIONS.md)) |
 | Bushido | Principles, commitments and reflections | Used | Later |
 | Athlete | Football tests, drills and matches | Used a little | Later |
 | Forge | Skill studios with practice logs and evidence of mastery | Used but **disliked** | Later, rethought ([Q33](OPEN_QUESTIONS.md)) |
-| Athena | Library of books, papers and videos with notes and quotes | Used, **disliked the format** | Rebuilt as a free-form library ([D-076](DECISIONS.md)) |
+| Athena | Library of books, papers and videos with notes and quotes | Used, **disliked the format** | Rebuilt as a free-form library ([D-078](DECISIONS.md)) |
 | Inbox (quick capture) | Notes, tasks and ideas typed into Cockpit | **Never used** | Dropped ([D-016](DECISIONS.md)) |
 | Cortex | Linked notes | **Never used** | Dropped for now |
 | Rhythm | Sleep, wake times and routines | Never reached | Later, with health ([D-008](DECISIONS.md)) |

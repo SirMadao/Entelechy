@@ -532,7 +532,7 @@ export function Cockpit() {
       </div>
 
       <section className="panel week" aria-labelledby="wk-title">
-        <div className="panel-head"><h2 id="wk-title">This week</h2><span className="mono"><span data-testid="week">{duration(weekMs)}</span> focused</span><a className="button" href="#/review">Weekly review →</a></div>
+        <div className="panel-head"><h2 id="wk-title">This week</h2><span className="mono"><span data-testid="week">{duration(weekMs)}</span> focused</span><a className="button" href="#/observatory?tab=review">Weekly review →</a></div>
         <div className="days">
           {week.map((d) => (
             <div key={d.day} className={d.day === today ? "day today" : "day"}>

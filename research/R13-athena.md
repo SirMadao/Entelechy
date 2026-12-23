@@ -1,6 +1,6 @@
 # R13: How Athena works
 
-Date: 2026-12-22 · Author: Claude · Feeds: [D-076](../DECISIONS.md) · Built in `shared/src/athena.ts`, `app/src/db/athena.ts` and `app/src/ui/Athena*.tsx`
+Date: 2026-12-22 · Author: Claude · Feeds: [D-078](../DECISIONS.md) · Built in `shared/src/athena.ts`, `app/src/db/athena.ts` and `app/src/ui/Athena*.tsx`
 
 Dan liked the quote section in Euly's Athena, but the rest was missing. He wants to write freely about books, characters and Substack articles. ChatGPT drew the pages; this note is how they work underneath.
 
