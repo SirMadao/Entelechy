@@ -105,19 +105,11 @@ body dialog:not(.nx)::backdrop { background: #020912cf; }
 .frame .shell .empty-state { margin: var(--space-3) 0 0; }
 .frame .shell .loading { display: flex; gap: var(--space-3); align-items: center; min-height: 88px; }
 .loading::after { content: ""; width: 48px; height: 8px; background: repeating-linear-gradient(110deg,var(--accent) 0 3px,transparent 3px 6px); }
-@media (hover:hover) {
-  body :is(button:enabled, a.button, .od-action, label.button, .panel-head > a, nav a):hover {
-    outline: 1px solid var(--accent);
-    outline-offset: -1px;
-  }
-}
 :root:not([data-motion=reduced]) {
   & :is(button:enabled, a.button, label.button, .od-action, .panel-head > a, nav a) {
     transition: transform var(--quick) var(--glide);
   }
-  @media (hover:hover) {
-    & :is(button:enabled:not(.link,.group-head), a.button, label.button, .od-action, .panel-head > a, .shell nav a:not(.group a, .menu a)):hover:not(:active) { transform: translateY(-2px); }
-  }
+  /* Move the reflection only. Lifting the hit area can loop hover at its lower edge. */
   & :is(button:enabled, a.button, label.button, .od-action, .panel-head > a, nav a):active {
     transform: scale(.98);
     transition-duration: var(--press);
@@ -188,22 +180,20 @@ dialog.menu a > svg { width: 20px; height: 20px; flex: none; }
       inset: 0 0 0 56%;
       pointer-events: none;
       border-radius: inherit;
-      background: linear-gradient(112deg, transparent 15%, #c6faff42 50%, transparent 85%);
+      background:
+        linear-gradient(90deg, transparent, var(--accent), transparent) bottom / 100% 2px no-repeat,
+        linear-gradient(112deg, transparent 15%, #c6faff52 50%, transparent 85%);
       opacity: 0;
-      transition: opacity var(--quick) var(--glide), transform var(--quick) var(--glide);
     }
-    :root &:is(:hover,:focus-visible) {
-      box-shadow: inset 0 -2px var(--accent), inset 0 0 14px #51deff24, 0 0 13px #51deff42;
-      &::after { opacity: 1; animation: control-reflection 450ms ease-out; }
+    :root:not([data-motion=reduced]) &:is(:hover,:focus-visible)::after {
+      animation: control-reflection 450ms ease-out;
     }
-    &:active::after { transform: scale(.94); }
-    :root &.primary:is(:hover,:focus-visible) { box-shadow: inset 0 -2px var(--accent-bright), 0 0 16px #51deff70; }
   }
 }
 @keyframes control-reflection {
   from { opacity: 0; transform: translateX(-127%); }
   35% { opacity: 1; }
-  to { transform: none; }
+  to { opacity: 0; transform: none; }
 }
 
 /* Draw feedback from the actual save and completion state. */

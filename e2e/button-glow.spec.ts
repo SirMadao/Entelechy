@@ -7,24 +7,37 @@ test("the button glow settles, clears and respects motion preferences", async ({
   const link = page.locator(".level .od-open");
   await expect(link).toBeVisible();
   await expect(page.locator(".flight")).toHaveCount(0);
-  const light = () => link.evaluate(el => {
-    const style = getComputedStyle(el, "::after");
-    return [style.opacity, style.transitionProperty, style.transitionDuration];
-  });
   if (isMobile) {
     await expect.poll(() => link.evaluate(el => getComputedStyle(el,"::after").content)).toBe("none");
     return;
   }
-  await link.hover();
-  await expect.poll(light).toEqual(["1", "opacity, transform", "0.16s, 0.16s"]);
+  const appearance = () => link.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [getComputedStyle(el, "::after").opacity, style.boxShadow, style.outlineStyle, style.borderColor];
+  });
+  const idle = await appearance();
   const reflection = () => link.evaluate(el => getComputedStyle(el,"::after").animationName);
-  await expect.poll(reflection).toBe("control-reflection");
-  await page.mouse.move(0,0);
-  await expect.poll(async () => (await light())[0]).toBe("0");
+  await link.scrollIntoViewIfNeeded();
+  const box = (await link.boundingBox())!;
+  for (const y of [box.height / 2, box.height - 1]) {
+    await link.evaluate(el => {
+      el.removeAttribute("data-sweep-ended");
+      el.addEventListener("animationend", event => {
+        if (event instanceof AnimationEvent && event.animationName === "control-reflection") el.setAttribute("data-sweep-ended", "");
+      }, {once: true});
+    });
+    await page.mouse.move(box.x + box.width / 2, box.y + y);
+    await expect.poll(reflection).toBe("control-reflection");
+    await expect(link).toHaveAttribute("data-sweep-ended", "");
+    await expect(link).toHaveCSS("transform", "none");
+    expect(await link.evaluate(el => el.matches(":hover"))).toBe(true);
+    expect(await appearance()).toEqual(idle);
+    await page.mouse.move(0,0);
+  }
   await page.emulateMedia({reducedMotion:"reduce"});
   await link.hover();
-  await expect.poll(light).toEqual(["1","none","0s"]);
   await expect.poll(reflection).toBe("none");
+  expect(await appearance()).toEqual(idle);
 });
 
 test("both level meters share a finite shimmer without changing progress", async ({page}) => {
