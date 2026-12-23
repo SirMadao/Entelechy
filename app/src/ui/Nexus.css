@@ -212,3 +212,40 @@ body .nx-intro {
 .nx .nx-card small { font-size: 13px; letter-spacing: .1em; }
 .nx .nx-phase span + span { font-size: 14px; letter-spacing: .12em; }
 .nx .nx-orb-tap:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: -3px; }
+
+.nx { --signal: var(--accent); }
+.nx[data-phase=Thinking] { --signal: var(--xp); }
+.nx[data-phase=Listening] { --signal: var(--accent-bright); }
+.nx[data-phase=Speaking] { --signal: var(--violet); }
+.nx-aperture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--signal);
+  opacity: .84;
+}
+.nx .nx-phase span:last-child { color: var(--signal); }
+.nx .nx-inner .nx-you {
+  justify-self: end;
+  max-width: 94%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--strip);
+  border-right: 2px solid var(--accent);
+}
+.nx .nx-turn .nx-reply {
+  border-left: 2px solid var(--line-panel);
+  padding-inline-start: var(--space-3);
+  text-align: left;
+}
+.nx .nx-line[role=status] { color: var(--xp); font-family: var(--font-mono); }
+:root:not([data-motion=reduced],[data-lite],[data-graphics=Performance]) {
+  & .nx-aperture { animation: nx-lock-on calc(var(--enter) + var(--quick)) var(--glide); }
+  & .nx[data-phase=Listening] .nx-aperture { transform: scale(1.09); }
+  & .nx[data-phase=Thinking] .nx-aperture { transform: rotate(30deg); }
+  & .nx[data-phase=Speaking] .nx-aperture { transform: scale(.91); }
+}
+@keyframes nx-lock-on {
+  from { transform: scale(.62) rotate(-45deg); opacity: 0; }
+}
