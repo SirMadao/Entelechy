@@ -208,7 +208,7 @@ export type Ask =
   | { ask: "open"; words: string; sure: boolean }
   | { ask: "close"; words: string | null }
   | { ask: "launch"; what: "morning" | "night" | "workout" }
-  | { ask: "home" | "back" | "nexus" };
+  | { ask: "home" | "back" | "nexus" | "workspace" };
 
 /** Asked to open, close or start something, or null. The words are looked up by `placeNamed` and `findOwn`. */
 export function parseAsk(said: string, now: number): Ask | null {
@@ -220,6 +220,8 @@ export function parseAsk(said: string, now: number): Ask | null {
     const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/London" }).format(now));
     return { ask: "launch", what: start[1] ? (start[1] === "morning" ? "morning" : "night") : hour < 15 ? "morning" : "night" };
   }
+  // Vivaldi's workspaces. A page can't reach another browser, so the Windows helper does these (D-099).
+  if (/^(?:open|go to|switch to|show me|bring up|take me to|close|leave|exit)\b.*\bworkspaces?$/.test(t)) return { ask: "workspace" };
   if (/^(?:go back|back|take me back|previous (?:page|screen)|go to the (?:last|previous) (?:page|screen))$/.test(t)) return { ask: "back" };
   if (/^(?:go home|take me home)$/.test(t) || /^(?:close|shut) (?:everything|all|all of it|it all|all of them)$/.test(t)) return { ask: "home" };
   const shut = /^(?:close|shut|hide|exit|dismiss|collapse|get rid of|get out of|come out of|leave)(?: (.+))?$/.exec(t);
