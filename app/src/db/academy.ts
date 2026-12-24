@@ -5,6 +5,7 @@
 import { newId } from "../../../shared/src/ids";
 import { foldAttempts, foldPapers, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
 import { foldExams, foldTicks, type ExamDate, type Tick } from "../../../shared/src/academy/revision";
+import { foldRedos, type Redo, type RedoResult } from "../../../shared/src/academy/redo";
 import type { EntRecord, MistakeType, PaperBody, SatCondition } from "../../../shared/src/records";
 import { folded, type EntelechyDb } from "./db";
 import { write } from "./write";
@@ -14,23 +15,25 @@ export interface AcademyData {
   attempts: AttemptView[];
   ticks: Tick[];
   exams: ExamDate[];
+  redos: Redo[];
 }
 
 // Kept apart, so ticking a topic doesn't make the papers look new, and nothing worked out from them is worked out again.
 const loadPapers = folded(["paper.create", "paper.edit", "paper.delete"], foldPapers);
 const loadAttempts = folded(["attempt.create", "attempt.marks", "attempt.delete"], foldAttempts);
 const loadTicks = folded(["revision.tick", "revision.delete"], foldTicks);
+const loadRedos = folded(["redo.done", "redo.delete"], foldRedos);
 const loadExams = folded(["exam.set"], foldExams);
 
-/** Everything in Academy that can earn XP: all but the revision ticks, which never do. */
-export async function loadMarks(db: EntelechyDb): Promise<Omit<AcademyData, "ticks">> {
+/** Everything in Academy that can earn XP: all but the revision ticks and redos, which never do. */
+export async function loadMarks(db: EntelechyDb): Promise<Omit<AcademyData, "ticks" | "redos">> {
   const [papers, attempts, exams] = await Promise.all([loadPapers(db), loadAttempts(db), loadExams(db)]);
   return { papers, attempts, exams };
 }
 
 export async function loadAcademy(db: EntelechyDb): Promise<AcademyData> {
-  const [marks, ticks] = await Promise.all([loadMarks(db), loadTicks(db)]);
-  return { ...marks, ticks };
+  const [marks, ticks, redos] = await Promise.all([loadMarks(db), loadTicks(db), loadRedos(db)]);
+  return { ...marks, ticks, redos };
 }
 
 export async function createPaper(db: EntelechyDb, body: PaperBody, now = Date.now()): Promise<string> {
@@ -90,6 +93,17 @@ export async function toggleTick(db: EntelechyDb, ticks: readonly Tick[], subjec
   const same = ticks.filter((t) => t.subject === subject && t.topic === topic && t.on === on);
   if (!same.length) return tickTopic(db, subject, topic, on);
   await db.transaction("rw", db.records, db.outbox, db.meta, async () => { for (const t of same) await untick(db, t.id); });
+}
+
+/** Dan tried a past-paper question again (D-095). Returns the redo's ID, for Undo. */
+export async function saveRedo(db: EntelechyDb, r: { attemptId: string; part: string; result: RedoResult; on: string }, now = Date.now()): Promise<string> {
+  const id = newId(now);
+  await write(db, "redo.done", id, r, { now });
+  return id;
+}
+
+export async function undoRedo(db: EntelechyDb, id: string, now = Date.now()): Promise<void> {
+  await write(db, "redo.delete", id, {}, { now });
 }
 
 export async function setExamDate(db: EntelechyDb, e: { subject: string; component: string; day: string | null; session: "AM" | "PM" }, now = Date.now()): Promise<void> {

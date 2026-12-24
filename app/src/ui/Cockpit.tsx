@@ -20,6 +20,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { rankingInputs } from "../../../shared/src/academy/papers";
 import { rank } from "../../../shared/src/academy/ranking";
 import { daysBetween, lastRevised, reviseNext, type ExamDate } from "../../../shared/src/academy/revision";
+import { dueIn, redoList } from "../../../shared/src/academy/redo";
 import { SUBJECTS, subject as subjectById } from "../../../shared/src/academy/subjects";
 import { activity, addDays, blocksOnDay, blockTitle, londonInstant, minuteOfDay, showClock, type ActivityList, type BlockView } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
@@ -303,6 +304,7 @@ export function Cockpit() {
     const dated = (academy?.exams ?? []).filter((e): e is ExamDate & { day: string } => !!e.day && e.day >= today);
     return dated.sort((a, b) => a.day.localeCompare(b.day) || (a.session === "AM" ? -1 : 1))[0] ?? null;
   }, [academy, today]);
+  const redos = useMemo(() => academy ? redoList(academy.papers, academy.attempts, academy.redos, academy.exams, today).filter((i) => dueIn(i, today) <= 0).length : 0, [academy, today]);
   const spec = (exam && subjectById(exam.subject)) || SUBJECTS[0]!;
   const focus = useMemo(() => {
     if (!academy) return null;
@@ -543,6 +545,7 @@ export function Cockpit() {
             <div className="cap revised-cap">Revised today</div>
             <ul className="next">{focus.ticked.map(([code, title]) => <li key={code}><div className="between"><span>{code} {title}</span>{tickFor(code, title)}</div></li>)}</ul>
           </>}
+          {redos > 0 && <p className="small" data-testid="redos-due">{redos} past-paper question{redos === 1 ? "" : "s"} to redo</p>}
           <a className="button wide" href="#/academy">Open Academy →</a>
         </section>
 
