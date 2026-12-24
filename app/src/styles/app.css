@@ -77,7 +77,7 @@ button svg { width: 21px; height: 21px; flex: none; margin-right: 8px; }
 button.link { border: none; background: none; color: var(--accent); min-height: auto; padding: 0; text-decoration: underline; }
 
 /* Sanctuary */
-.shell:has(.panel.focus) h1, .focus h2, .focus .stats strong { font-family: var(--font-mono); }
+.shell[data-module=sanctuary] h1, .focus h2, .focus .stats strong { font-family: var(--font-mono); }
 .focus {
   text-align: center;
   background:
@@ -577,8 +577,8 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 .cockpit .day.today { border-color: var(--accent); box-shadow: inset 0 0 12px #51deff22; }
 .cockpit .day i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); box-shadow: 0 0 6px #51deff88; }
 
-.shell:has(.cockpit) { max-width: none; padding-inline: clamp(16px, 2vw, 36px); }
-.shell:has(.cockpit) h1, .cockpit h2, .cockpit .clock, .cockpit .split strong, .cockpit .xp-value {
+.shell[data-module=cockpit] { max-width: none; padding-inline: clamp(16px, 2vw, 36px); }
+.shell[data-module=cockpit] h1, .cockpit h2, .cockpit .clock, .cockpit .split strong, .cockpit .xp-value {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "zero" 0;
@@ -655,8 +655,8 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
   .cockpit .lower .transmission { order:-1; }
 }
 @media (max-width: 930px) {
-  .shell:has(.cockpit) { padding-inline: 12px; }
-  .shell:has(.cockpit) dialog.menu { margin: 0; height: 100dvh; max-height: none; padding-top: max(16px, env(safe-area-inset-top)); }
+  .shell[data-module=cockpit] { padding-inline: 12px; }
+  .shell[data-module=cockpit] dialog.menu { margin: 0; height: 100dvh; max-height: none; padding-top: max(16px, env(safe-area-inset-top)); }
   .cockpit { display: flex; flex-direction: column; gap: 12px; }
   .cockpit > * + * { margin-top: 0; }
   .cockpit .top3 { display: contents; }
@@ -711,7 +711,7 @@ button.back { flex: none; color: var(--accent); white-space: nowrap; }
 .devices .danger { border-color: #965765; color: #ffafb2; }
 
 /* Shared Aether typography and actions in planning and study views. */
-.shell:has(:is(.overview,.mapping,.academy,.chronos2)) h1,
+.shell:is([data-module=academy],[data-module=chronos]) h1,
 .shell :is(.overview,.mapping,.academy,.chronos2) :is(h2,.holo,.big-num,.num-col) {
   font-family:var(--font-mono); font-variant-numeric:tabular-nums;
 }

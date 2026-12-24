@@ -1,3 +1,4 @@
+import { british } from "./format";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { dayKey } from "../../../shared/src/day";
 import { londonInstant } from "../../../shared/src/chronos";
@@ -41,7 +42,7 @@ export function optional(data: FormData, key: string, numeric = false) {
   return value ? { [key]: numeric ? Number(value) : value } : {};
 }
 export const today = () => dayKey(Date.now());
-export const dated = (at: number) => new Date(at).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric", timeZone:"Europe/London" });
+export const dated = (at: number) => british(new Date(at), { day:"numeric", month:"short", year:"numeric", timeZone:"Europe/London" });
 export function Day({ at, on }: { at?: number | undefined; on?: string | undefined }) {
   return <label>Date<input name="day" type="date" required max={today()} defaultValue={on ?? dayKey(at ?? Date.now())} /></label>;
 }

@@ -1,0 +1,37 @@
+/* The revision plan at the top of Academy (D-095). */
+.revision-plan p {margin:0}
+.shell .revision-plan input[type=file] {display:none}
+.revision-plan.rp-empty {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2) var(--space-4)}
+.rp-empty h2 {margin:0}
+.rp-empty > button {margin-left:auto}
+.rp-weeks {gap:var(--space-2)}
+.rp-now {display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:var(--space-3) var(--space-4)}
+.rp-now > div {flex:1 1 320px;min-width:0}
+.rp-week {font-size:18px}
+.rp-week span {white-space:nowrap}
+.rp-now .small {line-height:1.5}
+.rp-standing {display:grid;padding-left:var(--space-3);border-left:3px solid #5ee0a8}
+.rp-standing strong {color:#5ee0a8}
+.rp-standing[data-behind] {border-color:var(--xp)}
+.rp-standing[data-behind] strong {color:var(--xp)}
+.rp-subjects {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--space-3) var(--space-5);margin-top:var(--space-3)}
+.revision-plan h3 {margin:0;padding-bottom:var(--space-1);border-bottom:1px solid var(--line);color:var(--accent-bright);font:600 15px var(--font-body)}
+.revision-plan ul {list-style:none;margin:0;padding:0}
+.revision-plan li {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--space-3);align-content:start;align-items:center;padding:var(--space-2) 0;border-bottom:1px solid var(--line);line-height:1.4}
+.revision-plan li:last-child {border-bottom:0}
+.rp-when {grid-column:1;grid-row:1;font-size:13px}
+.rp-title {grid-column:1;min-width:0;overflow-wrap:anywhere}
+.rp-title small {display:block;font-size:13px}
+.shell .rp-title button.link {display:block;padding:0;font-size:14px}
+.revision-plan li button.tick {grid-column:2;grid-row:1/span 2}
+.revision-plan button.tick.done:disabled {opacity:1}
+.rp-foot {align-items:flex-start;margin-top:var(--space-2)}
+.rp-foot details {flex:1 1 320px;min-width:0}
+.rp-foot details[open] {flex-basis:100%}
+.rp-foot ul {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));column-gap:var(--space-5)}
+.rp-foot summary {min-height:var(--target);display:flex;align-items:center;color:var(--text-muted);cursor:pointer}
+.rp-foot > button {margin-left:auto}
+@media (max-width:760px) {
+  .shell .revision-plan button.tick {width:var(--target);min-height:var(--target)}
+  .shell .rp-title button.link {min-height:var(--target)}
+}

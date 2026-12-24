@@ -1,3 +1,4 @@
+import { british } from "./format";
 import { playReward } from "./InterfaceSounds";
 import "./PanelStacks.css";
 import { Count } from "./HudEffects";
@@ -360,8 +361,8 @@ function Titles({ prog, save, automatic }: { prog: Progression; save: Save; auto
   </>;
 }
 
-const date = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
-const time = (at: number) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const date = (at: number) => british(new Date(at), { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
+const time = (at: number) => british(new Date(at), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 const badgesUrl = "#/odyssey?tab=achievements";
 
 function Evidence({ item, data, prog }: { item: AchievementStatus; data: Data; prog: Progression }) {

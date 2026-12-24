@@ -4,6 +4,7 @@
  * shared/src/observatory.ts; this file only draws them. It stays still once a
  * screen has opened (D-071).
  */
+import { british } from "./format";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addDays, londonInstant, mondayOf, showClock } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
@@ -42,7 +43,7 @@ const load = async () => {
 };
 type Data = Awaited<ReturnType<typeof load>>;
 
-const date = (day: string, opts: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+const date = (day: string, opts: Intl.DateTimeFormatOptions) => british(new Date(`${day}T12:00:00Z`), { timeZone: "UTC", ...opts });
 const shortDate = (day: string) => date(day, { day: "numeric", month: "short" });
 /** "11–17 Jan 2027" or "28 Dec – 3 Jan 2027". */
 const weekText = (monday: string, month: "short" | "long" = "short") => {

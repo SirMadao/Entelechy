@@ -13,11 +13,11 @@ import {
 import { hours } from "../../../shared/src/observatory";
 import { setSubject } from "../db/timer";
 import { db, sync } from "../state";
-import { timeOfDay } from "./format";
+import { british, timeOfDay } from "./format";
 import { Panel } from "./ObservatoryCharts";
 import "./ObservatoryGraphs.css";
 
-const date = (day: string, opts: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+const date = (day: string, opts: Intl.DateTimeFormatOptions) => british(new Date(`${day}T12:00:00Z`), { timeZone: "UTC", ...opts });
 const rowDate = (day: string) => date(day, { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const monthName = (month: string, opts: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" }) => date(`${month}-01`, opts);
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;

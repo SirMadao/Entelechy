@@ -1,3 +1,4 @@
+import { british } from "./format";
 import { EmptyState } from "./Shell";
 import "./Readability.css";
 import "./PanelStacks.css";
@@ -25,8 +26,8 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" }, { id: "never", label: "Never revised" }, { id: "stale", label: "Stale" }, { id: "overdue", label: "Overdue" }, { id: "recent", label: "Recent" },
 ];
 
-const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const shortDay = (day: string) => british(new Date(`${day}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" });
+const longDay = (day: string) => british(new Date(`${day}T12:00:00Z`), { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet, refresh }: {
   data: AcademyData;

@@ -34,10 +34,10 @@ export function ModuleTransition({ name, icon }: { name: string; icon: IconName 
       <circle cx="180" cy="180" r="167" strokeDasharray="1 5" strokeWidth="5" opacity=".55"/>
       <circle cx="180" cy="180" r="156" strokeOpacity=".35"/>
       <circle cx="180" cy="180" r="150" pathLength="360" strokeDasharray="32 3 4 51" strokeWidth="2"/>
-      <g>
-        <circle cx="180" cy="180" r="130" pathLength="360" strokeDasharray="18 72" stroke="var(--xp)" strokeWidth="3"/>
-        <circle cx="180" cy="180" r="123" pathLength="360" strokeDasharray="72 18" strokeOpacity=".5"/>
-      </g>
+    </svg>
+    <svg className="module-reticle module-counter" viewBox="0 0 360 360" fill="none" stroke="currentColor">
+      <circle cx="180" cy="180" r="130" pathLength="360" strokeDasharray="18 72" stroke="var(--xp)" strokeWidth="3"/>
+      <circle cx="180" cy="180" r="123" pathLength="360" strokeDasharray="72 18" strokeOpacity=".5"/>
     </svg>
     <div className="module-lock">
       <Icon name={icon}/>

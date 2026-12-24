@@ -64,6 +64,18 @@ Reasoning: Academy recorded where marks went but never brought the question back
 What would make it wrong: a list too long to face. It shows five at a time and Dan can leave any out.
 Consequences: narrows D-013's "no spaced-repetition scheduler of its own": Entelechy now schedules past-paper questions, and nothing else. Two new record kinds, `redo.done` and `redo.delete`. Boundaries need adding by hand each August. Sources: [AQA](https://www.aqa.org.uk/files/paCVKfw5La60f7r6i5pOHf/63cb28a7468d750e12f2f8859cba85fbf62213d3.pdf), [Pearson](https://qualifications.pearson.com/content/dam/pdf/Support/Grade-boundaries/A-level/grade-boundaries-june-2026-notional-component-gce.pdf) and [OCR](https://www.ocr.org.uk/Images/760861-as-and-a-level-grade-boundaries-june-2026.pdf), and the same documents for 2022 to 2025.
 
+## D-095: Academy shows the revision plan and uses the ticks it already has
+Date: 2026-12-24 · Status: built overnight at Claude's suggestion after Dan asked for more to be done; open to change · Source: Dan ("Wait I want u to do more")
+Decision:
+1. **A Revision plan panel at the top of Academy** shows one week at a time: topics and papers by subject, with the days they are planned for.
+2. **The plan loads from a file and is kept as synced records**, like the weekly routine (D-068). It is Dan's own data, so it is never written in this repository.
+3. **No second set of ticks.** Ticking an item ticks its topics in Academy (D-018), and a tick made anywhere else in that week or later counts. A past paper is done when a sitting is logged that week, or when Dan ticks it. Only items with no topics, such as coursework, have a tick of their own.
+4. **On track means 80% of the topics due so far are ticked.** Only weeks already over count, and each topic counts once. The 80% is Claude's and provisional.
+5. **Missed topics wait in a closed list** and are not pushed into the week, so a bad week doesn't pile up.
+
+What would make it wrong: Dan revising without ticking, which would show them behind when they are not.
+Consequences: "Revise next" (D-051) is unchanged and stays the guide to what is weakest. No XP comes from the plan, because ticks never earn any.
+
 ## D-094: Nexus follows a conversation on the device
 Date: 2026-12-23 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("how about we improve like the overall flow of nexus?"), after most short replies in sample conversations were found to go to the AI
 Decision:

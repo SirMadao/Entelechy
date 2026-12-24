@@ -1,4 +1,5 @@
 /** Chess: rating by week in one pool, the mistakes that keep coming back, and puzzles. */
+import { british } from "./format";
 import { useState } from "react";
 import { mondayOf } from "../../../shared/src/chronos";
 import { dayKey as dayKeyOf } from "../../../shared/src/day";
@@ -87,7 +88,7 @@ function NotesLink({ sk, game }: { sk: Sk; game: Game }) {
   return <a className="button" aria-label={`${page ? "Open" : "Write"} notes on ${gameName(game)}`} href={page ? hrefs.page("chess", page.id) : hrefs.newPage("chess", `&game=${game.id}`)}>{page ? "Open notes" : "Write notes"}</a>;
 }
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const clock = (ms: number) => british(new Date(ms), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 /** Games read from Chess.com and Lichess. */
 function Reading({ sk, onEdit }: { sk: Sk; onEdit: () => void }) {
   const { sites, busy, problems, found, read } = sk.chess;

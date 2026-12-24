@@ -165,12 +165,23 @@ function NavLock({ route }: { route: Route }) {
   return <i className="nav-lock" ref={ref} aria-hidden="true" />;
 }
 
+/** On a phone the Modules button scrolls away with the header, so another one appears by the thumb. */
+function MenuThumb({ onOpen }: { onOpen: () => void }) {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([header]) => setAway(!header!.isIntersecting));
+    seen.observe(document.querySelector(".shell > .top")!);
+    return () => seen.disconnect();
+  }, []);
+  return away ? <button className="menu-thumb" aria-label="Switch module" aria-haspopup="dialog" onClick={onOpen}><Icon name="menu" /></button> : null;
+}
+
 export function Shell({ route, children, footer }: { route: Route; children: ReactNode; footer: ReactNode }) {
   const menu = useRef<HTMLDialogElement>(null);
   const close = () => menu.current?.close();
   const title = usePageTitle() ?? TITLES[route];
   return (
-    <div className="frame">
+    <div className="frame" data-module={route}>
       <Atmosphere />
       <FrameCounter />
       <ModuleTransition name={CRUMBS[route]} icon={route} />
@@ -185,7 +196,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
       <main className="shell" data-module={route}>
         <header className="top">
           <span className="scan-track" aria-hidden="true"><i key={route} className="top-scan" /></span>
-          <div>
+          <div className="top-title">
             <div className="crumb">{GROUP_OF[route]}　/　{CRUMBS[route]}</div>
             <h1 key={route + title}><Icon name={route} />{title}</h1>
           </div>
@@ -200,6 +211,8 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
         </header>
         {children}
         {footer}
+        <MenuThumb onOpen={() => menu.current?.showModal()} />
+        <i className="status-cover" aria-hidden="true" />
         <dialog className="menu" ref={menu} aria-label="Modules">
           <div className="menu-heading"><strong>Modules</strong><button onClick={close}>Close <span aria-hidden="true">×</span></button></div>
           <Groups route={route} onPick={close} />

@@ -1,11 +1,12 @@
 /** The skill plan under the weekly routine (D-072): this week's goal, practice and test for each track. */
+import { british } from "./format";
 import { useEffect, useState } from "react";
 import { lightWeekChoices, trackNow, type Track, type TrackNow } from "../../../shared/src/tracks";
 import { loadTracks, moveLightWeek, setResult } from "../db/tracks";
 import { db, onNewRecords, sync } from "../state";
 import "./SkillPlan.css";
 
-const shortDate = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDate = (day: string) => british(new Date(`${day}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" });
 
 const label = (t: Track, now: TrackNow) =>
   now.state === "before" ? `Starts Mon ${shortDate(t.start)}`

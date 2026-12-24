@@ -20,6 +20,7 @@ import {
   MAX_TOKEN_LABEL, MAX_TOKENS, SECTIONS, SIDES, UNITS, type BoardBody, type MatchBody, type RecoveryBody, type ResultBody, type Section, type TestBody,
 } from "./sport";
 import { MAX_STEPS, trackProblem, type TrackBody, type TrackResultBody } from "./tracks";
+import { isPlanItemId, planWeekProblem, type PlanDoneBody, type PlanWeekBody } from "./academy/plan";
 import { SKILL_KINDS, skillProblem, type SkillBodies } from "./skills";
 import { HEALTH_KINDS, healthProblem, type HealthBodies } from "./health";
 import { slotsProblem, type Slot, type TemplateDayBody } from "./week-template";
@@ -90,6 +91,10 @@ export interface RecordBodies extends SkillBodies, HealthBodies {
   "redo.delete": Record<string, never>;
   /** Dan's date for one exam paper; latest wins per subject and component. `ref` is the record's own ID. */
   "exam.set": { subject: string; component: string; day: string | null; session: "AM" | "PM" };
+  /** One week of the revision plan: every item again, latest wins per week, empty to take it out (D-095). `ref` is the record's own ID. */
+  "plan.week": PlanWeekBody;
+  /** Dan ticked a plan item that has no topics, or unticked it. Latest per item wins. `ref` is the record's own ID. */
+  "plan.done": PlanDoneBody;
   /** A planned block in Chronos (D-016). `ref` is the block ID. */
   "block.create": BlockBody;
   /** A moved or changed block: the whole block again, latest wins. */
@@ -209,6 +214,8 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "redo.done",
   "redo.delete",
   "exam.set",
+  "plan.week",
+  "plan.done",
   "block.create",
   "block.edit",
   "block.delete",
@@ -495,6 +502,15 @@ export function validateRecord(input: unknown): Validation {
       if (!(TODO_LISTS as readonly unknown[]).includes(body.list)) return { ok: false, problem: "bad list" };
       if (!isDay(body.on)) return { ok: false, problem: "bad day" };
       if (body.list === "week" && new Date(`${body.on}T12:00:00Z`).getUTCDay() !== 1) return { ok: false, problem: "bad week" };
+      break;
+    }
+    case "plan.week": {
+      const problem = planWeekProblem(body);
+      if (problem) return { ok: false, problem };
+      break;
+    }
+    case "plan.done": {
+      if (!onlyKeys(body, ["item", "done"]) || !isPlanItemId(body.item) || typeof body.done !== "boolean") return { ok: false, problem: "bad tick" };
       break;
     }
     case "track.set": {
