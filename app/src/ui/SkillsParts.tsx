@@ -15,7 +15,7 @@ import { media, type Photo, type Recording, type Take } from "../db/media";
 import type { SkillStore } from "../db/skills";
 import type { SessionView } from "../db/timer";
 import type { ChessReading } from "./chessReading";
-import { duration } from "./format";
+import { british, duration } from "./format";
 import { useNamePage } from "./pageTitle";
 
 export interface Sk extends SkillStore {
@@ -45,7 +45,7 @@ export const hrefs = {
   logTalk: (seconds: number) => at("speaking", `&log=${seconds}`),
 };
 
-export const monthDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+export const monthDay = (day: string) => british(new Date(`${day}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" });
 export const dayOf = (ms: number) => monthDay(dayKey(ms));
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

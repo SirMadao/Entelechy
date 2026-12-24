@@ -1,3 +1,4 @@
+import { british } from "./format";
 import "./Readability.css";
 import "./Draft.css";
 /**
@@ -47,7 +48,7 @@ const needsSubject = (a: Activity) => !a.subject && (a.kind === "revision" || a.
 const KIND_TEXT: Record<ActivityKind, string> = { revision: "Revision (asks for a subject)", paper: "Past paper (asks for a subject)", practice: "Practice", other: "Other" };
 
 const dayTitle = (day: string, short: boolean) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: short ? "short" : "long", day: "numeric", month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
+  british(new Date(`${day}T12:00:00Z`), { weekday: short ? "short" : "long", day: "numeric", month: short ? "short" : "long", year: "numeric", timeZone: "UTC" });
 const wholeDays = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 const clockToMin = (s: string) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim());

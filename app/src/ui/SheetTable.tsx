@@ -4,6 +4,7 @@
  * changed in the Sheet meanwhile. The last copy read stays on the device so the
  * table opens at once; it can be edited once the live one has loaded.
  */
+import { british } from "./format";
 import "./SheetTable.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SheetEdit, SheetFields } from "../../../shared/src/academy/sheet-sync";
@@ -21,7 +22,7 @@ const DIFFICULTY = ["Understood + memorised", "Understood", "Needs more work", "
 const ageBand = (days: number) => (days <= 7 ? 1 : days <= 13 ? 2 : days <= 20 ? 3 : 4);
 const daysSince = (row: TableRow, today: string) => (row.date && row.date !== "other" ? daysBetween(row.date, today) : null);
 const agoText = (days: number) => (days === 0 ? "Today" : days === 1 ? "Yesterday" : days < 0 ? "Ahead" : `${days} days ago`);
-const dateText = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dateText = (date: string) => british(new Date(`${date}T12:00:00Z`), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 /** How long the "Undo" bar stays up. */
 const UNDO_MS = 15_000;
 const VIEWS = [

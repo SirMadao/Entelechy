@@ -2,6 +2,7 @@
  * To-do lists (D-065): the Today and This week lists beside Chronos's day
  * view, and the short panel on Cockpit.
  */
+import { british } from "./format";
 import { useState } from "react";
 import { minuteOfDay, mondayOf, showClock, type BlockView } from "../../../shared/src/chronos";
 import { dayKey } from "../../../shared/src/day";
@@ -13,7 +14,7 @@ import "./Todos.css";
 export const TODO_DRAG = "text/x-entelechy-todo";
 
 const shortDay = (day: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+  british(new Date(`${day}T12:00:00Z`), { ...options, timeZone: "UTC" });
 
 /** What the lists are called for the day on screen: "Today" or "Thu 15 Apr"; "This week" or "Week of 19 Apr". */
 export const listName = (list: TodoList, day: string, today: string) =>

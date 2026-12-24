@@ -56,11 +56,11 @@
 .cockpit .week .day.today {border-color:var(--accent);background-color:var(--strip)}
 
 /* Keep dragging across the dashboard from highlighting the HUD. */
-.frame:has(.cockpit) {
+.frame[data-module=cockpit] {
   -webkit-user-select:none;
   user-select:none;
 }
-.frame:has(.cockpit) :is(input,textarea,[contenteditable]:not([contenteditable="false"])) {
+.frame[data-module=cockpit] :is(input,textarea,[contenteditable]:not([contenteditable="false"])) {
   -webkit-user-select:text;
   user-select:text;
 }
