@@ -6,6 +6,7 @@ export * from "./context";
 export * from "./cost";
 export * from "./deeds";
 export * from "./mapping";
+export * from "./places";
 export * from "./schedule";
 export * from "./study";
 export * from "./summary";

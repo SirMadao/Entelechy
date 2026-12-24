@@ -14,7 +14,7 @@ test("Nexus releases the underlying instruments and keeps the scroll position",a
   await page.evaluate(()=>window.scrollTo(0,100));
   const top=await page.evaluate(()=>scrollY);
   for(let pass=0;pass<2;pass++){
-    await page.keyboard.press("Control+Alt+n");
+    await page.evaluate(()=>{location.hash="/nexus";});
     await expect(panel).toBeVisible();
     await expect(panel.locator(".nx-orb")).toBeVisible();
     await expect(frame).toHaveAttribute("data-covered","");
@@ -41,14 +41,14 @@ test("Nexus fades in over the page and out again, and can be reopened while it f
   const under=await page.evaluate(()=>new Promise(done=>{
     const nexus=document.querySelector("dialog.nx")!;
     new MutationObserver((_,o)=>{o.disconnect();done(document.querySelector(".frame")!.hasAttribute("data-covered"));}).observe(nexus,{attributeFilter:["open"]});
-    dispatchEvent(new KeyboardEvent("keydown",{code:"KeyN",ctrlKey:true,altKey:true}));
+    location.hash="/nexus";
   }));
   expect(under).toBe(false);
   await expect(frame).toHaveAttribute("data-covered","");
   await page.evaluate(()=>{
     document.querySelector<HTMLElement>(".nx-close")!.click();
     if(!document.querySelector("dialog.nx[open][data-leaving]"))throw new Error("closed without a fade");
-    dispatchEvent(new KeyboardEvent("keydown",{code:"KeyN",ctrlKey:true,altKey:true}));
+    location.hash="/nexus";
   });
   await expect(frame).toHaveAttribute("data-covered","");
   await expect(panel).toBeVisible();

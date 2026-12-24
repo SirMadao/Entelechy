@@ -21,16 +21,17 @@ test("close and wake Nexus again during the previous command window",async ({pag
   const say=(detail:string)=>page.evaluate(text=>{
     window.dispatchEvent(new CustomEvent("test-speech",{detail:text}));
   },detail);
-  const nexus=page.getByRole("dialog",{name:"Nexus"});
+  /** The microphone takes a moment to open again after Nexus closes. */
+  const wake=(words:string)=>expect(async()=>{ await say(words); await expect(nexus).toBeVisible({timeout:500}); }).toPass({timeout:5000});
+  const nexus=page.locator(".nx-small");
   await say("Hey Nexus");
   await expect(nexus).toBeVisible();
   await nexus.getByRole("button",{name:"Close Nexus"}).click();
-  await expect(nexus).toBeHidden();
-  await say("Hey Nexus");
+  await expect(nexus).toHaveCount(0);
+  await wake("Hey Nexus");
   await expect(nexus).toHaveAttribute("data-phase","Listening");
   await expect(nexus).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(nexus).toBeHidden();
-  await say("Yo Nexus");
-  await expect(nexus).toBeVisible();
+  await expect(nexus).toHaveCount(0);
+  await wake("Yo Nexus");
 });

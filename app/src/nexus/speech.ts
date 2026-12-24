@@ -451,10 +451,14 @@ export interface WakeOptions {
   allowOnline?: boolean;
 }
 
+const hidden = () => document.visibilityState !== "visible";
+/** Whether to go on listening behind other windows: a computer, not a phone or tablet. */
+const BEHIND = typeof matchMedia === "function" && matchMedia("(hover: hover) and (pointer: fine)").matches;
+
 /**
- * Listens for "Hey Nexus" while Entelechy is open and on screen. Browsers
- * stop the microphone when the app is in the background or the device is
- * locked, so this only works with the app open (best on the PC). It restarts
+ * Listens for "Hey Nexus" while Entelechy is open. On the PC it keeps on behind
+ * other windows for as long as the browser lets it (D-097); a phone stops the
+ * microphone in the background, so there it waits for the app. It restarts
  * itself whenever the browser ends a listening session. Start it from a tap.
  */
 export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener | null> {
@@ -477,8 +481,32 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
   let running = false;
   let settle: ReturnType<typeof setTimeout> | undefined;
 
+  // One window listens at a time, or two open copies would each do what Dan says. The one in front takes over.
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  let mine = !locks;
+  let queued = false;
+  let release = () => {};
+  const claim = (steal: boolean) => {
+    if (!locks || mine) return begin();
+    if (stopped || (queued && !steal)) return;
+    if (!steal) queued = true;
+    void locks.request("nexus.ear", steal ? { steal } : {}, () => {
+      if (!steal) queued = false;
+      if (stopped) return;
+      mine = true;
+      begin();
+      return new Promise<void>((done) => { release = done; });
+    }).catch(() => undefined).then(() => {
+      if (stopped || !mine) return;
+      // Another window took over: wait for it to finish.
+      mine = false;
+      rec?.abort();
+      claim(false);
+    });
+  };
+
   const begin = () => {
-    if (stopped || running || document.visibilityState !== "visible") return;
+    if (stopped || running || !mine || (hidden() && !BEHIND)) return;
     running = true;
     const r = new R();
     rec = r;
@@ -527,6 +555,8 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
       }
     };
     r.onerror = (e) => {
+      // Refused only because Entelechy is behind another window: wait until it is back in front.
+      if (hidden()) { failures++; return; }
       if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
         stopped = true;
         opts.onError?.(LISTEN_ERRORS[e.error] ?? e.error);
@@ -541,9 +571,9 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
     try { r.start(); } catch { running = false; failures++; setTimeout(begin, 1000); }
   };
   // Coming back to the app starts listening again (the browser stops it in the background).
-  const onVisible = () => begin();
+  const onVisible = () => { if (hidden()) return begin(); failures = 0; claim(true); };
   document.addEventListener("visibilitychange", onVisible);
-  begin();
+  claim(!hidden());
   return {
     hear(ms) {
       if (stopped) return false;
@@ -553,6 +583,7 @@ export async function listenForWakeWord(opts: WakeOptions): Promise<WakeListener
     stop() {
       stopped = true;
       clearTimeout(settle);
+      release();
       document.removeEventListener("visibilitychange", onVisible);
       rec?.abort();
     },

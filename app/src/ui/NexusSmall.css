@@ -1,0 +1,20 @@
+/* Nexus listening and answering without its full screen (D-097). It sits in the top layer, so it shows over open windows too. */
+.nx-small {
+  position: fixed; inset: calc(12px + env(safe-area-inset-top)) auto auto 50%; translate: -50% 0; z-index: 390; margin: 0; padding: 0;
+  display: flex; align-items: center; max-width: min(560px, calc(100vw - 24px)); overflow: hidden;
+  color: var(--text); background: var(--panel-top, #0b1c2e); border: 1px solid var(--signal); border-radius: 999px; box-shadow: 0 10px 34px #000b;
+  --signal: var(--accent);
+}
+.nx-small[data-phase=Listening] { --signal: var(--accent-bright); }
+.nx-small[data-phase=Thinking] { --signal: var(--xp); }
+.nx-small[data-phase=Speaking] { --signal: var(--violet); }
+.nx-small button { min-height: 44px; border: 0; background: none; color: inherit; }
+.nx-small-open { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 4px 0 16px; text-align: left; }
+.nx-small-open i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--signal); }
+.nx-small-open strong { flex: none; color: var(--signal); font: 600 14px var(--font-mono); }
+.nx-small-open span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.nx-small-close { flex: none; width: 44px; padding: 0; font-size: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .nx-small[data-phase=Listening] .nx-small-open i { animation: nx-small-beat 1.2s ease-in-out infinite alternate; }
+}
+@keyframes nx-small-beat { to { opacity: .35; } }

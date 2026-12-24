@@ -17,7 +17,7 @@ import type { EntRecord } from "../../../shared/src/records";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
   ACTION_KINDS, actionsFromTools, amend, another, bare, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, weekday, describeAction, findTodos, followUp, isChange, isRepeat, pickOne, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseDeed, parseQuestion,
-  parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts,
+  findOwn, isLeave, parseAsk, placeNamed, parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts, type Ask, type Library, type Move, type Place,
 } from "../../../shared/src/nexus";
 import type { EntelechyDb } from "../db/db";
 import { foldSessions } from "../db/timer";
@@ -25,6 +25,16 @@ import { calendarNow } from "./calendar";
 import { doDeed } from "./deeds";
 import { askStream } from "./stream";
 import { getMeta, setMeta, write } from "../db/write";
+import { paperName } from "../../../shared/src/academy/papers";
+import { dayKey } from "../../../shared/src/day";
+import { weekPlan } from "../../../shared/src/plans";
+import { loadAthena } from "../db/athena";
+import { loadMarks } from "../db/academy";
+import { loadAthlete } from "../db/athlete";
+import { loadSkills } from "../db/skills";
+import { loadSport } from "../db/sport";
+import { savedMode } from "../planMode";
+import { onScreen } from "./travel";
 
 /** Where an answer came from, shown on every reply (R5: "always visible"). */
 export type NexusSource = { where: "device" } | { where: "sent"; provider: string; model: string; costPence: number; spentPence: number; capPence: number };
@@ -37,6 +47,8 @@ export interface NexusAnswer extends NexusPlan {
   did?: boolean;
   /** These proposals are the ones still waiting, corrected: they take their place. */
   replaces?: boolean;
+  /** Something to open or close on the screen, or "nexus" for the full Nexus screen (D-097). */
+  move?: Move | "nexus";
 }
 
 export interface NexusStatus {
@@ -87,6 +99,8 @@ interface Recent {
   list?: { list: "day" | "week"; on: string } | undefined;
   /** To-dos just offered, for "the first one". */
   which?: string[] | undefined;
+  /** Places just offered, for the same. */
+  places?: Place[] | undefined;
 }
 
 function remember(at: number, said: string, reply: string, asked: Asked | null) {
@@ -104,6 +118,61 @@ function studyFrom(records: readonly EntRecord[], now: number) {
 /** "And tomorrow?" after a question about a day, read as that question again. */
 const asDay = (said: string) => said.trim().replace(/^(?:(?:hey )?nexus,? )?(?:and |but )?(?:(?:what|how) about |and )?/i, "what have I got ");
 
+/** What can be opened by name. Read here only: none of it is sent to the AI. */
+async function library(db: EntelechyDb): Promise<Library> {
+  const [athena, academy, skills] = await Promise.all([loadAthena(db), loadMarks(db), loadSkills(db)]);
+  const titled = <T extends { title: string }>(list: readonly (T & { id: string })[]) => list.filter((x) => x.title.trim()).map((x) => ({ ...x, name: x.title }));
+  return {
+    books: titled(athena.sources.filter((s) => !s.deleted)), notes: titled(athena.entries.filter((e) => e.type !== "quote")),
+    papers: academy.papers.filter((p) => !p.deleted).map((p) => ({ id: p.id, name: paperName(p) })),
+    pages: titled(skills.pages), sections: skills.sections, projects: titled(skills.projects), talks: titled(skills.talks),
+  };
+}
+
+const MOST_OFFERED = 4;
+
+/** Something to open, close or start on the screen (D-097), or null when nothing here has that name. */
+async function moving(db: EntelechyDb, ask: Ask, now: number, chosen?: Place): Promise<NexusAnswer | null> {
+  const answer = (reply: string, move?: NexusAnswer["move"], end = false): NexusAnswer =>
+    ({ actions: [], reply, source: { where: "device" }, problems: [], ...(move ? { move } : {}), ...(end ? { end } : {}) });
+  const open = (place: Place) => answer(place.name ? `${place.name}, sir.` : "There it is, sir.", { go: "open", place });
+  if (chosen) return open(chosen);
+  switch (ask.ask) {
+    case "nexus": return answer("At your service, sir.", "nexus");
+    case "home": return answer("Back to Cockpit, sir.", { go: "home" });
+    case "back": return answer("Going back, sir.", { go: "back" });
+    case "launch": {
+      const start = (name: string, what: string, reply: string) => answer(reply, { go: "open", place: { name, hash: `#/athlete?start=${what}` } }, true);
+      if (ask.what !== "workout") return start("Stretches", ask.what, `Starting your ${ask.what} stretch, sir.`);
+      const [log, sport] = await Promise.all([loadAthlete(db), loadSport(db)]);
+      const { next } = weekPlan(log.workouts, dayKey(now), savedMode(), sport.matches.map((m) => dayKey(m.at)));
+      return start("Workouts", "today", next ? `${next.title}, ${next.minutes} minutes, sir.` : "Nothing is planned for today, sir. Here's your week.");
+    }
+    case "close": {
+      if (ask.words === null) return answer("Closed, sir.", { go: "close", place: null });
+      const place = placeNamed(ask.words, now) ?? onScreen(ask.words) ?? findOwn(ask.words, await library(db))[0];
+      return place ? answer("Closed, sir.", { go: "close", place }) : null;
+    }
+    case "open": {
+      const place = placeNamed(ask.words, now);
+      if (place) return open(place);
+      const own = findOwn(ask.words, await library(db));
+      if (own.length === 1) return open(own[0]!);
+      const here = onScreen(ask.words);
+      if (here) return open(here);
+      const papers = own.filter((p) => p.name);
+      if (papers.length > 1 && papers.length <= MOST_OFFERED) {
+        recent = { ...recent, places: papers };
+        return answer(`Which one, sir: ${papers.map((p) => p.name).join(", or ")}?`);
+      }
+      if (papers.length) return answer("There are several of those, sir. Tell me the paper and the year.");
+      // Titles of Dan's own notes and books are never read out, so he picks from the list.
+      if (own.length) return answer("There's more than one of those, sir. Tell me a little more of its name.");
+      return ask.sure ? answer("I can't find that in Entelechy, sir.") : null;
+    }
+  }
+}
+
 /** Answers on the device, or null when only the language layer might understand. */
 async function onDevice(db: EntelechyDb, said: string, now: number, records: readonly EntRecord[]): Promise<NexusAnswer | null> {
   const world = nexusWorld(records, now);
@@ -117,6 +186,19 @@ async function onDevice(db: EntelechyDb, said: string, now: number, records: rea
   if (recent.which) {
     const i = pickOne(said, recent.which);
     if (i !== null) return done({ ask: "todo.tick", title: recent.which[i]!, sure: true });
+  }
+  if (recent.places) {
+    const { places } = recent, i = pickOne(said, places.map((p) => p.name));
+    recent = { ...recent, places: undefined };
+    if (i !== null) return moving(db, { ask: "open", words: "", sure: true }, now, places[i]);
+  }
+  if (isLeave(said)) return { actions: [], reply: "Very good, sir.", end: true, source: { where: "device" }, problems: [] };
+  const ask = parseAsk(said, now);
+  // "Show me" and "go to" may be a question instead, so those are tried last.
+  const unsure = ask?.ask === "open" && !ask.sure;
+  if (ask && !unsure) {
+    const moved = await moving(db, ask, now);
+    if (moved) return moved;
   }
   const deed = parseDeed(said, now, world.activities);
   // "Done 20 sit-ups" and "tick off integration" are commands too, so a tick that doesn't name the list gives way to them,
@@ -156,7 +238,7 @@ async function onDevice(db: EntelechyDb, said: string, now: number, records: rea
     remember(now, said, plan.reply, study);
     return { ...plan, source: { where: "device" }, problems: [] };
   }
-  return null;
+  return unsure ? moving(db, ask, now) : null;
 }
 
 /** Said after the AI asks something, these are its answer and not the end of the conversation. */

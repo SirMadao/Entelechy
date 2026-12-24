@@ -234,8 +234,9 @@ function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly 
 }
 
 export function Training({ log, launch, matches = [] }: { log:AthleteData; launch:string; matches?:readonly Match[] }) {
-  const [editing, edit] = useState<Workout | null | undefined>(launch==="workout"?null:undefined);
-  const [plan, setPlan] = useState<Session>();
+  // "Start my workout" opens today's planned session; on a rest day the week is shown instead.
+  const [plan, setPlan] = useState<Session | undefined>(()=>launch==="today" ? weekPlan(log.workouts, today(), savedMode(), matches.map(m => dayKey(m.at))).next ?? undefined : undefined);
+  const [editing, edit] = useState<Workout | null | undefined>(launch==="workout"||plan?null:undefined);
   const [again, repeat] = useState<Workout>();
   const weeks = streak(log.events,"workout",today());
   const recent = [...log.workouts].reverse();

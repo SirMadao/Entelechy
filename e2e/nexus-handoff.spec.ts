@@ -27,7 +27,7 @@ test("Nexus holds the module name for a slow first frame",async({page})=>{
   });
   await page.goto("/#/cockpit");
   await expect(page.locator(".reactor")).toBeVisible();
-  await page.keyboard.press("Control+Alt+n");
+  await page.evaluate(()=>{location.hash="/nexus";});
   const intro=page.locator(".nx-intro");
   await expect(page.locator("html")).toHaveAttribute("data-core","held");
   await page.waitForTimeout(450);
@@ -61,7 +61,7 @@ test("Once prepared, Nexus opens straight onto its core, with no title to wait f
   await expect(page.locator("html")).toHaveAttribute("data-core","painted",{timeout:15_000});
   const panel=page.getByRole("dialog",{name:"Nexus"});
   for(let pass=0;pass<2;pass++){
-    await page.keyboard.press("Control+Alt+n");
+    await page.evaluate(()=>{location.hash="/nexus";});
     await expect(panel.locator(".nx-orb canvas")).toHaveCount(2);
     await expect(panel.locator(".nx-hud")).toBeVisible();
     await page.keyboard.press("Escape");
