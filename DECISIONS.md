@@ -11,6 +11,7 @@ Approved decisions and their reasoning. Only Dan approves a decision. Newest fir
 | D-006: "the first release does three things"; whether the timer joins | [D-012](#d-012-the-focus-timer-is-in-the-first-release), D-014, D-018 and D-032: five features plus progression, built as 1.0 then 1.1 |
 | D-011 and D-012 consequences: XP sources open (Q32) | [D-018](#d-018-xp-sources-and-revision-data) |
 | D-013 consequence: where revision data lives (Q29) | D-018: moved into Entelechy with a one-off import |
+| D-013: Entelechy has no spaced-repetition scheduler of its own | [D-096](#d-096-academy-brings-lost-marks-back-to-redo-and-shows-the-standard-a-paper-reached): it schedules past-paper questions that lost marks; Anki still does the flashcards |
 | D-016 and D-020 consequences: top three open (Q44) | [D-022](#d-022-past-paper-order-nexuss-voice-and-account-and-no-top-three): dropped |
 | D-022 (4): no "Today's top three" on Cockpit | [D-065](#d-065-chronos-gets-daily-and-weekly-to-do-lists): Cockpit shows the next three to-dos from the daily list; nothing has to be ranked or picked |
 | D-082 (5): chess ratings are logged by hand | [D-085](#d-085-the-chess-skill-gets-a-free-notebook-a-roadmap-and-games-read-from-chesscom-and-lichess): read from Chess.com and Lichess; logging by hand still works |
@@ -51,6 +52,17 @@ Consequences: what this commits us to.
 ```
 
 ---
+
+## D-096: Academy brings lost marks back to redo, and shows the standard a paper reached
+Date: 2026-12-24 · Status: the ask is Dan's ("research if anything good would be good to add then add it only if it'll help me and I don't already have it"); the choice and details are Claude's and open to change
+Decision:
+1. **Redo.** Past-paper questions that lost marks come back on the Academy overview a week after the paper, then three weeks after Dan gets one right. Right twice and it is done; wrong and it returns in a week. Dan answers "Got it", "Not yet" or "Leave out", with Undo. Careless slips, skipped parts and papers with no date are left out. A question is ready three days before its exam and goes when the exam comes. Cockpit shows how many are due.
+2. **The standard a paper reached.** A fully marked June 2022 to 2026 paper shows the grade its mark matched on the board's own figures for that paper, and the marks to the next grade. Boards call single-paper figures notional, so the app says "A standard", not "grade A", and says when a paper was untimed or sat with help.
+3. **Neither changes anything else:** no XP, no effect on the paper's marks or the topic ranking ([D-041](#d-041-the-weak-topic-ranking-rules-provisionally)), and nothing sent to Nexus's AI.
+Options considered: Redo (chosen); a flashcard deck (Anki does it, [D-013](#d-013-revision-in-entelechy-is-tracking-only-anki-and-past-papers-do-the-revising)); a predicted final grade (too few papers to be honest); more modules (Dan has 5 to 10 minutes a day).
+Reasoning: Academy recorded where marks went but never brought the question back. Spacing is the best supported part: a [2025 review of maths learning](https://doi.org/10.1007/s10648-025-10035-1) found a small to medium gain (g = 0.28 across 27 studies, 0.24 within courses). The same review found the evidence for testing over restudying in maths inconclusive, so the gain should not be oversold. The one and three week gaps are Claude's judgement, not taken from a study.
+What would make it wrong: a list too long to face. It shows five at a time and Dan can leave any out.
+Consequences: narrows D-013's "no spaced-repetition scheduler of its own": Entelechy now schedules past-paper questions, and nothing else. Two new record kinds, `redo.done` and `redo.delete`. Boundaries need adding by hand each August. Sources: [AQA](https://www.aqa.org.uk/files/paCVKfw5La60f7r6i5pOHf/63cb28a7468d750e12f2f8859cba85fbf62213d3.pdf), [Pearson](https://qualifications.pearson.com/content/dam/pdf/Support/Grade-boundaries/A-level/grade-boundaries-june-2026-notional-component-gce.pdf) and [OCR](https://www.ocr.org.uk/Images/760861-as-and-a-level-grade-boundaries-june-2026.pdf), and the same documents for 2022 to 2025.
 
 ## D-095: Academy shows the revision plan and uses the ticks it already has
 Date: 2026-12-24 · Status: built overnight at Claude's suggestion after Dan asked for more to be done; open to change · Source: Dan ("Wait I want u to do more")

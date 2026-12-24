@@ -12,6 +12,7 @@ import "./MarkEntry.css";
 import { Loading } from "./Shell";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attemptTotal, marksFor, paperName, rankingInputs, type AttemptView, type PaperView } from "../../../shared/src/academy/papers";
+import { paperGrade } from "../../../shared/src/academy/boundaries";
 import { MISTAKE_LABEL, MISTAKE_TYPES, mistakeSummary } from "../../../shared/src/academy/mistakes";
 import { explain, rank, type TopicRow } from "../../../shared/src/academy/ranking";
 import { showLabel } from "../../../shared/src/academy/search";
@@ -43,7 +44,7 @@ const sittingName = (a: AttemptView) =>
   `${a.satOn ? new Date(`${a.satOn}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Date unknown"} · ${CONDITIONS.find((c) => c.value === a.condition)?.label.toLowerCase()}`;
 
 export function Academy() {
-  const [data, setData] = useState<AcademyData>({ papers: [], attempts: [], ticks: [], exams: [] });
+  const [data, setData] = useState<AcademyData>({ papers: [], attempts: [], ticks: [], exams: [], redos: [] });
   const [plan, setPlan] = useState<Awaited<ReturnType<typeof loadPlan>> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
@@ -252,6 +253,7 @@ export function Academy() {
                 <span className="mono">{total.available - total.scored} marks lost</span>
                 <span className="display cyan big">{total.available ? pct(total.scored / total.available) : "–"}</span>
               </div>
+              <GradeLine paper={paper} attempt={attempt} spec={spec} />
               {total.fullyLogged && <p className="gold small" data-testid="fully-logged">Fully logged</p>}
               {total.complete && !total.fullyLogged && <p className="muted small">Complete with skipped parts. The logging award is for a whole paper.</p>}
             </section>
@@ -262,6 +264,21 @@ export function Academy() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** The standard this mark reached on the board's own figures for that year (D-096). */
+function GradeLine({ paper, attempt, spec }: { paper: PaperView; attempt: AttemptView; spec: SubjectSpec | undefined }) {
+  const g = paperGrade(paper, attempt, spec?.components[paper.component]?.marks);
+  if (!g) return null;
+  return (
+    <p className="small" data-testid="paper-grade">
+      <strong>{g.grade ? `${g.grade} standard` : "Below an E"} in June {g.year}.</strong>{" "}
+      <span className="muted">
+        {g.next ? `${g.next.marks} more mark${g.next.marks === 1 ? "" : "s"} for ${g.next.grade}.` : ""}
+        {attempt.condition === "timed" ? "" : ` Sat ${attempt.condition === "help" ? "with help" : "untimed"}, so the real thing may be lower.`}
+      </span>
+    </p>
   );
 }
 

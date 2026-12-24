@@ -85,6 +85,10 @@ export interface RecordBodies extends SkillBodies, HealthBodies {
   "revision.tick": { subject: string; topic: string; on: string };
   /** Undo a tick. `ref` is the tick ID. */
   "revision.delete": Record<string, never>;
+  /** Dan tried a past-paper question again: right, wrong, or leave it out from now on (D-096). `ref` is the redo's own ID. */
+  "redo.done": { attemptId: string; part: string; result: "right" | "wrong" | "drop"; on: string };
+  /** Undo a redo. `ref` is its ID. */
+  "redo.delete": Record<string, never>;
   /** Dan's date for one exam paper; latest wins per subject and component. `ref` is the record's own ID. */
   "exam.set": { subject: string; component: string; day: string | null; session: "AM" | "PM" };
   /** One week of the revision plan: every item again, latest wins per week, empty to take it out (D-095). `ref` is the record's own ID. */
@@ -207,6 +211,8 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "attempt.delete",
   "revision.tick",
   "revision.delete",
+  "redo.done",
+  "redo.delete",
   "exam.set",
   "plan.week",
   "plan.done",
@@ -567,6 +573,14 @@ export function validateRecord(input: unknown): Validation {
       if (!isDay(body.on)) return { ok: false, problem: "bad day" };
       break;
     }
+    case "redo.done": {
+      if (!onlyKeys(body, ["attemptId", "part", "result", "on"])) return { ok: false, problem: "unexpected field" };
+      if (!isId(body.attemptId)) return { ok: false, problem: "bad attemptId" };
+      if (typeof body.part !== "string" || !PART_LABEL.test(body.part)) return { ok: false, problem: "bad part label" };
+      if (body.result !== "right" && body.result !== "wrong" && body.result !== "drop") return { ok: false, problem: "bad result" };
+      if (!isDay(body.on)) return { ok: false, problem: "bad day" };
+      break;
+    }
     case "exam.set": {
       if (!onlyKeys(body, ["subject", "component", "day", "session"])) return { ok: false, problem: "unexpected field" };
       const spec = typeof body.subject === "string" ? subject(body.subject) : undefined;
@@ -680,6 +694,7 @@ export function validateRecord(input: unknown): Validation {
     case "athlete.delete":
     case "quest.drop":
     case "revision.delete":
+    case "redo.delete":
     case "timer.confirm":
     case "timer.discard":
     case "block.delete":

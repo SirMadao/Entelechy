@@ -16,6 +16,7 @@ import { SUBJECTS, sectionOf, subject as subjectById, topicInStrand, topicOnComp
 import { dayKey } from "../../../shared/src/day";
 import { setExamDate, toggleTick, type AcademyData } from "../db/academy";
 import { db, sync } from "../state";
+import { Redo } from "./Redo";
 import { SheetPanel } from "./SheetPanel";
 
 const COLOURS: Record<string, string> = { "aqa-7357": "#ff9aa8", "edexcel-9fm0": "#af9bff", "ocr-h446": "#9be37a" };
@@ -125,6 +126,7 @@ export function AcademyOverview({ data, subjectId, onSubject, onPapers, onSheet,
 
       <div className="overview-grid">
         <div className="overview-grid overview-stack">
+        <Redo data={data} today={today} refresh={refresh} />
         <section className="panel" aria-labelledby="next-title">
           <div className="panel-head"><h2 id="next-title">Revise next / {scope ? spec.components[scope]!.name : "All papers"}{strand ? ` / ${spec.strands?.[strand]?.name}` : ""}</h2></div>
           <p className="muted small">Topics losing you marks in past papers come first, then topics by time since you revised them.</p>
