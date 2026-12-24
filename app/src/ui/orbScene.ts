@@ -63,8 +63,8 @@ export function scene(el:HTMLCanvasElement|OffscreenCanvas, glow:HTMLCanvasEleme
   function draw(ms:number){
       const {calm,phase,level,data}=signal;
       if(!calm)frame=requestAnimationFrame(draw);
-      // Caps very fast screens near 60-80 frames a second. 14 ms made 75 and 144 Hz screens skip unevenly.
-      if(!calm && last && ms-last<10)return;
+      // Every frame up to 144 Hz, and every other one beyond that.
+      if(!calm && last && ms-last<6)return;
       if(!calm && last){
         drawn++;
         if(ms-last>25)late++;
