@@ -44,6 +44,23 @@ test("Effects keep running when Windows turns animation effects off, unless this
   await expect.poll(sweep).toBe("top-scan");
 });
 
+test("When animations are off, every module says so and can turn them back on", async ({page,isMobile})=>{
+  await page.goto("/#/device");
+  const off=page.getByText("Animations are off");
+  await expect(page.locator(".shell .panel").first()).toBeVisible();
+  await expect(off).toHaveCount(0);
+  await page.getByRole("switch",{name:"Reduce Motion",exact:true}).check();
+  await page.goto("/#/cockpit");
+  await expect(page.locator(".badge .spin").first()).toHaveCSS("animation-name","none");
+  if(isMobile) await page.getByRole("button",{name:"Modules"}).first().click();
+  await expect(off.filter({visible:true})).toHaveCount(1);
+  await page.getByRole("button",{name:"Turn on"}).filter({visible:true}).click();
+  await expect(off).toHaveCount(0);
+  await expect(page.locator(".badge .spin").first()).toHaveCSS("animation-name","spin");
+  await page.reload();
+  await expect(page.locator(".badge .spin").first()).toHaveCSS("animation-name","spin");
+});
+
 test("Frame rate counter can be shown on this device", async ({page})=>{
   await page.goto("/#/device");
   const meter=page.getByRole("status",{name:"Frame rate"});

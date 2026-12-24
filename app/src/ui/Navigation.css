@@ -99,3 +99,14 @@ dialog.menu a[aria-current="page"]::after {
 }
 @keyframes menu-open { from { opacity: 0; transform: translateX(-24px); } }
 @keyframes menu-shade { from { opacity: 0; } }
+
+.motion-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
