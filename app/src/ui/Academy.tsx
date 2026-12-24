@@ -16,12 +16,14 @@ import { MISTAKE_LABEL, MISTAKE_TYPES, mistakeSummary } from "../../../shared/sr
 import { explain, rank, type TopicRow } from "../../../shared/src/academy/ranking";
 import { showLabel } from "../../../shared/src/academy/search";
 import { AcademyOverview } from "./AcademyOverview";
+import { RevisionPlan } from "./RevisionPlan";
 import { MapPaper } from "./MapPaper";
 import { SheetTable } from "./SheetTable";
 import { SUBJECTS, subject, topicTitle, type SubjectSpec } from "../../../shared/src/academy/subjects";
 import { dayKey } from "../../../shared/src/day";
 import type { MistakeType, SatCondition } from "../../../shared/src/records";
 import { createAttempt, createPaper, deleteAttempt, deletePaper, editPaper, loadAcademy, saveMarks, type AcademyData } from "../db/academy";
+import { loadPlan } from "../db/revision-plan";
 import { getMeta, setMeta } from "../db/write";
 import { db, onNewRecords, sync } from "../state";
 
@@ -42,6 +44,7 @@ const sittingName = (a: AttemptView) =>
 
 export function Academy() {
   const [data, setData] = useState<AcademyData>({ papers: [], attempts: [], ticks: [], exams: [] });
+  const [plan, setPlan] = useState<Awaited<ReturnType<typeof loadPlan>> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [mode, setMode] = useState<"marks" | "map" | "edit" | "sit">("marks");
@@ -50,13 +53,18 @@ export function Academy() {
   const [subjectId, setSubjectId] = useState<string>(SUBJECTS[0]!.id);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => setData(await loadAcademy(db)), []);
+  const refresh = useCallback(async () => {
+    const [d, p] = await Promise.all([loadAcademy(db), loadPlan(db)]);
+    setData(d);
+    setPlan(p);
+  }, []);
   useEffect(() => {
     void (async () => {
-      const [d, sel, v, sub] = await Promise.all([loadAcademy(db), getMeta<string>(db, SELECTED), getMeta<"overview" | "papers" | "sheet">(db, VIEW), getMeta<string>(db, SUBJECT)]);
+      const [d, pl, sel, v, sub] = await Promise.all([loadAcademy(db), loadPlan(db), getMeta<string>(db, SELECTED), getMeta<"overview" | "papers" | "sheet">(db, VIEW), getMeta<string>(db, SUBJECT)]);
       if (v) setView(v);
       if (sub && subject(sub)) setSubjectId(sub);
       setData(d);
+      setPlan(pl);
       const live = d.papers.filter((p) => !p.deleted);
       const pick = live.find((p) => p.id === sel)?.id ?? live[live.length - 1]?.id ?? null;
       setSelected(pick);
@@ -116,6 +124,8 @@ export function Academy() {
   const showView = (v: "overview" | "papers" | "sheet") => { setView(v); void setMeta(db, VIEW, v); };
   if (view === "overview") {
     return (
+      <>
+      {plan && <RevisionPlan plan={plan} data={data} refresh={refresh} onPapers={() => showView("papers")} />}
       <AcademyOverview
         data={data}
         subjectId={subjectId}
@@ -124,6 +134,7 @@ export function Academy() {
         onSheet={() => showView("sheet")}
         refresh={refresh}
       />
+      </>
     );
   }
 
