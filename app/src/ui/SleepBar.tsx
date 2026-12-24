@@ -8,12 +8,12 @@ import { dayKey } from "../../../shared/src/day";
 import { FORGOT_MS, sleeping, sleepTimes, type Health, type Slept } from "../../../shared/src/health";
 import { deleteSleep, fallAsleep, saveSleep, wakeUp } from "../db/health";
 import { db, sync } from "../state";
-import { duration, timeOfDay } from "./format";
+import { british, duration, timeOfDay } from "./format";
 import { Icon } from "./Icon";
 import "./SleepBar.css";
 
 const RECENT = 7;
-const shortDay = (at: number) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" }).format(at);
+const shortDay = (at: number) => british(at, { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
 interface Form { id: string | null; on: string; from: string; to: string }
 
 export function SleepBar({ health, now, changed }: { health: Health; now: number; changed: () => Promise<void> }) {

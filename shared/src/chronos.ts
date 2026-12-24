@@ -194,15 +194,33 @@ export function minuteOfDay(at: number): number {
   return ((local % 1440) + 1440) % 1440;
 }
 
+/** Kept because XP asks for the same few hundred days thousands of times. */
+const shifted = new Map<string, string>();
+const mondays = new Map<string, string>();
+const MOST_KEPT = 20_000;
+
 export function addDays(day: string, n: number): string {
-  const [y, mo, d] = day.split("-").map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, mo - 1, d + n)).toISOString().slice(0, 10);
+  const key = `${day} ${n}`;
+  let to = shifted.get(key);
+  if (to === undefined) {
+    const [y, mo, d] = day.split("-").map(Number) as [number, number, number];
+    to = new Date(Date.UTC(y, mo - 1, d + n)).toISOString().slice(0, 10);
+    if (shifted.size >= MOST_KEPT) shifted.clear();
+    shifted.set(key, to);
+  }
+  return to;
 }
 
 /** Monday of the week holding `day`. */
 export function mondayOf(day: string): string {
-  const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
-  return addDays(day, -dow);
+  let monday = mondays.get(day);
+  if (monday === undefined) {
+    const dow = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+    monday = addDays(day, -dow);
+    if (mondays.size >= MOST_KEPT) mondays.clear();
+    mondays.set(day, monday);
+  }
+  return monday;
 }
 
 /** "18:05" → 1085; null if not a time. */
