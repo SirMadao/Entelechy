@@ -37,21 +37,22 @@ export interface Earned {
 
 const PARTS = ["sessions", "papers", "attempts", "exams", "blocks", "athlete", "todos", "choices"] as const;
 const minuteOf = (at: number) => Math.floor(at / 60_000);
-let last: { from: Earned; at: number; result: Progression } | undefined;
+let last: { from: Earned; at: number; live: string; result: Progression } | undefined;
 
 /**
  * XP, quests, titles and achievements at `now`. Cockpit, Odyssey, Nexus's
  * readouts and its nudges all ask this for the same records as the app opens,
- * so the last answer is kept and shared for the rest of its minute. With a
- * session running (`live`, from `liveSession`) it moves with the clock, so it
- * is worked out each time.
+ * so the last answer is kept and shared for the rest of its minute. A session
+ * running (`live`, from `liveSession`) must be the same too: ask with the
+ * minute, not the second, to share it.
  */
 export function progressOf(from: Earned, now: number, live: ProgSession | null = null): Progression {
-  if (!live && last && minuteOf(last.at) === minuteOf(now) && PARTS.every((p) => from[p] === last!.from[p])) return last.result;
+  const running = live ? JSON.stringify(live) : "";
+  if (last && last.live === running && minuteOf(last.at) === minuteOf(now) && PARTS.every((p) => from[p] === last!.from[p])) return last.result;
   const finished = from.sessions.filter((s) => s.state === "finished" && !s.discarded);
   const { papers, attempts, exams, blocks, athlete, todos, choices } = from;
   const result = progression({ sessions: live ? [...finished, live] : finished, papers, attempts, exams, blocks, athlete, todos, ...choices, now });
-  if (!live) last = { from: Object.fromEntries(PARTS.map((p) => [p, from[p]])) as unknown as Earned, at: now, result };
+  last = { from: Object.fromEntries(PARTS.map((p) => [p, from[p]])) as unknown as Earned, at: now, live: running, result };
   return result;
 }
 

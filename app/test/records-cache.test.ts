@@ -112,6 +112,12 @@ describe("shared progression", () => {
     expect(first.total).toBe(50);
     expect(progressOf(await read(db), now + 5000)).toBe(first);
     expect(progressOf(await read(db), now + MIN)).not.toBe(first);
+    // A running session is shared as well, until it earns more or changes.
+    const live = (ends: number) => ({ id: "live", activityId: null, confirmed: false, live: true, events: [{ type: "start" as const, at: now - 5 * MIN }, { type: "finish" as const, at: ends }] });
+    const running = progressOf(await read(db), now, live(now));
+    expect(running).not.toBe(first);
+    expect(progressOf(await read(db), now, live(now))).toBe(running);
+    expect(progressOf(await read(db), now, live(now - MIN))).not.toBe(running);
     await logStretch(db, "morning", now, now);
     expect(progressOf(await read(db), now + MIN).total).toBeGreaterThan(50);
   });
