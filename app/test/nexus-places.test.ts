@@ -71,7 +71,9 @@ describe("a conversation about where to go", () => {
     expect((await askNexus(db, "start my morning stretch", now + 15_000)).move).toMatchObject({ place: { hash: "#/athlete?start=morning" } });
     expect((await askNexus(db, "start my workout", now + 20_000)).move).toMatchObject({ place: { hash: "#/athlete?start=today" } });
     // The Windows helper hears these too, and switches Vivaldi itself.
-    for (const said of ["open my reading workspace", "close the workspace"]) expect(await askNexus(db, said, now + 22_000)).toMatchObject({ reply: "The Windows helper switches Vivaldi, sir.", end: true });
+    for (const said of ["open my reading workspace", "close the workspace"]) expect(await askNexus(db, said, now + 22_000)).toMatchObject({ elsewhere: true, end: true });
+    // No screen of Entelechy's own is ever taken for one.
+    for (const said of ["open Nexus", "open its module", ...SCREEN_NAMES.flatMap((n) => [`open ${n}`, `close ${n}`, `go to ${n}`])]) expect(parseAsk(said, now)?.ask, said).not.toBe("workspace");
     expect((await askNexus(db, "close Nexus", now + 25_000)).end).toBe(true);
     expect(sent).not.toHaveBeenCalled();
   });

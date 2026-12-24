@@ -138,6 +138,13 @@ const FILLER_MS=1500;
 const FILLERS=["One moment, sir.","Let me see, sir.","Just a moment, sir."];
 let filler=0;
 
+const HELPER_MS=5000;
+/** Whether another window is in front, or comes to the front in the next few seconds. */
+async function leftBehind(){
+  for(const end=Date.now()+HELPER_MS;Date.now()<end;await new Promise(r=>setTimeout(r,200))) if(document.hidden || !document.hasFocus()) return true;
+  return false;
+}
+
 export function Nexus() {
   const dialog=useRef<HTMLDialogElement>(null);
   const session=useRef(0);
@@ -270,6 +277,9 @@ export function Nexus() {
       const [answer,records]=await Promise.all([askNexus(db,said,Date.now(),sayNext,open?.pending),db.records.toArray()]);
       if(answer.did) sync.soon();
       void noteAsked(db,said).catch(()=>{});
+      if(session.current!==id) return;
+      // The helper brings Vivaldi in front of Entelechy: that is the answer, so Nexus says nothing over it.
+      if(answer.elsewhere && await leftBehind()) return session.current===id ? putAway() : undefined;
       if(session.current!==id) return;
       if(answer.move && answer.move!=="nexus"){
         if(begun) await speech;

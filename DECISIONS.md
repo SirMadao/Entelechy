@@ -64,7 +64,7 @@ Date: 2026-12-24 · Status: the ask is Dan's; installing it on the PC waits for 
 Options: a link type that Entelechy calls (any website could call it too, and Edge asks each time), a Workspace Rule in Vivaldi for each workspace (a lot of setting up), or the helper from [D-060](#d-060-a-small-windows-helper-brings-entelechy-to-the-front-on-hey-nexus) hearing it itself.
 Decision: **the helper hears it itself.** "Hey Nexus, open my reading workspace" brings Vivaldi forward and picks the workspace in Vivaldi's own Quick Commands; "close the workspace" goes back to the tabs outside any workspace.
 
-Consequences: nothing on the web can trigger it. It only types names from a list kept on the PC, never in this repo, and stops if another window comes to the front. It needs one run of the helper file. Vivaldi's F2 and Ctrl+Shift+1 shortcuts must be left as they are. It has not been tried on a real PC yet.
+Consequences: nothing on the web can trigger it. It only types names from a list kept on the PC, never in this repo, and stops if another window comes to the front. It needs one run of the helper file. Vivaldi's F2 and Ctrl+Shift+1 shortcuts must be left as they are. Entelechy hears the same words when it is in front, so it waits a few seconds for Vivaldi to come forward and says nothing if it does, or that the helper isn't running if it doesn't. It has not been tried on a real PC yet.
 
 ## D-098: Nexus changes the revision Sheet and marks past papers by voice
 Date: 2026-12-24 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("I want it to be able to like add stuff to like the sheets in academy. past papers")
