@@ -192,6 +192,9 @@ test("Filter and reorder a routine",async({page:p})=>{
 });
 
 test("Start a hybrid plan session with targets and tick it off the week",async({page:p})=>{
+  // A Wednesday: on the day it is planned for, Legs also has a button at the top.
+  await p.clock.setFixedTime(new Date("2027-04-14T15:32:00Z"));
+  await p.reload();
   await button(p,"Workouts").click();
   const plan=p.locator(".ath-plan");
   await expect(plan).toContainText("Your week");

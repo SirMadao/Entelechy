@@ -76,6 +76,7 @@ test("the Sunday review shows the week's work, streaks and what slipped", async 
 });
 
 test("the Cockpit's week opens the review", async ({ page }) => {
+  await page.clock.setFixedTime(MON + 9 * 3_600_000); // a Monday, before any workout can slip
   await page.goto("/#/cockpit");
   await page.locator(".cockpit .week").getByRole("link", { name: /Weekly review/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Observatory");
