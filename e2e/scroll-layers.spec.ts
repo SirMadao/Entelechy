@@ -13,6 +13,9 @@ test("Scrolling blends little more than the page on every module", async ({ page
   cdp.on("LayerTree.layerTreeDidChange", (e) => { if (e.layers) layers = e.layers; });
   await page.goto("/#/cockpit");
   await expect(page.locator(".cockpit")).toBeVisible();
+  // Held still, the sliding title shows whether it splits the page: if it does,
+  // the page is drawn a second time once the title arrives.
+  await page.addStyleTag({ content: ".top h1 { animation-play-state: paused !important; }" });
   await cdp.send("DOM.enable");
   await cdp.send("LayerTree.enable");
   for (const route of ["cockpit", "chronos", "sanctuary", "academy", "athena", "odyssey", "athlete", "skills", "observatory"]) {

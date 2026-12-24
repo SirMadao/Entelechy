@@ -120,9 +120,11 @@
   color: var(--accent);
   animation: module-ring var(--identify) var(--glide) both, module-identify var(--identify) both;
 }
-.module-reticle g {
-  transform-origin: center;
-  animation: module-counter var(--identify) ease-out both;
+/* The counter ring is a drawing of its own. Turning inside the fading reticle, it
+   made the browser put both together off screen on every frame. */
+.module-counter {
+  animation: module-ring var(--identify) var(--glide) both, module-identify var(--identify) both,
+    module-counter var(--identify) ease-out both;
 }
 @keyframes module-identify {
   0%, 84%, 100% { opacity: 0; }
@@ -132,6 +134,6 @@
   from { transform: scale(.78) rotate(-42deg); }
   to { transform: scale(1.05) rotate(12deg); }
 }
-@keyframes module-counter { from { transform: rotate(48deg); } to { transform: rotate(-24deg); } }
+@keyframes module-counter { from { rotate: 48deg; } to { rotate: -24deg; } }
 :root[data-lite] :is(.module-reticle,.module-door),
 :root[data-motion=reduced] .module-transition { display: none; }

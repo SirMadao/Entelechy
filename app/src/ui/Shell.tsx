@@ -170,7 +170,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
   const close = () => menu.current?.close();
   const title = usePageTitle() ?? TITLES[route];
   return (
-    <div className="frame">
+    <div className="frame" data-module={route}>
       <Atmosphere />
       <FrameCounter />
       <ModuleTransition name={CRUMBS[route]} icon={route} />
@@ -185,7 +185,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
       <main className="shell" data-module={route}>
         <header className="top">
           <span className="scan-track" aria-hidden="true"><i key={route} className="top-scan" /></span>
-          <div>
+          <div className="top-title">
             <div className="crumb">{GROUP_OF[route]}　/　{CRUMBS[route]}</div>
             <h1 key={route + title}><Icon name={route} />{title}</h1>
           </div>

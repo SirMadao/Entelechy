@@ -17,7 +17,7 @@ export function duration(ms: number): string {
 
 /** "17:42" in London time. */
 export function timeOfDay(at: number): string {
-  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }).format(at);
+  return british(at, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 }
 
 /**
@@ -33,4 +33,16 @@ export function stoppedAt(began: number, ended: number, hhmm: string): number | 
     if (at >= began && at <= ended) return at;
   }
   return null;
+}
+
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+/** A date in British words. Making a formatter is slow and a list needs the same one
+ *  for every row, so each is made once: Odyssey spent half its opening time on them. */
+export function british(at: number | Date, options: Intl.DateTimeFormatOptions): string {
+  if (Number.isNaN(+at)) return "Invalid Date"; // as toLocaleDateString says it; format() throws
+  const key = JSON.stringify(options);
+  let f = formats.get(key);
+  if (!f) formats.set(key, f = new Intl.DateTimeFormat("en-GB", options));
+  return f.format(at);
 }

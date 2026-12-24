@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Health } from "../../../shared/src/health";
 import { loadHealth } from "../db/health";
 import { db, onNewRecords, useSyncStatus } from "../state";
-import { duration, timeOfDay } from "./format";
+import { british, duration, timeOfDay } from "./format";
 
 interface KeyStatus { createdAt: number; lastAt: number | null; note: string | null }
 
@@ -17,7 +17,7 @@ async function ask<T>(method: "GET" | "POST" | "DELETE"): Promise<T> {
   if (!res.ok) throw new Error(`The server answered ${res.status}. Try again.`);
   return (await res.json()) as T;
 }
-const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+const shortDay = (day: string) => british(new Date(`${day}T12:00:00Z`), { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 const when = (at: number) => `${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }).format(at)}, ${timeOfDay(at)}`;
 
 function latest(h: Health): { name: string; value: string; day: string }[] {

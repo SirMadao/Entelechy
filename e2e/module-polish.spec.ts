@@ -10,7 +10,7 @@ test("Module switch animation runs only across modules",async({page})=>{
   const cue = page.locator(".module-transition");
   await expect(cue.locator(".module-lock span")).toHaveText("Odyssey");
   await expect(cue).toHaveCSS("pointer-events","none");
-  await expect(cue.locator(".module-reticle")).toHaveCount(1);
+  await expect(cue.locator(".module-reticle")).toHaveCount(2);
   await expect(cue.locator(".module-door")).toHaveCount(2);
   await expect(cue.locator(".module-door").first()).toHaveCSS("animation-delay","0s");
   await expect(cue).toHaveCount(0);
@@ -62,7 +62,7 @@ test("quick module changes replace the doors and lite mode keeps only the namepl
   await expect(page.locator(".module-door")).toHaveCount(2);
   await page.evaluate(()=>document.documentElement.dataset.lite="");
   await expect(page.locator(".module-door").first()).toBeHidden();
-  await expect(page.locator(".module-reticle")).toBeHidden();
+  await expect(page.locator(".module-reticle").first()).toBeHidden();
   await expect(page.locator(".module-lock")).toBeVisible();
   await expect(page.locator(".module-transition")).toHaveCount(0);
 });

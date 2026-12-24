@@ -41,9 +41,11 @@
    Chromium assumes a part can reach anywhere inside its nearest clip. One small
    light split Cockpit into 48 layers. So moving parts are clipped, with room
    for their glow, and drawn last, which leaves the page as one picture.
-   Paused entrances count too: they never finish while their panel sleeps. */
+   Paused entrances count too: they never finish while their panel sleeps.
+   The title is here too: once it had slid in, the page was drawn again. */
 .scan-track {position:absolute;inset:0;pointer-events:none}
 .scan-track,.shell :is(.bar,.habit,.ss-icon) {overflow:clip;overflow-clip-margin:12px}
+.top-title {position:relative;z-index:1;overflow:clip;overflow-clip-margin:24px}
 .shell :is(.badge,.habit,.day-viewport,.topic-list,.chronos2 :is(.scroll,.chips)) {position:relative}
 .scan-track,.shell :is(.reactor,.badge,.charge,.ss-icon,.habit,.day-viewport,.topic-list,.chronos2 :is(.scroll,.chips),.dial,.od-profile,.star-map,.ath-scope) {z-index:1}
 

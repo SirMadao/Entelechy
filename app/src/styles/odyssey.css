@@ -86,7 +86,7 @@
 .odyssey .od-week { background-size: auto, 18px 18px; }
 .odyssey .od-week p { max-width: 68ch; }
 
-.shell:has(.odyssey) h1 { font-family: var(--font-mono); }
+.shell[data-module=odyssey] h1 { font-family: var(--font-mono); }
 .odyssey nav { flex-wrap: wrap; margin-bottom: 28px; gap: 10px; }
 .odyssey .panel { margin: 0 0 26px; background: linear-gradient(145deg,var(--panel),var(--bg) 155%); }
 .odyssey .od-profile {
