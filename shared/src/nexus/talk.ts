@@ -22,7 +22,7 @@ export function bare(said: string): string | null {
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 /** "tomorrow", "on Friday"; nothing for today. */
-function dayWords(at: number, now: number): string {
+export function dayWords(at: number, now: number): string {
   const days = Math.round((londonInstant(dayKey(at), 12 * 60) - londonInstant(dayKey(now), 12 * 60)) / 86_400_000);
   return days === 0 ? "" : days === 1 ? "tomorrow" : days === -1 ? "yesterday" : `on ${weekday(dayKey(at))}`;
 }

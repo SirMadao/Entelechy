@@ -43,6 +43,16 @@ Template:
 
 ```
 
+## D-100: Nexus changes plans and to-dos, takes notes and says how Dan is doing
+Date: 2026-12-24 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("give nexus more power")
+Decision:
+1. **Plans:** "move chess to six", "push everything back half an hour", "cancel my maths", "start my next block". Only Dan's own Chronos blocks change, never Google's own events. A block that lands on another one is moved, and Nexus says so.
+2. **To-dos and notes:** "move eggs to tomorrow", "rename eggs to milk", "take eggs off my list", "take a note: ...". A note goes into Athena.
+3. **Progress:** level and XP, quests (and taking one), what is left on this week's revision plan, and questions to redo.
+4. **All of it is read on the device** and never sent to the AI. A note's words are never read out, so Athena stays as private as before.
+
+Consequences: a change saves at once, says what it did, and "undo that" takes it back for five minutes. When a name fits more than one thing Nexus asks which. "Cancel tomorrow" and "push it forward" are left alone, because they could mean too much or two opposite things.
+
 ## D-099: The Windows helper switches Vivaldi workspaces by voice
 Date: 2026-12-24 · Status: the ask is Dan's; installing it on the PC waits for Dan's yes · Source: Dan ("would it be able to open workspaces in vivaldi?")
 Options: a link type that Entelechy calls (any website could call it too, and Edge asks each time), a Workspace Rule in Vivaldi for each workspace (a lot of setting up), or the helper from [D-060](#d-060-a-small-windows-helper-brings-entelechy-to-the-front-on-hey-nexus) hearing it itself.

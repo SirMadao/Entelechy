@@ -17,11 +17,12 @@ import type { EntRecord } from "../../../shared/src/records";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
   ACTION_KINDS, actionsFromTools, amend, another, bare, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, weekday, describeAction, findTodos, followUp, isChange, isRepeat, pickOne, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseDeed, parseQuestion,
-  findOwn, isLeave, parseAcademy, tidy, parseAsk, placeNamed, parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts, type Ask, type Library, type Move, type Place,
+  findOwn, isLeave, parseAcademy, tidy, parseAsk, parsePlans, placeNamed, parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts, type Ask, type Library, type Move, type Place,
 } from "../../../shared/src/nexus";
 import type { EntelechyDb } from "../db/db";
 import { foldSessions } from "../db/timer";
 import { calendarNow } from "./calendar";
+import { doPlans, type PlansDone } from "./plans";
 import { doDeed } from "./deeds";
 import { askStream } from "./stream";
 import { getMeta, setMeta, write } from "../db/write";
@@ -211,6 +212,15 @@ async function onDevice(db: EntelechyDb, said: string, now: number, records: rea
       return { actions: [], reply, source: { where: "device" }, problems: [], did: true, ...(move ? { move } : {}), ...(marking ? { asks: true } : {}) };
     };
     const done = await doAcademy(db, academy, now, recent.marking);
+    if (done) return answer(done);
+  }
+  const plans = parsePlans(said, now);
+  if (plans) {
+    const answer = ({ reply, end, offer }: PlansDone): NexusAnswer => {
+      recent = { ...recent, offer: offer && { names: offer.names, take: async (i) => answer(await offer.take(i)) } };
+      return { actions: [], reply, source: { where: "device" }, problems: [], did: true, ...(end ? { end } : {}) };
+    };
+    const done = await doPlans(db, plans, now);
     if (done) return answer(done);
   }
   if (isLeave(said)) return { actions: [], reply: "Very good, sir.", end: true, source: { where: "device" }, problems: [] };

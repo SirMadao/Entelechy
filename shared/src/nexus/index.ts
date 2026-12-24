@@ -8,6 +8,7 @@ export * from "./cost";
 export * from "./deeds";
 export * from "./mapping";
 export * from "./places";
+export * from "./plansTalk";
 export * from "./schedule";
 export * from "./study";
 export * from "./summary";
