@@ -10,9 +10,10 @@ import { dayKey } from "../../../shared/src/day";
 import { toggleTick, type AcademyData } from "../db/academy";
 import { importPlan, toggleItem } from "../db/revision-plan";
 import { db, sync } from "../state";
+import { british } from "./format";
 import "./RevisionPlan.css";
 
-const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = (day: string) => british(new Date(`${day}T12:00:00Z`), { day: "numeric", month: "short", timeZone: "UTC" });
 const topics = (n: number) => `${n} ${n === 1 ? "topic" : "topics"}`;
 
 export function RevisionPlan({ plan, data, refresh, onPapers }: { plan: Plan; data: AcademyData; refresh: () => Promise<void>; onPapers: () => void }) {

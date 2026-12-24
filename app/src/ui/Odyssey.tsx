@@ -43,8 +43,10 @@ function calculate(data: Data, now: number) {
   const { sessions, blocks, todos, choices } = data;
   // This device's session, or a recent one on another device (review 006, S2).
   const open = currentSession(data.sessions, data.me, now);
-  const live = open && liveSession(open, now);
-  return progressOf({ sessions, ...data.academy, blocks, athlete: data.athlete.events, todos, choices }, now, live);
+  // To the minute, as on Cockpit: XP is earned per minute, and the two share one answer.
+  const minute = Math.floor(now / 60_000) * 60_000;
+  const live = open && liveSession(open, minute);
+  return progressOf({ sessions, ...data.academy, blocks, athlete: data.athlete.events, todos, choices }, live ? minute : now, live);
 }
 
 function current(prog: Progression, now: number) {
@@ -477,7 +479,7 @@ export function Odyssey({ visible }: { visible: boolean }) {
   const [error, setError] = useState("");
   const [hash, setHash] = useState(location.hash);
   const now = useNow(10000);
-  const tick = data && currentSession(data.sessions, data.me, now) ? now : new Date(now).toDateString() + weekOf(now);
+  const tick = data && currentSession(data.sessions, data.me, now) ? Math.floor(now / 60_000) : new Date(now).toDateString() + weekOf(now);
   const prog = useMemo(() => data && calculate(data, Date.now()), [data, tick]);
   useEffect(() => {
     const onHash = () => setHash(location.hash);
