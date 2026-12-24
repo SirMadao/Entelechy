@@ -272,6 +272,8 @@ export function Nexus() {
       void noteAsked(db,said).catch(()=>{});
       if(session.current!==id) return;
       if(answer.move && answer.move!=="nexus"){
+        if(begun) await speech;
+        if(session.current!==id) return;
         putAway();
         // The next screen is what Dan wants to see, so the closing fade isn't waited for.
         if(leaving.current) flushSync(clear);

@@ -134,7 +134,7 @@ describe("What Nexus may do is a short, fixed list", () => {
   });
 
   it("offers the model the seven tools, strict, in a fixed order", () => {
-    expect(NEXUS_TOOLS.map((t) => t.name)).toEqual(["log_workout", "log_stretch", "plan_block", "tick_revision", "log_match", "log_result", "save_quote"]);
+    expect(NEXUS_TOOLS.map((t) => t.name)).toEqual(["log_workout", "log_stretch", "plan_block", "tick_revision", "log_match", "log_result", "save_quote", "open_screen"]);
     expect(NEXUS_TOOLS.every((t) => t.strict && (t.input_schema as { additionalProperties: boolean }).additionalProperties === false)).toBe(true);
   });
 });

@@ -16,6 +16,7 @@ import { foldTracks } from "../../../shared/src/tracks";
 import type { EntRecord } from "../../../shared/src/records";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
+  openingIn,
   ACTION_KINDS, actionsFromTools, amend, another, bare, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, weekday, describeAction, findTodos, followUp, isChange, isRepeat, pickOne, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseDeed, parseQuestion,
   findOwn, isLeave, parseAcademy, tidy, parseAsk, parsePlans, placeNamed, parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts, type Ask, type Library, type Move, type Place,
 } from "../../../shared/src/nexus";
@@ -325,7 +326,18 @@ async function think(db: EntelechyDb, said: string, now: number, onSentence: ((s
     const why = r.status === 402 ? "This month's £2 limit is reached, so I'm on Core until the 1st." : r.status === 0 ? "I can't reach the server right now." : r.error;
     return device(`${why} ${CORE_HINT}`);
   }
-  const { actions, problems } = actionsFromTools(r.data.tools, world);
+  const source: NexusSource = { where: "sent", provider: r.data.source.provider, model: r.data.source.model, costPence: r.data.costPence, spentPence: r.data.spentPence, capPence: r.data.capPence };
+  const opening = openingIn(r.data.tools);
+  const tools = r.data.tools.filter((t) => t.name !== "open_screen");
+  if (opening && !tools.length) {
+    // The AI only names the screen: finding and opening it is the device's, as when Dan says it plainly.
+    const move = parseAsk(opening, now);
+    const moved = (move && await moving(db, move, now)) ?? { ...device("I can't find that in Entelechy, sir."), source };
+    remember(now, said, moved.reply, null);
+    recent = { ...recent, asking: false, list: undefined, which: undefined };
+    return { ...moved, source };
+  }
+  const { actions, problems } = actionsFromTools(tools, world);
   const reply = r.data.reply || (actions.length ? "Ready to confirm, sir." : "I'm not sure what to make of that, sir.");
   remember(now, said, reply, null);
   recent = { ...recent, asking: !actions.length && reply.trim().endsWith("?"), list: undefined, which: undefined };
@@ -333,7 +345,7 @@ async function think(db: EntelechyDb, said: string, now: number, onSentence: ((s
     actions, reply, problems,
     // The AI was told to send a change as the whole corrected record.
     ...(actions.length && actions.length === pending.length && isChange(said) && actions.every((a, i) => a.type === pending[i]!.type) ? { replaces: true } : {}),
-    source: { where: "sent", provider: r.data.source.provider, model: r.data.source.model, costPence: r.data.costPence, spentPence: r.data.spentPence, capPence: r.data.capPence },
+    source,
   };
 }
 

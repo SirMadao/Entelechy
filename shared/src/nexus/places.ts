@@ -90,11 +90,14 @@ const FIXED: readonly (readonly [string, string, string, string?])[] = [
   ["Body insights", "observatory?tab=body", "body|body insights|body stats|sleep chart|sleep graph|health graphs"],
   ["Weekly review", "observatory?tab=review", "weekly review|review|week review"],
   ["Settings", "device", "settings|setting|device|device and data|devices|preferences|options"],
-  ["Nexus settings", "device", "nexus settings|voice settings|your settings", "Nexus"],
+  ["Voice settings", "device", "nexus settings|voice settings|your settings", "Nexus"],
   ["Motion settings", "device", "motion|motion settings|animation settings|animations", "Motion"],
   ["iPhone health", "device", "iphone health|health|health settings", "iPhone health"],
   ["Your data", "device", "my data|data|export|exports|backup|backups", "Your data"],
 ];
+
+/** Every screen by its spoken name, for the language layer. */
+export const SCREEN_NAMES: readonly string[] = [...FIXED.map(([name]) => name), ...SKILLS.map((s) => SKILL_INFO[s].name)];
 
 const SKILL_WORDS: Record<Skill, string> = {
   piano: "piano|keyboard", chess: "chess", electronics: "electronics|electronic|arduino", speaking: "public speaking|speaking|speeches|talks", philosophy: "philosophy",
@@ -110,7 +113,7 @@ const strip = (s: string) => {
   return t;
 };
 
-const NAMES = new Map(FIXED.flatMap(([name, hash, words, panel]) => words.split("|").map((w) => [strip(w), { name, hash: `#/${hash}`, ...(panel ? { panel } : {}) } as Place] as const)));
+const NAMES = new Map(FIXED.flatMap(([name, hash, words, panel]) => [name.toLowerCase(), ...words.split("|")].map((w) => [strip(w), { name, hash: `#/${hash}`, ...(panel ? { panel } : {}) } as Place] as const)));
 
 const SUBJECT_IDS: Record<string, string> = { "AQA Maths": "aqa-7357", "Edexcel Further Maths": "edexcel-9fm0", "OCR Computer Science": "ocr-h446" };
 
