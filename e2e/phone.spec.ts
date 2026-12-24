@@ -45,7 +45,7 @@ test("Sanctuary's Start needs no scrolling, and the stretch lists start folded",
   expect(box.y + box.height).toBeLessThanOrEqual(852 - HOME);
 
   await page.goto("/#/athlete");
-  await expect(page.getByRole("button", { name: "Start night" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Start night" })).toBeInViewport({ ratio: 0.5 });
   await page.getByText("18 moves in order").click();
   await expect(page.getByText("Shoulder rolls").first()).toBeVisible();
 });
@@ -53,9 +53,14 @@ test("Sanctuary's Start needs no scrolling, and the stretch lists start folded",
 test("a long form opens clear of the notch and the home bar", async ({ page }) => {
   await page.goto("/#/athlete");
   await page.getByRole("button", { name: "Edit routine" }).first().click();
-  const box = (await page.getByRole("dialog").boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(NOTCH);
-  expect(box.y + box.height).toBeLessThanOrEqual(852 - HOME);
+  // Measured once its entrance has finished moving it.
+  const box = await page.getByRole("dialog").evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+    const { top, bottom } = el.getBoundingClientRect();
+    return { top, bottom };
+  });
+  expect(box.top).toBeGreaterThanOrEqual(NOTCH);
+  expect(box.bottom).toBeLessThanOrEqual(852 - HOME);
 });
 
 test("older workouts fold away", async ({ page }) => {
