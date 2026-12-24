@@ -84,7 +84,7 @@ export interface RecordBodies extends SkillBodies, HealthBodies {
   "revision.tick": { subject: string; topic: string; on: string };
   /** Undo a tick. `ref` is the tick ID. */
   "revision.delete": Record<string, never>;
-  /** Dan tried a past-paper question again: right, wrong, or leave it out from now on (D-095). `ref` is the redo's own ID. */
+  /** Dan tried a past-paper question again: right, wrong, or leave it out from now on (D-096). `ref` is the redo's own ID. */
   "redo.done": { attemptId: string; part: string; result: "right" | "wrong" | "drop"; on: string };
   /** Undo a redo. `ref` is its ID. */
   "redo.delete": Record<string, never>;

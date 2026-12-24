@@ -1,6 +1,6 @@
 /**
  * What grade a past paper's mark was worth, from the exam boards' own
- * published figures (D-095).
+ * published figures (D-096).
  *
  * Boards award a grade for the whole A-level only. The figures for a single
  * paper are "notional": a guide to how hard that paper was, not a grade. So

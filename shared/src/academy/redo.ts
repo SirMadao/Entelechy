@@ -1,5 +1,5 @@
 /**
- * Redo: past-paper questions that lost marks, brought back to try again (D-095).
+ * Redo: past-paper questions that lost marks, brought back to try again (D-096).
  *
  * A question is due a week after the paper, and again three weeks after Dan
  * gets it right. Right twice and it is done; wrong and it is due again in a

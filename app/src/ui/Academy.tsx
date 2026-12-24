@@ -256,7 +256,7 @@ export function Academy() {
   );
 }
 
-/** The standard this mark reached on the board's own figures for that year (D-095). */
+/** The standard this mark reached on the board's own figures for that year (D-096). */
 function GradeLine({ paper, attempt, spec }: { paper: PaperView; attempt: AttemptView; spec: SubjectSpec | undefined }) {
   const g = paperGrade(paper, attempt, spec?.components[paper.component]?.marks);
   if (!g) return null;

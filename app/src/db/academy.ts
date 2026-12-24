@@ -95,7 +95,7 @@ export async function toggleTick(db: EntelechyDb, ticks: readonly Tick[], subjec
   await db.transaction("rw", db.records, db.outbox, db.meta, async () => { for (const t of same) await untick(db, t.id); });
 }
 
-/** Dan tried a past-paper question again (D-095). Returns the redo's ID, for Undo. */
+/** Dan tried a past-paper question again (D-096). Returns the redo's ID, for Undo. */
 export async function saveRedo(db: EntelechyDb, r: { attemptId: string; part: string; result: RedoResult; on: string }, now = Date.now()): Promise<string> {
   const id = newId(now);
   await write(db, "redo.done", id, r, { now });
