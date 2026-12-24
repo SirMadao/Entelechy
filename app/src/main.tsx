@@ -14,6 +14,7 @@ import "./styles/motion.css";
 import "./styles/machine.css";
 import "./styles/controls.css";
 import "./styles/graphics.css";
+import "./styles/phone.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

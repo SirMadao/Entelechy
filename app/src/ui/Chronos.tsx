@@ -302,6 +302,14 @@ export function Chronos() {
   const formMins = crossing ? wholeDays(startDay, dayKey(crossing.end)) * 1440 + minuteOfDay(crossing.end) - minuteOfDay(crossing.start)
     : selected ? selected.to - selected.from : undefined;
 
+  // On a phone the form is below the day, so bring it into view beside what was tapped.
+  const form = useRef<HTMLElement>(null);
+  const chosenKey = selected?.key;
+  useEffect(() => {
+    if (phone && chosenKey) form.current?.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chosenKey]);
+
   // The form shows the selection's time and length.
   useEffect(() => {
     if (formStart !== undefined) { setWhenText(showClock(formStart)); setMinsText(String(formMins)); }
@@ -644,7 +652,7 @@ export function Chronos() {
             </>}
           </section>
 
-          <section className="panel selection" aria-labelledby="sel-title">
+          <section ref={form} className="panel selection" aria-labelledby="sel-title">
             <div className="selhead">
               <h2 id="sel-title" className="panel-title">{heading}</h2>
               <h3>{selected?.name ?? tool.name}</h3>

@@ -165,6 +165,17 @@ function NavLock({ route }: { route: Route }) {
   return <i className="nav-lock" ref={ref} aria-hidden="true" />;
 }
 
+/** On a phone the Modules button scrolls away with the header, so another one appears by the thumb. */
+function MenuThumb({ onOpen }: { onOpen: () => void }) {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([header]) => setAway(!header!.isIntersecting));
+    seen.observe(document.querySelector(".shell > .top")!);
+    return () => seen.disconnect();
+  }, []);
+  return away ? <button className="menu-thumb" aria-label="Switch module" aria-haspopup="dialog" onClick={onOpen}><Icon name="menu" /></button> : null;
+}
+
 export function Shell({ route, children, footer }: { route: Route; children: ReactNode; footer: ReactNode }) {
   const menu = useRef<HTMLDialogElement>(null);
   const close = () => menu.current?.close();
@@ -200,6 +211,8 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
         </header>
         {children}
         {footer}
+        <MenuThumb onOpen={() => menu.current?.showModal()} />
+        <i className="status-cover" aria-hidden="true" />
         <dialog className="menu" ref={menu} aria-label="Modules">
           <div className="menu-heading"><strong>Modules</strong><button onClick={close}>Close <span aria-hidden="true">×</span></button></div>
           <Groups route={route} onPick={close} />
