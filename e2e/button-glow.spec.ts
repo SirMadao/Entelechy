@@ -33,10 +33,13 @@ test("a button turns blue under the mouse, and the glow settles, clears and resp
     await page.mouse.move(box.x + box.width / 2, box.y + y);
     await expect.poll(reflection).toBe("control-reflection");
     await expect(link).toHaveAttribute("data-sweep-ended", "");
-    await expect(link).toHaveCSS("transform", "none");
+    expect((await link.boundingBox())!.y).toBeCloseTo(box.y - 2);
+    expect(await page.evaluate(({x,y}) => document.elementFromPoint(x,y)?.matches(".od-open"),
+      {x: box.x + box.width / 2, y: box.y + y})).toBe(true);
     expect(await link.evaluate(el => el.matches(":hover"))).toBe(true);
     await expectBlue();
     await page.mouse.move(0,0);
+    await expect(link).toHaveCSS("translate", "none");
     expect(await appearance()).toEqual(idle);
   }
   // The light covers the whole button: it starts before one side and ends past the other.
@@ -59,6 +62,7 @@ test("a button turns blue under the mouse, and the glow settles, clears and resp
   await page.emulateMedia({reducedMotion:"reduce"});
   await link.hover();
   await expect.poll(reflection).toBe("none");
+  await expect(link).toHaveCSS("translate", "none");
   await expectBlue();
 });
 
