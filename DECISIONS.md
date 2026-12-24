@@ -47,7 +47,7 @@ Template:
 Date: 2026-12-24 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("I want it to be able to like add stuff to like the sheets in academy. past papers")
 Decision:
 1. **The Sheet:** "rate integration by parts a four", "add a note to vectors saying ...", "tick off proof on the sheet". Each saves at once to Google Sheets the way Academy's Sheet view does, and "undo that" takes it back. A note is added after what is there, never over it.
-2. **Past papers:** "log maths paper 1 June 2023" logs the sitting, opens the paper and takes the marks as Dan says them: "question 1, four marks", "3a full marks", "skip 4". It says the running total, and the grade standard at the end ([D-096](#d-096-academy-brings-back-the-questions-dan-dropped-and-shows-the-standard-a-paper-reached)).
+2. **Past papers:** "log maths paper 1 June 2023" logs the sitting, opens the paper and takes the marks as Dan says them: "question 1, four marks", "3a full marks", "skip 4". It says the running total, and the grade standard at the end ([D-096](#d-096-academy-brings-lost-marks-back-to-redo-and-shows-the-standard-a-paper-reached)).
 3. **A paper that isn't in Academy opens ready to add,** with its subject, paper and series filled in. A total on its own isn't stored, because Academy works out weak topics from marks by question.
 4. **All of it is read on the device.** The topic, the note and the marks as spoken are never sent to the AI.
 
