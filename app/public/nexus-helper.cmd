@@ -20,7 +20,7 @@ exit /b
 #      Ctrl+Alt+N, which tells Entelechy to open Nexus and listen.
 #   3. If Entelechy is already in front, it does nothing: the app's own
 #      "Hey Nexus" handles that.
-#   4. "Hey Nexus, open my chess workspace" brings Vivaldi to the front and
+#   4. "Hey Nexus, open my reading workspace" brings Vivaldi to the front and
 #      switches to that workspace, through Vivaldi's own Quick Commands (F2).
 #      "Hey Nexus, close the workspace" goes back to the tabs outside any
 #      workspace (Vivaldi's Ctrl+Shift+1). Its tabs stay in the workspace.
@@ -335,7 +335,7 @@ $other.Name = 'other'
 $other.Priority = -1
 $engine.LoadGrammar($other)
 
-# "Hey Nexus, open my chess workspace", or just "open my chess workspace" soon after "Hey Nexus".
+# "Hey Nexus, open my reading workspace", or just "open my reading workspace" soon after "Hey Nexus".
 $spoken = @{}
 if (Test-Path -LiteralPath $workspaceFile) { $spoken = Get-SpokenNames (Get-SafeNames (Get-Content -LiteralPath $workspaceFile -Encoding UTF8)) }
 if ($spoken.Count) {

@@ -71,7 +71,7 @@ describe("a conversation about where to go", () => {
     expect((await askNexus(db, "start my morning stretch", now + 15_000)).move).toMatchObject({ place: { hash: "#/athlete?start=morning" } });
     expect((await askNexus(db, "start my workout", now + 20_000)).move).toMatchObject({ place: { hash: "#/athlete?start=today" } });
     // The Windows helper hears these too, and switches Vivaldi itself.
-    for (const said of ["open my chess workspace", "close the workspace"]) expect(await askNexus(db, said, now + 22_000)).toMatchObject({ reply: "The Windows helper switches Vivaldi, sir.", end: true });
+    for (const said of ["open my reading workspace", "close the workspace"]) expect(await askNexus(db, said, now + 22_000)).toMatchObject({ reply: "The Windows helper switches Vivaldi, sir.", end: true });
     expect((await askNexus(db, "close Nexus", now + 25_000)).end).toBe(true);
     expect(sent).not.toHaveBeenCalled();
   });
