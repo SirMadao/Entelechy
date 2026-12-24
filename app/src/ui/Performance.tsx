@@ -79,6 +79,7 @@ export function Performance({ section, sport, children }: { section: Section; sp
                 <span>{dated(result.at)} · {value(test,result)} {result.note}</span>
                 {result.workoutId ? <button onClick={() => {
                   const el = document.getElementById("workout-" + result.workoutId);
+                  el?.closest("details")?.setAttribute("open", ""); // an older one is folded away
                   el?.focus(); el?.scrollIntoView({ block:"center" });
                 }}>View workout</button> : <>
                   <button onClick={() => edit({ kind:"result", test, result })}>Edit result</button>

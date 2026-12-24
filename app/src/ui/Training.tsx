@@ -32,6 +32,19 @@ function Player({ kind, moves, close }: { kind: StretchKind; moves: Move[]; clos
     const timeout = window.setTimeout(()=>tick(n=>n+1),1000-passed%1000);
     return ()=>window.clearTimeout(timeout);
   },[start,passed,pos.done]);
+  // The screen stays on while a routine plays, so a phone does not lock mid-stretch.
+  const playing = start !== null && !pos.done;
+  useEffect(() => {
+    if (!playing || !navigator.wakeLock) return;
+    let lock: WakeLockSentinel | undefined, over = false;
+    const hold = () => {
+      if (document.hidden) return; // The browser lets go when the app is hidden, so ask again on return.
+      navigator.wakeLock.request("screen").then(got => { if (over) void got.release(); else lock = got; }, () => undefined);
+    };
+    hold();
+    document.addEventListener("visibilitychange", hold);
+    return () => { over = true; document.removeEventListener("visibilitychange", hold); void lock?.release(); };
+  }, [playing]);
   const current=moves[pos.index];
   const remaining=routineSeconds(moves.slice(0,pos.index+1))-passed/1000;
   const [status,setStatus] = useState("");
@@ -72,6 +85,8 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
   const [kind, edit] = useState<StretchKind | null>(null);
   const [moves, setMoves] = useState<Move[]>([]);
   const [error, setError] = useState("");
+  // Closed on a phone, so the night routine is not a long scroll below the morning one.
+  const [small]=useState(()=>matchMedia("(max-width: 930px)").matches);
   const [guides,setGuides]=useState<Record<string,string>>({});
   if (playing) return <Player {...playing} close={() => play(null)} />;
   return <>
@@ -92,7 +107,9 @@ export function Stretches({ log, launch }: { log: AthleteData; launch:string }) 
             try { await logStretch(db,k); sync.soon(); setError(""); } catch { setError("Could not log routine. Please retry."); }
           }}>Mark done</button>}
         </div>
+        <details className="ath-moves" open={!small}><summary>{routine.moves.length} moves in order</summary>
         {routine.moves.map((m,i) => <div className="ath-row ath-item" key={i}><span className="move-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{m.name}<b>{clock(m.seconds)}</b></div>)}
+        </details>
       </section>;
     })}</div>
     {kind && <Form title={"Edit " + kind + " routine"} close={() => edit(null)} save={async () => {
@@ -183,6 +200,9 @@ function WorkoutEditor({ workout, log, close, plan, again }: { workout:Workout |
   </Form>;
 }
 
+/** Shown at once; the rest open on request, so the log is not an endless scroll. */
+const RECENT_WORKOUTS = 8;
+
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 
 function WeekPanel({ log, matches, start }: { log:AthleteData; matches:readonly Match[]; start:(s:Session)=>void }) {
@@ -218,17 +238,20 @@ export function Training({ log, launch, matches = [] }: { log:AthleteData; launc
   const [plan, setPlan] = useState<Session>();
   const [again, repeat] = useState<Workout>();
   const weeks = streak(log.events,"workout",today());
+  const recent = [...log.workouts].reverse();
+  const entry = (w: Workout) => <article className="ath-item" id={"workout-"+w.id} key={w.id} tabIndex={-1}>
+    <strong>{w.title || "Workout"} · {dated(w.at)} {w.minutes && " · "+w.minutes+" min"}</strong>
+    {w.exercises.map((ex,i) => <div key={i}>{ex.name} · {ex.sets.map(showSet).join(" / ")}</div>)}
+    <div className="ath-row"><button onClick={() => { setPlan(undefined); repeat(w); edit(null); }}>Log again</button><button onClick={() => edit(w)}>Edit workout</button><Remove label="Delete workout" action={() => deleteAthleteLog(db,w.id)} /></div>
+  </article>;
   return <>
   <WeekPanel log={log} matches={matches} start={s => { repeat(undefined); setPlan(s); edit(null); }} />
   <section className="panel ath-history">
     <div className="panel-head"><h2>Workout log</h2><button className="primary" onClick={() => { repeat(undefined); setPlan(undefined); edit(null); }}>Log workout</button></div>
     <p>{weeks.current} week streak · Best {weeks.best} · +30 XP for each of your first two workouts a day</p>
     {!log.workouts.length && <EmptyState>Your logged workouts will appear here with each exercise and set.</EmptyState>}
-    {[...log.workouts].reverse().map(w => <article className="ath-item" id={"workout-"+w.id} key={w.id} tabIndex={-1}>
-      <strong>{w.title || "Workout"} · {dated(w.at)} {w.minutes && " · "+w.minutes+" min"}</strong>
-      {w.exercises.map((ex,i) => <div key={i}>{ex.name} · {ex.sets.map(showSet).join(" / ")}</div>)}
-      <div className="ath-row"><button onClick={() => { setPlan(undefined); repeat(w); edit(null); }}>Log again</button><button onClick={() => edit(w)}>Edit workout</button><Remove label="Delete workout" action={() => deleteAthleteLog(db,w.id)} /></div>
-    </article>)}
+    {recent.slice(0,RECENT_WORKOUTS).map(entry)}
+    {recent.length > RECENT_WORKOUTS && <details><summary>Older workouts · {recent.length - RECENT_WORKOUTS}</summary>{recent.slice(RECENT_WORKOUTS).map(entry)}</details>}
     {editing !== undefined && <WorkoutEditor workout={editing} log={log} plan={editing === null ? plan : undefined} again={editing === null ? again : undefined} close={() => { edit(undefined); setPlan(undefined); }} />}
   </section>
   </>;
