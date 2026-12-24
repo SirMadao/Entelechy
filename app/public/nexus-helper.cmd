@@ -377,6 +377,12 @@ while ($true) {
       }
       $woke = $heard.Grammar.Name -eq 'wake' -or $heard.Text -match '^\W*(hey|yo+|hi|ok|okay)\W+nexus\b'
       if (-not $woke) { continue }
+      # "Hey Nexus" with anything after it can win over the workspace it named, so the other readings are checked too.
+      $name = $null
+      foreach ($reading in @($heard) + @($heard.Alternates)) {
+        if ($null -eq $name -and $reading.Confidence -ge 0.4 -and $reading.Text -match '\bnexus\b') { $name = Find-Workspace $reading.Text $spoken }
+      }
+      if ($null -ne $name) { try { Open-Workspace $name } catch { }; continue }
       if (([DateTime]::Now - $last).TotalSeconds -lt 4) { continue }
       $last = [DateTime]::Now
       try { Open-Entelechy } catch { }

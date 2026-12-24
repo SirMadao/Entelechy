@@ -52,6 +52,8 @@ export interface NexusAnswer extends NexusPlan {
   replaces?: boolean;
   /** Something to open or close on the screen, or "nexus" for the full Nexus screen (D-097). */
   move?: Move | "nexus";
+  /** The Windows helper hears this one and does it (D-099): the reply is only for when it doesn't. */
+  elsewhere?: boolean;
   /** Nexus is waiting for what Dan says next, so it listens for longer after a move. */
   asks?: boolean;
 }
@@ -150,7 +152,7 @@ async function moving(db: EntelechyDb, ask: Ask, now: number): Promise<NexusAnsw
   const open = (place: Place) => answer(place.name ? `${place.name}, sir.` : "There it is, sir.", { go: "open", place });
   switch (ask.ask) {
     case "nexus": return answer("At your service, sir.", "nexus");
-    case "workspace": return answer("The Windows helper switches Vivaldi, sir.", undefined, true);
+    case "workspace": return ({ ...answer(/Windows/.test(navigator.userAgent) ? "I didn't see Vivaldi open, sir. Workspaces need the Windows helper running; it's in Settings." : "Vivaldi workspaces only open on your PC, sir.", undefined, true), elsewhere: true });
     case "home": return answer("Back to Cockpit, sir.", { go: "home" });
     case "back": return answer("Going back, sir.", { go: "back" });
     case "launch": {
