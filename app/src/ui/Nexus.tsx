@@ -125,6 +125,8 @@ export function openNexus(said="") {
 
 /** How long Nexus listens for a reply after it has spoken. */
 const FOLLOW_UP_MS=20_000;
+/** How long the page and Nexus take to fade into each other. Matches --nx-fade. */
+const FADE_MS=180;
 /** With nothing to say yet after this long, Nexus says it is looking. */
 const FILLER_MS=1500;
 const FILLERS=["One moment, sir.","Let me see, sir.","Just a moment, sir."];
@@ -138,6 +140,8 @@ export function Nexus() {
   /** Nexus's last reply, so its own voice in the room isn't taken for an answer. */
   const answered=useRef("");
   const lastKey=useRef(0);
+  /** Set while the closing fade runs: the timer that ends it if nothing else does. */
+  const leaving=useRef(0);
   const unsettled=useRef(new Set<Turn>());
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
@@ -189,11 +193,22 @@ export function Nexus() {
     stopSpeaking();
   }
   function close(){
+    if(leaving.current) return;
     rearmWake(n=>n+1);
     reset();
-    dialog.current?.close();
-    setUnveiled(false);setPainted(false);setIdentified(false);setReady(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
+    setOpen(false);
     if(location.hash==="#/nexus") history.replaceState(null,"","#/cockpit");
+    // The page is back under Nexus already; what Nexus shows stays until it has faded.
+    if(!dialog.current?.open || reducedMotion() || document.hidden) return clear();
+    dialog.current.dataset.leaving="";
+    leaving.current=window.setTimeout(clear,FADE_MS*3); // In case the fade never reports its end.
+  }
+  function clear(){
+    clearTimeout(leaving.current);
+    leaving.current=0;
+    delete dialog.current?.dataset.leaving;
+    dialog.current?.close();
+    setUnveiled(false);setPainted(false);setIdentified(false);setReady(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
   }
   async function ask(raw:string,voice=false){
     const said=raw.trim();
@@ -272,6 +287,7 @@ export function Nexus() {
     };
   }
   function show(said="",voice=false){
+    if(leaving.current) flushSync(clear);
     // With the core already drawn there is nothing to cover: open straight onto it.
     if(!open && orbReady()){setReady(true);setIdentified(true);setUnveiled(true);}
     setOpen(true);
@@ -355,6 +371,7 @@ export function Nexus() {
       clearTimeout(timer);
       window.removeEventListener("hashchange",route);
       window.removeEventListener("keydown",hotkey);
+      clearTimeout(leaving.current);
       reset();
     };
   },[]);
@@ -362,10 +379,15 @@ export function Nexus() {
   useLayoutEffect(()=>{
     if(!open)return;
     const page=document.querySelector<HTMLElement>(".frame");
-    if(page && !page.querySelector("dialog[open]")){
+    function cover(){
+      if(!page || page.querySelector("dialog[open]"))return;
       page.style.setProperty("--covered-size",page.offsetHeight+"px");
       page.setAttribute("data-covered","");
     }
+    // Hidden only once Nexus has faded in over it, or the page would vanish in one frame.
+    let covering=0;
+    if(reducedMotion() || document.hidden)cover();
+    else covering=window.setTimeout(cover,FADE_MS*2);
     let frame=0;
     if(reducedMotion() || document.hidden)setReady(true);
     else frame=requestAnimationFrame(()=>{
@@ -377,6 +399,7 @@ export function Nexus() {
     window.addEventListener("hashchange",leave);
     return ()=>{
       cancelAnimationFrame(frame);
+      clearTimeout(covering);
       page?.removeAttribute("data-covered");
       page?.style.removeProperty("--covered-size");
       window.removeEventListener("keydown",cancel);
@@ -422,6 +445,7 @@ export function Nexus() {
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
     {title && !ready && createPortal(<div className="nx-blackout" aria-hidden="true"/>,document.body)}
     {createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
+      onAnimationEnd={e=>{if(e.animationName==="nx-leave"&&leaving.current)clear();}}
       onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>
       {ready && title}
       {ready && painted && identified && <NexusHud/>}
@@ -433,7 +457,7 @@ export function Nexus() {
         <div className="nx-phase" role="status">{review?<span>Weekly review</span>:!turns.length && <span>{phase === "Ready" ? "Tap the core to talk" : "At your service, sir."}</span>}{(phase!=="Ready"||turns.length>0) && <span>{phase==="Ready"&&turns.length?"Tap the core to talk":phase}</span>}</div>
         {review && <button onClick={close}>Stop reading</button>}
         {input && <p className="nx-heard">{input}</p>}
-        {open && ready && <NexusSchedule disabled={phase==="Thinking"} onReading={readingPhoto}/>}
+        {ready && <NexusSchedule disabled={phase==="Thinking"} onReading={readingPhoto}/>}
         <div ref={log} className="nx-log" aria-live="polite">
           {turns.map(turn=><Proposal key={turn.key} turn={turn} voice={byVoice} unsettled={unsettled}/>)}
         </div>
