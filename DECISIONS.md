@@ -43,6 +43,12 @@ Template:
 
 ```
 
+## D-101: The AI can open screens too
+Date: 2026-12-24 · Status: decided · Source: Dan (Nexus "said he cant open screens")
+Decision: an ask too loosely worded for the device goes to the AI as before, which now has one tool to open or close a screen, or start a stretch or today's workout. It only names the screen. The device finds it and opens it, exactly as when Dan says it plainly ([D-097](#d-097-nexus-opens-and-closes-things-and-listens-without-taking-over-the-screen)).
+
+Consequences: this is the only tool that acts without Dan confirming, because opening a screen saves nothing. The AI is told the names of Entelechy's screens, never the titles of Dan's notes, books or papers.
+
 ## D-100: Nexus changes plans and to-dos, takes notes and says how Dan is doing
 Date: 2026-12-24 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("give nexus more power")
 Decision:

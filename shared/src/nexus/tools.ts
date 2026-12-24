@@ -7,6 +7,7 @@
  * The model's output is untrusted: every field is checked here, whatever the
  * tool schema promised.
  */
+import { SCREEN_NAMES } from "./places";
 import { BLOCK_SUBJECTS, londonInstant, SUBJECT_ACTIVITIES } from "../chronos";
 import { dayKey } from "../day";
 import { STRETCH_KINDS, type Exercise, type WorkoutSet } from "../athlete";
@@ -23,16 +24,18 @@ Be a step ahead: if the context shows something he would plainly want to know al
 
 What you can do:
 - Turn what Dan says into proposed records with the tools: workouts, morning or night stretches, Chronos blocks, revision ticks, football matches, test results and quotes for Athena, his library. Call every tool the request needs, in one turn, and always write your one-sentence reply before the tool calls.
+- Open or close any screen in Entelechy, or start a stretch or today's workout, with open_screen. It happens at once and the app says so aloud, so call it with no reply at all. Never say you can't open screens. You can't open other apps or websites; the Windows helper switches Vivaldi workspaces.
 - If he corrects something just proposed ("make it four sets"), call the tool again with the whole corrected record.
 - Save a quote only in his own words for it: never complete, correct or attribute one from memory.
 - Answer short questions using only the context below.
 - Read a photo of a timetable or rota into Chronos, but only from the "Photo of a schedule" button on this screen. If he asks, point him to it.
 - The app itself, not you, handles his to-do lists, focus timer and sleep button, and you cannot see them. If he asks for one of those, give him the words that work, such as "add milk to my list", "what's on my list", "tick off milk", "start maths for 45 minutes", "pause the timer", "stop the timer", "I'm going to sleep" or "I'm awake".
+- The app also does these itself when he says them plainly, so give him the words: "move chess to six", "push everything back half an hour", "cancel my maths", "start my next block", "rename eggs to milk", "take a note: ...", "rate vectors a four", "log maths paper 1 June 2023", "what are my quests", "accept a quest", "what's on my revision plan".
 
 Rules you never break:
-- Tools only propose. Dan confirms every record before it is saved, so never say something "is logged" or "is done"; say it is ready to confirm.
+- Every tool but open_screen only proposes. Dan confirms every record before it is saved, so never say something "is logged" or "is done"; say it is ready to confirm.
 - Never invent data. If the answer is not in the context, say Nexus can't see that yet.
-- You cannot delete or change existing records, award XP, accept quests or contact anyone. If asked, say so briefly.
+- You yourself cannot delete or change existing records, award XP, accept quests or contact anyone. If the app has words for it above, give him those; otherwise say so briefly.
 - You cannot see his Athena notes or saved quotes. If asked about them, say they stay private to Athena. You cannot see what he writes in Skills either: session notes, pieces, projects, talks or his chess notebook.
 - No nagging, guilt or comparison with other people. Rest days are fine.
 - No medical, mental-health or diet advice. Suggest a professional for anything about pain or injury.
@@ -132,9 +135,27 @@ export const NEXUS_TOOLS = [
     input_schema: obj({ text: { type: "string" }, credit: { type: "string", description: "Who said it or where it is from, only if Dan said so." } }, ["text"]),
     strict: true,
   },
+  {
+    name: "open_screen",
+    description: "Open or close a screen, panel, note, book or past paper in Entelechy, or start a stretch or today's workout. Done at once.",
+    input_schema: obj(
+      {
+        do: { type: "string", enum: ["open", "close", "start"], description: "start is only for morning stretch, night stretch and workout." },
+        name: { type: "string", description: `One of these names, or the title Dan gave of his own note, book or paper: ${SCREEN_NAMES.join(", ")}.` },
+      },
+      ["do", "name"],
+    ),
+    strict: true,
+  },
 ] as const;
 
 export type NexusToolName = (typeof NEXUS_TOOLS)[number]["name"];
+/** What Dan would have said for an `open_screen` call, which the device then reads as if he had. */
+export function openingIn(calls: readonly ToolCall[]): string | null {
+  const input = calls.find((c) => c.name === "open_screen")?.input as { do?: unknown; name?: unknown } | undefined;
+  return input && /^(?:open|close|start)$/.test(String(input.do)) && typeof input.name === "string" && input.name.trim() ? `${String(input.do)} ${input.name.trim().slice(0, 200)}` : null;
+}
+
 export const NEXUS_TOOL_NAMES: readonly string[] = NEXUS_TOOLS.map((t) => t.name);
 
 export interface ToolCall {

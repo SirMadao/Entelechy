@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { londonInstant } from "../../shared/src/chronos";
-import { findOwn, parseAsk, parseDeed, placeNamed, type Library } from "../../shared/src/nexus";
+import { SCREEN_NAMES, findOwn, parseAsk, parseDeed, placeNamed, type Library } from "../../shared/src/nexus";
 import { createPaper } from "../src/db/academy";
 import { openDb, type EntelechyDb } from "../src/db/db";
 import { askNexus } from "../src/nexus/nexus";
@@ -74,5 +74,18 @@ describe("a conversation about where to go", () => {
     for (const said of ["open my reading workspace", "close the workspace"]) expect(await askNexus(db, said, now + 22_000)).toMatchObject({ reply: "The Windows helper switches Vivaldi, sir.", end: true });
     expect((await askNexus(db, "close Nexus", now + 25_000)).end).toBe(true);
     expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("knows every screen the AI is told about", () => {
+    for (const name of SCREEN_NAMES) expect(placeNamed(name, now)?.name, name).toBe(name);
+  });
+  it("opens a screen the AI names, when Dan's own words were too loose for the device", async () => {
+    const tools = [{ name: "open_screen", input: { do: "open", name: "Revision sheet" } }];
+    const data = { reply: "", tools, source: { provider: "Anthropic", model: "m" }, costPence: 1, spentPence: 1, capPence: 200 };
+    sent.mockImplementation(async () => new Response(`${JSON.stringify({ done: data })}\n`, { headers: { "content-type": "application/x-ndjson" } }));
+    const ask = () => askNexus(db, "I'd quite like a look at that thing with all my topics in", now);
+    expect(await ask()).toMatchObject({ reply: "Revision sheet, sir.", actions: [], problems: [], source: { where: "sent" }, move: { go: "open", place: { hash: "#/academy?view=sheet" } } });
+    tools[0]!.input.name = "Spotify";
+    expect(await ask()).toMatchObject({ reply: "I can't find that in Entelechy, sir." });
   });
 });

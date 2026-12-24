@@ -84,7 +84,7 @@ function client(env: NexusEnv, f: typeof fetch): Anthropic {
 }
 
 /** A generous estimate of a prompt's tokens from its length (about 3 characters a token, plus the tools and the extra for caching them). */
-const estimate = (...texts: string[]) => Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 3) + 3200;
+const estimate = (...texts: string[]) => Math.ceil(texts.reduce((n, t) => n + t.length, 0) / 3) + 3900;
 
 /** Anthropic's errors in words Dan can act on. */
 function plain(err: unknown): unknown {
