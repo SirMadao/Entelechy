@@ -11,7 +11,7 @@ import "./Navigation.css";
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { reducedMotion } from "../motion";
+import { reducedMotion, setMotion, useMotion } from "../motion";
 import { ModuleTransition } from "./ModuleTransition";
 import { usePageTitle } from "./pageTitle";
 import { Icon, type IconName } from "./Icon";
@@ -176,6 +176,12 @@ function MenuThumb({ onOpen }: { onOpen: () => void }) {
   return away ? <button className="menu-thumb" aria-label="Switch module" aria-haspopup="dialog" onClick={onOpen}><Icon name="menu" /></button> : null;
 }
 
+/** Says why nothing moves. Otherwise a switch pressed by accident looks like a fault. */
+function MotionOff() {
+  const { reduced } = useMotion();
+  return reduced && <p className="motion-off">Animations are off<button onClick={() => setMotion("full")}>Turn on</button></p>;
+}
+
 export function Shell({ route, children, footer }: { route: Route; children: ReactNode; footer: ReactNode }) {
   const menu = useRef<HTMLDialogElement>(null);
   const close = () => menu.current?.close();
@@ -192,6 +198,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
           <Groups route={route} />
         </nav>
         <a className="device-link" href="#/device" aria-current={route === "device" ? "page" : undefined}><Icon name="device" />Device and data</a>
+        <MotionOff />
       </aside>
       <main className="shell" data-module={route}>
         <header className="top">
@@ -217,6 +224,7 @@ export function Shell({ route, children, footer }: { route: Route; children: Rea
           <div className="menu-heading"><strong>Modules</strong><button onClick={close}>Close <span aria-hidden="true">×</span></button></div>
           <Groups route={route} onPick={close} />
           <a href="#/device" aria-current={route === "device" ? "page" : undefined} onClick={close}><Icon name="device" />Device and data</a>
+          <MotionOff />
         </dialog>
       </main>
     </div>
