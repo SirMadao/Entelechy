@@ -12,6 +12,7 @@ import { plannedEnd } from "../../shared/src/timer";
 import { loadActivities } from "./db/chronos";
 import { loadSessions, type SessionView } from "./db/timer";
 import { deviceId, getMeta } from "./db/write";
+import { prepare } from "./idle";
 import { db } from "./state";
 import { BREAK_MIN, ROUND, type Round } from "./ui/rounds";
 
@@ -89,12 +90,21 @@ export function armAlerts(planned: boolean) {
 // ---- The chime ----
 
 let audio: AudioContext | undefined;
+let unlocked = false;
 
-/** Browsers only allow sound that begins with a click or key press, so the player is made on one and then rests. */
+/** Making the player holds the page up for a moment (63 ms measured), so it is made while the app rests,
+ *  not on the press that starts a session. An iPhone only trusts one made on a press. */
+function readySound() {
+  if (audio || !sound || !("AudioContext" in window) || /iPhone|iPad/.test(navigator.userAgent)) return;
+  try { audio = new AudioContext(); } catch { /* made on the press instead */ }
+}
+
+/** Browsers only allow sound that begins with a click or key press, so the player is started on one and then rests. */
 function unlock() {
-  if (audio || !("AudioContext" in window)) return;
+  if (unlocked || !("AudioContext" in window)) return;
   try {
-    const made = (audio = new AudioContext());
+    const made = (audio ??= new AudioContext());
+    unlocked = true;
     void made.resume().then(() => { if (!ringing) return made.suspend(); }).catch(() => undefined);
   } catch { audio = undefined; }
 }
@@ -274,6 +284,7 @@ export function watchAlerts(): () => void {
   });
   deviceId(db).then((mine) => { if (!stopped) sub = watch(mine); }).catch((err) => console.error("Could not watch the timer for alerts", err));
 
+  const forget = prepare(readySound);
   // After a reload the sound needs a new click or key press before it may play.
   const touched = () => { if (sound && ahead.length) unlock(); };
   const back = () => {
@@ -291,6 +302,7 @@ export function watchAlerts(): () => void {
   navigator.serviceWorker?.addEventListener("message", opened);
   return () => {
     stopped = true;
+    forget();
     sub?.unsubscribe();
     timer.stop();
     window.removeEventListener("pointerdown", touched);
