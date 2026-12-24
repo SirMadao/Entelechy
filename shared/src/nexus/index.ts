@@ -1,4 +1,5 @@
 /** Nexus, Entelechy's guide (R5, D-057): Core (on the device) and the language layer's shared parts. */
+export * from "./academyTalk";
 export * from "./actions";
 export * from "./briefing";
 export * from "./commands";

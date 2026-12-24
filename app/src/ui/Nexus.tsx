@@ -276,7 +276,7 @@ export function Nexus() {
         // The next screen is what Dan wants to see, so the closing fade isn't waited for.
         if(leaving.current) flushSync(clear);
         const line=travel(answer.move) ?? answer.reply;
-        return voice ? void tell(line,!answer.end) : undefined;
+        return voice ? void tell(line,answer.end?0:answer.asks?FOLLOW_UP_MS:AFTER_MOVE_MS) : undefined;
       }
       // Something to look at, confirm or read needs the full screen.
       if(answer.move || !spoken || answer.actions.length || answer.choose?.length || answer.problems.length) show();
@@ -294,7 +294,7 @@ export function Nexus() {
     } finally { clearTimeout(slow); if(session.current===id) setPhase("Ready"); }
   }
   /** Says a line over the screen just opened, then listens a moment for more. */
-  async function tell(line:string,more:boolean){
+  async function tell(line:string,wait:number){
     if(!canSpeak()) return;
     const id=session.current;
     setSmall(true); setPhase("Speaking");
@@ -302,7 +302,7 @@ export function Nexus() {
     prepareSpeech(line);
     await speak(line).catch(()=>{});
     if(session.current!==id) return;
-    if(more) void talk(Date.now()+AFTER_MOVE_MS); else putAway();
+    if(wait) void talk(Date.now()+wait); else putAway();
   }
   /** The conversation is over: put Nexus away, unless something on screen still needs Dan. */
   function finished(){

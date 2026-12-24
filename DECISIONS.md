@@ -43,6 +43,16 @@ Template:
 
 ```
 
+## D-098: Nexus changes the revision Sheet and marks past papers by voice
+Date: 2026-12-24 · Status: the ask is Dan's; the details are Claude's and open to change · Source: Dan ("I want it to be able to like add stuff to like the sheets in academy. past papers")
+Decision:
+1. **The Sheet:** "rate integration by parts a four", "add a note to vectors saying ...", "tick off proof on the sheet". Each saves at once to Google Sheets the way Academy's Sheet view does, and "undo that" takes it back. A note is added after what is there, never over it.
+2. **Past papers:** "log maths paper 1 June 2023" logs the sitting, opens the paper and takes the marks as Dan says them: "question 1, four marks", "3a full marks", "skip 4". It says the running total, and the grade standard at the end ([D-096](#d-096-academy-brings-back-the-questions-dan-dropped-and-shows-the-standard-a-paper-reached)).
+3. **A paper that isn't in Academy opens ready to add,** with its subject, paper and series filled in. A total on its own isn't stored, because Academy works out weak topics from marks by question.
+4. **All of it is read on the device.** The topic, the note and the marks as spoken are never sent to the AI.
+
+Consequences: these save without a "confirm" step, unlike most records Nexus proposes, because each is one tap in Academy and can be undone. A mark can be corrected but not unentered, which was already so.
+
 ## D-097: Nexus opens and closes things, and listens without taking over the screen
 Date: 2026-12-24 · Status: the asks are Dan's; the details are Claude's and open to change · Source: Dan ("i want it to be able to open and close things", "start like morning stretch and night and workout", "make nexus be able to listen to me without the screen")
 Decision:

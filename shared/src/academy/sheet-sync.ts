@@ -239,6 +239,8 @@ export function planSync(
 export interface SheetFields { date: string | null; count: number; difficulty: number | null; notes: string }
 /** One edit. `seen` is what was on screen, so an edit never lands on top of a change made in the Sheet meanwhile. */
 export interface SheetEdit { key: string; change: Partial<SheetFields>; seen: Partial<SheetFields> }
+/** A row as Academy's Sheet view shows it. */
+export type TableRow = Pick<SyncRow, "key" | "subject" | "section" | "ref" | "title" | "date" | "count" | "difficulty" | "notes">;
 export const NOTES_MAX = 1000;
 
 const valid: { [K in keyof SheetFields]: (v: unknown, today: string) => boolean } = {
