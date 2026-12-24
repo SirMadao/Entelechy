@@ -1,3 +1,4 @@
+import { useLink } from "./useLink";
 import "./Instruments.css";
 import { Count } from "./HudEffects";
 import "./MarkEntry.css";
@@ -110,6 +111,13 @@ export function Academy() {
       working.current = false;
     }
   };
+
+  useLink("academy", (q) => {
+    const sub = q.get("subject"), id = q.get("paper"), v = q.get("view");
+    if (sub && subject(sub)) { setSubjectId(sub); void setMeta(db, SUBJECT, sub); }
+    if (v === "overview" || v === "papers" || v === "sheet") { setView(v); void setMeta(db, VIEW, v); }
+    if (id && papers.some((p) => p.id === id)) choose(id);
+  }, loaded);
 
   const ranking = useMemo(() => {
     if (!spec) return null;

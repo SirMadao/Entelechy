@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 
 // The Windows helper brings Entelechy to the front on "Hey Nexus", then presses Ctrl+Alt+N.
-test("Ctrl+Alt+N opens Nexus and listens for the command",async({page})=>{
+test("Ctrl+Alt+N makes Nexus listen on the screen that is open",async({page})=>{
   await page.addInitScript(()=>{
     class Speech {
       onresult?: (e:unknown)=>void;
@@ -13,11 +13,11 @@ test("Ctrl+Alt+N opens Nexus and listens for the command",async({page})=>{
     Object.assign(window,{SpeechRecognition:Speech,webkitSpeechRecognition:Speech});
   });
   await page.goto("/#/sanctuary");
-  const panel=page.getByRole("dialog",{name:"Nexus"});
+  const panel=page.locator(".nx-small");
   await expect(panel).toHaveCount(0);
   await page.keyboard.press("Control+Alt+KeyN");
   await expect(panel).toBeVisible();
-  await expect(panel.locator(".nx-heard")).toContainText("morning stretch done");
+  await expect(panel.locator(".nx-small-open")).toContainText("morning stretch done");
 });
 
 test("The Windows helper is served for download",async({request})=>{

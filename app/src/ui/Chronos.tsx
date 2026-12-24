@@ -104,6 +104,8 @@ export function Chronos() {
   const [acts, setActs] = useState<ActivityList>({ active: [...ACTIVITIES], all: [...ACTIVITIES] });
   const [todos, setTodos] = useState<Todo[]>([]);
   const [tab, setTab] = useState<Tab>("activities");
+  /** A link chose the list, so the one last used is not put back over it. */
+  const linked = useRef(false);
   const [toolId, setToolId] = useState<string>(ACTIVITIES[0]!.id);
   const [subject, setSubject] = useState<string>(BLOCK_SUBJECTS[0]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -143,7 +145,7 @@ export function Chronos() {
   useEffect(() => {
     void refresh();
     void getMeta<string>(db, SUBJECT_KEY).then((s) => s && setSubject(s));
-    void getMeta<Tab>(db, TAB_KEY).then((t) => t && setTab(t));
+    void getMeta<Tab>(db, TAB_KEY).then((t) => { if (t && !linked.current) setTab(t); });
   }, [refresh]);
   useEffect(() => onNewRecords(() => void refresh()), [refresh]);
 
@@ -393,6 +395,20 @@ export function Chronos() {
   };
   const pickTool = (a: Activity) => makeDraft(startOnScreen(), a);
   const pickTab = (t: Tab) => { setTab(t); void setMeta(db, TAB_KEY, t); };
+  /** Links followed while Chronos is already open, and a link to one of its lists. */
+  const follow = useRef<(arriving: boolean) => void>(() => undefined);
+  follow.current = (arriving) => {
+    if (!location.hash.startsWith("#/chronos?")) return;
+    const link = readChronosLink(location.hash), list = new URLSearchParams(location.hash.split("?")[1]).get("tab");
+    if (!arriving && link.day) goDay(link.day);
+    if (list === "activities" || list === "day" || list === "week") { linked.current = true; pickTab(list); }
+  };
+  useEffect(() => {
+    follow.current(true);
+    const on = () => follow.current(false);
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
 
   /* ---------- saving and deleting ---------- */
 

@@ -107,8 +107,8 @@ function lengthIn(t: string): [minutes: number | null, rest: string] {
   return [null, t];
 }
 
-const FILLER = new Set("a an the my me on of in for with some now new doing timing timer session focus focusing study studying revise revising revision practise practising practice work block pomodoro round stopwatch".split(" "));
-const SIGNAL = /\b(?:timer|session|focus(?:ing)?|study(?:ing)?|revis(?:e|ing|ion)|pomodoro|stopwatch)\b/;
+const FILLER = new Set("sanctuary sanctuarys go going running up a an the my me on of in for with some now new doing timing timer session focus focusing study studying revise revising revision practise practising practice work block pomodoro round stopwatch".split(" "));
+const SIGNAL = /\b(?:timer|sanctuary|session|focus(?:ing)?|study(?:ing)?|revis(?:e|ing|ion)|pomodoro|stopwatch)\b/;
 
 function timer(t: string, activities: readonly Activity[]): Deed | null {
   const IT = "(?: (?:the|my|this))?(?: (?:focus|study))? (?:timer|session|focus|stopwatch|pomodoro)";
@@ -117,12 +117,12 @@ function timer(t: string, activities: readonly Activity[]): Deed | null {
   if (re(`(?:stop|end|finish|im done with|ive finished)${IT}|(?:stop|finish) (?:focusing|studying|revising)`).test(t)) return { ask: "timer.stop" };
   if (re(`how (?:long|much time|many minutes)(?: (?:is|have i got|do i have))? left(?: (?:on|in|of)${IT})?|(?:hows|how is)${IT}(?: going| doing)?|how long have i been (?:going|focusing|studying|revising)`).test(t)) return { ask: "timer.left" };
 
-  const verb = /^(?:start|begin|set|lets|time|focus|new)\b/.exec(t);
+  const verb = /^(?:start|begin|set|lets|time|focus|new)\b/.exec(t) ?? /^(?:get|put|run|give me|i need|i want|make)\b(?=.*\b(?:timer|stopwatch|pomodoro)\b)/.exec(t);
   if (!verb) return null;
   // Number words arrive one at a time: "forty five" is "40 5" by now.
   const joined = t.replace(/\b([2-6]0) ([1-9])\b/g, (_, a: string, b: string) => String(Number(a) + Number(b)));
   const [minutes, timed] = lengthIn(joined);
-  let rest = timed.replace(/^(?:start|begin|set|lets|time|new)\b(?: (?:start|do))?/, "").replace(/\s+/g, " ").trim();
+  let rest = timed.replace(/^(?:start|begin|set|lets|time|new|get|put|run|give me|i need|i want|make)\b(?: (?:start|do))?/, "").replace(/\s+/g, " ").trim();
 
   // The longest name wins, so "further maths" is never read as "maths".
   let subject: string | null = null;

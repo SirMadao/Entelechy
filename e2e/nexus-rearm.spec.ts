@@ -21,16 +21,16 @@ test("close and wake Nexus again during the previous command window",async ({pag
   const say=(detail:string)=>page.evaluate(text=>{
     window.dispatchEvent(new CustomEvent("test-speech",{detail:text}));
   },detail);
-  const nexus=page.getByRole("dialog",{name:"Nexus"});
+  const nexus=page.locator(".nx-small");
   await say("Hey Nexus");
   await expect(nexus).toBeVisible();
   await nexus.getByRole("button",{name:"Close Nexus"}).click();
-  await expect(nexus).toBeHidden();
+  await expect(nexus).toHaveCount(0);
   await say("Hey Nexus");
   await expect(nexus).toHaveAttribute("data-phase","Listening");
   await expect(nexus).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(nexus).toBeHidden();
+  await expect(nexus).toHaveCount(0);
   await say("Yo Nexus");
   await expect(nexus).toBeVisible();
 });

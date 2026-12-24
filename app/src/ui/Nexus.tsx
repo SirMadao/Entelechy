@@ -6,7 +6,7 @@ import { useWake } from "./NexusSettings";
 import { motion } from "./motionBudget";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { describeAction, nexusWorld, pickOne, saidFromUrl, splitWake, tidy, WAKE_WINDOW_MS, type NexusAction } from "../../../shared/src/nexus";
+import { describeAction, isLeave, nexusWorld, pickOne, saidFromUrl, splitWake, tidy, WAKE_WINDOW_MS, type NexusAction } from "../../../shared/src/nexus";
 import { db, sync } from "../state";
 import { getMeta, write } from "../db/write";
 import { applyActions, askNexus, type NexusAnswer } from "../nexus/nexus";
@@ -17,6 +17,8 @@ import { Mic, Orb as OrbView } from "./NexusOrb";
 import { NexusSchedule } from "./NexusSchedule";
 import { Source } from "./NexusSource";
 import "./Nexus.css";
+import "./NexusSmall.css";
+import { travel } from "../nexus/travel";
 import { Reply } from "./Reply";
 
 // Interim words change rapidly. Reconcile the instrument only on a phase change.
@@ -125,6 +127,10 @@ export function openNexus(said="") {
 
 /** How long Nexus listens for a reply after it has spoken. */
 const FOLLOW_UP_MS=20_000;
+/** The same after opening something, when Dan is more likely to be reading than talking. */
+const AFTER_MOVE_MS=8_000;
+/** How long the small sign stays once there is nothing left to do. */
+const SIGN_MS=4_000;
 /** With nothing to say yet after this long, Nexus says it is looking. */
 const FILLER_MS=1500;
 const FILLERS=["One moment, sir.","Let me see, sir.","Just a moment, sir."];
@@ -141,6 +147,11 @@ export function Nexus() {
   const unsettled=useRef(new Set<Turn>());
   const [review,setReview]=useState("");
   const [open,setOpen]=useState(false);
+  /** A conversation without the full screen: a small sign over whatever Dan is on (D-097). */
+  const [small,setSmall]=useState(false);
+  const full=useRef(false);
+  full.current=open;
+  const sign=useRef<HTMLDivElement>(null);
   const [ready,setReady]=useState(false);
   const [unveiled,setUnveiled]=useState(false);
   const [painted,setPainted]=useState(false);
@@ -163,11 +174,11 @@ export function Nexus() {
   const [waiting,setWaiting]=useState(false);
   const waitFor=useRef(0);
   // On whenever Nexus's own microphone isn't, so "Hey Nexus" or "stop" can cut in while it talks.
-  const wake=useWake(!open||waiting||phase!=="Listening",{
+  const wake=useWake(!(open||small)||waiting||phase!=="Listening",{
     onStop:()=>{ void talk(Date.now()+FOLLOW_UP_MS); },
-    onWake:()=>{ reset(); setError(""); show(); setInput(""); waitForDan(WAKE_WINDOW_MS); },
+    onWake:()=>{ reset(); setError(""); hear(); setInput(""); waitForDan(WAKE_WINDOW_MS); },
     onHeard:said=>{ setInput(said); if(waitFor.current) waitForDan(WAKE_WINDOW_MS); },
-    onCommand:said=>{ show(said,true); }
+    onCommand:said=>{ hear(); void ask(said,true); }
   },wakeCycle);
   // Dan's chosen voice and speed (Settings → Nexus).
   useEffect(()=>{ void getMeta<VoicePrefs>(db,VOICE_KEY).then(setVoicePrefs).catch(()=>{}); },[]);
@@ -190,9 +201,13 @@ export function Nexus() {
   }
   function close(){
     rearmWake(n=>n+1);
+    putAway();
+  }
+  /** Closes without restarting "Hey Nexus", so it hears Dan straight away. */
+  function putAway(){
     reset();
     dialog.current?.close();
-    setUnveiled(false);setPainted(false);setIdentified(false);setReady(false);setOpen(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
+    setUnveiled(false);setPainted(false);setIdentified(false);setReady(false);setOpen(false);setSmall(false); setTurns([]); setInput(""); setError(""); setPhase("Ready");
     if(location.hash==="#/nexus") history.replaceState(null,"","#/cockpit");
   }
   async function ask(raw:string,voice=false){
@@ -241,6 +256,13 @@ export function Nexus() {
       if(answer.did) sync.soon();
       void noteAsked(db,said).catch(()=>{});
       if(session.current!==id) return;
+      if(answer.move && answer.move!=="nexus"){
+        putAway();
+        const line=travel(answer.move) ?? answer.reply;
+        return voice ? void tell(line,!answer.end) : undefined;
+      }
+      // Something to look at, confirm or read needs the full screen.
+      if(answer.move || !spoken || answer.actions.length || answer.choose?.length || answer.problems.length) show();
       // Drawn before Nexus speaks, so an instant "yes" always finds the proposal it answers.
       const key=++lastKey.current;
       flushSync(()=>setTurns(old=>[...(answer.replaces&&open?old.filter(t=>t!==open.turn):old),{key,said,answer,world:nexusWorld(records,Date.now()),spoken}]));
@@ -248,11 +270,22 @@ export function Nexus() {
         if(!begun) sayNext(answer.reply);
         await speech;
         // A conversation: once Nexus has finished speaking, listen for the reply straight away.
-        if(session.current===id) return answer.end ? finished() : void talk(Date.now()+FOLLOW_UP_MS);
+        if(session.current===id) return answer.end ? (isLeave(said) ? close() : finished()) : void talk(Date.now()+FOLLOW_UP_MS);
       }
     } catch {
       if(session.current===id){setError("I couldn’t process that, sir. Please try again.");setInput(said);}
     } finally { clearTimeout(slow); if(session.current===id) setPhase("Ready"); }
+  }
+  /** Says a line over the screen just opened, then listens a moment for more. */
+  async function tell(line:string,more:boolean){
+    if(!canSpeak()) return;
+    const id=session.current;
+    setSmall(true); setPhase("Speaking");
+    answered.current=line;
+    prepareSpeech(line);
+    await speak(line).catch(()=>{});
+    if(session.current!==id) return;
+    if(more) void talk(Date.now()+AFTER_MOVE_MS); else putAway();
   }
   /** The conversation is over: put Nexus away, unless something on screen still needs Dan. */
   function finished(){
@@ -271,9 +304,15 @@ export function Nexus() {
       void speak(say).catch(()=>{}).then(()=>{if(session.current===id)setPhase("Ready");});
     };
   }
+  /** Dan has called Nexus: listen where they are, without covering the screen. */
+  function hear(){
+    if(!full.current) setSmall(true);
+    readyCalendar();
+  }
   function show(said="",voice=false){
+    setSmall(false);
     // With the core already drawn there is nothing to cover: open straight onto it.
-    if(!open && orbReady()){setReady(true);setIdentified(true);setUnveiled(true);}
+    if(!full.current && orbReady()){setReady(true);setIdentified(true);setUnveiled(true);}
     setOpen(true);
     // Fetched while Dan is still talking, so the answer never waits on Google.
     readyCalendar();
@@ -319,6 +358,22 @@ export function Nexus() {
     mic.current=undefined;
     setPhase("Ready");
   }
+  const live=useRef(false);
+  live.current=(open||small) && phase!=="Ready";
+  // Over open windows too, and gone by itself once there is nothing left to say.
+  useLayoutEffect(()=>{
+    if(!small || open) return;
+    sign.current?.showPopover?.();
+    // Escape puts Nexus away, unless it is for a window that is open under it.
+    function escape(e:KeyboardEvent){if(e.key==="Escape" && !document.querySelector("dialog[open]"))close();}
+    window.addEventListener("keydown",escape);
+    return ()=>window.removeEventListener("keydown",escape);
+  },[small,open]);
+  useEffect(()=>{
+    if(!small || phase!=="Ready") return;
+    const t=setTimeout(close,SIGN_MS);
+    return ()=>clearTimeout(t);
+  },[small,phase]);
   useEffect(()=>{
     function route(){
       const said=saidFromUrl(location.href);
@@ -336,7 +391,9 @@ export function Nexus() {
     function hotkey(e:KeyboardEvent){
       if(!e.ctrlKey||!e.altKey||e.shiftKey||e.metaKey||e.code!=="KeyN"||e.repeat) return;
       e.preventDefault();
-      show();
+      // Already in a conversation: "Hey Nexus" was heard here as well as by the helper.
+      if(live.current) return;
+      hear();
       void talk();
     }
     function readReview(event:Event){
@@ -420,6 +477,10 @@ export function Nexus() {
   </div> : null;
   return <>
     {phone && <button className="nx-launch" aria-label="Open Nexus" aria-haspopup="dialog" onClick={()=>{show();void talk();}}><Mic/></button>}
+    {small && !open && createPortal(<div ref={sign} popover="manual" className="nx-small" role="group" aria-label="Nexus" data-phase={phase}>
+      <button className="nx-small-open" title="Open the full Nexus screen" onClick={()=>show()}><i aria-hidden="true"/><strong role="status">{phase==="Ready"?"Nexus":phase}</strong>{(error||input) && <span>{error||input}</span>}</button>
+      <button className="nx-small-close" aria-label="Close Nexus" onClick={close}>×</button>
+    </div>,document.body)}
     {title && !ready && createPortal(<div className="nx-blackout" aria-hidden="true"/>,document.body)}
     {createPortal(<dialog aria-label="Nexus" className="nx" ref={dialog} data-phase={phase} data-waking={waiting}
       onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}}>

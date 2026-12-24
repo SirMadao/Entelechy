@@ -14,7 +14,7 @@ test("Nexus releases the underlying instruments and keeps the scroll position",a
   await page.evaluate(()=>window.scrollTo(0,100));
   const top=await page.evaluate(()=>scrollY);
   for(let pass=0;pass<2;pass++){
-    await page.keyboard.press("Control+Alt+n");
+    await page.evaluate(()=>{location.hash="/nexus";});
     await expect(panel).toBeVisible();
     await expect(panel.locator(".nx-orb")).toBeVisible();
     await expect(frame).toHaveAttribute("data-covered","");
