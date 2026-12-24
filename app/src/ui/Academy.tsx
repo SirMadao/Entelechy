@@ -50,6 +50,8 @@ export function Academy() {
   const [selected, setSelected] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [mode, setMode] = useState<"marks" | "map" | "edit" | "sit">("marks");
+  /** The paper Nexus was asked to log that isn't here yet. */
+  const [start, setStart] = useState<{ subject: string; component: string; series: string } | undefined>();
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState<"overview" | "papers" | "sheet">("overview");
   const [subjectId, setSubjectId] = useState<string>(SUBJECTS[0]!.id);
@@ -84,6 +86,7 @@ export function Academy() {
 
   const choose = (id: string) => {
     if (id === NEW) {
+      setStart(undefined);
       setMode("map");
       return;
     }
@@ -117,6 +120,12 @@ export function Academy() {
     if (sub && subject(sub)) { setSubjectId(sub); void setMeta(db, SUBJECT, sub); }
     if (v === "overview" || v === "papers" || v === "sheet") { setView(v); void setMeta(db, VIEW, v); }
     if (id && papers.some((p) => p.id === id)) choose(id);
+    const asked = q.get("subject"), component = q.get("component"), series = q.get("series");
+    if (v === "map" && asked && component && series) {
+      setView("papers");
+      setStart({ subject: asked, component, series });
+      setMode("map");
+    }
   }, loaded);
 
   const ranking = useMemo(() => {
@@ -156,6 +165,8 @@ export function Academy() {
       <>
       {error && <p className="error" role="alert">{error}</p>}
       <MapPaper
+        key={start ? `${start.subject} ${start.component} ${start.series}` : "new"}
+        start={start}
         spec={spec}
         onCancel={papers.length ? () => setMode("marks") : () => showView("overview")}
         back={{ label: "Back to Academy", onClick: () => { if (papers.length) setMode("marks"); showView("overview"); } }}

@@ -14,6 +14,7 @@ import { dayKey } from "../../../shared/src/day";
 import { getMeta, setMeta } from "../db/write";
 import { editSheet, sheetTable, type SheetTable as Table, type TableRow } from "../google";
 import { db, sync } from "../state";
+import { SHEET_CHANGED } from "../nexus/academy";
 
 const COPY = "academy.sheet";
 /** The Key in Dan's Sheet. */
@@ -69,7 +70,9 @@ export function SheetTable({ subjectId, onSubject, onBack }: { subjectId: string
     void getMeta<Table>(db, COPY).then((t) => { if (t) setTable((now) => now ?? t); });
     void load();
     const every = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 60_000);
-    return () => clearInterval(every);
+    const changed = () => void load(); // Nexus wrote to it
+    window.addEventListener(SHEET_CHANGED, changed);
+    return () => { clearInterval(every); window.removeEventListener(SHEET_CHANGED, changed); };
   }, [load]);
 
   useEffect(() => { setView({ id: "all", keys: null }); setClosed(new Set()); }, [subjectId]);

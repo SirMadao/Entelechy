@@ -17,11 +17,12 @@ import type { EntRecord } from "../../../shared/src/records";
 import { subject } from "../../../shared/src/academy/subjects";
 import {
   ACTION_KINDS, actionsFromTools, amend, another, bare, answerQuestion, answerStudyQuestion, checkAction, CORE_HINT, dayFacts, weekday, describeAction, findTodos, followUp, isChange, isRepeat, pickOne, HISTORY_LIMITS, mappingFromTool, MAX_PDF_BYTES, nexusContext, needsCalendar, nexusWorld, parseCommand, parseDeed, parseQuestion,
-  findOwn, isLeave, parseAsk, placeNamed, parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts, type Ask, type Library, type Move, type Place,
+  findOwn, isLeave, parseAcademy, tidy, parseAsk, parsePlans, placeNamed, parseStudyQuestion, studyContext, studyFacts, weeklySummary, type Asked, type Deed, type MappingDraft, type NexusAction, type NexusPlan, type Turn, type WeekFacts, type Ask, type Library, type Move, type Place,
 } from "../../../shared/src/nexus";
 import type { EntelechyDb } from "../db/db";
 import { foldSessions } from "../db/timer";
 import { calendarNow } from "./calendar";
+import { doPlans, type PlansDone } from "./plans";
 import { doDeed } from "./deeds";
 import { askStream } from "./stream";
 import { getMeta, setMeta, write } from "../db/write";
@@ -35,6 +36,7 @@ import { loadSkills } from "../db/skills";
 import { loadSport } from "../db/sport";
 import { savedMode } from "../planMode";
 import { onScreen } from "./travel";
+import { doAcademy, type AcademyDone } from "./academy";
 
 /** Where an answer came from, shown on every reply (R5: "always visible"). */
 export type NexusSource = { where: "device" } | { where: "sent"; provider: string; model: string; costPence: number; spentPence: number; capPence: number };
@@ -49,6 +51,8 @@ export interface NexusAnswer extends NexusPlan {
   replaces?: boolean;
   /** Something to open or close on the screen, or "nexus" for the full Nexus screen (D-097). */
   move?: Move | "nexus";
+  /** Nexus is waiting for what Dan says next, so it listens for longer after a move. */
+  asks?: boolean;
 }
 
 export interface NexusStatus {
@@ -99,8 +103,10 @@ interface Recent {
   list?: { list: "day" | "week"; on: string } | undefined;
   /** To-dos just offered, for "the first one". */
   which?: string[] | undefined;
-  /** Places just offered, for the same. */
-  places?: Place[] | undefined;
+  /** Other things just offered, for the same. */
+  offer?: { names: string[]; take: (i: number) => Promise<NexusAnswer | null> } | undefined;
+  /** The past paper being marked, so "3a, 4" goes to it. */
+  marking?: string | undefined;
 }
 
 function remember(at: number, said: string, reply: string, asked: Asked | null) {
@@ -118,6 +124,11 @@ function studyFrom(records: readonly EntRecord[], now: number) {
 /** "And tomorrow?" after a question about a day, read as that question again. */
 const asDay = (said: string) => said.trim().replace(/^(?:(?:hey )?nexus,? )?(?:and |but )?(?:(?:what|how) about |and )?/i, "what have I got ");
 
+function namedTodo(said: string, records: readonly EntRecord[], now: number): boolean {
+  const deed = parseDeed(said, now, []);
+  return deed?.ask === "todo.tick" && findTodos(deed.title, foldTodos(records), now).exact;
+}
+
 /** What can be opened by name. Read here only: none of it is sent to the AI. */
 async function library(db: EntelechyDb): Promise<Library> {
   const [athena, academy, skills] = await Promise.all([loadAthena(db), loadMarks(db), loadSkills(db)]);
@@ -132,13 +143,13 @@ async function library(db: EntelechyDb): Promise<Library> {
 const MOST_OFFERED = 4;
 
 /** Something to open, close or start on the screen (D-097), or null when nothing here has that name. */
-async function moving(db: EntelechyDb, ask: Ask, now: number, chosen?: Place): Promise<NexusAnswer | null> {
+async function moving(db: EntelechyDb, ask: Ask, now: number): Promise<NexusAnswer | null> {
   const answer = (reply: string, move?: NexusAnswer["move"], end = false): NexusAnswer =>
     ({ actions: [], reply, source: { where: "device" }, problems: [], ...(move ? { move } : {}), ...(end ? { end } : {}) });
   const open = (place: Place) => answer(place.name ? `${place.name}, sir.` : "There it is, sir.", { go: "open", place });
-  if (chosen) return open(chosen);
   switch (ask.ask) {
     case "nexus": return answer("At your service, sir.", "nexus");
+    case "workspace": return answer("The Windows helper switches Vivaldi, sir.", undefined, true);
     case "home": return answer("Back to Cockpit, sir.", { go: "home" });
     case "back": return answer("Going back, sir.", { go: "back" });
     case "launch": {
@@ -162,7 +173,7 @@ async function moving(db: EntelechyDb, ask: Ask, now: number, chosen?: Place): P
       if (here) return open(here);
       const papers = own.filter((p) => p.name);
       if (papers.length > 1 && papers.length <= MOST_OFFERED) {
-        recent = { ...recent, places: papers };
+        recent = { ...recent, offer: { names: papers.map((p) => p.name), take: async (i) => open(papers[i]!) } };
         return answer(`Which one, sir: ${papers.map((p) => p.name).join(", or ")}?`);
       }
       if (papers.length) return answer("There are several of those, sir. Tell me the paper and the year.");
@@ -187,10 +198,30 @@ async function onDevice(db: EntelechyDb, said: string, now: number, records: rea
     const i = pickOne(said, recent.which);
     if (i !== null) return done({ ask: "todo.tick", title: recent.which[i]!, sure: true });
   }
-  if (recent.places) {
-    const { places } = recent, i = pickOne(said, places.map((p) => p.name));
-    recent = { ...recent, places: undefined };
-    if (i !== null) return moving(db, { ask: "open", words: "", sure: true }, now, places[i]);
+  if (recent.offer) {
+    const { offer } = recent;
+    const i = offer.names.length === 1 && /^(?:yes|yeah|yep|yup|thats (?:it|right|the one))\b/.test(tidy(said)) ? 0 : pickOne(said, offer.names);
+    recent = { ...recent, offer: undefined };
+    if (i !== null) return offer.take(i);
+  }
+  const academy = parseAcademy(said, now, !!recent.marking);
+  // A to-do of that very name is ticked off instead.
+  if (academy && !(academy.ask === "sit" && namedTodo(said, records, now))) {
+    const answer = ({ reply, move, offer, marking }: AcademyDone): NexusAnswer => {
+      recent = { ...recent, marking, offer: offer && { names: offer.names, take: async (i) => answer(await offer.take(i)) } };
+      return { actions: [], reply, source: { where: "device" }, problems: [], did: true, ...(move ? { move } : {}), ...(marking ? { asks: true } : {}) };
+    };
+    const done = await doAcademy(db, academy, now, recent.marking);
+    if (done) return answer(done);
+  }
+  const plans = parsePlans(said, now);
+  if (plans) {
+    const answer = ({ reply, end, offer }: PlansDone): NexusAnswer => {
+      recent = { ...recent, offer: offer && { names: offer.names, take: async (i) => answer(await offer.take(i)) } };
+      return { actions: [], reply, source: { where: "device" }, problems: [], did: true, ...(end ? { end } : {}) };
+    };
+    const done = await doPlans(db, plans, now);
+    if (done) return answer(done);
   }
   if (isLeave(said)) return { actions: [], reply: "Very good, sir.", end: true, source: { where: "device" }, problems: [] };
   const ask = parseAsk(said, now);

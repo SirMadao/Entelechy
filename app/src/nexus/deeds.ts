@@ -18,6 +18,8 @@ import { PLAN, ROUND, ROUND_MIN, type Round } from "../ui/rounds";
 const UNDO_MS = 5 * 60_000;
 /** How to take back the last action, in memory only. */
 let last: { at: number; run: () => Promise<string> } | null = null;
+/** Something done elsewhere that "undo that" should take back. */
+export const canUndo = (at: number, run: () => Promise<string>) => { last = { at, run }; };
 
 const mins = (ms: number) => { const n = Math.floor(ms / 60_000); return n < 1 ? "under a minute" : `${n < 13 ? count(n) : n} minute${n === 1 ? "" : "s"}`; };
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);

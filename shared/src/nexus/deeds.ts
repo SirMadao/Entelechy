@@ -38,12 +38,12 @@ const LIST = `(?:my |the )?(?:(today|tomorrow|this week|next week|week|weekly|da
 const re = (pattern: string) => new RegExp(`^${pattern}$`, "i");
 
 /** Dan's own words without the wake word and courtesies. Unlike `tidy`, it keeps his capitals and numbers. */
-const plain = (said: string) => said.replace(/\s+/g, " ").trim()
+export const asSaid = (said: string) => said.replace(/\s+/g, " ").trim()
   .replace(/^(?:(?:hey|ok|okay|yoo?),? )?nexus[,:.!]? /i, "")
   .replace(/^(?:(?:please|can you|could you|will you|would you),? )+/i, "")
   .replace(/[.!?]+$/, "").replace(/,? (?:please|nexus)$/i, "").trim();
 
-function listFor(when: string | undefined, now: number): { list: TodoList; on: string } | null {
+export function listFor(when: string | undefined, now: number): { list: TodoList; on: string } | null {
   const today = dayKey(now);
   const w = (when ?? "today").toLowerCase();
   if (w === "next week") return { list: "week", on: addDays(mondayOf(today), 7) };
@@ -170,7 +170,7 @@ function sleep(t: string): Deed | null {
 export function parseDeed(said: string, now: number, activities: readonly Activity[]): Deed | null {
   const t = tidy(said).replace(/[,]/g, "").replace(/ (?:nexus|sir|mate|now)$/, "").trim();
   if (/^(?:undo|undo (?:that|it|the last one)|take that back)$/.test(t)) return { ask: "undo" };
-  return sleep(t) ?? timer(t, activities) ?? todos(plain(said), now);
+  return sleep(t) ?? timer(t, activities) ?? todos(asSaid(said), now);
 }
 
 /* ---------- to-dos in words ---------- */

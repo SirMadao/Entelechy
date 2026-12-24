@@ -1,5 +1,5 @@
 /** The app's side of the Google connection: Calendar (D-052) and the revision Sheet (D-064). Calls go through our Worker. */
-import type { SheetEdit, SyncRow } from "../../shared/src/academy/sheet-sync";
+import type { SheetEdit, TableRow } from "../../shared/src/academy/sheet-sync";
 
 export interface GoogleStatus { configured: boolean; connected: boolean; account: string | null }
 export interface CalEvent {
@@ -53,7 +53,7 @@ export const sheetStatus = () => api<SheetStatus>("/api/google/sheet");
 export const linkSheet = (url: string) => api<SheetResult>("/api/google/sheet/link", { method: "POST", body: JSON.stringify({ url }) });
 export const syncSheet = () => api<SheetResult>("/api/google/sheet/sync", { method: "POST" });
 export const unlinkSheet = () => api<{ ok: true }>("/api/google/sheet/unlink", { method: "POST" });
-export type TableRow = Pick<SyncRow, "key" | "subject" | "section" | "ref" | "title" | "date" | "count" | "difficulty" | "notes">;
+export type { TableRow };
 export interface SheetTable { rows: TableRow[]; url: string; ticked: number; removed: number }
 /** Reads the Sheet for Academy's Sheet view, syncing on the way (D-069). */
 export const sheetTable = () => api<SheetTable>("/api/google/sheet/table");

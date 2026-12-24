@@ -24,8 +24,10 @@ let keySeq = 0;
 const newKey = () => `r${Date.now().toString(36)}${keySeq++}`;
 const blankRow = (): MapRow => ({ key: newKey(), q: "", part: "", marks: "", text: "", topics: [] });
 
-export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
+export function MapPaper({ spec: startSpec, start, initial, onSave, onCancel, back }: {
   spec: SubjectSpec;
+  /** Which paper a new one is, when that is already known. A draft with questions in it is kept instead. */
+  start?: { subject: string; component: string; series: string } | undefined;
   initial?: PaperView | undefined;
   onSave: (body: PaperBody) => Promise<boolean>;
   onCancel?: (() => void) | undefined;
@@ -67,6 +69,12 @@ export function MapPaper({ spec: startSpec, initial, onSave, onCancel, back }: {
         setComponent(s.components[d.component] ? d.component : Object.keys(s.components)[0]!);
         setSeries(d.series);
         setRows(d.rows);
+      }
+      const known = start && subject(start.subject);
+      if (known?.components[start!.component] && !d?.rows?.some((r) => !isBlank(r))) {
+        setSpec(known);
+        setComponent(start!.component);
+        setSeries(start!.series);
       }
       setReady(true);
     });
