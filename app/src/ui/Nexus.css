@@ -121,7 +121,7 @@
 .nx .nx-turn::after {bottom:0;left:0;border-bottom-width:var(--radius);border-left-width:var(--radius)}
 .nx .nx-reply {color:var(--text);font-family:var(--font-body);line-height:1.55;margin:0;max-width:100%}
 .nx .nx-turn .muted {color:var(--text-muted);border-color:var(--line)}
-:root:not([data-motion=reduced]) .nx[data-waking=true] .nx-sights {animation:nx-boot .24s ease-out}
+:root:not([data-motion=reduced]) .nx[data-waking=true] .nx-sights {animation:var(--nx-focus),nx-boot .24s ease-out}
 @keyframes nx-boot {0%,28%{opacity:.45}18%,45%,100%{opacity:1}}
 
 /* Instrument readouts connect to the core on wide displays only. */
@@ -188,9 +188,17 @@ body .nx-intro {
 @keyframes nx-ignite {0%{opacity:0;transform:scale(.3)}25%{opacity:.9}100%{opacity:0;transform:scale(2)}}
 @keyframes nx-focus {from{opacity:0;transform:scale(1.35)}}
 @keyframes nx-deploy {from{opacity:0;transform:translateX(var(--nx-from)) scale(.92)}}
-:root:not([data-motion="reduced"]) .nx::backdrop {animation:nx-dim .2s ease-out}
+@keyframes nx-leave {to{opacity:0}}
+:root {--nx-fade:180ms}
+:root:not([data-motion="reduced"]) .nx,
+:root:not([data-motion="reduced"]) .nx::backdrop {animation:nx-dim var(--nx-fade) ease-out}
+:root:not([data-motion="reduced"]) .nx[data-leaving],
+:root:not([data-motion="reduced"]) .nx[data-leaving]::backdrop {animation:nx-leave var(--nx-fade) ease-in forwards}
+.nx[data-leaving] {pointer-events:none}
 :root:not([data-motion="reduced"]) .nx-echo {animation:nx-ignite var(--enter) cubic-bezier(.16,1,.3,1) backwards}
-:root:not([data-motion="reduced"]) .nx-sights {animation:nx-focus .6s cubic-bezier(.16,1,.3,1) backwards}
+/* Listed again while waking, so the sights don't zoom in a second time when waking ends. */
+.nx {--nx-focus:nx-focus .6s cubic-bezier(.16,1,.3,1) backwards}
+:root:not([data-motion="reduced"]) .nx-sights {animation:var(--nx-focus)}
 :root:not([data-motion="reduced"]) .nx-card {--nx-from:34%;animation:nx-deploy var(--enter) var(--glide) backwards}
 :root:not([data-motion="reduced"]) .nx-card:nth-child(even) {--nx-from:-34%}
 :root:not([data-motion="reduced"]) .nx-card:nth-child(n+3) {--nx-turn:.07s}

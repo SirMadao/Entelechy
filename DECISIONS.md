@@ -43,6 +43,18 @@ Template:
 
 ```
 
+## D-097: Nexus opens and closes things, and listens without taking over the screen
+Date: 2026-12-24 · Status: the asks are Dan's; the details are Claude's and open to change · Source: Dan ("i want it to be able to open and close things", "start like morning stretch and night and workout", "make nexus be able to listen to me without the screen")
+Decision:
+1. **Anything with a name can be opened by voice:** screens, tabs, panels, a subject, a skill's plan or notebook, a day in Chronos, and Dan's own books, notes, papers and projects. "Close it" goes back to where Dan was. Opening is only what a tap on a link does, so it can never change a record.
+2. **"Start my morning stretch", "night stretch" and "my workout" start the routine in Athlete.** The workout is the one planned for that day; on a rest day the week is shown.
+3. **"Hey Nexus" shows a small sign over the current screen, not the full screen.** The full screen opens when Dan asks for it, taps the sign, or has something to confirm or read.
+4. **"Hey Nexus" keeps listening behind other windows on a computer,** for as long as the browser allows, still only on the device. Only one open copy of Entelechy listens at a time, so nothing is done twice.
+5. **All of it is read on the device.** Names of books, notes and pages are never sent to the AI and never read out; Nexus says "There it is, sir."
+
+What would make it wrong: the browser stopping the microphone behind other windows, which could not be tested away from Dan's PC. Then the Windows helper ([D-060](#d-060-a-small-windows-helper-brings-entelechy-to-the-front-on-hey-nexus)) stays the way in.
+Consequences: Academy, Athlete and Chronos now have addresses for their tabs. The words are in `shared/src/nexus/places.ts`.
+
 ## D-000: Title
 Date: YYYY-MM-DD · Status: approved | superseded by D-xxx
 Decision: what was decided.
