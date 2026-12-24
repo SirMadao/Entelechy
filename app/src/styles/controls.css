@@ -4,6 +4,8 @@
   --glass: linear-gradient(120deg, var(--panel-top), var(--panel) 65%);
   --socket: linear-gradient(180deg, var(--strip), var(--field));
   --selection: inset 0 -3px var(--accent), inset 0 0 18px #51deff15;
+  --hover: #214361;
+  --hover-light: inset 0 -2px var(--accent), inset 0 0 16px #57e8ff20, 0 0 14px #16d6ff36;
   --quick: 160ms;
   --enter: 320ms;
   --press: 80ms;
@@ -169,7 +171,9 @@ body dialog:not(.nx)::backdrop { background: #020912cf; }
 }
 dialog.menu a > svg { width: 20px; height: 20px; flex: none; }
 
-/* The light travels inside the control, leaving the focus outline and brackets clear. */
+/* Pointing at a button turns it blue and lights its whole lower edge, as in Euly.
+   The light then crosses from one side to the other. It moves its background, not
+   itself, so it can run past both ends without spilling out or needing a layer. */
 @media (hover: hover) and (forced-colors: none) {
   :where(button:enabled:not(.link,.group-head,.nx-orb-tap,.ath-axis,.activity-swatches button),
          a.button, label.button, .od-action, .panel-head > a, .shell nav a:not(.group a, .menu a)):not(:where([aria-disabled=true], :has(input:disabled))) {
@@ -177,23 +181,28 @@ dialog.menu a > svg { width: 20px; height: 20px; flex: none; }
     &::after {
       content: "";
       position: absolute;
-      inset: 0 0 0 56%;
+      inset: 0;
       pointer-events: none;
       border-radius: inherit;
-      background:
-        linear-gradient(90deg, transparent, var(--accent), transparent) bottom / 100% 2px no-repeat,
-        linear-gradient(112deg, transparent 15%, #c6faff52 50%, transparent 85%);
-      opacity: 0;
+      background: linear-gradient(112deg, transparent 15%, #c6faff52 50%, transparent 85%) -125% 0 / 55% 100% no-repeat;
     }
     :root:not([data-motion=reduced]) &:is(:hover,:focus-visible)::after {
       animation: control-reflection 450ms ease-out;
     }
+    /* :not(#_#_) outranks each module's own button colours. Left out: warnings, which
+       stay red, and controls that are really a line of text, a picture or a chart. */
+    &:hover:not(#_#_, .primary, .danger, .nb-remove, .nb-delete, .topic, .todo-title, .nb-pic, .sk-path button, .sk-bars button) {
+      color: var(--text);
+      background: var(--hover);
+      border-color: var(--accent);
+      box-shadow: var(--hover-light);
+    }
+    &.primary:hover:not(#_) { box-shadow: inset 0 1px #fff9, 0 0 18px #42e6ff70; }
   }
 }
 @keyframes control-reflection {
-  from { opacity: 0; transform: translateX(-127%); }
-  35% { opacity: 1; }
-  to { opacity: 0; transform: none; }
+  from { background-position-x: -125%; }
+  to { background-position-x: 225%; }
 }
 
 /* Draw feedback from the actual save and completion state. */

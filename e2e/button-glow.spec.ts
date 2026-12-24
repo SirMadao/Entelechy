@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the button glow settles, clears and respects motion preferences", async ({page, isMobile}) => {
+test("a button turns blue under the mouse, and the glow settles, clears and respects motion preferences", async ({page, isMobile}) => {
   await page.addInitScript(() => localStorage.setItem("entelechy.motion","system"));
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.goto("/#/cockpit");
@@ -13,9 +13,13 @@ test("the button glow settles, clears and respects motion preferences", async ({
   }
   const appearance = () => link.evaluate(el => {
     const style = getComputedStyle(el);
-    return [getComputedStyle(el, "::after").opacity, style.boxShadow, style.outlineStyle, style.borderColor];
+    return [style.backgroundColor, style.boxShadow, style.outlineStyle, style.borderColor];
   });
   const idle = await appearance();
+  const expectBlue = async () => {
+    await expect(link).toHaveCSS("background-color", "rgb(33, 67, 97)");
+    await expect(link).toHaveCSS("border-color", "rgb(81, 222, 255)");
+  };
   const reflection = () => link.evaluate(el => getComputedStyle(el,"::after").animationName);
   await link.scrollIntoViewIfNeeded();
   const box = (await link.boundingBox())!;
@@ -31,13 +35,41 @@ test("the button glow settles, clears and respects motion preferences", async ({
     await expect(link).toHaveAttribute("data-sweep-ended", "");
     await expect(link).toHaveCSS("transform", "none");
     expect(await link.evaluate(el => el.matches(":hover"))).toBe(true);
-    expect(await appearance()).toEqual(idle);
+    await expectBlue();
     await page.mouse.move(0,0);
+    expect(await appearance()).toEqual(idle);
   }
+  // The light covers the whole button: it starts before one side and ends past the other.
+  await link.hover();
+  const ends = await link.evaluate(el => {
+    const sweep = el.getAnimations({subtree: true}).find(a => a instanceof CSSAnimation && a.animationName === "control-reflection")!;
+    sweep.pause();
+    const width = el.clientWidth;
+    return [0, 449.9].map(time => {
+      sweep.currentTime = time;
+      const style = getComputedStyle(el, "::after");
+      const light = parseFloat(style.backgroundSize) / 100;
+      const left = parseFloat(style.backgroundPositionX) / 100 * (1 - light);
+      return [left * width, (left + light) * width, width];
+    });
+  });
+  expect(ends[0][1]).toBeLessThanOrEqual(0);
+  expect(ends[1][0]).toBeGreaterThanOrEqual(ends[1][2]);
+  await page.mouse.move(0,0);
   await page.emulateMedia({reducedMotion:"reduce"});
   await link.hover();
   await expect.poll(reflection).toBe("none");
-  expect(await appearance()).toEqual(idle);
+  await expectBlue();
+});
+
+test("a module's own button colours give way to the blue, but warnings stay red", async ({page, isMobile}) => {
+  test.skip(isMobile, "There is no hover on a phone.");
+  await page.goto("/#/sanctuary");
+  const tile = page.locator(".subject-chips button").first();
+  await tile.hover();
+  await expect(tile).toHaveCSS("background-color", "rgb(33, 67, 97)");
+  await tile.evaluate(el => el.classList.add("danger"));
+  await expect(tile).not.toHaveCSS("background-color", "rgb(33, 67, 97)");
 });
 
 test("both level meters share a finite shimmer without changing progress", async ({page}) => {
